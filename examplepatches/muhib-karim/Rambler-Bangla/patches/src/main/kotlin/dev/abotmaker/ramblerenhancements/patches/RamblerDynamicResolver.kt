@@ -31,6 +31,8 @@ internal data class WaveformTargets(
     val drawableShaderField: String, val drawableCornerRadiusField: String, val shaderProcessingField: String, val shaderCollapsingField: String, val shaderExitFadeField: String,
     val shaderGlobalAlphaField: String, val legacyControllerType: String, val legacyViewField: String, val legacyStartMethod: MutableMethod, val legacyLevelMethod: MutableMethod,
     val legacyProcessingMethod: MutableMethod, val legacyDoneMethod: MutableMethod, val legacyCloseMethod: MutableMethod,
+    val standardVoiceStartMethod: MutableMethod? = null, val standardVoiceLevelMethod: MutableMethod? = null,
+    val standardVoiceStopMethod: MutableMethod? = null, val standardVoiceDestroyMethod: MutableMethod? = null,
 ) {}
 internal data class MuseStatsTargets(
     val moduleLoadMethod: String, val ufcInterfaceClass: String, val ufcFeatureEnumClass: String, val ufcEnumFromIdMethod: String, val ufcReadMethod: String,
@@ -117,6 +119,7 @@ internal object RamblerDynamicResolver {
     private const val LATIN_IME_TYPE = "Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;"
     private const val AGENTIC_EXTENSION_LOG_TAG = "com/google/android/apps/inputmethod/libs/agenticdictation/extension/AgenticDictationExtension"
     private const val ABSTRACT_UI_CONTROLLER_LOG_TAG = "com/google/android/apps/inputmethod/libs/agenticdictation/ui/impl/AbstractRamblerUiController"
+    private const val UNIVERSAL_DICTATION_UI_MANAGER_LOG_TAG = "com/google/android/apps/inputmethod/libs/universaldictation/ui/UniversalDictationUiManager"
     private const val DEFAULT_RAMBLER_UI_MANAGER_LOG_TAG = "com/google/android/apps/inputmethod/libs/agenticdictation/ui/impl/DefaultRamblerUiManager"
     private const val FLAG_FACTORY_LOG_TAG = "com/google/android/libraries/inputmethod/flag/FlagFactory"
     private const val ACCESSORY_TAG = "AccessoryInputModeNotification"
@@ -455,9 +458,33 @@ internal object RamblerDynamicResolver {
         val legacyClose = controllerClass.singleMethodOrFail("Rambler controller close method (Z)V") { it.matchesSig(params = listOf("Z"), returnType = "V", static = false) && it.hasMethodCall(TYPE_VIEW, "setBackground") }
         val legacyViewField = legacyLevel.insns.mapNotNull { it.fieldRefIf(Opcode.IGET_OBJECT, resolvedAttachOwner, TYPE_VIEW)?.name }.distinct().singleOrNull()
             ?: failPatch("Could not resolve the light-bar host View field on $resolvedAttachOwner")
+        val stdUiDef = dex.classesWithString(UNIVERSAL_DICTATION_UI_MANAGER_LOG_TAG).firstOrNull()
+        val stdStartDef = stdUiDef?.methods?.singleOrNull { m ->
+            !m.isStatic && m.returnType == "V" && m.paramTypeList == listOf(TYPE_CONTEXT, "I", "Z", TYPE_RUNNABLE) && m.containsString("showDictationUi")
+        }
+        val stdLevelDef = stdUiDef?.methods?.singleOrNull { m ->
+            !m.isStatic && m.returnType == "V" && m.paramTypeList == listOf("I") && m.hasInstruction {
+                it.methodRefOrNull?.let { r -> r.parameterTypes.size == 1 && r.parameterTypes[0].toString() == "I" && r.returnType == "V" } == true
+            }
+        }
+        val stdStopDef = stdUiDef?.methods?.singleOrNull { m ->
+            !m.isStatic && m.returnType == "V" && m.paramTypeList == listOf("Z", "Z") && m.hasInstruction {
+                it.methodRefOrNull?.let { r -> r.parameterTypes.size == 2 && r.parameterTypes[0].toString() == "Z" && r.parameterTypes[1].toString() == "Z" && r.returnType == "V" } == true
+            }
+        }
+        val stdDestroyDef = stdUiDef?.methods?.singleOrNull { m ->
+            !m.isStatic && m.returnType == "V" && m.paramTypeList.isEmpty()
+                && m.hasInstruction { it.fieldRefIf(Opcode.IGET, stdUiDef.type, "I") != null }
+                && m.hasInstruction { it.opcode == Opcode.ADD_INT_LIT8 && it.literalIntValue() == -1 }
+        }
+        val stdStart = stdStartDef?.let { context.mutableMethod(stdUiDef.type, it) }
+        val stdLevel = stdLevelDef?.let { context.mutableMethod(stdUiDef.type, it) }
+        val stdStop = stdStopDef?.let { context.mutableMethod(stdUiDef.type, it) }
+        val stdDestroy = stdDestroyDef?.let { context.mutableMethod(stdUiDef.type, it) }
         return WaveformTargets(
             shaderDef.type, drawableClass, drawMethod, attachMethod, speechLevelMethod, drawableShaderField, cornerRadiusField, processingField, collapsing,
             exitFade, globalAlpha, resolvedAttachOwner, legacyViewField, legacyStart, legacyLevel, legacyProcessing, legacyDone, legacyClose,
+            stdStart, stdLevel, stdStop, stdDestroy,
         )
     }
 

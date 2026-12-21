@@ -47,6 +47,7 @@ public final class CrashGuard {
     static final long WINDOW_MS = 60_000L;
     static final int THRESHOLD = 3;
     private static final String CRASHED = "crashed";
+    static final String LAST_CRASH = "last_crash";
 
     /** Small ASCII records that must survive a crash mid-write. */
     interface Records {
@@ -71,6 +72,8 @@ public final class CrashGuard {
 
     private static final AtomicBoolean STARTED = new AtomicBoolean();
     private static volatile CrashGuard instance;
+    /** Last-crash summaries (up to 512 bytes, unlike the 64-byte start records); null in tests that skip it. */
+    private static volatile Records summaries;
 
     private final Records records;
     private final ExitHistory history;
@@ -102,6 +105,7 @@ public final class CrashGuard {
             File directory = new File(context.getFilesDir(), DIRECTORY);
             CrashGuard guard = new CrashGuard(new FileRecords(directory), new PlatformExitHistory(context),
                     new SystemClockSource(), Process.myPid());
+            summaries = new FileRecords(directory, 512);
             guard.start();
             instance = guard;
             installCrashMark();
@@ -128,6 +132,23 @@ public final class CrashGuard {
         CrashGuard current = instance;
         if (current != null) current.records.write(CRASH_STREAK, "0");
         return saved;
+    }
+
+    /** The last Java crash of this app within 3 days, privacy-safe ({@link CrashSummary}), or null. */
+    public static String lastCrash() {
+        try {
+            Records records = summaries;
+            return records == null ? null : CrashSummary.describe(records.read(LAST_CRASH), System.currentTimeMillis());
+        } catch (Throwable unavailable) {
+            return null;
+        }
+    }
+
+    /** From the uncaught-exception handler: keeps a summary of every Java crash, not only quick ones. */
+    static void recordCrash(Records records, Throwable crash, long wallMillis) {
+        if (records == null) return;
+        String record = CrashSummary.record(crash, wallMillis);
+        if (record != null) records.write(LAST_CRASH, record);
     }
 
     /** Quick crashes counted at this start (0 after a safe-mode entry reset it). */
@@ -240,6 +261,7 @@ public final class CrashGuard {
             try {
                 CrashGuard current = instance;
                 if (current != null) current.markCrash();
+                recordCrash(summaries, throwable, System.currentTimeMillis());
             } catch (Throwable ignored) {
                 // Never get in the way of the real crash handling.
             }
@@ -247,19 +269,25 @@ public final class CrashGuard {
         }
     }
 
-    /** AtomicFile records of at most 64 printable ASCII bytes in filesDir/heval_controls/. */
+    /** AtomicFile records of printable ASCII (64 bytes unless stated) in filesDir/heval_controls/. */
     static final class FileRecords implements Records {
         private final File directory;
+        private final int maxBytes;
 
         FileRecords(File directory) {
+            this(directory, 64);
+        }
+
+        FileRecords(File directory, int maxBytes) {
             this.directory = directory;
+            this.maxBytes = maxBytes;
         }
 
         @Override
         public String read(String name) {
             try {
                 byte[] data = new AtomicFile(new File(directory, name)).readFully();
-                if (data.length == 0 || data.length > 64) return null;
+                if (data.length == 0 || data.length > maxBytes) return null;
                 for (byte value : data) if (value < 32 || value > 126) return null;
                 return new String(data, StandardCharsets.US_ASCII);
             } catch (FileNotFoundException missing) {

@@ -30,7 +30,6 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -42,7 +41,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -59,8 +57,7 @@ public final class LocketAvatarHook {
     private static final long DEFAULT_LONG_PRESS_TIMEOUT_MS = 400L;
 
     public static final int ACTION_VIEW_FULL_RES_AVATAR_ID = 0x5F4C4F43;
-    public static final String ACTION_VIEW_FULL_RES_AVATAR_LABEL =
-            "View full-res profile picture";
+    public static final String ACTION_VIEW_FULL_RES_AVATAR_LABEL = "View full-res profile picture";
 
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile String lastSeenAvatarUrl;
@@ -70,8 +67,7 @@ public final class LocketAvatarHook {
     private static volatile boolean loggedReflectionWarning;
     private static volatile boolean loggedAttach;
 
-    private LocketAvatarHook() {
-    }
+    private LocketAvatarHook() {}
 
     /**
      * Called from {@code MainActivity.onResume()} to track the active foreground Activity.
@@ -109,10 +105,8 @@ public final class LocketAvatarHook {
                 public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     if (LocketSettings.FULL_RES_AVATAR.isActive() && lastSeenAvatarUrl != null) {
-                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
-                                ACTION_VIEW_FULL_RES_AVATAR_ID,
-                                ACTION_VIEW_FULL_RES_AVATAR_LABEL
-                        ));
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_VIEW_FULL_RES_AVATAR_ID,
+                                ACTION_VIEW_FULL_RES_AVATAR_LABEL));
                     }
                 }
 
@@ -185,8 +179,8 @@ public final class LocketAvatarHook {
         }
         String lower = url.toLowerCase(Locale.ROOT);
         boolean underUsers = lower.contains("/o/users%2f") || lower.contains("/o/users/");
-        boolean profilePic = lower.contains("profile_pic") || lower.contains("profile-picture")
-                || lower.contains("profile_picture");
+        boolean profilePic =
+                lower.contains("profile_pic") || lower.contains("profile-picture") || lower.contains("profile_picture");
         return underUsers && profilePic;
     }
 
@@ -286,9 +280,8 @@ public final class LocketAvatarHook {
                 return null;
             }
             try {
-                ClassLoader loader = preferredLoader != null
-                        ? preferredLoader
-                        : LocketAvatarHook.class.getClassLoader();
+                ClassLoader loader =
+                        preferredLoader != null ? preferredLoader : LocketAvatarHook.class.getClassLoader();
                 cachedBridge = new ComposeBridge(loader);
                 return cachedBridge;
             } catch (Throwable error) {
@@ -309,8 +302,7 @@ public final class LocketAvatarHook {
             return false;
         }
         try {
-            boolean suppressHaptics = LocketSettings.DISABLE_HAPTICS.isApplied()
-                    && LocketSettings.DISABLE_HAPTICS.get();
+            boolean suppressHaptics = LocketSettings.DISABLE_HAPTICS.isActive();
             if (!suppressHaptics) {
                 Window window = activity.getWindow();
                 View decor = window != null ? window.getDecorView() : null;
@@ -384,38 +376,38 @@ public final class LocketAvatarHook {
      */
     private static final class ComposeBridge {
         final ClassLoader loader;
-        final Class<?> modifierIface;           // La5a;
-        final Method modifierThen;              // La5a;->H(La5a;)La5a;
-        final Object modifierCompanion;         // Lx4a;->a
-        final Class<?> combinedModifierClass;   // Ld73;
-        final Field combinedOuterField;         // Ld73;->a:La5a;
-        final Field combinedInnerField;         // Ld73;->b:La5a;
+        final Class<?> modifierIface; // La5a;
+        final Method modifierThen; // La5a;->H(La5a;)La5a;
+        final Object modifierCompanion; // Lx4a;->a
+        final Class<?> combinedModifierClass; // Ld73;
+        final Field combinedOuterField; // Ld73;->a:La5a;
+        final Field combinedInnerField; // Ld73;->b:La5a;
 
-        final Class<?> suspendElementClass;     // Ljdf;
-        final Constructor<?> suspendElementCtor;// Ljdf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
-        final Field suspendElementKey1Field;    // Ljdf;->b:Ljava/lang/Object;
+        final Class<?> suspendElementClass; // Ljdf;
+        final Constructor<?> suspendElementCtor; // Ljdf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
+        final Field suspendElementKey1Field; // Ljdf;->b:Ljava/lang/Object;
 
-        final Class<?> pointerHandlerIface;     // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
-        final Class<?> function2Iface;          // Lkotlin/jvm/functions/Function2;
-        final Class<?> continuationIface;       // Lem3;
-        final Method continuationGetContext;    // Lem3;->getContext()Lkotlin/coroutines/CoroutineContext;
-        final Method continuationResumeWith;    // Lem3;->resumeWith(Ljava/lang/Object;)V
-        final Object emptyCoroutineContext;     // Lkotlin/coroutines/g;->a
-        final Object coroutineSuspended;        // Lfp3;->a
+        final Class<?> pointerHandlerIface; // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
+        final Class<?> function2Iface; // Lkotlin/jvm/functions/Function2;
+        final Class<?> continuationIface; // Lem3;
+        final Method continuationGetContext; // Lem3;->getContext()Lkotlin/coroutines/CoroutineContext;
+        final Method continuationResumeWith; // Lem3;->resumeWith(Ljava/lang/Object;)V
+        final Object emptyCoroutineContext; // Lkotlin/coroutines/g;->a
+        final Object coroutineSuspended; // Lfp3;->a
 
-        final Method awaitPointerEventScope;    // Lodf;->n1(Function2;Lem3;)Ljava/lang/Object;
-        final Method awaitPointerEvent;         // Lwi5;->a(Ltnb;Lem3;)Ljava/lang/Object;
-        final Object pointerEventPassInitial;   // Ltnb;->a (Initial)
+        final Method awaitPointerEventScope; // Lodf;->n1(Function2;Lem3;)Ljava/lang/Object;
+        final Method awaitPointerEvent; // Lwi5;->a(Ltnb;Lem3;)Ljava/lang/Object;
+        final Object pointerEventPassInitial; // Ltnb;->a (Initial)
 
-        final Class<?> pointerEventClass;       // Lsnb;
-        final Field pointerEventChangesField;   // Lsnb;->a:Ljava/util/List;
-        final Method pointerEventMotionEvent;   // Lsnb;->a()Landroid/view/MotionEvent;
+        final Class<?> pointerEventClass; // Lsnb;
+        final Field pointerEventChangesField; // Lsnb;->a:Ljava/util/List;
+        final Method pointerEventMotionEvent; // Lsnb;->a()Landroid/view/MotionEvent;
 
-        final Field changeIdField;              // Laob;->a:J
-        final Field changePositionField;        // Laob;->c:J
-        final Field changePressedField;         // Laob;->d:Z
-        final Field changePrevPressedField;     // Laob;->h:Z
-        final Method changeConsumeMethod;       // Laob;->a()V
+        final Field changeIdField; // Laob;->a:J
+        final Field changePositionField; // Laob;->c:J
+        final Field changePressedField; // Laob;->d:Z
+        final Field changePrevPressedField; // Laob;->h:Z
+        final Method changeConsumeMethod; // Laob;->a()V
         final ComposeSemanticsBridge semanticsBridge; // optional fail-open Compose a11y bridge
 
         ComposeBridge(ClassLoader loader) throws Exception {
@@ -432,11 +424,11 @@ public final class LocketAvatarHook {
             this.combinedOuterField = combinedModifierClass.getField("a");
             this.combinedInnerField = combinedModifierClass.getField("b");
 
-            this.pointerHandlerIface = Class.forName(
-                    "androidx.compose.ui.input.pointer.PointerInputEventHandler", false, loader);
+            this.pointerHandlerIface =
+                    Class.forName("androidx.compose.ui.input.pointer.PointerInputEventHandler", false, loader);
             this.suspendElementClass = Class.forName("jdf", false, loader);
-            this.suspendElementCtor = suspendElementClass.getConstructor(
-                    Object.class, Object.class, Object[].class, pointerHandlerIface, int.class);
+            this.suspendElementCtor = suspendElementClass.getConstructor(Object.class, Object.class, Object[].class,
+                    pointerHandlerIface, int.class);
             this.suspendElementKey1Field = suspendElementClass.getField("b");
 
             this.function2Iface = Class.forName("kotlin.jvm.functions.Function2", false, loader);
@@ -500,23 +492,14 @@ public final class LocketAvatarHook {
             }
 
             Object handlerProxy = Proxy.newProxyInstance(
-                    loader,
-                    new Class<?>[]{pointerHandlerIface},
-                    new PointerEventHandlerProxy(this, sanitizedUrl)
-            );
+                    loader, new Class<?>[] {pointerHandlerIface}, new PointerEventHandlerProxy(this, sanitizedUrl));
             // Constructor mask 6 (0b110) defaults key2 and keys to null, keeping key1 + handler.
-            Object pointerElement = suspendElementCtor.newInstance(
-                    new AvatarPointerKey(sanitizedUrl),
-                    null,
-                    null,
-                    handlerProxy,
-                    6
-            );
+            Object pointerElement =
+                    suspendElementCtor.newInstance(new AvatarPointerKey(sanitizedUrl), null, null, handlerProxy, 6);
             Object chained = modifierThen.invoke(baseModifier, pointerElement);
             Object result = chained != null ? chained : modifier;
             if (semanticsBridge != null) {
-                Object withSemantics = semanticsBridge.tryAttachCustomAction(
-                        result, modifierThen, sanitizedUrl);
+                Object withSemantics = semanticsBridge.tryAttachCustomAction(result, modifierThen, sanitizedUrl);
                 if (withSemantics != null) {
                     result = withSemantics;
                 }
@@ -540,15 +523,9 @@ public final class LocketAvatarHook {
         private final Method setCustomActionsMethod;
         private final Object kotlinUnit;
 
-        private ComposeSemanticsBridge(
-                ClassLoader loader,
-                Constructor<?> appendedSemanticsCtor,
-                Class<?> function0Iface,
-                Class<?> function1Iface,
-                Constructor<?> customActionCtor,
-                Method setCustomActionsMethod,
-                Object kotlinUnit
-        ) {
+        private ComposeSemanticsBridge(ClassLoader loader, Constructor<?> appendedSemanticsCtor,
+                Class<?> function0Iface, Class<?> function1Iface, Constructor<?> customActionCtor,
+                Method setCustomActionsMethod, Object kotlinUnit) {
             this.loader = loader;
             this.appendedSemanticsCtor = appendedSemanticsCtor;
             this.function0Iface = function0Iface;
@@ -562,31 +539,29 @@ public final class LocketAvatarHook {
             try {
                 Class<?> function0 = Class.forName("kotlin.jvm.functions.Function0", false, loader);
                 Class<?> function1 = Class.forName("kotlin.jvm.functions.Function1", false, loader);
-                Class<?> unitClass = Class.forName("kotlin.Unit", false, loader);
-                Object unit = unitClass.getField("INSTANCE").get(null);
+                Object unit = LocketComposeBridge.resolveKotlinUnit();
+                if (unit == null) {
+                    return null;
+                }
 
-                Class<?> appendedClass = Class.forName(
-                        "androidx.compose.ui.semantics.AppendedSemanticsElement", false, loader);
+                Class<?> appendedClass =
+                        Class.forName("androidx.compose.ui.semantics.AppendedSemanticsElement", false, loader);
                 if (!modifierIface.isAssignableFrom(appendedClass)) {
                     return null;
                 }
-                Constructor<?> appendedCtor =
-                        appendedClass.getConstructor(boolean.class, function1);
+                Constructor<?> appendedCtor = appendedClass.getConstructor(boolean.class, function1);
 
-                Class<?> customActionClass = Class.forName(
-                        "androidx.compose.ui.semantics.CustomAccessibilityAction", false, loader);
-                Constructor<?> actionCtor =
-                        customActionClass.getConstructor(String.class, function0);
+                Class<?> customActionClass =
+                        Class.forName("androidx.compose.ui.semantics.CustomAccessibilityAction", false, loader);
+                Constructor<?> actionCtor = customActionClass.getConstructor(String.class, function0);
 
-                Class<?> receiverIface = Class.forName(
-                        "androidx.compose.ui.semantics.SemanticsPropertyReceiver", false, loader);
-                Class<?> propsKt = Class.forName(
-                        "androidx.compose.ui.semantics.SemanticsPropertiesKt", false, loader);
-                Method setActions = propsKt.getMethod(
-                        "setCustomActions", receiverIface, List.class);
+                Class<?> receiverIface =
+                        Class.forName("androidx.compose.ui.semantics.SemanticsPropertyReceiver", false, loader);
+                Class<?> propsKt = Class.forName("androidx.compose.ui.semantics.SemanticsPropertiesKt", false, loader);
+                Method setActions = propsKt.getMethod("setCustomActions", receiverIface, List.class);
 
-                return new ComposeSemanticsBridge(
-                        loader, appendedCtor, function0, function1, actionCtor, setActions, unit);
+                return new ComposeSemanticsBridge(loader, appendedCtor, function0, function1, actionCtor,
+                        setActions, unit);
             } catch (Throwable ignored) {
                 // Obfuscated or absent in host APK; DecorView + Friend info provide fallback.
                 return null;
@@ -595,10 +570,8 @@ public final class LocketAvatarHook {
 
         Object tryAttachCustomAction(Object modifier, Method modifierThen, String sanitizedUrl) {
             try {
-                Object actionCallback = Proxy.newProxyInstance(
-                        loader,
-                        new Class<?>[]{function0Iface},
-                        (proxy, method, args) -> {
+                Object actionCallback =
+                        Proxy.newProxyInstance(loader, new Class<?>[] {function0Iface}, (proxy, method, args) -> {
                             String name = method.getName();
                             if ("invoke".equals(name)) {
                                 return triggerLongPress(sanitizedUrl);
@@ -610,16 +583,12 @@ public final class LocketAvatarHook {
                                 return sanitizedUrl.hashCode();
                             }
                             return "LocketAvatarA11yAction";
-                        }
-                );
-                Object customAction = customActionCtor.newInstance(
-                        ACTION_VIEW_FULL_RES_AVATAR_LABEL, actionCallback);
+                        });
+                Object customAction = customActionCtor.newInstance(ACTION_VIEW_FULL_RES_AVATAR_LABEL, actionCallback);
                 List<Object> actionList = Collections.singletonList(customAction);
 
-                Object propertiesBlock = Proxy.newProxyInstance(
-                        loader,
-                        new Class<?>[]{function1Iface},
-                        (proxy, method, args) -> {
+                Object propertiesBlock =
+                        Proxy.newProxyInstance(loader, new Class<?>[] {function1Iface}, (proxy, method, args) -> {
                             String name = method.getName();
                             if ("invoke".equals(name) && args != null && args.length == 1) {
                                 setCustomActionsMethod.invoke(null, args[0], actionList);
@@ -632,8 +601,7 @@ public final class LocketAvatarHook {
                                 return sanitizedUrl.hashCode();
                             }
                             return "LocketAvatarSemantics";
-                        }
-                );
+                        });
                 Object semanticsElement = appendedSemanticsCtor.newInstance(false, propertiesBlock);
                 return modifierThen.invoke(modifier, semanticsElement);
             } catch (Throwable ignored) {
@@ -683,11 +651,9 @@ public final class LocketAvatarHook {
                 Object outerCont = args[1];
                 Object block = Proxy.newProxyInstance(
                         bridge.loader,
-                        new Class<?>[]{bridge.function2Iface},
-                        new AwaitScopeBlockProxy(bridge, sanitizedUrl)
-                );
-                return invokeUnwrapped(
-                        bridge.awaitPointerEventScope, pointerInputScope, block, outerCont);
+                        new Class<?>[] {bridge.function2Iface},
+                        new AwaitScopeBlockProxy(bridge, sanitizedUrl));
+                return invokeUnwrapped(bridge.awaitPointerEventScope, pointerInputScope, block, outerCont);
             }
             return null;
         }
@@ -712,8 +678,7 @@ public final class LocketAvatarHook {
             if ("invoke".equals(name) && args != null && args.length == 2) {
                 Object awaitScope = args[0];
                 Object completionCont = args[1];
-                PointerEventLoop loop = new PointerEventLoop(
-                        bridge, awaitScope, completionCont, sanitizedUrl);
+                PointerEventLoop loop = new PointerEventLoop(bridge, awaitScope, completionCont, sanitizedUrl);
                 return loop.start();
             }
             if ("toString".equals(name)) {
@@ -755,16 +720,11 @@ public final class LocketAvatarHook {
             this.awaitScope = awaitScope;
             this.completionCont = completionCont;
             this.sanitizedUrl = sanitizedUrl;
-            this.loopContProxy = Proxy.newProxyInstance(
-                    bridge.loader,
-                    new Class<?>[]{bridge.continuationIface},
-                    this
-            );
+            this.loopContProxy = Proxy.newProxyInstance(bridge.loader, new Class<?>[] {bridge.continuationIface}, this);
         }
 
         Object start() throws Throwable {
-            invokeUnwrapped(
-                    bridge.awaitPointerEvent, awaitScope, bridge.pointerEventPassInitial, loopContProxy);
+            invokeUnwrapped(bridge.awaitPointerEvent, awaitScope, bridge.pointerEventPassInitial, loopContProxy);
             return bridge.coroutineSuspended;
         }
 
@@ -817,8 +777,7 @@ public final class LocketAvatarHook {
             }
             if (!stopped) {
                 try {
-                    bridge.awaitPointerEvent.invoke(
-                            awaitScope, bridge.pointerEventPassInitial, loopContProxy);
+                    bridge.awaitPointerEvent.invoke(awaitScope, bridge.pointerEventPassInitial, loopContProxy);
                 } catch (Throwable error) {
                     stopped = true;
                     cancelPendingLongPress();

@@ -10,12 +10,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import kotlin.test.*
 import me.toidicakhia.patches.cloudflare.warp.WarpCertificatePinnerCheckOkHttpFingerprint
 import me.toidicakhia.patches.cloudflare.warp.disableSslPinningPatch
 import me.toidicakhia.patches.ezviz.ezvizRemoveAdsPatch
 import me.toidicakhia.patches.ezviz.ezvizSslUnpinningPatch
 import me.toidicakhia.patches.ezviz.injectLegacySslBeforeBuild
-import kotlin.test.*
 
 class SslPatchesMetadataTest {
     @Suppress("UNCHECKED_CAST")
@@ -25,36 +25,21 @@ class SslPatchesMetadataTest {
     @Test
     fun `warp SSL unpinning stubs OkHttp 4 checkOkHttp and includes user-CA resource patch`() {
         assertTrue(disableSslPinningPatch.dependencies.isNotEmpty(), "Expected user-CA resource dependency")
-        assertEquals(
-            "Lokhttp3/CertificatePinner;",
-            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"),
-        )
-        assertEquals(
-            "check\$okhttp",
-            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getName\$morphe_patcher"),
-        )
-        assertEquals(
-            listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
-            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"),
-        )
-        assertEquals(
-            "V",
-            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"),
-        )
+        assertEquals("Lokhttp3/CertificatePinner;",
+            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getDefiningClass\$morphe_patcher"))
+        assertEquals("check\$okhttp",
+            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getName\$morphe_patcher"))
+        assertEquals(listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
+            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<List<String>?>("getParameters\$morphe_patcher"))
+        assertEquals("V",
+            WarpCertificatePinnerCheckOkHttpFingerprint.internalGetter<String?>("getReturnType\$morphe_patcher"))
     }
 
     @Test
     fun `ezviz legacy SSL injection targets builder register before build() using free scratch registers`() {
-        val method = ImmutableMethod(
-            "Lcom/videogo/http/core/client/EzvizHttpClient;",
-            "<init>",
-            emptyList(),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
-            null,
-            null,
-            MutableMethodImplementation(7),
-        ).toMutable().apply {
+        val method = ImmutableMethod("Lcom/videogo/http/core/client/EzvizHttpClient;", "<init>", emptyList(), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null,
+            null, MutableMethodImplementation(7)).toMutable().apply {
             // Keep v0, v1, v2 live across build(); hold OkHttpClient.Builder in v3.
             addInstructions(
                 0,
@@ -78,9 +63,9 @@ class SslPatchesMetadataTest {
         val insns = method.instructions.toList()
         fun indexOfCall(owner: String, name: String): Int = insns.indexOfFirst {
             it is ReferenceInstruction &&
-                    (it.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == owner && ref.name == name
-                    } == true
+                (it.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == owner && ref.name == name
+                } == true
         }
 
         val initIdx = indexOfCall("Lokhttp3/OkHttpClient\$Builder;", "<init>")
@@ -96,33 +81,20 @@ class SslPatchesMetadataTest {
         assertEquals(3, hvCall.registerC, "hostnameVerifier must invoke on actual builderReg (v3)")
 
         val liveOrBuilder = setOf(0, 1, 2, 3)
-        assertFalse(
-            sslCall.registerD in liveOrBuilder,
-            "sslReg (${sslCall.registerD}) must not clobber live/builder regs"
-        )
-        assertFalse(
-            sslCall.registerE in liveOrBuilder,
-            "trustManagerReg (${sslCall.registerE}) must not clobber live/builder regs"
-        )
-        assertFalse(
-            hvCall.registerD in liveOrBuilder,
-            "hostnameVerifier reg (${hvCall.registerD}) must not clobber live/builder regs"
-        )
+        assertFalse(sslCall.registerD in liveOrBuilder,
+            "sslReg (${sslCall.registerD}) must not clobber live/builder regs")
+        assertFalse(sslCall.registerE in liveOrBuilder,
+            "trustManagerReg (${sslCall.registerE}) must not clobber live/builder regs")
+        assertFalse(hvCall.registerD in liveOrBuilder,
+            "hostnameVerifier reg (${hvCall.registerD}) must not clobber live/builder regs")
         assertNotEquals(sslCall.registerD, sslCall.registerE, "sslReg and trustManagerReg must be distinct")
     }
 
     @Test
     fun `ezviz legacy SSL injection throws when build() call is missing`() {
-        val method = ImmutableMethod(
-            "Lcom/videogo/http/core/client/EzvizHttpClient;",
-            "<init>",
-            emptyList(),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
-            null,
-            null,
-            MutableMethodImplementation(2),
-        ).toMutable().apply {
+        val method = ImmutableMethod("Lcom/videogo/http/core/client/EzvizHttpClient;", "<init>", emptyList(), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value, null,
+            null, MutableMethodImplementation(2)).toMutable().apply {
             addInstructions(0, "return-void")
         }
 

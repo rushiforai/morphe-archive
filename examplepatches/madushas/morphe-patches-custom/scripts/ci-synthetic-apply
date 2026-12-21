@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# Build a minimal synthetic APK with Android build-tools, apply universal/shared
+# patches through the real bundle headlessly, and verify the result. Used by CI
+# and locally as a smoke test of manifest/dex patch application.
+#
+# Usage: tools/ci-synthetic-apply [bundle.mpp] [--keep-work]
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUNDLE=""
+KEEP=0
+for arg in "$@"; do
+  case "$arg" in
+    --keep-work) KEEP=1;;
+    -h|--help) sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;;
+    -* ) echo "ci-synthetic-apply: unknown option $arg" >&2; exit 2;;
+    *) BUNDLE="$arg";;
+  esac
+done
+
+find_tool() {
+  local name="$1"
+  if command -v "$name" >/dev/null 2>&1; then command -v "$name"; return 0; fi
+  local root
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/tools/android-sdk"; do
+    [[ -n "$root" ]] || continue
+    local hit
+    hit="$(find "$root" -type f -name "$name" 2>/dev/null | sort -V | tail -1 || true)"
+    [[ -n "$hit" ]] && { echo "$hit"; return 0; }
+  done
+  return 1
+}
+find_sdk_dir() {
+  local rel="$1"
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/tools/android-sdk"; do
+    [[ -n "$root" && -d "$root/$rel" ]] || continue
+    local hit
+    hit="$(find "$root/$rel" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -1 || true)"
+    [[ -n "$hit" ]] && { echo "$hit"; return 0; }
+  done
+  return 1
+}
+
+AAPT2="$(find_tool aapt2 || true)"
+D8="$(find_tool d8 || true)"
+ZIPALIGN="$(find_tool zipalign || true)"
+APKSIGNER="$(find_tool apksigner || true)"
+JAVAC="$(command -v javac || true)"
+KEYTOOL="$(command -v keytool || true)"
+command -v zip >/dev/null || { echo "ci-synthetic-apply: zip is required" >&2; exit 1; }
+for tool in AAPT2 D8 ZIPALIGN APKSIGNER JAVAC KEYTOOL; do
+  [[ -n "${!tool}" ]] || { echo "ci-synthetic-apply: missing required tool: $tool (set ANDROID_HOME/ANDROID_SDK_ROOT)" >&2; exit 1; }
+done
+PLATFORM="$(find_sdk_dir platforms || true)"
+[[ -n "$PLATFORM" ]] || { echo "ci-synthetic-apply: no Android platform found under ANDROID_HOME/platforms" >&2; exit 1; }
+ANDROID_JAR="$PLATFORM/android.jar"
+[[ -f "$ANDROID_JAR" ]] || { echo "ci-synthetic-apply: missing $ANDROID_JAR" >&2; exit 1; }
+
+if [[ -z "$BUNDLE" ]]; then
+  BUNDLE="$(find "$REPO/patches/build/libs" -maxdepth 1 -type f -name 'patches-*.mpp' \
+    ! -name '*-sources.mpp' ! -name '*-javadoc.mpp' 2>/dev/null | sort -V | tail -1 || true)"
+fi
+[[ -n "$BUNDLE" && -f "$BUNDLE" ]] || { echo "ci-synthetic-apply: no .mpp bundle found (run :patches:buildAndroid or pass a path)" >&2; exit 1; }
+BUNDLE="$(realpath "$BUNDLE")"
+if ! unzip -l "$BUNDLE" | grep -E '^[[:space:]]*[0-9]+.*[[:space:]]classes[0-9]*\.dex$' >/dev/null; then
+  echo "ci-synthetic-apply: $BUNDLE has no root classes.dex payload (Manager would reject it)" >&2
+  exit 1
+fi
+
+TMP="$(mktemp -d /tmp/morphe-synthetic.XXXXXX)"
+cleanup() { if [[ "$KEEP" == 0 ]]; then rm -rf "$TMP"; else echo "ci-synthetic-apply: work kept at $TMP"; fi; }
+trap cleanup EXIT
+
+mkdir -p "$TMP/src/com/example/synthetic" "$TMP/classes" "$TMP/dex" "$TMP/res/values"
+cat > "$TMP/AndroidManifest.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.synthetic"
+    android:versionCode="1"
+    android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="@string/app_name">
+        <activity android:name=".ProbeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+XML
+cat > "$TMP/res/values/strings.xml" <<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Synthetic</string>
+</resources>
+XML
+cat > "$TMP/src/com/example/synthetic/ProbeActivity.java" <<'JAVA'
+package com.example.synthetic;
+
+import android.app.Activity;
+import android.os.Bundle;
+
+public class ProbeActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        System.out.println(probeString());
+    }
+
+    public static String probeString() {
+        return "Google Play Services not available";
+    }
+}
+JAVA
+
+"$AAPT2" compile --dir "$TMP/res" -o "$TMP/res.zip" >/dev/null
+"$AAPT2" link -I "$ANDROID_JAR" --manifest "$TMP/AndroidManifest.xml" -o "$TMP/base.apk" \
+  --min-sdk-version 21 --target-sdk-version 34 "$TMP/res.zip" >/dev/null
+"$JAVAC" -source 8 -target 8 -cp "$ANDROID_JAR" -d "$TMP/classes" \
+  "$TMP/src/com/example/synthetic/ProbeActivity.java" >/dev/null 2>&1 || \
+  "$JAVAC" --release 8 -cp "$ANDROID_JAR" -d "$TMP/classes" \
+  "$TMP/src/com/example/synthetic/ProbeActivity.java" >/dev/null
+"$D8" --lib "$ANDROID_JAR" --min-api 21 --output "$TMP/dex" "$TMP"/classes/com/example/synthetic/*.class >/dev/null
+( cd "$TMP/dex" && zip -q -j "$TMP/base.apk" classes.dex )
+"$ZIPALIGN" -f 4 "$TMP/base.apk" "$TMP/aligned.apk" >/dev/null
+
+"$KEYTOOL" -genkeypair -keystore "$TMP/test.jks" -storepass android -keypass android \
+  -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Synthetic Test" >/dev/null 2>&1
+"$APKSIGNER" sign --ks "$TMP/test.jks" --ks-pass pass:android --key-pass pass:android \
+  --ks-key-alias test --out "$TMP/input.apk" "$TMP/aligned.apk"
+"$APKSIGNER" verify "$TMP/input.apk"
+
+SPEC="enable=Remove privacy-sensitive permissions;;option=Remove privacy-sensitive permissions:stripCamera=true;;enable=Override certificate pinning;;enable=Spoof app signature"
+echo "==> Applying synthetic patch spec via :patches:syntheticApply"
+( cd "$REPO" && ./gradlew -q :patches:syntheticApply --no-daemon \
+    -Pbundle="$BUNDLE" -Pinput="$TMP/input.apk" -Poutput="$TMP/patched-unsigned.apk" -PpatchSpec="$SPEC" )
+
+[[ -f "$TMP/patched-unsigned.apk" ]] || { echo "ci-synthetic-apply: patcher produced no output APK" >&2; exit 1; }
+unzip -Z1 "$TMP/patched-unsigned.apk" | grep -qE '(^|/)classes[0-9]*\.dex$' || {
+  echo "ci-synthetic-apply: patched APK has no classes.dex" >&2; exit 1
+}
+
+# Patcher output is unsigned; sign with a fresh test key and verify both signing and manifest.
+"$ZIPALIGN" -f 4 "$TMP/patched-unsigned.apk" "$TMP/patched-aligned.apk" >/dev/null
+"$APKSIGNER" sign --ks "$TMP/test.jks" --ks-pass pass:android --key-pass pass:android \
+  --ks-key-alias test --out "$TMP/patched.apk" "$TMP/patched-aligned.apk"
+"$APKSIGNER" verify "$TMP/patched.apk"
+"$AAPT2" dump xmltree --file AndroidManifest.xml "$TMP/patched.apk" >"$TMP/patched-manifest.txt"
+"$AAPT2" dump badging "$TMP/patched.apk" >"$TMP/patched-badging.txt"
+
+if grep -qF 'android.permission.CAMERA' "$TMP/patched-manifest.txt"; then
+  echo "ci-synthetic-apply: FAIL camera permission was not removed" >&2; exit 1
+fi
+if ! grep -qF 'android:networkSecurityConfig' "$TMP/patched-manifest.txt"; then
+  echo "ci-synthetic-apply: FAIL networkSecurityConfig was not injected" >&2; exit 1
+fi
+if ! grep -qF 'android.permission.INTERNET' "$TMP/patched-manifest.txt"; then
+  echo "ci-synthetic-apply: FAIL unrelated permission disappeared" >&2; exit 1
+fi
+if ! grep -qE "package: name='com.example.synthetic'" "$TMP/patched-badging.txt"; then
+  echo "ci-synthetic-apply: FAIL patched package name changed unexpectedly" >&2; exit 1
+fi
+if ! unzip -Z1 "$TMP/patched.apk" | grep -qE '(^|/)classes[0-9]*\.dex$'; then
+  echo "ci-synthetic-apply: FAIL signed patched APK has no classes.dex" >&2; exit 1
+fi
+if ! unzip -Z1 "$TMP/patched.apk" | grep -qE '^res/xml/network_security_config\.xml$'; then
+  echo "ci-synthetic-apply: FAIL network security config resource missing" >&2; exit 1
+fi
+if ! grep -qF 'app.template.extension.extension.SignatureHookApp' "$TMP/patched-manifest.txt"; then
+  echo "ci-synthetic-apply: FAIL SignatureHookApp was not injected into the manifest" >&2; exit 1
+fi
+if ! unzip -p "$TMP/patched.apk" 'classes*.dex' | strings | grep -F 'SignatureHookApp' >/dev/null; then
+  echo "ci-synthetic-apply: FAIL extension SignatureHookApp class missing from patched dex" >&2; exit 1
+fi
+echo "PASS — synthetic APK patched, signed, manifest/dex verified ($(basename "$BUNDLE"))"

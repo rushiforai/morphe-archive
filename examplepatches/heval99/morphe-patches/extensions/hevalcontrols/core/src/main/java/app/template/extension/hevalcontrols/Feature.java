@@ -102,6 +102,15 @@ public final class Feature {
      */
     public final boolean calm;
 
+    /**
+     * Home-screen group key (see {@link Groups}), or empty to infer it from {@link #category}. The category
+     * is then the section inside the group's page. Added 2026-12-19.
+     */
+    public final String group;
+
+    /** Extra search words, space separated (synonyms a user may type), or empty. Added 2026-12-19. */
+    public final String keywords;
+
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies) {
         this(id, name, description, category, defaultEnabled, restartRequired, buildTimeOnly, dependencies, KIND_SWITCH);
@@ -133,6 +142,13 @@ public final class Feature {
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
                    String choice, boolean calm, String page) {
+        this(id, name, description, category, defaultEnabled, restartRequired, buildTimeOnly, dependencies, kind, icon,
+                choice, calm, page, "", "");
+    }
+
+    public Feature(String id, String name, String description, String category, boolean defaultEnabled,
+                   boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
+                   String choice, boolean calm, String page, String group, String keywords) {
         if (!isValidId(id)) throw new IllegalArgumentException("Invalid feature id");
         boolean list = KIND_LIST.equals(kind);
         boolean isPage = KIND_PAGE.equals(kind);
@@ -154,6 +170,8 @@ public final class Feature {
         this.defaultEnabled = !list && !isPage && defaultEnabled;
         this.restartRequired = restartRequired;
         this.buildTimeOnly = buildTimeOnly;
+        this.group = Groups.isValidKey(group) ? group : "";
+        this.keywords = keywords == null ? "" : keywords;
         this.dependencies = dependencies == null || dependencies.isEmpty()
                 ? Collections.<String>emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(dependencies));

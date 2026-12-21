@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Disable Dynamic Splash",
@@ -91,6 +91,38 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks premium coaching and lessons, and removes subscription prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess.chesscoach",
+          "name": "Dr. Wolf",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.59.0",
+              "versionCodes": {
+                "ARM64_V8A": 1543,
+                "ARMEABI_V7A": 1543,
+                "X86_64": 1543,
+                "X86": 1543
+              },
+              "isExperimental": false,
+              "minSdk": 21,
               "description": null
             }
           ]

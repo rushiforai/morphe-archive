@@ -57,12 +57,10 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -139,29 +137,28 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private static final GradientPreset[] PRESETS = {
-            new GradientPreset("Sunset", "#FF512F", "", "#F09819"),
-            new GradientPreset("Aurora", "#00C6FF", "#7B2FF7", "#F107A3"),
-            new GradientPreset("Sakura", "#EC008C", "", "#FC6767"),
-            new GradientPreset("Cyber", "#6A11CB", "", "#2575FC"),
-            new GradientPreset("Royal Gold", "#B8860B", "", "#FFB800"),
-            new GradientPreset("Ocean", "#134E5E", "", "#71B280"),
-            new GradientPreset("Cotton Candy", "#FF9A9E", "#FAD0C4", "#A1C4FD"),
-            new GradientPreset("Neon Lime", "#A8FF78", "", "#78FFD6"),
-            new GradientPreset("Midnight", "#0B0F1A", "", "#243B55"),
-            new GradientPreset("Espresso", "#3E2723", "", "#795548"),
-            new GradientPreset("Peach Fuzz", "#FFECD2", "", "#FCB69F"),
-            new GradientPreset("Flame", "#CB2D3E", "", "#EF473A"),
+        new GradientPreset("Sunset", "#FF512F", "", "#F09819"),
+        new GradientPreset("Aurora", "#00C6FF", "#7B2FF7", "#F107A3"),
+        new GradientPreset("Sakura", "#EC008C", "", "#FC6767"),
+        new GradientPreset("Cyber", "#6A11CB", "", "#2575FC"),
+        new GradientPreset("Royal Gold", "#B8860B", "", "#FFB800"),
+        new GradientPreset("Ocean", "#134E5E", "", "#71B280"),
+        new GradientPreset("Cotton Candy", "#FF9A9E", "#FAD0C4", "#A1C4FD"),
+        new GradientPreset("Neon Lime", "#A8FF78", "", "#78FFD6"),
+        new GradientPreset("Midnight", "#0B0F1A", "", "#243B55"),
+        new GradientPreset("Espresso", "#3E2723", "", "#795548"),
+        new GradientPreset("Peach Fuzz", "#FFECD2", "", "#FCB69F"),
+        new GradientPreset("Flame", "#CB2D3E", "", "#EF473A"),
     };
 
     private static final String[] QUICK_EMOJIS = {
-            "\u2728", "\uD83D\uDD25", "\u2764\uFE0F", "\u2615",
-            "\uD83E\uDDCB", "\uD83C\uDF19", "\uD83C\uDFA7", "\uD83E\uDEF6",
-            "\uD83D\uDCF8", "\uD83D\uDC85", "\uD83C\uDF5C", "\uD83C\uDFAE",
-            "\uD83C\uDF38", "\u26A1", "\uD83E\uDD42", "\uD83E\uDDF8",
+        "\u2728", "\uD83D\uDD25", "\u2764\uFE0F", "\u2615",
+        "\uD83E\uDDCB", "\uD83C\uDF19", "\uD83C\uDFA7", "\uD83E\uDEF6",
+        "\uD83D\uDCF8", "\uD83D\uDC85", "\uD83C\uDF5C", "\uD83C\uDFAE",
+        "\uD83C\uDF38", "\u26A1", "\uD83E\uDD42", "\uD83E\uDDF8",
     };
 
-    private static WeakReference<LocketCustomCaptionsDialog> activeDialogRef =
-            new WeakReference<>(null);
+    private static WeakReference<LocketCustomCaptionsDialog> activeDialogRef = new WeakReference<>(null);
 
     private final Activity hostActivity;
     private final Runnable onChanged;
@@ -202,6 +199,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private TextView charCountView;
     private TextView validationErrorView;
     private boolean hasValidationError;
+    private boolean validationErrorIsDelimiter;
     private boolean emojiErrorHighlighted;
     private boolean textErrorHighlighted;
 
@@ -264,13 +262,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         boolean lastActive;
         int lastColor;
 
-        StopChipViews(
-                LinearLayout root,
-                GradientDrawable bgDrawable,
-                View colorDot,
-                GradientDrawable dotDrawable,
-                TextView titleView,
-                TextView hexView) {
+        StopChipViews(LinearLayout root, GradientDrawable bgDrawable, View colorDot, GradientDrawable dotDrawable,
+                TextView titleView, TextView hexView) {
             this.root = root;
             this.bgDrawable = bgDrawable;
             this.colorDot = colorDot;
@@ -330,8 +323,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         this.density = dm.density > 0f ? dm.density : 1f;
         this.fontBold = resolveBoldFont(activity);
         this.fontMedium = resolveMediumFont(activity);
-        this.cards = new ArrayList<>(LocketCaptionPresets.parseCustomCards(
-                LocketSettings.CUSTOM_CAPTIONS_SPEC.get()));
+        this.cards = new ArrayList<>(LocketCaptionPresets.parseCustomCards(LocketSettings.CUSTOM_CAPTIONS_SPEC.get()));
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(false);
@@ -349,6 +341,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private static Typeface resolveMediumFont(Activity activity) {
         return LocketFonts.resolveUiTypeface(activity, LocketFonts.WEIGHT_MEDIUM);
     }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -376,9 +369,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private boolean hasUnsavedEdits() {
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         return hasUnsavedCaptionInput(editingIndex, rawText);
     }
 
@@ -394,9 +385,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (dismissingAnimated || !isShowing()) {
             return false;
         }
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         if (resolveSwipeDismissAction(editingIndex, rawText) == SWIPE_ACTION_RESTORE_AND_PROMPT) {
             restoreSheetAfterCancelledSwipe();
             requestDismiss();
@@ -418,15 +407,9 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             return;
         }
         if (hasUnsavedEdits() && LocketUiKit.isActivityAlive(hostActivity)) {
-            LocketUiKit.showConfirmDialog(
-                    hostActivity,
-                    "Discard unsaved changes?",
-                    "Your current caption edits have not been saved yet.",
-                    "Discard",
-                    "Keep editing",
-                    true,
-                    this::animateAndDismiss
-            );
+            LocketUiKit.showConfirmDialog(hostActivity, "Discard unsaved changes?",
+                    "Your current caption edits have not been saved yet.", "Discard", "Keep editing",
+                    true, this::animateAndDismiss);
             return;
         }
         animateAndDismiss();
@@ -473,8 +456,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void configureWindow() {
-        LocketBottomSheetChrome.configureWindow(
-                getWindow(), backdropView, sheetContainer, dp(32), dp(14), true);
+        LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetContainer, dp(32), dp(14), true);
         LocketBottomSheetChrome.applyTabletMaxWidth(sheetContainer);
     }
 
@@ -486,8 +468,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         FrameLayout backdrop = new FrameLayout(getContext());
         backdrop.setBackgroundColor(COLOR_SCRIM);
         backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setOnClickListener(v -> requestDismiss());
         this.backdropView = backdrop;
 
@@ -496,11 +478,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         sheet.setClickable(true);
         sheet.setBackground(buildSheetBackground());
         sheet.setPaddingRelative(0, dp(10), 0, dp(14));
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-        );
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         sheetLp.topMargin = dp(32);
         sheet.setLayoutParams(sheetLp);
         this.sheetContainer = sheet;
@@ -521,31 +500,27 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
                     int available = MeasureSpec.getSize(heightMeasureSpec);
                     if (available > 0) {
-                        boolean warningVisible = disabledWarningBar != null
-                                && disabledWarningBar.getVisibility() == View.VISIBLE;
+                        boolean warningVisible =
+                                disabledWarningBar != null && disabledWarningBar.getVisibility() == View.VISIBLE;
                         int chromeAllowance = dp(warningVisible ? 192 : 136);
-                        int remaining = available > chromeAllowance
-                                ? available - chromeAllowance
-                                : Math.max(1, available / 2);
+                        int remaining =
+                                available > chromeAllowance ? available - chromeAllowance : Math.max(1, available / 2);
                         cappedHeight = Math.min(maxScrollHeight, Math.max(1, remaining));
                     }
                 }
-                super.onMeasure(
-                        widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(cappedHeight, MeasureSpec.AT_MOST)
-                );
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cappedHeight, MeasureSpec.AT_MOST));
             }
         };
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         this.mainScrollView = scroll;
 
         LinearLayout content = new LinearLayout(getContext());
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPaddingRelative(dp(16), dp(4), dp(16), dp(16));
-        content.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.setLayoutParams(
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 1. Hero Live Preview Stage
         content.addView(buildPreviewStage());
@@ -553,8 +528,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         // 2. Composer Card (Inputs + Validation + Emoji Strip + Segmented Gradient Studio + CTA)
         LinearLayout composer = buildCard();
         composer.setPaddingRelative(dp(14), dp(14), dp(14), dp(14));
-        LinearLayout.LayoutParams composerLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams composerLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         composerLp.topMargin = dp(12);
         composer.setLayoutParams(composerLp);
 
@@ -578,8 +553,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         content.addView(savedSectionHeader);
 
         listContainer = buildCard();
-        listContainer.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        listContainer.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(listContainer);
 
         clearAllBtn = buildClearAllButton();
@@ -615,8 +590,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private LinearLayout buildCard() {
-        return LocketBottomSheetChrome.buildCard(
-                getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
+        return LocketBottomSheetChrome.buildCard(getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
     }
 
     private GradientDrawable buildSubCardBackground() {
@@ -636,13 +610,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private View buildGrabber() {
-        return LocketBottomSheetChrome.buildGrabber(
-                getContext(),
-                density,
-                COLOR_WHITE_20,
-                sheetContainer,
-                this::canDismissOnGrabberSwipe,
-                this::dismissDirectlyAfterSwipe);
+        return LocketBottomSheetChrome.buildGrabber(getContext(), density, COLOR_WHITE_20, sheetContainer,
+                this::canDismissOnGrabberSwipe, this::dismissDirectlyAfterSwipe);
     }
 
     private View buildHeader() {
@@ -650,8 +619,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPaddingRelative(dp(20), dp(4), dp(12), dp(10));
-        header.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        header.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView title = new TextView(getContext());
         title.setText("Custom Captions Studio");
@@ -662,24 +631,22 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LocketUiKit.setHeadingRole(title);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMarginEnd(dp(8));
         title.setLayoutParams(titleLp);
         header.addView(title);
 
         liveBadgePill = buildLivePill();
-        LinearLayout.LayoutParams liveLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams liveLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         liveLp.setMarginEnd(dp(6));
         liveBadgePill.setLayoutParams(liveLp);
-        liveBadgePill.setVisibility(
-                LocketCaptionPresets.isLiveSyncAvailable() ? View.VISIBLE : View.GONE);
+        liveBadgePill.setVisibility(LocketCaptionPresets.isLiveSyncAvailable() ? View.VISIBLE : View.GONE);
         header.addView(liveBadgePill);
 
         countBadgePill = buildGoldPill(cards.size() + " / " + MAX_CUSTOM_CARDS);
-        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams countLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         countLp.setMarginEnd(dp(8));
         countBadgePill.setLayoutParams(countLp);
         header.addView(countBadgePill);
@@ -719,8 +686,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private View buildCloseButton() {
-        return LocketBottomSheetChrome.buildCloseButton(
-                getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
+        return LocketBottomSheetChrome.buildCloseButton(getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
                 "Close Custom Captions Studio", this::requestDismiss);
     }
 
@@ -735,8 +701,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         bg.setStroke(dp(1), COLOR_GOLD_STROKE);
         bar.setBackground(bg);
 
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(dp(16));
         lp.setMarginEnd(dp(16));
         lp.bottomMargin = dp(8);
@@ -748,8 +714,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         msg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         msg.setTypeface(fontBold);
         msg.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         msgLp.setMarginEnd(dp(8));
         msg.setLayoutParams(msgLp);
         bar.addView(msg);
@@ -764,18 +729,14 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         enableBtn.setTypeface(fontBold);
         enableBtn.setPaddingRelative(dp(14), dp(10), dp(14), dp(10));
         int btnRadius = dp(12);
-        GradientDrawable btnBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{COLOR_GOLD_LIGHT, COLOR_GOLD}
-        );
+        GradientDrawable btnBg =
+                new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {COLOR_GOLD_LIGHT, COLOR_GOLD});
         btnBg.setCornerRadius(btnRadius);
-        enableBtn.setBackground(
-                LocketUiKit.rippleBackground(btnBg, btnRadius, LocketUiKit.COLOR_RIPPLE));
+        enableBtn.setBackground(LocketUiKit.rippleBackground(btnBg, btnRadius, LocketUiKit.COLOR_RIPPLE));
         enableBtn.setClickable(true);
         LocketUiKit.setButtonRole(enableBtn);
         enableBtn.setOnClickListener(v -> {
             LocketSettings.CUSTOM_CAPTIONS_STUDIO.set(hostActivity, true);
-            LocketPreferences.flush(hostActivity);
             boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
             updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
             refreshWarningBarVisibility();
@@ -783,12 +744,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 onChanged.run();
             }
             Toast.makeText(
-                    hostActivity,
-                    syncedLive
-                            ? "Custom captions enabled. Updated live."
-                            : "Custom captions enabled. Restart Locket to apply.",
-                    Toast.LENGTH_SHORT
-            ).show();
+                            hostActivity,
+                            syncedLive
+                                    ? "Custom captions enabled. Updated live."
+                                    : "Custom captions enabled. Restart Locket to apply.",
+                            Toast.LENGTH_SHORT)
+                    .show();
         });
         bar.addView(enableBtn);
         return bar;
@@ -801,8 +762,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         notice.setTypeface(fontMedium);
         notice.setGravity(Gravity.CENTER);
         notice.setPaddingRelative(dp(16), dp(10), dp(16), dp(2));
-        notice.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        notice.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         this.footerNoticeView = notice;
         updateLiveSyncIndicators(LocketCaptionPresets.isLiveSyncAvailable());
         return notice;
@@ -813,9 +774,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             liveBadgePill.setVisibility(liveAvailable ? View.VISIBLE : View.GONE);
         }
         if (footerNoticeView != null) {
-            footerNoticeView.setText(liveAvailable
-                    ? "Updated live in the caption picker"
-                    : "Restart Locket to refresh the caption picker");
+            footerNoticeView.setText(
+                    liveAvailable
+                            ? "Updated live in the caption picker"
+                            : "Restart Locket to refresh the caption picker");
         }
     }
 
@@ -828,8 +790,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         header.setLetterSpacing(0.08f);
         header.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LocketUiKit.setHeadingRole(header);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(16);
         lp.bottomMargin = dp(8);
         lp.setMarginStart(dp(4));
@@ -847,13 +809,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         btn.setGravity(Gravity.CENTER);
         btn.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
         int radius = dp(14);
-        GradientDrawable bg = LocketUiKit.roundedRect(
-                COLOR_DANGER_TINT, radius, dp(1), COLOR_DANGER_STROKE);
+        GradientDrawable bg = LocketUiKit.roundedRect(COLOR_DANGER_TINT, radius, dp(1), COLOR_DANGER_STROKE);
         btn.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
         btn.setClickable(true);
         LocketUiKit.setButtonRole(btn);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(10);
         btn.setLayoutParams(lp);
         btn.setOnClickListener(v -> confirmClearAll());
@@ -880,8 +841,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                     persistChanges(false);
                     rebuildCardsList();
                     updatePreview();
-                }
-        );
+                });
     }
 
     private View buildPreviewStage() {
@@ -893,13 +853,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         stageBg.setStroke(dp(1), 0x1AFFFFFF);
         stage.setBackground(stageBg);
         stage.setClipToOutline(true);
-        stage.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        stage.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         stageGlowView = new AmbientGlowView(getContext());
         stageGlowView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        stageGlowView.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stageGlowView.setLayoutParams(
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stage.addView(stageGlowView);
 
         // Editing indicator pill (top-start of stage, visible only when editingIndex >= 0)
@@ -908,14 +868,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         editPill.setGravity(Gravity.CENTER_VERTICAL);
         editPill.setPaddingRelative(dp(10), dp(4), dp(10), dp(4));
         int editRadius = dp(12);
-        GradientDrawable editBg = LocketUiKit.roundedRect(
-                COLOR_GOLD_BANNER, editRadius, dp(1), COLOR_GOLD_STROKE);
-        editPill.setBackground(
-                LocketUiKit.rippleBackground(editBg, editRadius, LocketUiKit.COLOR_RIPPLE));
+        GradientDrawable editBg = LocketUiKit.roundedRect(COLOR_GOLD_BANNER, editRadius, dp(1), COLOR_GOLD_STROKE);
+        editPill.setBackground(LocketUiKit.rippleBackground(editBg, editRadius, LocketUiKit.COLOR_RIPPLE));
         editPill.setClickable(true);
         LocketUiKit.setButtonRole(editPill);
-        FrameLayout.LayoutParams editLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        FrameLayout.LayoutParams editLp =
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         editLp.gravity = Gravity.TOP | Gravity.START;
         editLp.setMarginStart(dp(12));
         editLp.topMargin = dp(10);
@@ -941,13 +899,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         previewPill.setMaxWidth(dp(290));
         previewPill.setPaddingRelative(dp(20), dp(10), dp(20), dp(10));
         previewPill.setElevation(dp(8));
-        previewPillBg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                resolveActiveGradientColors());
+        previewPillBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, resolveActiveGradientColors());
         previewPillBg.setCornerRadius(dp(24));
         previewPill.setBackground(previewPillBg);
-        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        FrameLayout.LayoutParams pillLp =
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillLp.gravity = Gravity.CENTER;
         pillLp.topMargin = dp(38);
         pillLp.bottomMargin = dp(30);
@@ -961,8 +917,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         stageStopBadge.setTextColor(COLOR_WHITE_60);
         stageStopBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         stageStopBadge.setTypeface(fontMedium);
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        FrameLayout.LayoutParams badgeLp =
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         badgeLp.gravity = Gravity.BOTTOM | Gravity.END;
         badgeLp.setMarginEnd(dp(12));
         badgeLp.bottomMargin = dp(8);
@@ -980,8 +936,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         error.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         error.setVisibility(View.GONE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(6);
         error.setLayoutParams(lp);
         return error;
@@ -991,8 +947,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         emojiInput = buildInput("\u2014", LocketCaptionPresets.MAX_EMOJI_LENGTH);
         emojiInputBg = buildSubCardBackground();
@@ -1003,8 +959,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         emojiInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         emojiInput.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         emojiInput.setPaddingRelative(dp(6), dp(10), dp(6), dp(10));
-        LinearLayout.LayoutParams emojiLp = new LinearLayout.LayoutParams(
-                dp(54), ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams emojiLp = new LinearLayout.LayoutParams(dp(54), ViewGroup.LayoutParams.WRAP_CONTENT);
         emojiLp.setMarginEnd(dp(8));
         emojiInput.setLayoutParams(emojiLp);
         row.addView(emojiInput);
@@ -1016,24 +971,20 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         captionBoxBg = buildSubCardBackground();
         captionBoxView.setBackground(captionBoxBg);
         captionBoxView.setPaddingRelative(dp(12), 0, dp(10), 0);
-        captionBoxView.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        captionBoxView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        textInput = buildInput(
-                "Card caption (e.g. Coffee date)\u2026",
-                LocketCaptionPresets.MAX_TEXT_LENGTH
-        );
+        textInput = buildInput("Card caption (e.g. Coffee date)\u2026", LocketCaptionPresets.MAX_TEXT_LENGTH);
         textInput.setContentDescription("Caption text");
         textInput.setBackground(null);
         textInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         textInput.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         textInput.setPaddingRelative(0, dp(11), dp(6), dp(11));
-        textInput.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        textInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         textInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE
-                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                    && event.getAction() == KeyEvent.ACTION_UP)) {
+                    || (event != null
+                            && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                            && event.getAction() == KeyEvent.ACTION_UP)) {
                 saveOrAddCurrentCard();
                 return true;
             }
@@ -1052,12 +1003,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
         TextWatcher previewWatcher = new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
 
             @Override
             public void afterTextChanged(Editable s) {
@@ -1075,15 +1024,15 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private View buildEmojiQuickStrip() {
         HorizontalScrollView scroll = new HorizontalScrollView(getContext());
         scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams scrollLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         scrollLp.topMargin = dp(10);
         scroll.setLayoutParams(scrollLp);
 
         LinearLayout emojiRow = new LinearLayout(getContext());
         emojiRow.setOrientation(LinearLayout.HORIZONTAL);
-        emojiRow.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        emojiRow.setLayoutParams(
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         int touchPx = dp(LocketUiKit.TOUCH_TARGET_DP);
         noEmojiChip = new TextView(getContext());
@@ -1097,8 +1046,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         noEmojiChip.setPaddingRelative(dp(12), dp(8), dp(12), dp(8));
         noEmojiChip.setClickable(true);
         LocketUiKit.setButtonRole(noEmojiChip);
-        LinearLayout.LayoutParams noneLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams noneLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noneLp.setMarginEnd(dp(6));
         noEmojiChip.setLayoutParams(noneLp);
         noEmojiChip.setOnClickListener(v -> emojiInput.setText(""));
@@ -1114,12 +1063,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             chip.setMinimumHeight(touchPx);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
             chip.setPaddingRelative(dp(10), dp(8), dp(10), dp(8));
-            chip.setBackground(LocketUiKit.rippleBackground(
-                    buildChipBackground(), dp(10), LocketUiKit.COLOR_RIPPLE));
+            chip.setBackground(LocketUiKit.rippleBackground(buildChipBackground(), dp(10), LocketUiKit.COLOR_RIPPLE));
             chip.setClickable(true);
             LocketUiKit.setButtonRole(chip);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i < QUICK_EMOJIS.length - 1) {
                 clp.setMarginEnd(dp(6));
             }
@@ -1144,21 +1092,19 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         trackBg.setStroke(dp(1), COLOR_WHITE_08);
         track.setBackground(trackBg);
 
-        LinearLayout.LayoutParams trackLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams trackLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         trackLp.topMargin = dp(12);
         track.setLayoutParams(trackLp);
 
         presetsTabBtn = buildSegmentTabButton("Presets", () -> switchTab(TAB_PRESETS));
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         leftLp.setMarginEnd(dp(2));
         presetsTabBtn.setLayoutParams(leftLp);
         track.addView(presetsTabBtn);
 
         customTabBtn = buildSegmentTabButton("Custom", () -> switchTab(TAB_CUSTOM));
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         rightLp.setMarginStart(dp(2));
         customTabBtn.setLayoutParams(rightLp);
         track.addView(customTabBtn);
@@ -1183,8 +1129,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private View buildPresetsPanel() {
         LinearLayout panel = new LinearLayout(getContext());
         panel.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams panelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         panelLp.topMargin = dp(12);
         panel.setLayoutParams(panelLp);
 
@@ -1194,8 +1140,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         for (int r = 0; r < rows; r++) {
             LinearLayout rowLayout = new LinearLayout(getContext());
             rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             if (r > 0) {
                 rowLp.topMargin = dp(8);
             }
@@ -1223,12 +1169,11 @@ public final class LocketCustomCaptionsDialog extends Dialog {
                 chip.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
                 chip.setClickable(true);
                 chip.setFocusable(true);
-                String autoTxt = LocketCaptionPresets.pickAutoTextColor(
-                        p.fromHex, p.midHex, p.toHex);
+                String autoTxt = LocketCaptionPresets.pickAutoTextColor(p.fromHex, p.midHex, p.toHex);
                 chip.setTextColor(LocketCaptionPresets.parseCssColorInt(autoTxt, COLOR_WHITE));
 
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                LinearLayout.LayoutParams clp =
+                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 if (c < cols - 1) {
                     clp.setMarginEnd(dp(8));
                 }
@@ -1244,14 +1189,14 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout actionsRow = new LinearLayout(getContext());
         actionsRow.setOrientation(LinearLayout.HORIZONTAL);
         actionsRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams actionsLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionsLp.topMargin = dp(10);
         actionsRow.setLayoutParams(actionsLp);
 
         TextView randomizeBtn = buildToolbarButton("Randomize", this::shuffleHarmoniousGradient);
-        LinearLayout.LayoutParams randLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams randLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         randLp.setMarginEnd(dp(8));
         randomizeBtn.setLayoutParams(randLp);
         actionsRow.addView(randomizeBtn);
@@ -1262,10 +1207,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         customizeBtn.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         customizeBtn.setPaddingRelative(dp(14), dp(10), dp(10), dp(10));
         int cRadius = dp(10);
-        GradientDrawable cBg = LocketUiKit.roundedRect(
-                COLOR_GOLD_TINT, cRadius, dp(1), COLOR_GOLD_STROKE);
-        customizeBtn.setBackground(
-                LocketUiKit.rippleBackground(cBg, cRadius, LocketUiKit.COLOR_RIPPLE));
+        GradientDrawable cBg = LocketUiKit.roundedRect(COLOR_GOLD_TINT, cRadius, dp(1), COLOR_GOLD_STROKE);
+        customizeBtn.setBackground(LocketUiKit.rippleBackground(cBg, cRadius, LocketUiKit.COLOR_RIPPLE));
         customizeBtn.setClickable(true);
         customizeBtn.setContentDescription("Customize gradient colors");
         LocketUiKit.setButtonRole(customizeBtn);
@@ -1279,8 +1222,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         customizeBtn.addView(customizeLabel);
 
         ImageView customizeChevron = new ImageView(getContext());
-        customizeChevron.setImageDrawable(
-                LocketUiKit.chevronEndDrawable(getContext(), COLOR_GOLD_LIGHT));
+        customizeChevron.setImageDrawable(LocketUiKit.chevronEndDrawable(getContext(), COLOR_GOLD_LIGHT));
         customizeChevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         customizeChevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(dp(18), dp(18));
@@ -1302,8 +1244,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private View buildCustomGradientPanel() {
         LinearLayout panel = new LinearLayout(getContext());
         panel.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams panelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         panelLp.topMargin = dp(12);
         panel.setLayoutParams(panelLp);
 
@@ -1311,26 +1253,23 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout stopsRow = new LinearLayout(getContext());
         stopsRow.setOrientation(LinearLayout.HORIZONTAL);
         stopsRow.setGravity(Gravity.CENTER_VERTICAL);
-        stopsRow.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        stopsRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         topStopChip = buildStopChip("Top", () -> selectColorTarget(TARGET_TOP));
-        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         topLp.setMarginEnd(dp(6));
         topStopChip.root.setLayoutParams(topLp);
         stopsRow.addView(topStopChip.root);
 
         midStopChip = buildStopChip("Mid", () -> selectColorTarget(TARGET_MID));
-        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         midLp.setMarginEnd(dp(6));
         midStopChip.root.setLayoutParams(midLp);
         stopsRow.addView(midStopChip.root);
 
         bottomStopChip = buildStopChip("Bottom", () -> selectColorTarget(TARGET_BOTTOM));
-        bottomStopChip.root.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bottomStopChip.root.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stopsRow.addView(bottomStopChip.root);
 
         panel.addView(stopsRow);
@@ -1339,37 +1278,34 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout toolbar = new LinearLayout(getContext());
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams tbLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tbLp.topMargin = dp(8);
         toolbar.setLayoutParams(tbLp);
 
         toggleMidBtn = buildToolbarButton("+ 3rd stop", this::toggleMidStop);
-        LinearLayout.LayoutParams tmLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
+        LinearLayout.LayoutParams tmLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f);
         tmLp.setMarginEnd(dp(6));
         toggleMidBtn.setLayoutParams(tmLp);
         toolbar.addView(toggleMidBtn);
 
         TextView flipBtn = buildToolbarButton("Flip", this::flipGradientStops);
         flipBtn.setContentDescription("Flip top and bottom gradient stops");
-        LinearLayout.LayoutParams flipLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
+        LinearLayout.LayoutParams flipLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f);
         flipLp.setMarginEnd(dp(6));
         flipBtn.setLayoutParams(flipLp);
         toolbar.addView(flipBtn);
 
         TextView shuffleBtn = buildToolbarButton("Randomize", this::shuffleHarmoniousGradient);
-        shuffleBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
+        shuffleBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
         toolbar.addView(shuffleBtn);
 
         panel.addView(toolbar);
 
         // 3. Embedded Accessible 2D HSV Color Picker + Hue bar + Hex input + 10 anchor dots
         colorPicker = new LocketHsvColorPickerView(getContext(), density, fontBold);
-        LinearLayout.LayoutParams cpLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams cpLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cpLp.topMargin = dp(10);
         colorPicker.setLayoutParams(cpLp);
         colorPicker.setOnColorChangedListener(this::onColorPicked);
@@ -1384,8 +1320,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         textColTitle.setLetterSpacing(0.08f);
         textColTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LocketUiKit.setHeadingRole(textColTitle);
-        LinearLayout.LayoutParams tcTitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams tcTitleLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tcTitleLp.topMargin = dp(12);
         tcTitleLp.bottomMargin = dp(6);
         textColTitle.setLayoutParams(tcTitleLp);
@@ -1394,30 +1330,27 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout textModeRow = new LinearLayout(getContext());
         textModeRow.setOrientation(LinearLayout.HORIZONTAL);
         textModeRow.setGravity(Gravity.CENTER_VERTICAL);
-        textModeRow.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        textModeRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         int modeChipRadius = dp(10);
         textModeAutoBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
         textModeAutoBtn = buildTextModeChip("Auto", textModeAutoBg, () -> selectTextMode(TEXT_MODE_AUTO));
-        LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams autoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         autoLp.setMarginEnd(dp(6));
         textModeAutoBtn.setLayoutParams(autoLp);
         textModeRow.addView(textModeAutoBtn);
 
         textModeWhiteBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
         textModeWhiteBtn = buildTextModeChip("White", textModeWhiteBg, () -> selectTextMode(TEXT_MODE_WHITE));
-        LinearLayout.LayoutParams whiteLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams whiteLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         whiteLp.setMarginEnd(dp(6));
         textModeWhiteBtn.setLayoutParams(whiteLp);
         textModeRow.addView(textModeWhiteBtn);
 
         textModeDarkBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, modeChipRadius, dp(1), COLOR_WHITE_08);
         textModeDarkBtn = buildTextModeChip("Dark", textModeDarkBg, () -> selectTextMode(TEXT_MODE_DARK));
-        LinearLayout.LayoutParams darkLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams darkLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         darkLp.setMarginEnd(dp(6));
         textModeDarkBtn.setLayoutParams(darkLp);
         textModeRow.addView(textModeDarkBtn);
@@ -1433,8 +1366,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         textModeCustomBtn.setClickable(true);
         textModeCustomBtn.setFocusable(true);
         textModeCustomBtn.setContentDescription("Custom text color");
-        textModeCustomBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f));
+        textModeCustomBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f));
         textModeCustomBtn.setOnClickListener(v -> selectTextMode(TEXT_MODE_CUSTOM));
 
         textModeCustomDot = new View(getContext());
@@ -1469,8 +1401,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         chip.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         chip.setContentDescription(label + " gradient color stop");
         chip.setPaddingRelative(dp(9), dp(8), dp(9), dp(8));
-        GradientDrawable bgDrawable = LocketUiKit.roundedRect(
-                COLOR_SUBCARD_BG, radius, dp(1), COLOR_WHITE_08);
+        GradientDrawable bgDrawable = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, radius, dp(1), COLOR_WHITE_08);
         chip.setBackground(LocketUiKit.rippleBackground(bgDrawable, radius, LocketUiKit.COLOR_RIPPLE));
         chip.setClickable(true);
         chip.setFocusable(true);
@@ -1490,8 +1421,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout textCol = new LinearLayout(getContext());
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView titleView = new TextView(getContext());
         titleView.setText(label);
@@ -1524,8 +1454,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         btn.setGravity(Gravity.CENTER);
         btn.setSingleLine(true);
         btn.setPaddingRelative(dp(10), dp(10), dp(10), dp(10));
-        btn.setBackground(LocketUiKit.rippleBackground(
-                buildSubCardBackground(), dp(12), LocketUiKit.COLOR_RIPPLE));
+        btn.setBackground(LocketUiKit.rippleBackground(buildSubCardBackground(), dp(12), LocketUiKit.COLOR_RIPPLE));
         btn.setClickable(true);
         LocketUiKit.setButtonRole(btn);
         btn.setOnClickListener(v -> action.run());
@@ -1552,8 +1481,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams rowLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rowLp.topMargin = dp(14);
         row.setLayoutParams(rowLp);
 
@@ -1566,14 +1495,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         cancelEditBtn.setTypeface(fontBold);
         cancelEditBtn.setGravity(Gravity.CENTER);
         cancelEditBtn.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable cancelBg = LocketUiKit.roundedRect(
-                COLOR_SUBCARD_BG, ctaRadius, dp(1), COLOR_WHITE_08);
-        cancelEditBtn.setBackground(
-                LocketUiKit.rippleBackground(cancelBg, ctaRadius, LocketUiKit.COLOR_RIPPLE));
+        GradientDrawable cancelBg = LocketUiKit.roundedRect(COLOR_SUBCARD_BG, ctaRadius, dp(1), COLOR_WHITE_08);
+        cancelEditBtn.setBackground(LocketUiKit.rippleBackground(cancelBg, ctaRadius, LocketUiKit.COLOR_RIPPLE));
         cancelEditBtn.setClickable(true);
         LocketUiKit.setButtonRole(cancelEditBtn);
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams cancelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cancelLp.setMarginEnd(dp(8));
         cancelEditBtn.setLayoutParams(cancelLp);
         cancelEditBtn.setVisibility(View.GONE);
@@ -1588,17 +1515,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         primaryCtaBtn.setTypeface(fontBold);
         primaryCtaBtn.setGravity(Gravity.CENTER);
         primaryCtaBtn.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
-        GradientDrawable addBg = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{COLOR_GOLD_LIGHT, COLOR_GOLD}
-        );
+        GradientDrawable addBg =
+                new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[] {COLOR_GOLD_LIGHT, COLOR_GOLD});
         addBg.setCornerRadius(ctaRadius);
-        primaryCtaBtn.setBackground(
-                LocketUiKit.rippleBackground(addBg, ctaRadius, LocketUiKit.COLOR_RIPPLE));
+        primaryCtaBtn.setBackground(LocketUiKit.rippleBackground(addBg, ctaRadius, LocketUiKit.COLOR_RIPPLE));
         primaryCtaBtn.setClickable(true);
         LocketUiKit.setButtonRole(primaryCtaBtn);
-        primaryCtaBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        primaryCtaBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         primaryCtaBtn.setOnClickListener(v -> saveOrAddCurrentCard());
         row.addView(primaryCtaBtn);
 
@@ -1614,7 +1537,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         et.setTypeface(fontMedium);
         et.setSingleLine(true);
-        et.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLength)});
+        et.setFilters(new InputFilter[] {new InputFilter.LengthFilter(maxLength)});
         et.setPaddingRelative(dp(12), dp(10), dp(12), dp(10));
         et.setBackground(buildSubCardBackground());
         return et;
@@ -1640,8 +1563,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void styleSegmentButton(TextView btn, boolean active) {
         int radius = dp(10);
         if (active) {
-            GradientDrawable bg = LocketUiKit.roundedRect(
-                    COLOR_CARD_BG, radius, dp(1), COLOR_GOLD_STROKE);
+            GradientDrawable bg = LocketUiKit.roundedRect(COLOR_CARD_BG, radius, dp(1), COLOR_GOLD_STROKE);
             btn.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
             btn.setTextColor(COLOR_GOLD_LIGHT);
         } else {
@@ -1661,8 +1583,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         bottomColor = LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFFF09819);
         hasMidStop = !p.midHex.isEmpty();
         if (hasMidStop) {
-            midColor = LocketCaptionPresets.parseCssColorInt(
-                    p.midHex, interpolateColor(topColor, bottomColor));
+            midColor = LocketCaptionPresets.parseCssColorInt(p.midHex, interpolateColor(topColor, bottomColor));
         }
         if (!hasMidStop && activeTarget == TARGET_MID) {
             activeTarget = TARGET_TOP;
@@ -1719,15 +1640,15 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         float satB = 0.60f + random.nextFloat() * 0.32f;
         float valB = 0.66f + random.nextFloat() * 0.30f;
 
-        topColor = Color.HSVToColor(0xFF, new float[]{baseHue, satA, valA});
+        topColor = Color.HSVToColor(0xFF, new float[] {baseHue, satA, valA});
         if (hasMidStop) {
             float midHue = wrapHue(baseHue + dir * spread);
             float botHue = wrapHue(baseHue + dir * spread * 2f);
-            midColor = Color.HSVToColor(0xFF, new float[]{midHue, (satA + satB) * 0.5f, 0.85f});
-            bottomColor = Color.HSVToColor(0xFF, new float[]{botHue, satB, valB});
+            midColor = Color.HSVToColor(0xFF, new float[] {midHue, (satA + satB) * 0.5f, 0.85f});
+            bottomColor = Color.HSVToColor(0xFF, new float[] {botHue, satB, valB});
         } else {
             float botHue = wrapHue(baseHue + dir * spread);
-            bottomColor = Color.HSVToColor(0xFF, new float[]{botHue, satB, valB});
+            bottomColor = Color.HSVToColor(0xFF, new float[] {botHue, satB, valB});
         }
         selectedPresetIndex = -1;
         refreshPresetChips();
@@ -1777,14 +1698,14 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         for (int i = 0; i < presetChipViews.size(); i++) {
             GradientPreset p = PRESETS[i];
             int[] cols = p.midHex.isEmpty()
-                    ? new int[]{
-                    LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                    LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
-            }
-                    : new int[]{
-                            LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
-                            LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
-                            LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+                    ? new int[] {
+                        LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                        LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
+                    }
+                    : new int[] {
+                        LocketCaptionPresets.parseCssColorInt(p.fromHex, 0xFF232526),
+                        LocketCaptionPresets.parseCssColorInt(p.midHex, 0xFF7B2FF7),
+                        LocketCaptionPresets.parseCssColorInt(p.toHex, 0xFF414345)
                     };
             boolean isSelected = (i == selectedPresetIndex);
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, cols);
@@ -1857,8 +1778,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
 
             boolean customSelected = (textMode == TEXT_MODE_CUSTOM);
             textModeCustomBg.setColor(customSelected ? COLOR_GOLD_TINT : COLOR_SUBCARD_BG);
-            textModeCustomBg.setStroke(
-                    dp(editingTextColor ? 2 : 1),
+            textModeCustomBg.setStroke(dp(editingTextColor ? 2 : 1),
                     customSelected ? COLOR_GOLD_STROKE : COLOR_WHITE_08);
             textModeCustomBtn.invalidate();
             textModeCustomLabel.setTextColor(customSelected ? COLOR_GOLD_LIGHT : COLOR_WHITE_60);
@@ -1899,9 +1819,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         int len = textInput.getText() == null ? 0 : textInput.getText().length();
         charCountView.setText(len + "/" + LocketCaptionPresets.MAX_TEXT_LENGTH);
-        charCountView.setTextColor(len >= LocketCaptionPresets.MAX_TEXT_LENGTH - 6
-                ? COLOR_GOLD
-                : COLOR_WHITE_50);
+        charCountView.setTextColor(len >= LocketCaptionPresets.MAX_TEXT_LENGTH - 6 ? COLOR_GOLD : COLOR_WHITE_50);
     }
 
     private void updateHeaderCounts() {
@@ -1963,9 +1881,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private int[] resolveActiveGradientColors() {
-        return hasMidStop
-                ? new int[]{topColor, midColor, bottomColor}
-                : new int[]{topColor, bottomColor};
+        return hasMidStop ? new int[] {topColor, midColor, bottomColor} : new int[] {topColor, bottomColor};
     }
 
     private void refreshNoEmojiChipState(boolean active) {
@@ -1975,10 +1891,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         lastNoEmojiChipActive = active;
         int radius = dp(10);
         if (active) {
-            GradientDrawable bg = LocketUiKit.roundedRect(
-                    COLOR_GOLD_TINT, radius, dp(1), COLOR_GOLD_STROKE);
-            noEmojiChip.setBackground(
-                    LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
+            GradientDrawable bg = LocketUiKit.roundedRect(COLOR_GOLD_TINT, radius, dp(1), COLOR_GOLD_STROKE);
+            noEmojiChip.setBackground(LocketUiKit.rippleBackground(bg, radius, LocketUiKit.COLOR_RIPPLE));
             noEmojiChip.setTextColor(COLOR_GOLD_LIGHT);
         } else {
             noEmojiChip.setBackground(
@@ -2011,7 +1925,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void showValidationError(String error, boolean highlightEmoji, boolean highlightText) {
+        showValidationError(error, highlightEmoji, highlightText, false);
+    }
+
+    private void showValidationError(String error, boolean highlightEmoji,
+            boolean highlightText, boolean isDelimiterError) {
         hasValidationError = true;
+        validationErrorIsDelimiter = isDelimiterError;
         if (validationErrorView != null) {
             validationErrorView.setText(error);
             validationErrorView.setVisibility(View.VISIBLE);
@@ -2037,6 +1957,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             return;
         }
         hasValidationError = false;
+        validationErrorIsDelimiter = false;
         if (validationErrorView != null) {
             validationErrorView.setText("");
             validationErrorView.setVisibility(View.GONE);
@@ -2058,20 +1979,15 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void updateLiveDelimiterValidation() {
-        String rawEmoji = emojiInput != null && emojiInput.getText() != null
-                ? emojiInput.getText().toString()
-                : "";
-        String rawText = textInput != null && textInput.getText() != null
-                ? textInput.getText().toString()
-                : "";
+        String rawEmoji = emojiInput != null && emojiInput.getText() != null ? emojiInput.getText().toString() : "";
+        String rawText = textInput != null && textInput.getText() != null ? textInput.getText().toString() : "";
         boolean badEmoji = containsForbiddenDelimiter(rawEmoji);
         boolean badText = containsForbiddenDelimiter(rawText);
         if (badEmoji || badText) {
-            showValidationError(
-                    "Characters '|' and ';' are not allowed in captions.",
-                    badEmoji,
-                    badText);
-        } else {
+            showValidationError("Characters '|' and ';' are not allowed in captions.", badEmoji, badText, true);
+        } else if (validationErrorIsDelimiter) {
+            clearValidationError();
+        } else if (hasValidationError && !rawText.trim().isEmpty()) {
             clearValidationError();
         }
     }
@@ -2111,11 +2027,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void saveOrAddCurrentCard() {
         boolean isEditing = editingIndex >= 0 && editingIndex < cards.size();
         if (!isEditing && cards.size() >= MAX_CUSTOM_CARDS) {
-            Toast.makeText(
-                    hostActivity,
-                    "Maximum 16 custom caption cards",
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(hostActivity, "Maximum 16 custom caption cards", Toast.LENGTH_SHORT)
+                    .show();
             return;
         }
         String rawEmoji = emojiInput.getText() == null ? "" : emojiInput.getText().toString();
@@ -2135,8 +2048,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         String toHex = LocketHsvColorPickerView.formatHexRgb(bottomColor);
         String textColorHex = resolveActiveTextColorHex();
 
-        LocketCaptionPresets.CustomCard built = new LocketCaptionPresets.CustomCard(
-                emoji, text, fromHex, midHex, toHex, textColorHex);
+        LocketCaptionPresets.CustomCard built =
+                new LocketCaptionPresets.CustomCard(emoji, text, fromHex, midHex, toHex, textColorHex);
         if (built.text.isEmpty()) {
             showValidationError("Please enter caption text.", false, true);
             return;
@@ -2170,12 +2083,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         bottomColor = LocketCaptionPresets.parseCssColorInt(card.toHex, 0xFFF09819);
         hasMidStop = card.midHex != null && !card.midHex.isEmpty();
         if (hasMidStop) {
-            midColor = LocketCaptionPresets.parseCssColorInt(
-                    card.midHex, interpolateColor(topColor, bottomColor));
+            midColor = LocketCaptionPresets.parseCssColorInt(card.midHex, interpolateColor(topColor, bottomColor));
         }
 
-        String autoHex = LocketCaptionPresets.pickAutoTextColor(
-                card.fromHex, card.midHex, card.toHex);
+        String autoHex = LocketCaptionPresets.pickAutoTextColor(card.fromHex, card.midHex, card.toHex);
         if (autoHex.equalsIgnoreCase(card.textColorHex)) {
             textMode = TEXT_MODE_AUTO;
         } else if (LocketCaptionPresets.DEFAULT_TEXT_COLOR.equalsIgnoreCase(card.textColorHex)) {
@@ -2220,8 +2131,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     }
 
     private void moveCard(int fromIdx, int toIdx) {
-        if (fromIdx < 0 || fromIdx >= cards.size()
-                || toIdx < 0 || toIdx >= cards.size() || fromIdx == toIdx) {
+        if (fromIdx < 0 || fromIdx >= cards.size() || toIdx < 0 || toIdx >= cards.size() || fromIdx == toIdx) {
             return;
         }
         LocketCaptionPresets.CustomCard item = cards.remove(fromIdx);
@@ -2241,15 +2151,25 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         if (idx < 0 || idx >= cards.size() || !LocketUiKit.isActivityAlive(hostActivity)) {
             return;
         }
-        LocketCaptionPresets.CustomCard card = cards.get(idx);
+        final LocketCaptionPresets.CustomCard card = cards.get(idx);
         LocketUiKit.showConfirmDialog(
                 hostActivity,
                 "Delete caption card?",
                 "Remove \"" + card.text + "\" from your custom captions?",
                 "Delete",
                 true,
-                () -> deleteCard(idx)
-        );
+                () -> {
+                    int currentIdx = -1;
+                    for (int i = 0; i < cards.size(); i++) {
+                        if (cards.get(i) == card) {
+                            currentIdx = i;
+                            break;
+                        }
+                    }
+                    if (currentIdx >= 0) {
+                        deleteCard(currentIdx);
+                    }
+                });
     }
 
     private void deleteCard(int idx) {
@@ -2275,7 +2195,6 @@ public final class LocketCustomCaptionsDialog extends Dialog {
     private void persistChanges(boolean showConfirmation) {
         String encoded = LocketCaptionPresets.serializeCustomCards(cards);
         LocketSettings.CUSTOM_CAPTIONS_SPEC.set(hostActivity, encoded);
-        LocketPreferences.flush(hostActivity);
         boolean syncedLive = LocketCaptionPresets.pushLiveCustomCaptions();
         updateLiveSyncIndicators(syncedLive || LocketCaptionPresets.isLiveSyncAvailable());
         if (onChanged != null) {
@@ -2283,12 +2202,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         if (showConfirmation) {
             Toast.makeText(
-                    hostActivity,
-                    syncedLive
-                            ? "Updated live in the caption picker."
-                            : "Saved. Restart Locket to refresh the caption picker.",
-                    Toast.LENGTH_SHORT
-            ).show();
+                            hostActivity,
+                            syncedLive
+                                    ? "Updated live in the caption picker."
+                                    : "Saved. Restart Locket to refresh the caption picker.",
+                            Toast.LENGTH_SHORT)
+                    .show();
         }
     }
 
@@ -2300,15 +2219,15 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         }
         LinearLayout section = new LinearLayout(getContext());
         section.setOrientation(LinearLayout.VERTICAL);
-        section.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        section.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         section.addView(buildSectionHeader("PATCH PRESETS \u00B7 " + patchPresets.size()));
 
         LinearLayout card = buildCard();
         card.setPaddingRelative(dp(14), dp(12), dp(14), dp(12));
-        card.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView note = new TextView(getContext());
         note.setText("Preloaded via patch option (read-only, merged after studio cards up to 16 total).");
@@ -2316,8 +2235,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         note.setTypeface(fontMedium);
         note.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams noteLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteLp.bottomMargin = dp(10);
         note.setLayoutParams(noteLp);
         card.addView(note);
@@ -2332,14 +2251,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             pill.setSingleLine(true);
             pill.setEllipsize(TextUtils.TruncateAt.END);
             pill.setPaddingRelative(dp(14), dp(7), dp(14), dp(7));
-            GradientDrawable pbg = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    preset.toGradientColors()
-            );
+            GradientDrawable pbg =
+                    new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, preset.toGradientColors());
             pbg.setCornerRadius(dp(18));
             pill.setBackground(pbg);
-            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i > 0) {
                 pillLp.topMargin = dp(8);
             }
@@ -2361,8 +2278,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             empty.setTypeface(fontMedium);
             empty.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             empty.setPaddingRelative(dp(16), dp(16), dp(16), dp(16));
-            empty.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            empty.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
             listContainer.addView(empty);
             return;
         }
@@ -2372,8 +2289,7 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             if (i > 0) {
                 View divider = new View(getContext());
                 divider.setBackgroundColor(COLOR_WHITE_08);
-                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
                 divLp.setMarginStart(dp(14));
                 divLp.setMarginEnd(dp(14));
                 divider.setLayoutParams(divLp);
@@ -2384,13 +2300,13 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPaddingRelative(dp(12), dp(6), dp(4), dp(6));
-            row.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
 
             FrameLayout pillHolder = new FrameLayout(getContext());
             pillHolder.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
-            LinearLayout.LayoutParams holderLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams holderLp =
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             holderLp.setMarginEnd(dp(4));
             pillHolder.setLayoutParams(holderLp);
 
@@ -2402,15 +2318,12 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             pill.setSingleLine(true);
             pill.setEllipsize(TextUtils.TruncateAt.END);
             pill.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
-            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.START | Gravity.CENTER_VERTICAL);
+            FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
             pill.setLayoutParams(pillLp);
             int pillRadius = dp(18);
-            GradientDrawable pbg = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    card.toGradientColors()
-            );
+            GradientDrawable pbg =
+                    new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, card.toGradientColors());
             pbg.setCornerRadius(pillRadius);
             if (idx == editingIndex) {
                 pbg.setStroke(dp(2), COLOR_GOLD);
@@ -2423,10 +2336,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             pillHolder.addView(pill);
             row.addView(pillHolder);
 
-            View upBtn = buildCompactActionBtn(
-                    LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, true),
-                    COLOR_WHITE_08,
-                    "Move " + card.text + " up");
+            View upBtn = buildCompactActionBtn(LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, true),
+                    COLOR_WHITE_08, "Move " + card.text + " up");
             if (idx == 0) {
                 upBtn.setAlpha(0.28f);
                 upBtn.setEnabled(false);
@@ -2435,10 +2346,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             }
             row.addView(upBtn);
 
-            View downBtn = buildCompactActionBtn(
-                    LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, false),
-                    COLOR_WHITE_08,
-                    "Move " + card.text + " down");
+            View downBtn = buildCompactActionBtn(LocketUiKit.upDownChevronDrawable(getContext(), COLOR_WHITE, false),
+                    COLOR_WHITE_08, "Move " + card.text + " down");
             if (idx == cards.size() - 1) {
                 downBtn.setAlpha(0.28f);
                 downBtn.setEnabled(false);
@@ -2447,10 +2356,8 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             }
             row.addView(downBtn);
 
-            View delBtn = buildCompactActionBtn(
-                    LocketUiKit.closeDrawable(getContext(), COLOR_DANGER, dp(16)),
-                    COLOR_DANGER_TINT,
-                    "Delete " + card.text);
+            View delBtn = buildCompactActionBtn(LocketUiKit.closeDrawable(getContext(), COLOR_DANGER, dp(16)),
+                    COLOR_DANGER_TINT, "Delete " + card.text);
             delBtn.setOnClickListener(v -> confirmDeleteCard(idx));
             row.addView(delBtn);
 
@@ -2522,16 +2429,10 @@ public final class LocketCustomCaptionsDialog extends Dialog {
             float radius = Math.max(w * 0.55f, h * 0.95f);
             int topCenter = (0x30 << 24) | (glowTop & 0x00FFFFFF);
             int botCenter = (0x26 << 24) | (glowBottom & 0x00FFFFFF);
-            topGlowPaint.setShader(new RadialGradient(
-                    w * 0.36f, h * 0.25f, radius,
-                    topCenter, 0x00000000,
-                    Shader.TileMode.CLAMP
-            ));
-            bottomGlowPaint.setShader(new RadialGradient(
-                    w * 0.66f, h * 0.78f, radius,
-                    botCenter, 0x00000000,
-                    Shader.TileMode.CLAMP
-            ));
+            topGlowPaint.setShader(
+                    new RadialGradient(w * 0.36f, h * 0.25f, radius, topCenter, 0x00000000, Shader.TileMode.CLAMP));
+            bottomGlowPaint.setShader(
+                    new RadialGradient(w * 0.66f, h * 0.78f, radius, botCenter, 0x00000000, Shader.TileMode.CLAMP));
             lastW = w;
             lastH = h;
         }

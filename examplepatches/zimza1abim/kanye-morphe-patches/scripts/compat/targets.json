@@ -12,7 +12,12 @@
       "Brave font picker in settings",
       "Brave auto-hide toolbar with accessibility services",
       "Brave search engine icons",
-      "Brave dark theme colors"
+      "Brave dark theme colors",
+      "Brave disable ads",
+      "Brave disable telemetry",
+      "Brave enable Origin premium",
+      "Brave stable new tab background",
+      "Brave external downloader"
     ]
   },
   "titanium": {

@@ -134,9 +134,21 @@ public final class ResumePlayback {
     /** What {@link #reelsViewer} answers until the patch fills it in. */
     static final int NOT_PATCHED_FLAG = -1;
 
-    /** The switches a hook acts for, as bits: Resume long videos and Keep your place in feed videos. */
+    /** The switches a hook acts for, as bits: Resume long videos, Keep your place in feed videos and in reels. */
     static final int LONG = 1;
     static final int FEED = 2;
+    static final int REELS = 4;
+
+    /**
+     * Keep your place in reels: the reel playing in the Reels viewer when it stopped, and where, kept
+     * for this long. A reel you leave for Messages or another tab and come back to goes on from there.
+     */
+    static final long REEL_KEEP_MS = 30 * 60_000L;
+
+    /** Keep your place in reels' line in the report, and what it counts by kind. */
+    static final String REELS_ROUTE = "Keep your place in reels";
+    static final String REEL_KEPT = "place kept";
+    static final String REEL_DROPPED = "another reel played";
 
     /** Instagram's ProductType constants this leaves alone, by the names Instagram keeps. */
     static final String LIVE_PRODUCT = "LIVE";
@@ -223,6 +235,7 @@ public final class ResumePlayback {
     private static final Players PLAYERS = new Players();
     /** Keep your place in feed videos' places, in memory only. */
     private static final Places PLACES = new Places();
+    private static final ReelPlace REEL = new ReelPlace();
     private static final Object POINTS_LOCK = new Object();
     private static final Object AGED = new Object();
     /** Null until submitted; the request owns completion, including across test process resets. */
@@ -464,7 +477,9 @@ public final class ResumePlayback {
             int on = switches();
             if (on == 0 || player == null) return;
             HookStatus.bound(FAMILY, "player pause");
-            if (PLAYERS.seekingNow(player) || (reason != null && TapToPlay.MOMENTARY.contains(reason))) return;
+            if (PLAYERS.seekingNow(player) || REEL.seekingNow(player)
+                    || (reason != null && TapToPlay.MOMENTARY.contains(reason))) return;
+            if ((on & REELS) != 0) rememberReel(player, SystemClock.uptimeMillis());
             remember(player, System.currentTimeMillis(), reason == null ? "a pause" : "a pause for " + reason, on);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "player pause", failure);
@@ -481,6 +496,7 @@ public final class ResumePlayback {
             int on = switches();
             if (on == 0 || player == null) return;
             HookStatus.bound(FAMILY, "player bind");
+            if ((on & REELS) != 0) rememberReel(player, SystemClock.uptimeMillis());
             remember(player, System.currentTimeMillis(), "a new video", on);
             PLAYERS.rebound(player, SystemClock.uptimeMillis());
         } catch (Throwable failure) {
@@ -497,6 +513,7 @@ public final class ResumePlayback {
             HookStatus.bound(FAMILY, "video end");
             Facts facts = access.facts(player);
             if (facts == null || facts == Facts.NOT_PATCHED) return;
+            REEL.ended(facts.videoId);
             if ((on & FEED) != 0 && PLACES.remove(facts.videoId)) {
                 countFeed(PLACE_CLEARED);
                 log(() -> FEED_ROUTE + ": forgot a place at the end of a video");
@@ -589,10 +606,15 @@ public final class ResumePlayback {
         return Utils.settingsReady() && Settings.RESUME_FEED_VIDEOS.get();
     }
 
+    private static boolean reelsOn() {
+        return Utils.settingsReady() && Settings.RESUME_REELS.get();
+    }
+
     /** The switches that are on, as {@link #LONG} and {@link #FEED} bits: 0 when neither is, paused or not ready. */
     static int switches() {
         if (!Utils.settingsReady()) return 0;
-        return (Settings.RESUME_LONG_VIDEOS.get() ? LONG : 0) | (Settings.RESUME_FEED_VIDEOS.get() ? FEED : 0);
+        return (Settings.RESUME_LONG_VIDEOS.get() ? LONG : 0) | (Settings.RESUME_FEED_VIDEOS.get() ? FEED : 0)
+                | (Settings.RESUME_REELS.get() ? REELS : 0);
     }
 
     /**
@@ -602,6 +624,7 @@ public final class ResumePlayback {
     static void start(Object player, long uptime, long now, int on) {
         Facts facts = readFacts(player);
         if (facts == null) return;
+        if ((on & REELS) != 0) startReel(player, facts, uptime);
         State state = PLAYERS.firstStart(player, facts.videoId, uptime);
         if (state == null) return;
 
@@ -630,6 +653,79 @@ public final class ResumePlayback {
             return;
         }
         resumeLater(player, state, facts.videoId, target, length, ROUTE);
+    }
+
+    /**
+     * Keep your place in reels' part of a start of [player]: a start in the Reels viewer makes it the
+     * reel on screen. When it's the reel that stopped last there, nothing else played there since,
+     * and it starts over from the beginning, as Instagram starts a reel you come back to from another
+     * tab, it goes back to where it stopped. Any other reel starting there forgets that place, so a
+     * reel you swipe away from and back to still starts over, as Instagram plays it.
+     */
+    private static void startReel(Object player, Facts facts, long uptime) {
+        if (facts.live || facts.ad || access.reelsViewer(player) != 1) return;
+        FeedFilterCounters.sawList(REELS_ROUTE, 1);
+        ReelPlace.Kept kept = REEL.started(player, facts.videoId, uptime);
+        if (kept == null) return;
+        if (kept == ReelPlace.DROPPED) {
+            FeedFilterCounters.sawKind(REELS_ROUTE, REEL_DROPPED);
+            return;
+        }
+        int at = readPosition(player);
+        if (at == NOT_PATCHED_TIME || at > START_WINDOW_MS || at >= kept.positionMs) return;
+        int target = kept.positionMs;
+        if (!later.post(() -> resumeReel(player, facts.videoId, target))) {
+            log(() -> REELS_ROUTE + ": no looper to resume on");
+        }
+    }
+
+    /** The reel's seek, once Instagram's start is done, unless the reel moved on or was put elsewhere. */
+    static void resumeReel(Object player, String videoId, int target) {
+        try {
+            if (!reelsOn()) return;
+            Facts facts = readFacts(player);
+            if (facts == null || !videoId.equals(facts.videoId) || !REEL.onScreen(player, videoId)) {
+                FeedFilterCounters.sawKind(REELS_ROUTE, MOVED_ON);
+                return;
+            }
+            int at = readPosition(player);
+            if (at == NOT_PATCHED_TIME || at > START_WINDOW_MS) {
+                FeedFilterCounters.sawKind(REELS_ROUTE, PAST_START);
+                return;
+            }
+            int length = readDuration(player);
+            if (length > 0 && target >= length - FEED_END_MARGIN_MS) return;
+            boolean sought;
+            REEL.seeking(player, true);
+            try {
+                sought = access.seek(player, target);
+            } finally {
+                REEL.seeking(player, false);
+            }
+            if (!sought) {
+                HookStatus.missingMember(FAMILY, "method", "IgVideoPlayerImpl", "the seek");
+                return;
+            }
+            HookStatus.bound(FAMILY, "reel resume seek");
+            FeedFilterCounters.sawKind(REELS_ROUTE, RESUMED);
+            log(() -> REELS_ROUTE + ": resumed at " + clock(target));
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel resume", failure);
+        }
+    }
+
+    /** Keeps where [player]'s reel is when it's the one on screen in the Reels viewer. */
+    private static void rememberReel(Object player, long uptime) {
+        Facts facts = readFacts(player);
+        if (facts == null || !REEL.onScreen(player, facts.videoId)) return;
+        int at = readPosition(player);
+        if (at == NOT_PATCHED_TIME || at < FEED_MIN_SAVED_MS) return;
+        int length = readDuration(player);
+        if (length > 0 && at >= length - FEED_END_MARGIN_MS) return;
+        if (REEL.keep(facts.videoId, at, uptime)) {
+            FeedFilterCounters.sawKind(REELS_ROUTE, REEL_KEPT);
+            log(() -> REELS_ROUTE + ": kept " + clock(at));
+        }
     }
 
     /**
@@ -1151,12 +1247,95 @@ public final class ResumePlayback {
         }
     }
 
+    /**
+     * Keep your place in reels: the reel on screen in the Reels viewer, the one that started there
+     * last, and the place it stopped at. Only one reel keeps a place, and only until another reel
+     * starts there, {@link #REEL_KEEP_MS} passes, or the reel plays to its end.
+     */
+    static final class ReelPlace {
+        /** A place, and the reel it belongs to. */
+        static final class Kept {
+            final String videoId;
+            final int positionMs;
+            final long keptAt;
+
+            Kept(String videoId, int positionMs, long keptAt) {
+                this.videoId = videoId;
+                this.positionMs = positionMs;
+                this.keptAt = keptAt;
+            }
+        }
+
+        /** What {@link #started} answers when another reel started and the place was forgotten. */
+        static final Kept DROPPED = new Kept("", 0, 0);
+
+        private WeakReference<Object> player = new WeakReference<>(null);
+        private String videoId;
+        @Nullable
+        private Kept kept;
+        private WeakReference<Object> seeking = new WeakReference<>(null);
+
+        /**
+         * [player] started [videoId] in the Reels viewer: it's the reel on screen now. Answers the place
+         * kept for it, {@link #DROPPED} when the place was another reel's, or null when there's none.
+         */
+        @Nullable
+        synchronized Kept started(Object player, String videoId, long uptime) {
+            this.player = new WeakReference<>(player);
+            this.videoId = videoId;
+            Kept place = kept;
+            if (place == null) return null;
+            if (!place.videoId.equals(videoId)) {
+                kept = null;
+                return DROPPED;
+            }
+            if (uptime - place.keptAt > REEL_KEEP_MS) {
+                kept = null;
+                return null;
+            }
+            return place;
+        }
+
+        /** Whether [player] plays [videoId] as the reel on screen. */
+        synchronized boolean onScreen(Object player, String videoId) {
+            return this.player.get() == player && videoId.equals(this.videoId);
+        }
+
+        /** Keeps [positionMs] as the on-screen reel [videoId]'s place. False when it was already kept there. */
+        synchronized boolean keep(String videoId, int positionMs, long uptime) {
+            Kept place = kept;
+            kept = new Kept(videoId, positionMs, uptime);
+            return place == null || !place.videoId.equals(videoId) || place.positionMs != positionMs;
+        }
+
+        /** [videoId] played to its end or looped, so it starts over next time. */
+        synchronized void ended(String videoId) {
+            if (kept != null && kept.videoId.equals(videoId)) kept = null;
+        }
+
+        synchronized void seeking(Object player, boolean now) {
+            seeking = new WeakReference<>(now ? player : null);
+        }
+
+        synchronized boolean seekingNow(Object player) {
+            return seeking.get() == player;
+        }
+
+        synchronized void clear() {
+            player = new WeakReference<>(null);
+            videoId = null;
+            kept = null;
+            seeking = new WeakReference<>(null);
+        }
+    }
+
     // ------------------------------------------------------------------ for tests
 
     /** Forgets every player and place and puts the app's player, looper and points back. */
     static void forget() {
         PLAYERS.clear();
         PLACES.clear();
+        REEL.clear();
         synchronized (POINTS_LOCK) {
             aging.set(null);
             points = null;

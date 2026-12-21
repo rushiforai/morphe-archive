@@ -21,10 +21,6 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -40,8 +36,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Persists up to {@value #MAX_DRAFTS} captured photo/video Moment drafts in app-private storage
@@ -97,17 +95,8 @@ public final class LocketDraftStore {
         public final long createdAtMs;
         public final long updatedAtMs;
 
-        public DraftRecord(
-                String id,
-                String mediaType,
-                String imageFileName,
-                String videoFileName,
-                long durationMs,
-                long fileSize,
-                String caption,
-                long createdAtMs,
-                long updatedAtMs
-        ) {
+        public DraftRecord(String id, String mediaType, String imageFileName, String videoFileName, long durationMs,
+                long fileSize, String caption, long createdAtMs, long updatedAtMs) {
             this.id = id;
             this.mediaType = mediaType;
             this.imageFileName = imageFileName;
@@ -124,8 +113,7 @@ public final class LocketDraftStore {
         }
     }
 
-    private LocketDraftStore() {
-    }
+    private LocketDraftStore() {}
 
     /**
      * Initializes the persistent drafts directory under {@code appContext.getFilesDir()/locket_drafts}
@@ -228,8 +216,7 @@ public final class LocketDraftStore {
      */
     public static File getVideoFile(DraftRecord record) {
         File dir = draftsDir;
-        if (dir == null || record == null || !record.isVideo()
-                || !isSafeFileName(record.videoFileName)) {
+        if (dir == null || record == null || !record.isVideo() || !isSafeFileName(record.videoFileName)) {
             return null;
         }
         return new File(dir, record.videoFileName);
@@ -240,12 +227,7 @@ public final class LocketDraftStore {
      * {@code videoFile} mp4) into persistent storage using atomic temp-file + {@code fsync} +
      * rename, enforces {@value #MAX_DRAFTS} eviction, and persists {@code drafts.json}.
      */
-    public static DraftRecord saveFilesSync(
-            File imageFile,
-            File videoFile,
-            long durationMs,
-            String caption
-    ) {
+    public static DraftRecord saveFilesSync(File imageFile, File videoFile, long durationMs, String caption) {
         if (!isValidSourceFile(imageFile)) {
             logWarn("Rejected invalid draft image source file");
             return null;
@@ -288,17 +270,9 @@ public final class LocketDraftStore {
                 }
             }
 
-            DraftRecord record = new DraftRecord(
-                    id,
-                    hasVideo ? TYPE_VIDEO : TYPE_PHOTO,
-                    imageFileName,
-                    videoFileName,
-                    hasVideo ? Math.max(0L, durationMs) : 0L,
-                    imageBytes + videoBytes,
-                    sanitizeCaption(caption),
-                    nowMs,
-                    nowMs
-            );
+            DraftRecord record = new DraftRecord(id, hasVideo ? TYPE_VIDEO : TYPE_PHOTO, imageFileName, videoFileName,
+                    hasVideo ? Math.max(0L, durationMs) : 0L, imageBytes + videoBytes, sanitizeCaption(caption),
+                    nowMs, nowMs);
 
             List<DraftRecord> evictedRecords = new ArrayList<>();
             List<File> evictedFiles = new ArrayList<>();
@@ -358,36 +332,6 @@ public final class LocketDraftStore {
     }
 
     /**
-     * Asynchronous wrapper around {@link #saveFilesSync} on {@link #IO_EXECUTOR}.
-     */
-    public static void saveCurrentAsync(
-            final Context context,
-            final File imageFile,
-            final File videoFile,
-            final long durationMs,
-            final String caption,
-            final Runnable onSuccess,
-            final Runnable onError
-    ) {
-        if (context != null) {
-            initDirIfUnset(context);
-        }
-        IO_EXECUTOR.execute(() -> {
-            DraftRecord saved = null;
-            try {
-                saved = saveFilesSync(imageFile, videoFile, durationMs, caption);
-            } catch (Throwable ex) {
-                logWarn("Unexpected error saving draft: " + ex.getMessage());
-            }
-            if (saved != null) {
-                runQuietly(onSuccess);
-            } else {
-                runQuietly(onError);
-            }
-        });
-    }
-
-    /**
      * Updates a draft's caption in place without changing its media files or ID.
      */
     public static boolean updateCaption(String draftId, String caption) {
@@ -410,17 +354,8 @@ public final class LocketDraftStore {
                         continue;
                     }
                     previous = cur;
-                    replacement = new DraftRecord(
-                            cur.id,
-                            cur.mediaType,
-                            cur.imageFileName,
-                            cur.videoFileName,
-                            cur.durationMs,
-                            cur.fileSize,
-                            cleanCaption,
-                            cur.createdAtMs,
-                            System.currentTimeMillis()
-                    );
+                    replacement = new DraftRecord(cur.id, cur.mediaType, cur.imageFileName, cur.videoFileName,
+                            cur.durationMs, cur.fileSize, cleanCaption, cur.createdAtMs, System.currentTimeMillis());
                     DRAFTS.set(i, replacement);
                     gen = PERSIST_GEN.incrementAndGet();
                     indexSnapshot = serializeIndexLocked();
@@ -686,7 +621,7 @@ public final class LocketDraftStore {
         try {
             long total = 0L;
             try (FileInputStream in = new FileInputStream(sourceFile);
-                 FileOutputStream fos = new FileOutputStream(tmpFile, false)) {
+                    FileOutputStream fos = new FileOutputStream(tmpFile, false)) {
                 byte[] buf = new byte[COPY_BUFFER_SIZE];
                 int n;
                 while ((n = in.read(buf)) >= 0) {
@@ -759,8 +694,7 @@ public final class LocketDraftStore {
                         String mediaType = optCleanString(item, "mediaType");
                         String imageFileName = optCleanString(item, "imageFileName");
                         String videoFileName = optCleanString(item, "videoFileName");
-                        if (id.isEmpty() || !isValidMediaType(mediaType)
-                                || !isSafeFileName(imageFileName)) {
+                        if (id.isEmpty() || !isValidMediaType(mediaType) || !isSafeFileName(imageFileName)) {
                             continue;
                         }
                         File imageFile = new File(dir, imageFileName);
@@ -785,17 +719,8 @@ public final class LocketDraftStore {
                         String caption = sanitizeCaption(optRawString(item, "caption"));
                         long created = item.optLong("createdAtMs", imageFile.lastModified());
                         long updated = item.optLong("updatedAtMs", created);
-                        parsed.add(new DraftRecord(
-                                id,
-                                mediaType,
-                                imageFileName,
-                                videoFileName,
-                                TYPE_VIDEO.equals(mediaType) ? durationMs : 0L,
-                                fileSize,
-                                caption,
-                                created,
-                                updated
-                        ));
+                        parsed.add(new DraftRecord(id, mediaType, imageFileName, videoFileName,
+                                TYPE_VIDEO.equals(mediaType) ? durationMs : 0L, fileSize, caption, created, updated));
                     }
                 } catch (JSONException ex) {
                     logWarn("Corrupt drafts.json; resetting index: " + ex.getMessage());
@@ -917,17 +842,29 @@ public final class LocketDraftStore {
         if (atomicRename(tmp, target)) {
             return true;
         }
-        try (FileOutputStream fos = new FileOutputStream(target, false)) {
-            fos.write(data);
-            fos.flush();
-            fos.getFD().sync();
-            return true;
-        } catch (IOException ex) {
-            logWarn("Failed replacing store file " + target.getName() + ": " + ex.getMessage());
-            return false;
-        } finally {
-            deleteFileQuietly(tmp);
+        File backup = new File(parent, target.getName() + ".bak");
+        boolean backedUp = false;
+        if (target.exists()) {
+            deleteFileQuietly(backup);
+            if (!target.renameTo(backup)) {
+                logWarn("Failed creating backup before replacing " + target.getName());
+                deleteFileQuietly(tmp);
+                return false;
+            }
+            backedUp = true;
         }
+        if (tmp.renameTo(target)) {
+            if (backedUp) {
+                deleteFileQuietly(backup);
+            }
+            return true;
+        }
+        if (backedUp && !backup.renameTo(target)) {
+            logWarn("Failed restoring backup for " + target.getName());
+        }
+        logWarn("Failed replacing store file " + target.getName());
+        deleteFileQuietly(tmp);
+        return false;
     }
 
     private static String readUtf8Bounded(File file, long maxBytes) {
@@ -939,7 +876,7 @@ public final class LocketDraftStore {
             return null;
         }
         try (FileInputStream fis = new FileInputStream(file);
-             ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             byte[] buf = new byte[4096];
             long total = 0L;
             int n;

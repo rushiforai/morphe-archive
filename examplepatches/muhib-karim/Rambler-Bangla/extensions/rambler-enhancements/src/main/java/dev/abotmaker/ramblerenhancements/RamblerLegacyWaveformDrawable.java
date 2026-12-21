@@ -8,7 +8,7 @@ import android.os.SystemClock;
 
 /** Light-bar host for Android 12 and below forwarding frames to {@link RamblerWaveformRuntime#maybeDraw}. */
 final class RamblerLegacyWaveformDrawable extends Drawable {
-    static final long IDLE_STOP_MS = 30_000L;
+    static final long IDLE_STOP_MS = 30_000L, PROCESSING_IDLE_STOP_MS = 300_000L;
     private volatile boolean active, processing, sessionStopped;
     private volatile long lastActivityMs;
 
@@ -26,7 +26,8 @@ final class RamblerLegacyWaveformDrawable extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         if (!active || sessionStopped) return;
-        if (SystemClock.uptimeMillis() - lastActivityMs > IDLE_STOP_MS) { active = false; processing = false; return; }
+        long limit = processing ? PROCESSING_IDLE_STOP_MS : IDLE_STOP_MS;
+        if (SystemClock.uptimeMillis() - lastActivityMs > limit) { active = false; processing = false; return; }
         RamblerWaveformRuntime.maybeDraw(this, canvas);
         if (!RamblerWaveformRuntime.isReduceMotionForDrawable(this)) invalidateSelf();
     }

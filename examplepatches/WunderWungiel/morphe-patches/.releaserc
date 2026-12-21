@@ -4,7 +4,25 @@
     ["@semantic-release/commit-analyzer", {
       "releaseRules": [{"type": "bump", "release": "patch"}]
     }],
-    ["@semantic-release/release-notes-generator", {"preset": "conventionalcommits"}],
+    ["@semantic-release/release-notes-generator", {
+      "preset": "conventionalcommits",
+      "presetConfig": {
+        "types": [
+          {"type": "feat", "section": "Features"},
+          {"type": "fix", "section": "Bug Fixes"},
+          {"type": "bump", "section": "🚀 Updated App Support"},
+          {"type": "perf", "section": "Performance Improvements"},
+          {"type": "revert", "section": "Reverts"},
+          {"type": "docs", "section": "Documentation", "hidden": true},
+          {"type": "refactor", "section": "Code Refactoring", "hidden": true},
+          {"type": "chore", "section": "Miscellaneous", "hidden": true},
+          {"type": "test", "section": "Tests", "hidden": true},
+          {"type": "build", "section": "Build System", "hidden": true},
+          {"type": "ci", "section": "Continuous Integration", "hidden": true},
+          {"type": "style", "section": "Styles", "hidden": true}
+        ]
+      }
+    }],
     ["@MorpheApp/changelog", {
       "releaseJson": {
         "path": "patches-bundle.json",

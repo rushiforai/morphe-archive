@@ -788,7 +788,7 @@ public final class ReportPatch {
             case SafeMode.SPEED_LIMITS: return thai ? "ป้ายจำกัดความเร็วขึ้นเฉพาะตอนนำทาง หรือที่ Google เปิดให้" : "the speed limit shows only in guidance or where Google turns it on";
             case SafeMode.HOME_WORK: return thai ? "ไอคอนใต้ช่องค้นหาเป็นหมวดของ Maps" : "the icons under the search box are Maps' categories";
             case SafeMode.SEARCH_CARD_COLLAPSED: return thai ? "การ์ดค้นหาเปิดแบบเต็ม" : "the search card opens expanded";
-            case SafeMode.TRAFFIC_DELAY: return thai ? "ไม่มี (+N นาที) หลังเวลาเดินทาง และไม่มีแถบการเดินทาง" : "no (+N min) after the travel time and no trip bar";
+            case SafeMode.TRAFFIC_DELAY: return thai ? "ไม่มี (+N นาที) หลังเวลาเดินทาง แถบการเดินทาง และสีจุดรอบนเส้นนำทาง" : "no (+N min) after the travel time, trip bar or waits on the route line";
             case SafeMode.FLOATING_MAPS: return thai ? "ไม่มีหน้าต่าง Maps เมื่อแอปอื่นบัง" : "no Maps window when another app covers Maps";
             case SafeMode.BYD_BATTERY: return thai ? "ไม่ส่งแบตเตอรี่ให้ Maps ไม่มีหน้าจอ EV" : "no battery for Maps, no EV screens";
             case SafeMode.DC_CHARGING: return thai ? "Maps คิดเวลาชาร์จแบบเดิม ไม่เรียนรู้การชาร์จ DC" : "Maps times charging stops as before, no DC charge is learned";

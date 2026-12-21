@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Blocca l'elaborazione del rullino
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Ferma l'elaborazione del rullino alla base dei suggerimenti di condivisione, che esamina foto e video e carica foto e dettagli su di essi, e ferma il conteggio di quanti ne hai. Riavvia Facebook per vedere la modifica.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Blocca le scansioni e i caricamenti per l'opzione di Facebook «Ricevi idee creative su misura per te consentendo l'elaborazione del rullino nel cloud». Impedisce anche a Facebook di comunicare quante foto e quanti video hai. Riavvia Facebook per applicare la modifica.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Blocca i sensori di movimento
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Nascondi i post dei personaggi IA
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Nasconde i post con i personaggi IA di Meta, i chatbot che le persone creano con Meta AI Studio. Disattivato per impostazione predefinita, perché non è ancora stato provato su un feed reale.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Nasconde anche i post che il loro autore ha etichettato come creati con l'IA, non solo quelli che Facebook rileva da sé. Disattivato per impostazione predefinita, perché non è ancora stato provato su un feed reale.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Nasconde i post che Facebook o l'autore ha contrassegnato come creati con l'IA. Nasconde anche i post delle Pagine che Facebook indica come generate dall'IA, comprese le condivisioni. Disattivato per impostazione predefinita.
 Return to regular Facebook	Torna al Facebook normale
 Restore the normal tabs at the next restart. Your other settings stay saved.	Ripristina le schede normali al prossimo riavvio. Le altre impostazioni restano salvate.
 Marketplace and Events only are off. Restart Facebook.	Solo Marketplace/Eventi spenti. Riavvia Facebook.
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Nascondi il badge della scheda Menu
 Hide the Groups tab badge	Nascondi il badge della scheda Gruppi
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Nascondi i badge delle altre schede
+Hide tab sparkles	Nascondi i luccichii delle schede
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Nasconde i luccichii blu intorno a Marketplace e alle altre schede. Le impostazioni dei puntini e dei contatori restano invariate.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Nascondi il contatore sull'icona dell'app
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	Elimina i tuoi post in blocco
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Tiene un elenco dei tuoi post che il tuo profilo mostra mentre lo scorri, così puoi sceglierne alcuni ed eliminarli. Non viene eliminato nulla finché non tocchi Elimina sotto l'elenco.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Eliminazioni al giorno
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Il numero massimo di post eliminati in un giorno, da %1$s a %2$s. Lascia vuoto per %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Fino a %1$s post al giorno, uno ogni 3 secondi.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	I post e la verifica dei commenti condividono un limite giornaliero da %1$s a %2$s. Lascia vuoto per %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Fino a %1$s al giorno, ogni 3 secondi. Dopo un errore, al massimo 25 al giorno, ogni 5 secondi.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	I tuoi commenti
+Review archived stories	Rivedi le storie archiviate
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Apri il menu di ogni storia archiviata per aggiungerla qui. Conferma ogni eliminazione su Facebook.
+Story archive	Archivio storie
+Review next	Esamina il prossimo
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Tieni premuto un tuo commento. Se Facebook propone Elimina, apparirà qui. Conferma ogni eliminazione su Facebook.
+Couldn't open the story archive.	Impossibile aprire l'archivio delle storie.
+Daily limit reached.	Limite giornaliero raggiunto.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	I tuoi post da eliminare
 # context: summary of the Your posts to delete row (#635)
@@ -3843,6 +3854,8 @@ Review sent requests	Controlla richieste inviate
 On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	In Richieste inviate, scegli quali richieste di amicizia annullare. Facebook riceve un annullamento ogni 3 secondi, fino a 50 al giorno.
 Cancel selected	Annulla selezionate
 Daily cancellation limit reached.	Hai raggiunto il limite giornaliero di annullamenti.
-The list changed. Review sent requests again.	La lista è cambiata. Ricontrolla le richieste inviate.
+The list changed. Review sent requests again.	Lista cambiata. Rivedi le richieste.
 Keep story order	Mantieni l'ordine delle storie
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Le nuove storie vanno in fondo finché non trascini verso il basso per aggiornare la Home o riavvii Facebook. Le tue priorità restano valide.
+Local profile badge	Badge locale del profilo
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	La prossima volta che apri il tuo profilo vedrai una spunta blu accanto al tuo nome. La vedi solo tu su questo telefono. Non verifica il tuo account.

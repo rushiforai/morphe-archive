@@ -37,14 +37,14 @@ public final class PosterHighlight {
     private static final class Identity {
         final PosterHighlightRules.Poster poster, first;
         final WeakReference<Object> response;
-        final String thread, board;
+        final String url, thread, board;
         Identity(Object response, Object board, PosterHighlightRules.Poster first) throws Exception {
             this.poster=poster(response); this.first=first; this.response=new WeakReference<>(response);
             // Matching needs only the thread URL, not a snapshot/copy of the whole body.
             String method=response.getClass().getName().equals("o.processAdDisplayErrorPostbackForUserError")?"d":
                     response.getClass().getName().equals("o.BouncyCastleSocketAdapterCompanion")?"e":"c";
             java.lang.reflect.Method urlMethod=NativeFields.declaredIntMethod(board.getClass(),method);
-            String url=(String)urlMethod.invoke(board,number(response));
+            url=(String)urlMethod.invoke(board,number(response));
             thread=PosterHighlightRules.thread(url); this.board=PosterHighlightRules.board(thread);
         }
     }
@@ -182,7 +182,7 @@ public final class PosterHighlight {
         SpannableString copy=copyStyles(source);
         for(Identity previous:copy.getSpans(0,copy.length(),Identity.class))copy.removeSpan(previous);
         copy.setSpan(identity,0,copy.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return styled(copy,identity);
+        return MachiMailChecker.decorate(styled(copy,identity), identity.url, response);
     }
     private static SpannableString copyStyles(Spanned source){
         SpannableString copy=new SpannableString(source);

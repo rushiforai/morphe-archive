@@ -46,7 +46,6 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
             description = patch.description,
             default = patch.default,
             category = patch.category,
-            // Map each Compatibility to a JsonCompatibility object with full metadata.
             // Patches with null compatiblePackages are universal (apply to any app).
             compatiblePackages = patch.compatibility?.map { compat ->
                 JsonCompatibility(
@@ -54,7 +53,6 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
                     name = compat.name,
                     description = compat.description,
                     apkFileType = compat.apkFileType?.name,
-                    // Format as #RRGGBB string for readability; null if not set
                     appIconColor = compat.appIconColor?.let { "#%06X".format(it) },
                     signatures = compat.signatures,
                     formFactor = compat.formFactor?.name,
@@ -102,7 +100,6 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
     listJson.writeText(gson.toJson(jsonObject))
 }
 
-/** JSON representation of a patch entry in patches-list.json. */
 @Suppress("unused")
 private class JsonPatch(
     val name: String? = null,
@@ -125,20 +122,15 @@ private class JsonPatch(
     )
 }
 
-/** JSON representation of a compatible app entry, including name and per-version metadata. */
 @Suppress("unused")
 private class JsonCompatibility(
-    /** Android package name, e.g. com.google.android.youtube. */
     val packageName: String,
     /** Human-readable app name declared in Compatibility, e.g. "YouTube". */
     val name: String?,
-    /** User-facing description of the app. */
     val description: String?,
     /** Target unpatched app file type, e.g. APK, APKM. Null if not specified. */
     val apkFileType: String?,
-    /** App icon background color as #RRGGBB string, or null if not set. */
     val appIconColor: String?,
-    /** Valid SHA-256 signatures of the app. */
     val signatures: Set<String>?,
     /** Device form factor of the app, e.g. MOBILE, TV. Null means all form factors. */
     val formFactor: String?,

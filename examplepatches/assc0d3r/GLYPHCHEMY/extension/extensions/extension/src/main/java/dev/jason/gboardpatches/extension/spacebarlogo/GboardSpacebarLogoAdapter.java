@@ -10,10 +10,10 @@ import java.util.WeakHashMap;
 
 public final class GboardSpacebarLogoAdapter {
     private static final String TAG = "GboardPatches";
-    private static final String ACTION_TYPE_CLASS = "qae";
+    private static final String ACTION_TYPE_CLASS = "qdz";
     private static final String ACTION_DEF_CLASS =
             "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
+    private static final String ACTION_ENTRY_CLASS = "qey";
     private static final int KEYCODE_SPACE = 62;
     public static final int SPACEBAR_VIEW_ID = 0x7f0b05b5;
     public static final int PRIMARY_LABEL_VIEW_ID = 0x7f0b05f5;
@@ -148,7 +148,7 @@ public final class GboardSpacebarLogoAdapter {
                     "com.google.android.libraries.inputmethod.widgets.SoftKeyView", false, classLoader)
                     .getDeclaredField("e");
             boundMetadataField.setAccessible(true);
-            pressActionMethod = metadataClass.getDeclaredMethod("g", actionTypeClass);
+            pressActionMethod = metadataClass.getDeclaredMethod("a", actionTypeClass);
             primaryEntryMethod = actionDefClass.getDeclaredMethod("b");
             keycodeField = actionEntryClass.getDeclaredField("c");
             pressActionType = enumValue(actionTypeClass, "PRESS");

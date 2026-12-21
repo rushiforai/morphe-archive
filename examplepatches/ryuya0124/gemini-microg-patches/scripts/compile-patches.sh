@@ -27,11 +27,13 @@ build_extension DriveSelection.java drive-selection.bin "$ROOT/extensions/src/ma
 drive_cp="$extension_dir/drive-selection.bin/classes"
 javac -cp "$drive_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyDriveAccess.java"
 "$JAVA" -cp "$extension_dir/tests:$drive_cp" app.geminipatch.extension.VerifyDriveAccess
-build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/"{MicrogUpdates,AccountRefresh}.java "$extension_dir/labels/AccountText.java"
+build_extension MicrogPermissions.java microg-permissions.bin "$ROOT/extensions/src/main/java/app/geminipatch/extension/"{MicrogUpdates,AccountRefresh,DiscoverSignIn}.java "$extension_dir/labels/AccountText.java"
 # Run against the compiled extension without packaging test classes in its DEX.
 update_cp="$extension_dir/microg-permissions.bin/classes:$android_jar"
 javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyMicrogUpdates.java"
 "$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyMicrogUpdates
+javac -cp "$update_cp" -d "$extension_dir/tests" "$ROOT/scripts/java/VerifyDiscoverSignIn.java"
+"$JAVA" -cp "$extension_dir/tests:$update_cp" app.geminipatch.extension.VerifyDiscoverSignIn
 build_extension ConversationUpdateCompatibility.java conversation-update.bin
 build_extension GeminiHaptics.java gemini-haptics.bin "$extension_dir/labels/HapticText.java"
 build_extension GeminiLocationFallback.java gemini-location.bin
@@ -52,6 +54,9 @@ version="$(jq -er '.version' "$ROOT/patches-bundle.json")"
 printf 'package app.morphe.patches.google.common\ninternal const val MPP_VERSION = "%s"\n' "$version" > "$extension_dir/BundleVersion.kt"
 "$KOTLINC" "$ROOT/src/main/kotlin" "$extension_dir/BundleVersion.kt" -cp "$MORPHE_API" -d "$BUILD_DIR/gemini-patches.jar"
 printf 'Patcher-Version: %s\n' "$MORPHE_PATCHER_API_VERSION" > "$extension_dir/manifest.mf"
+mkdir -p "$extension_dir/resources/META-INF/morphe"
+"$JAVA" -cp "$MORPHE_API" "$ROOT/scripts/java/BuildPatchIndex.java" \
+  "$BUILD_DIR/gemini-patches.jar" "$extension_dir/resources/META-INF/morphe/patch-classes"
 jar ufm "$BUILD_DIR/gemini-patches.jar" "$extension_dir/manifest.mf" \
-  -C "$extension_dir/resources" extensions
+  -C "$extension_dir/resources" extensions -C "$extension_dir/resources" META-INF/morphe/patch-classes
 printf 'Built %s\n' "$BUILD_DIR/gemini-patches.jar"

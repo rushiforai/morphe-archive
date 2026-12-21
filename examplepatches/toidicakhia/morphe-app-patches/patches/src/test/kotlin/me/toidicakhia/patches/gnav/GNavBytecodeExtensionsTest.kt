@@ -18,31 +18,16 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.junit.jupiter.api.Test
 
 class GNavBytecodeExtensionsTest {
-    private fun mutableMethodWith(
-        instructions: List<Instruction>,
-        registerCount: Int = 24,
-    ): MutableMethod {
-        val implementation: MethodImplementation = ImmutableMethodImplementation(
-            registerCount,
-            instructions,
-            emptyList<TryBlock<ExceptionHandler>>(),
-            emptyList<DebugItem>(),
-        )
-        val method = ImmutableMethod(
-            "LTestClass;",
-            "testMethod",
-            emptyList<MethodParameter>(),
-            "V",
-            AccessFlags.PUBLIC.value,
-            emptySet<Annotation>(),
-            emptySet<HiddenApiRestriction>(),
-            implementation,
-        )
+    private fun mutableMethodWith(instructions: List<Instruction>, registerCount: Int = 24): MutableMethod {
+        val implementation: MethodImplementation = ImmutableMethodImplementation(registerCount, instructions,
+            emptyList<TryBlock<ExceptionHandler>>(), emptyList<DebugItem>())
+        val method = ImmutableMethod("LTestClass;", "testMethod", emptyList<MethodParameter>(), "V",
+            AccessFlags.PUBLIC.value, emptySet<Annotation>(), emptySet<HiddenApiRestriction>(), implementation)
         return MutableMethod(method)
     }
 

@@ -15,6 +15,8 @@
 -keep class app.morphe.extension.chmate.ThreadScopedNg { *; }
 -keep class app.morphe.extension.chmate.EdgeArchiveLocalSearch { *; }
 -keep class app.morphe.extension.chmate.BackgroundPostingUi { *; }
+-keep class app.morphe.extension.chmate.GestureGuide { *; }
+-keep class app.morphe.extension.chmate.RepeatPostNotice { public static boolean hide(); }
 
 # Coroutines' Android fast loader instantiates this factory by class-name string.
 # Preserve its constructor while keeping the library isolated from ChMate's copy.

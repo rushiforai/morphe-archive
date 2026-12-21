@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.debug;
 
 import android.content.Context;
-
 import java.io.File;
 
 /**
@@ -10,40 +9,16 @@ import java.io.File;
  */
 @SuppressWarnings("unused")
 public final class LocketCacheCleaner {
-    private static final String[] CACHE_SUBDIRS = {
-            "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
-    };
-
-    private LocketCacheCleaner() {
-    }
+    private LocketCacheCleaner() {}
 
     public static long getCacheSizeBytes(Context context) {
         if (context == null) return 0L;
-        long total = 0L;
-        total += dirSize(context.getCacheDir());
-        total += dirSize(context.getExternalCacheDir());
-        File filesDir = context.getFilesDir();
-        if (filesDir != null) {
-            for (String sub : CACHE_SUBDIRS) {
-                total += dirSize(new File(filesDir, sub));
-            }
-        }
-        return total;
+        return LocketStorageCleaner.measureUsage(context).appCacheBytes;
     }
 
     public static long cleanAll(Context context) {
         if (context == null) return 0L;
-        long before = getCacheSizeBytes(context);
-        deleteChildren(context.getCacheDir());
-        deleteChildren(context.getExternalCacheDir());
-        File filesDir = context.getFilesDir();
-        if (filesDir != null) {
-            for (String sub : CACHE_SUBDIRS) {
-                deleteRecursively(new File(filesDir, sub));
-            }
-        }
-        long after = getCacheSizeBytes(context);
-        return Math.max(0L, before - after);
+        return LocketStorageCleaner.pruneAppCache(context);
     }
 
     public static String formatBytes(long bytes) {
@@ -53,33 +28,47 @@ public final class LocketCacheCleaner {
     }
 
     public static long dirSize(File dir) {
-        if (dir == null || !dir.exists()) return 0L;
+        return dirSize(dir, 0);
+    }
+
+    private static long dirSize(File dir, int depth) {
+        if (dir == null
+                || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
+                || LocketStorageCleaner.isSymlink(dir)
+                || !dir.exists()) {
+            return 0L;
+        }
         if (dir.isFile()) return dir.length();
         File[] children = dir.listFiles();
         if (children == null) return 0L;
         long sum = 0L;
         for (File child : children) {
-            sum += dirSize(child);
+            sum += dirSize(child, depth + 1);
         }
         return sum;
     }
 
     public static void deleteChildren(File dir) {
-        if (dir == null || !dir.isDirectory()) return;
+        if (dir == null || !dir.isDirectory() || LocketStorageCleaner.isSymlink(dir)) return;
         File[] children = dir.listFiles();
         if (children == null) return;
         for (File child : children) {
-            deleteRecursively(child);
+            deleteRecursively(child, 0);
         }
     }
 
-    private static void deleteRecursively(File file) {
-        if (file == null || !file.exists()) return;
+    private static void deleteRecursively(File file, int depth) {
+        if (file == null
+                || depth > LocketStorageCleaner.MAX_SCAN_DEPTH
+                || LocketStorageCleaner.isSymlink(file)
+                || !file.exists()) {
+            return;
+        }
         if (file.isDirectory()) {
             File[] children = file.listFiles();
             if (children != null) {
                 for (File child : children) {
-                    deleteRecursively(child);
+                    deleteRecursively(child, depth + 1);
                 }
             }
         }

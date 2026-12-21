@@ -44,10 +44,12 @@ final class Cutout {
         public WindowInsets onApplyWindowInsets(View view, WindowInsets insets) {
             WindowInsets result = insets;
             try {
-                View root = view.getRootView();
-                if (root.getWidth() > root.getHeight()) {
+                // Only the strips at the sides go, so portrait, where the cutout is at the top, is as before.
+                // The window's own shape is not asked: right after a rotation it is still the old one.
+                Insets cutout = insets.getInsets(WindowInsets.Type.displayCutout());
+                if (Settings.on(Settings.FULL_WIDTH) && (cutout.left != 0 || cutout.right != 0)) {
                     result = new WindowInsets.Builder(insets)
-                            .setInsets(WindowInsets.Type.displayCutout(), Insets.NONE)
+                            .setInsets(WindowInsets.Type.displayCutout(), Insets.of(0, cutout.top, 0, cutout.bottom))
                             .setDisplayCutout(null)
                             .build();
                 }

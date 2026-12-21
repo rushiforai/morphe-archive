@@ -32,6 +32,33 @@ public final class FilterUpdateLog {
         }
     }
 
+    /** Called at the start of FlmLogger.warn(message). */
+    public static void warn(String message) {
+        try {
+            Log.w(TAG, String.valueOf(message));
+        } catch (Throwable ignored) {
+            // Logging must never affect the app.
+        }
+    }
+
+    /** Called at the start of updateFilters: every installed filter is checked. */
+    public static void updateStart() {
+        try {
+            Log.i(TAG, "filter update start: all filters");
+        } catch (Throwable ignored) {
+            // Logging must never affect the app.
+        }
+    }
+
+    /** Called at the start of updateFiltersByIds / forceUpdateFiltersByIds with the requested ids. */
+    public static void updateStart(java.util.List<?> ids) {
+        try {
+            Log.i(TAG, "filter update start: ids=" + ids);
+        } catch (Throwable ignored) {
+            // Logging must never affect the app.
+        }
+    }
+
     /**
      * Called with the UpdateResult that FlmAdapterImpl's update methods are about to return. Null
      * means the library call failed (its error went through {@link #error}). The result's toString

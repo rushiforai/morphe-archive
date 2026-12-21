@@ -49,8 +49,7 @@ public final class LocketPreferences {
     private static volatile Context appContext;
     private static volatile SharedPreferences cachedPreferences;
 
-    private LocketPreferences() {
-    }
+    private LocketPreferences() {}
 
     public static void init(Context context) {
         if (context == null) {

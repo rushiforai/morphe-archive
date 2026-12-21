@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "patches": [
     {
       "name": "Add ability to copy media link",
@@ -7934,7 +7934,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2026.37.0",
+              "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -7961,7 +7961,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2026.37.0",
+              "version": "2026.50.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,

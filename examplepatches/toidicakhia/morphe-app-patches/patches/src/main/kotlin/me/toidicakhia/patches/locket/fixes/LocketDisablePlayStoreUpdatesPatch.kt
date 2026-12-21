@@ -29,8 +29,8 @@ import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 val locketDisablePlayStoreUpdatesPatch = disablePlayStoreUpdatesPatch(
     name = "Disable Play Store auto-updates",
     description = "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play " +
-            "never overwrites patched Locket, while returning the genuine versionCode " +
-            "inside the app. Applied at APK build time (not runtime-toggleable).",
+        "never overwrites patched Locket, while returning the genuine versionCode " +
+        "inside the app. Applied at APK build time (not runtime-toggleable).",
     default = false,
     compatibilities = listOf(LOCKET_COMPATIBILITY),
     packageName = LOCKET_PACKAGE_NAME,

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@id/splash_background"
+        android:drawable="@color/splash_background_light" />
+    <item
+        android:drawable="@drawable/ic_bliola_splash_light"
+        android:gravity="center" />
+</layer-list>

@@ -36,7 +36,6 @@ import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.widget.Toast;
-
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -64,7 +63,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
-
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -103,49 +101,29 @@ public final class LocketLogger {
     private static final String SAVED_LOG_SECTION = "\n=== SAVED LOG ===\n";
     private static final String TRUNCATION_MARKER = "\n...[earlier logs truncated]...\n";
 
-    private static final Pattern BEARER_TOKEN = Pattern.compile(
-            "(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+"
-    );
-    private static final Pattern AUTH_HEADER = Pattern.compile(
-            "(?i)(\\bAuthorization\\s*:\\s*(?:[A-Za-z0-9._-]+\\s+)?)[^\\s,\"'<>\\r\\n]+"
-    );
-    private static final Pattern COOKIE_HEADER = Pattern.compile(
-            "(?i)(\\b(?:Set-)?Cookie[ \\t]*:[ \\t]*)[^\\r\\n]+"
-    );
+    private static final Pattern BEARER_TOKEN = Pattern.compile("(?i)(Bearer\\s+)[A-Za-z0-9._~+/=-]+");
+    private static final Pattern AUTH_HEADER =
+            Pattern.compile("(?i)(\\bAuthorization\\s*:\\s*(?:[A-Za-z0-9._-]+\\s+)?)[^\\s,\"'<>\\r\\n]+");
+    private static final Pattern COOKIE_HEADER = Pattern.compile("(?i)(\\b(?:Set-)?Cookie[ \\t]*:[ \\t]*)[^\\r\\n]+");
     private static final Pattern SENSITIVE_HEADER = Pattern.compile(
-            "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)[ \\t]*[:=][ \\t]*)[^\\s,\"'<>\\r\\n;}\\]]+"
-    );
+            "(?i)(\\b(?:X-Firebase-AppCheck|X-Goog-Api-Key)[ \\t]*[:=][ \\t]*)[^\\s,\"'<>\\r\\n;}\\]]+");
     private static final Pattern JSON_SECRET_FIELD = Pattern.compile(
-            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key|token)\"\\s*:\\s*\")[^\"]+(\")"
-    );
-    private static final Pattern GOOGLE_API_KEY_QUERY = Pattern.compile(
-            "(?i)([?&]key=)AIza[A-Za-z0-9_-]+"
-    );
-    private static final Pattern GOOGLE_API_KEY = Pattern.compile(
-            "\\bAIza[0-9A-Za-z_-]{35}\\b"
-    );
-    private static final Pattern JWT = Pattern.compile(
-            "\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"
-    );
-    private static final Pattern STORAGE_URL_JSON = Pattern.compile(
-            "(?i)(\"storageUrl\"\\s*:\\s*\")[^\"]+(\")"
-    );
-    private static final Pattern STORAGE_URL_KV = Pattern.compile(
-            "(?i)(\\bstorageUrl\\s*[:=]\\s*)(https?://[^\\s\"',}\\]]+)"
-    );
-    private static final Pattern FIREBASE_STORAGE_URL = Pattern.compile(
-            "(?i)https?://firebasestorage\\.googleapis\\.com[^\\s\"',}\\]]*"
-    );
-    private static final Pattern GCS_STORAGE_URL = Pattern.compile(
-            "(?i)https?://storage\\.googleapis\\.com[^\\s\"',}\\]]*"
-    );
-    private static final Pattern GS_STORAGE_URI = Pattern.compile(
-            "(?i)gs://[^\\s\"'<>,}\\]]+"
-    );
-    private static final Pattern TOKEN_QUERY = Pattern.compile(
-            "(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
-                    + "|sig|signature|x-goog-signature)=)[^&\\s\"'<>]+"
-    );
+            "(?i)(\"(?:id_?token|refresh_?token|access_?token|api_?key|token|password|client_secret)\"\\s*:\\s*\")[^\"]+(\")");
+    private static final Pattern GOOGLE_API_KEY_QUERY = Pattern.compile("(?i)([?&]key=)AIza[A-Za-z0-9_-]+");
+    private static final Pattern GOOGLE_API_KEY = Pattern.compile("\\bAIza[0-9A-Za-z_-]{35}\\b");
+    private static final Pattern JWT =
+            Pattern.compile("\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b");
+    private static final Pattern STORAGE_URL_JSON = Pattern.compile("(?i)(\"storageUrl\"\\s*:\\s*\")[^\"]+(\")");
+    private static final Pattern STORAGE_URL_KV =
+            Pattern.compile("(?i)(\\bstorageUrl\\s*[:=]\\s*)(https?://[^\\s\"',}\\]]+)");
+    private static final Pattern FIREBASE_STORAGE_URL =
+            Pattern.compile("(?i)https?://firebasestorage\\.googleapis\\.com[^\\s\"',}\\]]*");
+    private static final Pattern GCS_STORAGE_URL =
+            Pattern.compile("(?i)https?://storage\\.googleapis\\.com[^\\s\"',}\\]]*");
+    private static final Pattern GS_STORAGE_URI = Pattern.compile("(?i)gs://[^\\s\"'<>,}\\]]+");
+    private static final Pattern TOKEN_QUERY =
+            Pattern.compile("(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
+                    + "|sig|signature|x-goog-signature)=)[^&\\s\"'<>]+");
 
     private static final Deque<String> LINES = new ArrayDeque<>();
     private static final Object FILE_LOCK = new Object();
@@ -157,19 +135,15 @@ public final class LocketLogger {
         thread.setDaemon(true);
         return thread;
     });
-    private static final SimpleDateFormat TIME =
-            new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
-    private static final SimpleDateFormat FILE_TIME =
-            new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
-    private static final SimpleDateFormat REPORT_TIME =
-            new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
+    private static final SimpleDateFormat TIME = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
+    private static final SimpleDateFormat FILE_TIME = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
+    private static final SimpleDateFormat REPORT_TIME = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
 
     private static volatile int currentLevel = RANK_NORMAL;
     private static volatile File logFile;
     private static volatile String lastExitSummary;
 
-    private LocketLogger() {
-    }
+    private LocketLogger() {}
 
     public static String normalizeLevel(String level) {
         if (level == null) {
@@ -286,12 +260,11 @@ public final class LocketLogger {
                     logFile = file;
                     if (CLEAR_GENERATION.get() == initGeneration) {
                         trimFileLocked(file);
-                        loadRecentLinesLocked(file);
+                        loadRecentLinesLocked(file, initGeneration);
                     }
                 }
             } catch (Throwable error) {
-                Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
-                        "Could not open the Locket Extra log file", error));
+                Log.w(CRASH_TAG, formatSanitizedLogcatPayload("Could not open the Locket Extra log file", error));
             }
         });
 
@@ -393,39 +366,34 @@ public final class LocketLogger {
         final AtomicBoolean finished = new AtomicBoolean(false);
         Thread watchdog = null;
         try {
-            process = new ProcessBuilder(
-                    "/system/bin/logcat",
-                    "-d",
-                    "-v",
-                    "threadtime",
-                    "-t",
-                    Integer.toString(limit)
-            ).redirectErrorStream(true).start();
+            process = new ProcessBuilder("/system/bin/logcat", "-d", "-v", "threadtime", "-t", Integer.toString(limit))
+                    .redirectErrorStream(true)
+                    .start();
 
             final Process started = process;
-            watchdog = new Thread(() -> {
-                try {
-                    Thread.sleep(LOGCAT_TIMEOUT_MS);
-                    if (!finished.get()) {
-                        timedOut.set(true);
+            watchdog = new Thread(
+                    () -> {
                         try {
-                            started.getInputStream().close();
-                        } catch (IOException ignored) {
+                            Thread.sleep(LOGCAT_TIMEOUT_MS);
+                            if (!finished.get()) {
+                                timedOut.set(true);
+                                try {
+                                    started.getInputStream().close();
+                                } catch (IOException ignored) {
+                                }
+                                started.destroyForcibly();
+                            }
+                        } catch (InterruptedException ignored) {
                         }
-                        started.destroyForcibly();
-                    }
-                } catch (InterruptedException ignored) {
-                }
-            }, "LocketLogcatWatchdog");
+                    },
+                    "LocketLogcatWatchdog");
             watchdog.setDaemon(true);
             watchdog.start();
 
             StringBuilder output = new StringBuilder();
             boolean truncated = false;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                    started.getInputStream(),
-                    StandardCharsets.UTF_8
-            ))) {
+            try (BufferedReader reader =
+                    new BufferedReader(new InputStreamReader(started.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while (!timedOut.get() && (line = reader.readLine()) != null) {
                     if (output.length() + line.length() + 1 > MAX_LOGCAT_CHARS) {
@@ -479,71 +447,72 @@ public final class LocketLogger {
         Toast.makeText(activity, "Preparing log report\u2026", Toast.LENGTH_SHORT).show();
 
         try {
-            Thread export = new Thread(() -> {
-                boolean dispatchedToUi = false;
-                try {
-                    String report = buildReport(app);
-                    String fileName = "locket-extra-" + formatFileTime() + ".log";
-                    Uri savedUri = null;
-                    String savedHint = null;
-                    try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            savedUri = DownloadsWriter.write(app, fileName, report);
-                            if (savedUri != null) {
-                                savedHint = "Downloads/LocketLogs/" + fileName;
-                            }
-                        } else {
-                            File saved = writeToAppDownloads(app, fileName, report);
-                            if (saved != null) {
-                                savedHint = saved.getAbsolutePath();
-                            }
-                        }
-                    } catch (Throwable error) {
-                        Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
-                                "Could not save the log report", error));
-                    }
-
-                    final Uri finalUri = savedUri;
-                    final String finalHint = savedHint;
-                    activity.runOnUiThread(() -> {
+            Thread export = new Thread(
+                    () -> {
+                        boolean dispatchedToUi = false;
                         try {
-                            if (!LocketUiKit.isActivityAlive(activity)) {
-                                return;
-                            }
+                            String report = buildReport(app);
+                            String fileName = "locket-extra-" + formatFileTime() + ".log";
+                            Uri savedUri = null;
+                            String savedHint = null;
                             try {
-                                Intent share = new Intent(Intent.ACTION_SEND);
-                                share.setType("text/plain");
-                                share.putExtra(Intent.EXTRA_SUBJECT, "Locket Extra logs");
-                                if (finalUri != null) {
-                                    share.putExtra(Intent.EXTRA_STREAM, finalUri);
-                                    share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    savedUri = DownloadsWriter.write(app, fileName, report);
+                                    if (savedUri != null) {
+                                        savedHint = "Downloads/LocketLogs/" + fileName;
+                                    }
                                 } else {
-                                    share.putExtra(Intent.EXTRA_TEXT, truncate(report));
+                                    File saved = writeToAppDownloads(app, fileName, report);
+                                    if (saved != null) {
+                                        savedHint = saved.getAbsolutePath();
+                                    }
                                 }
-                                activity.startActivity(Intent.createChooser(share, "Share Locket logs"));
-                                if (finalHint != null) {
-                                    Toast.makeText(activity, "Saved to " + finalHint, Toast.LENGTH_LONG).show();
-                                }
-                            } catch (RuntimeException error) {
-                                copyReport(activity, report, finalHint);
+                            } catch (Throwable error) {
+                                Log.w(CRASH_TAG, formatSanitizedLogcatPayload("Could not save the log report", error));
                             }
+
+                            final Uri finalUri = savedUri;
+                            final String finalHint = savedHint;
+                            activity.runOnUiThread(() -> {
+                                try {
+                                    if (!LocketUiKit.isActivityAlive(activity)) {
+                                        return;
+                                    }
+                                    try {
+                                        Intent share = new Intent(Intent.ACTION_SEND);
+                                        share.setType("text/plain");
+                                        share.putExtra(Intent.EXTRA_SUBJECT, "Locket Extra logs");
+                                        if (finalUri != null) {
+                                            share.putExtra(Intent.EXTRA_STREAM, finalUri);
+                                            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                        } else {
+                                            share.putExtra(Intent.EXTRA_TEXT, truncate(report));
+                                        }
+                                        activity.startActivity(Intent.createChooser(share, "Share Locket logs"));
+                                        if (finalHint != null) {
+                                            Toast.makeText(activity, "Saved to " + finalHint, Toast.LENGTH_LONG)
+                                                    .show();
+                                        }
+                                    } catch (RuntimeException error) {
+                                        copyReport(activity, report, finalHint);
+                                    }
+                                } finally {
+                                    EXPORT_IN_FLIGHT.set(false);
+                                }
+                            });
+                            dispatchedToUi = true;
                         } finally {
-                            EXPORT_IN_FLIGHT.set(false);
+                            if (!dispatchedToUi) {
+                                EXPORT_IN_FLIGHT.set(false);
+                            }
                         }
-                    });
-                    dispatchedToUi = true;
-                } finally {
-                    if (!dispatchedToUi) {
-                        EXPORT_IN_FLIGHT.set(false);
-                    }
-                }
-            }, "LocketLogExport");
+                    },
+                    "LocketLogExport");
             export.setDaemon(true);
             export.start();
         } catch (Throwable error) {
             EXPORT_IN_FLIGHT.set(false);
-            Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
-                    "Could not start log export thread", error));
+            Log.w(CRASH_TAG, formatSanitizedLogcatPayload("Could not start log export thread", error));
         }
     }
 
@@ -551,13 +520,21 @@ public final class LocketLogger {
         flushQuietly(1_000L);
         StringBuilder report = new StringBuilder(8192);
         report.append("=== LOCKET EXTRA DEBUG REPORT ===\n");
-        report.append("Generated: ").append(formatReportTime(System.currentTimeMillis()))
+        report.append("Generated: ")
+                .append(formatReportTime(System.currentTimeMillis()))
                 .append('\n');
-        report.append("App: ").append(context.getPackageName()).append(' ')
-                .append(BuildConfig.BUNDLE_VERSION).append('\n');
-        report.append("Device: ").append(Build.MANUFACTURER).append(' ')
-                .append(Build.MODEL).append(" / Android ")
-                .append(Build.VERSION.RELEASE).append('\n');
+        report.append("App: ")
+                .append(context.getPackageName())
+                .append(' ')
+                .append(BuildConfig.BUNDLE_VERSION)
+                .append('\n');
+        report.append("Device: ")
+                .append(Build.MANUFACTURER)
+                .append(' ')
+                .append(Build.MODEL)
+                .append(" / Android ")
+                .append(Build.VERSION.RELEASE)
+                .append('\n');
         report.append("Log level: ").append(getLevel()).append('\n');
         report.append("\n=== SAVED LOG ===\n");
         String saved = readPersistentLog();
@@ -567,8 +544,8 @@ public final class LocketLogger {
         report.append(saved).append('\n');
         report.append("\n=== RECENT PROCESS LOGCAT ===\n");
         String logcat = captureRecentLogcat(VIEWER_LOGCAT_LINES);
-        report.append(logcat.isEmpty() ? "(unavailable)" : logcat).append('\n');
-        return sanitize(report.toString());
+        report.append(logcat.isEmpty() ? "(unavailable)" : sanitize(logcat)).append('\n');
+        return report.toString();
     }
 
     private static void log(char level, String tag, String message, Throwable error) {
@@ -618,9 +595,7 @@ public final class LocketLogger {
             return sanitizedMessage;
         }
         String sanitizedTrace = sanitize(trace);
-        return sanitizedMessage.isEmpty()
-                ? sanitizedTrace
-                : sanitizedMessage + "\n" + sanitizedTrace;
+        return sanitizedMessage.isEmpty() ? sanitizedTrace : sanitizedMessage + "\n" + sanitizedTrace;
     }
 
     private static String stackTraceString(Throwable error) {
@@ -673,8 +648,7 @@ public final class LocketLogger {
 
     public static boolean flushQuietly(long timeoutMs) {
         try {
-            IO_EXECUTOR.submit(() -> {
-            }).get(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS);
+            IO_EXECUTOR.submit(() -> {}).get(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS);
             return true;
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
@@ -738,16 +712,22 @@ public final class LocketLogger {
         }
     }
 
-    private static void loadRecentLinesLocked(File target) {
+    static long clearGenerationForTest() {
+        return CLEAR_GENERATION.get();
+    }
+
+    static void loadRecentLinesForTest(File target, long initGeneration) {
+        loadRecentLinesLocked(target, initGeneration);
+    }
+
+    private static void loadRecentLinesLocked(File target, long initGeneration) {
         if (target == null || !target.isFile()) {
             return;
         }
         int cap = maxLines();
         Deque<String> tail = new ArrayDeque<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                new FileInputStream(target),
-                StandardCharsets.UTF_8
-        ))) {
+        try (BufferedReader reader =
+                new BufferedReader(new InputStreamReader(new FileInputStream(target), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (tail.size() >= cap) {
@@ -759,6 +739,9 @@ public final class LocketLogger {
             return;
         }
         synchronized (LINES) {
+            if (CLEAR_GENERATION.get() != initGeneration) {
+                return;
+            }
             if (LINES.isEmpty()) {
                 LINES.addAll(tail);
             } else {
@@ -782,10 +765,7 @@ public final class LocketLogger {
                 return "";
             }
             try {
-                return new String(
-                        readTailBytes(target, MAX_PERSISTENT_READ_BYTES),
-                        StandardCharsets.UTF_8
-                );
+                return new String(readTailBytes(target, MAX_PERSISTENT_READ_BYTES), StandardCharsets.UTF_8);
             } catch (IOException | RuntimeException ignored) {
                 return "";
             }
@@ -806,8 +786,7 @@ public final class LocketLogger {
         }
     }
 
-    private static File writeToAppDownloads(Context context, String fileName, String content)
-            throws IOException {
+    private static File writeToAppDownloads(Context context, String fileName, String content) throws IOException {
         File directory = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
         if (directory == null) {
             directory = new File(context.getFilesDir(), "logs");
@@ -828,10 +807,7 @@ public final class LocketLogger {
         try {
             ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
             if (clipboard != null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText(
-                        "Locket Extra logs",
-                        truncate(report)
-                ));
+                clipboard.setPrimaryClip(ClipData.newPlainText("Locket Extra logs", truncate(report)));
                 if (savedHint != null) {
                     String message = LocketUiKit.shouldShowClipboardToast()
                             ? "Saved to " + savedHint + " and copied to clipboard"
@@ -877,7 +853,8 @@ public final class LocketLogger {
             int tailBudget = limit - header.length() - TRUNCATION_MARKER.length();
             int tailStart = Math.max(headerEnd, report.length() - tailBudget);
             int nextNewline = report.indexOf('\n', tailStart);
-            if (nextNewline >= tailStart && nextNewline + 1 < report.length()
+            if (nextNewline >= tailStart
+                    && nextNewline + 1 < report.length()
                     && (nextNewline - tailStart) <= Math.min(256, tailBudget / 2)) {
                 tailStart = nextNewline + 1;
             }
@@ -926,8 +903,7 @@ public final class LocketLogger {
     }
 
     private static void installCrashHandler() {
-        final Thread.UncaughtExceptionHandler previous =
-                Thread.getDefaultUncaughtExceptionHandler();
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 e(CRASH_TAG, "Uncaught exception on thread " + thread.getName(), error);
@@ -972,8 +948,7 @@ public final class LocketLogger {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                    Environment.DIRECTORY_DOWNLOADS + "/LocketLogs");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/LocketLogs");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
             Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
@@ -981,12 +956,14 @@ public final class LocketLogger {
                 return null;
             }
             boolean committed = false;
-            try (OutputStream output = resolver.openOutputStream(uri)) {
-                if (output == null) {
-                    return null;
+            try {
+                try (OutputStream output = resolver.openOutputStream(uri)) {
+                    if (output == null) {
+                        return null;
+                    }
+                    output.write(content.getBytes(StandardCharsets.UTF_8));
+                    output.flush();
                 }
-                output.write(content.getBytes(StandardCharsets.UTF_8));
-                output.flush();
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 resolver.update(uri, done, null, null);
@@ -1011,16 +988,10 @@ public final class LocketLogger {
                 if (manager == null) {
                     return;
                 }
-                SharedPreferences preferences = context.getSharedPreferences(
-                        PREFS_NAME,
-                        Context.MODE_PRIVATE
-                );
+                SharedPreferences preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
                 long last = preferences.getLong(KEY_LAST_EXIT, 0L);
-                List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(
-                        context.getPackageName(),
-                        0,
-                        8
-                );
+                List<ApplicationExitInfo> exits =
+                        manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 8);
                 if (exits == null || exits.isEmpty()) {
                     return;
                 }
@@ -1036,8 +1007,7 @@ public final class LocketLogger {
                     if (!isInteresting(info.getReason())) {
                         continue;
                     }
-                    lastExitSummary = reasonName(info.getReason())
-                            + " · " + formatReportTime(info.getTimestamp())
+                    lastExitSummary = reasonName(info.getReason()) + " · " + formatReportTime(info.getTimestamp())
                             + (info.getStatus() != 0 ? " · status " + info.getStatus() : "");
                     recordRaw("=== PREVIOUS RUN EXIT ===\n" + describe(info));
                     if (currentLevel >= RANK_NORMAL) {
@@ -1051,8 +1021,7 @@ public final class LocketLogger {
                     preferences.edit().putLong(KEY_LAST_EXIT, newest).apply();
                 }
             } catch (Throwable error) {
-                Log.w(CRASH_TAG, formatSanitizedLogcatPayload(
-                        "Could not read previous exit info", error));
+                Log.w(CRASH_TAG, formatSanitizedLogcatPayload("Could not read previous exit info", error));
             }
         }
 
@@ -1073,10 +1042,12 @@ public final class LocketLogger {
 
         private static String describe(ApplicationExitInfo info) {
             StringBuilder text = new StringBuilder();
-            text.append("When: ").append(formatReportTime(info.getTimestamp()))
-                    .append('\n');
-            text.append("Reason: ").append(reasonName(info.getReason()))
-                    .append(" (").append(info.getReason()).append(")\n");
+            text.append("When: ").append(formatReportTime(info.getTimestamp())).append('\n');
+            text.append("Reason: ")
+                    .append(reasonName(info.getReason()))
+                    .append(" (")
+                    .append(info.getReason())
+                    .append(")\n");
             if (info.getDescription() != null && !info.getDescription().isEmpty()) {
                 text.append("Description: ").append(info.getDescription()).append('\n');
             }

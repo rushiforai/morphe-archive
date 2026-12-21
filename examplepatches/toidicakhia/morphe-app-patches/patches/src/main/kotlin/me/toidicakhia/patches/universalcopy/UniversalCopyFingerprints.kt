@@ -8,9 +8,5 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * purchase list, persists the premium status and updates the activity UI.
  * The class name is obfuscated, so match it by the preference keys.
  */
-internal object PlusStatusCheckFingerprint : Fingerprint(
-    returnType = "Z",
-    parameters = listOf("Ljava/util/ArrayList;"),
-    accessFlags = listOf(AccessFlags.PUBLIC),
-    strings = listOf("uc_premium_status", "uc_premium_confirmed_at")
-)
+internal object PlusStatusCheckFingerprint : Fingerprint(returnType = "Z", parameters = listOf("Ljava/util/ArrayList;"),
+    accessFlags = listOf(AccessFlags.PUBLIC), strings = listOf("uc_premium_status", "uc_premium_confirmed_at"))

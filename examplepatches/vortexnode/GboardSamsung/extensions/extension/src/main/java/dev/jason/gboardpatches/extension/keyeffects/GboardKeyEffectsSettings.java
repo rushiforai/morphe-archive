@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import java.util.Locale;
 import java.util.Map;
 
-import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /**
@@ -36,6 +35,8 @@ public final class GboardKeyEffectsSettings {
     public static final String PREF_CUSTOM_SOUND_PACK = "pref_custom_key_sounds_pack_name";
     public static final String PREF_CUSTOM_SOUND_VOLUME = "pref_custom_key_sounds_volume";
     public static final String PREF_SAVED_STOCK_SOUND = "pref_custom_key_sounds_saved_stock";
+    public static final String PREF_DELETE_HOLD_SOUND_ENABLED = "pref_key_effects_delete_hold_sound_enabled";
+    public static final String PREF_DELETE_HOLD_HAPTIC_ENABLED = "pref_key_effects_delete_hold_haptic_enabled";
 
     // Layer 1: Keyboard underlay effect (rendered UNDER the key grid, matching Keys Cafe)
     public static final int EFFECT_OFF = 0;
@@ -88,6 +89,8 @@ public final class GboardKeyEffectsSettings {
 
     public static final boolean DEFAULT_CUSTOM_SOUND_ENABLED = false;
     public static final int DEFAULT_CUSTOM_SOUND_VOLUME = 75;
+    public static final boolean DEFAULT_DELETE_HOLD_SOUND_ENABLED = true;
+    public static final boolean DEFAULT_DELETE_HOLD_HAPTIC_ENABLED = true;
 
     static final int[][] PRESET_PALETTES = {
             // 0: Rainbow (vivid HSV cycling, 4 preview stops)
@@ -118,11 +121,7 @@ public final class GboardKeyEffectsSettings {
     }
 
     public static boolean writeEffectsMasterEnabled(Context context, boolean enabled) {
-        boolean ok = writeBoolean(context, PREF_EFFECTS_MASTER_ENABLED, enabled);
-        if (ok && enabled) {
-            GboardLiquidGlassSettings.writeEnabledInternal(context, false);
-        }
-        return ok;
+        return writeBoolean(context, PREF_EFFECTS_MASTER_ENABLED, enabled);
     }
 
     public static int getEffectMode(Context context) {
@@ -355,6 +354,22 @@ public final class GboardKeyEffectsSettings {
 
     public static boolean writeCustomSoundVolume(Context context, int volume) {
         return writeInt(context, PREF_CUSTOM_SOUND_VOLUME, clamp(volume, 10, 100));
+    }
+
+    public static boolean isDeleteHoldSoundEnabled(Context context) {
+        return readBoolean(context, PREF_DELETE_HOLD_SOUND_ENABLED, DEFAULT_DELETE_HOLD_SOUND_ENABLED);
+    }
+
+    public static boolean writeDeleteHoldSoundEnabled(Context context, boolean enabled) {
+        return writeBoolean(context, PREF_DELETE_HOLD_SOUND_ENABLED, enabled);
+    }
+
+    public static boolean isDeleteHoldHapticEnabled(Context context) {
+        return readBoolean(context, PREF_DELETE_HOLD_HAPTIC_ENABLED, DEFAULT_DELETE_HOLD_HAPTIC_ENABLED);
+    }
+
+    public static boolean writeDeleteHoldHapticEnabled(Context context, boolean enabled) {
+        return writeBoolean(context, PREF_DELETE_HOLD_HAPTIC_ENABLED, enabled);
     }
 
     private static int readInt(Context context, String key, int def) {

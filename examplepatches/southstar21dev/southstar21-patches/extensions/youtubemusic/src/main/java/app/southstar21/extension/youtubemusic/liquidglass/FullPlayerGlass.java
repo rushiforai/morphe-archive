@@ -17,19 +17,21 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import app.southstar21.extension.shared.liquidglass.Spring;
 import java.util.ArrayList;
 
+import app.southstar21.extension.youtubemusic.Res;
+
 /**
- * The full player in glass: the collapse, cast, Ask Music and menu buttons and the previous, play/pause
- * and next buttons as two rows of liquid glass ({@link JellyGlass}: drops that swell, stretch,
- * wobble and melt together under the finger; a white play icon instead of YouTube Music's
- * white disc), a glass sheen
- * over the like / lyrics / comments chips and the song/video switch, and a queue sheet with
- * rounded glass edges. The blurred album art behind it all is drawn by the page's background
- * (see {@link MiniPlayerGlass}).
+ * The full player in glass: the collapse, cast, Ask Music and menu buttons and the previous,
+ * play/pause and next buttons as two rows of liquid glass ({@link JellyGlass}: drops that
+ * swell, stretch, wobble and melt together under the finger; a white play icon instead of
+ * YouTube Music's white disc), a glass sheen over the like / lyrics / comments chips and the
+ * song/video switch, and a queue sheet with rounded glass edges. The blurred album art behind
+ * it all is drawn by the page's background (see {@link MiniPlayerGlass}).
  * <p>
  * YouTube Music builds the player's views once and keeps them, but may set their backgrounds
- * again; {@link #apply()} runs every frame the full player shows and puts ours back.
+ * again; {@link #apply(boolean, long)} runs every frame the full player shows and puts ours back.
  */
 final class FullPlayerGlass implements TouchRouter.Watcher {
     private static final ColorStateList WHITE = ColorStateList.valueOf(Color.WHITE);
@@ -53,19 +55,19 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
     FullPlayerGlass(Activity activity, ViewGroup page, JellyGlass.Backdrop backdrop) {
         this.page = page;
         this.density = page.getResources().getDisplayMetrics().density;
-        collapseId = LiquidGlassNavBarPatch.id(activity, "player_collapse_button");
-        menuId = LiquidGlassNavBarPatch.id(activity, "contextual_menu");
-        castId = LiquidGlassNavBarPatch.id(activity, "cast_button_container");
+        collapseId = Res.id(activity, "player_collapse_button");
+        menuId = Res.id(activity, "contextual_menu");
+        castId = Res.id(activity, "cast_button_container");
         // Ask Music, the sparkle between cast and the menu (newer versions).
-        askId = LiquidGlassNavBarPatch.id(activity, "ask_music_global_entry_button");
-        toggleId = LiquidGlassNavBarPatch.id(activity, "audio_video_switch_toggle");
-        previousId = LiquidGlassNavBarPatch.id(activity, "player_control_previous_button");
-        nextId = LiquidGlassNavBarPatch.id(activity, "player_control_next_button");
-        playId = LiquidGlassNavBarPatch.id(activity, "player_control_play_pause_replay_button");
-        actionBarId = LiquidGlassNavBarPatch.id(activity, "video_action_bar");
-        sheetId = LiquidGlassNavBarPatch.id(activity, "player_bottom_sheet");
-        topControlsId = LiquidGlassNavBarPatch.id(activity, "player_top_controls");
-        controlsId = LiquidGlassNavBarPatch.id(activity, "music_playback_controls");
+        askId = Res.id(activity, "ask_music_global_entry_button");
+        toggleId = Res.id(activity, "audio_video_switch_toggle");
+        previousId = Res.id(activity, "player_control_previous_button");
+        nextId = Res.id(activity, "player_control_next_button");
+        playId = Res.id(activity, "player_control_play_pause_replay_button");
+        actionBarId = Res.id(activity, "video_action_bar");
+        sheetId = Res.id(activity, "player_bottom_sheet");
+        topControlsId = Res.id(activity, "player_top_controls");
+        controlsId = Res.id(activity, "music_playback_controls");
         float d = density;
         topRow = new JellyGlass(page, d, backdrop,
                 new JellyGlass.Drop(collapseId, 40 * d, 0.06f),
@@ -76,8 +78,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
                 new JellyGlass.Drop(previousId, 56 * d, 0.06f),
                 new JellyGlass.Drop(playId, 72 * d, 0.12f),
                 new JellyGlass.Drop(nextId, 56 * d, 0.06f));
-        songIconId = LiquidGlassNavBarPatch.id(activity, "song_icon");
-        videoIconId = LiquidGlassNavBarPatch.id(activity, "video_icon");
+        songIconId = Res.id(activity, "song_icon");
+        videoIconId = Res.id(activity, "video_icon");
         thumb = new SwitchThumb();
         // The song/video switch: its pill liquid glass in place of YouTube Music's dark one, and
         // a brighter glass thumb under the chosen icon.
@@ -209,7 +211,13 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         if (sheet == null) return;
         Drawable bg = sheet.getBackground();
         if (!(bg instanceof SheetBackground)) {
-            int color = bg instanceof ColorDrawable ? ((ColorDrawable) bg).getColor() : 0xFF1C1B1F;
+            int color = 0xFF1C1B1F;
+            if (bg instanceof ColorDrawable) {
+                color = ((ColorDrawable) bg).getColor();
+            } else if (bg instanceof android.graphics.drawable.GradientDrawable
+                    && ((android.graphics.drawable.GradientDrawable) bg).getColor() != null) {
+                color = ((android.graphics.drawable.GradientDrawable) bg).getColor().getDefaultColor();
+            }
             sheet.setBackground(new SheetBackground(color, 28 * density, density));
         }
         // Its tab strip paints the same color square over the rounded corners.
@@ -287,7 +295,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
      * leaves untinted), sliding to the other without overshoot or wobble.
      */
     private final class SwitchThumb extends Drawable {
-        private final LiquidGlassLens.Spring x = new LiquidGlassLens.Spring(420f, 1f, 0.3f);
+        private final Spring x = new Spring(420f, 1f, 0.3f);
         private final Glass glass = new Glass(Glass.CAPSULE, 0, Glass.STRONG_FILL);
         private float width, height;
         private boolean placed;
@@ -353,7 +361,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
      */
     static final class Glass extends Drawable {
         static final int CIRCLE = 0, CAPSULE = 1;
-        static final int NONE = 0, FILL = 1, STRONG_FILL = 2;
+        /** TINTED: the dark glass material, for a pill that must read over light covers too. */
+        static final int NONE = 0, FILL = 1, STRONG_FILL = 2, TINTED = 3;
         private final int shape;
         /** CIRCLE: the disc's diameter in px, centered (0 = the bounds' smaller side). */
         private final int size;
@@ -368,7 +377,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
             this.shape = shape;
             this.size = size;
             this.fill = fill;
-            fillPaint.setColor(fill == STRONG_FILL ? 0x24FFFFFF : fill == FILL ? 0x14FFFFFF : 0);
+            fillPaint.setColor(fill == TINTED ? 0x730C0E11 : fill == STRONG_FILL ? 0x24FFFFFF : fill == FILL ? 0x14FFFFFF : 0);
             rimPaint.setStyle(Paint.Style.STROKE);
         }
 

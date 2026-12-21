@@ -6,11 +6,8 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WEDJ_COMPATIBILITY
 
 @Suppress("unused")
-val wedjUnlockUnlimitedPlaybackPatch = bytecodePatch(
-    name = "Unlock unlimited playback",
-    description = "Unlocks Unlimited Playback and removes the free-version track limit.",
-    default = true
-) {
+val wedjUnlockUnlimitedPlaybackPatch = bytecodePatch(name = "Unlock unlimited playback",
+    description = "Unlocks Unlimited Playback and removes the free-version track limit.", default = true) {
     compatibleWith(WEDJ_COMPATIBILITY)
 
     execute {
@@ -19,7 +16,7 @@ val wedjUnlockUnlimitedPlaybackPatch = bytecodePatch(
             """
                 const/4 v0, 0x1
                 return v0
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

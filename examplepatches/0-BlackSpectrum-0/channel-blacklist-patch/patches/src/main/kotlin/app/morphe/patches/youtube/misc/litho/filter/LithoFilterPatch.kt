@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -13,9 +14,10 @@ import app.morphe.patches.youtube.layout.feedrefresh.keepPagesPatch
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.misc.fix.backtoexitgesture.fixBackToExitGesturePatch
 import app.morphe.patches.youtube.misc.fix.descriptioncounts.fixDescriptionCountsPatch
+import app.morphe.patches.youtube.misc.fix.imagegradient.fixImageGradientEdgesPatch
 import app.morphe.patches.youtube.misc.fix.litholayout.fixLithoLayoutLoopPatch
 import app.morphe.patches.youtube.misc.fix.verticalscroll.fixVerticalScrollPatch
-import app.morphe.patches.youtube.misc.litho.rendernext.disableRenderNextPatch
+import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
 import app.morphe.patches.youtube.misc.playservice.is_21_06_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_15_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
@@ -33,10 +35,12 @@ val lithoFilterPatch = sharedLithoFilterPatch(
         versionCheckPatch,
         fixBackToExitGesturePatch,
         fixDescriptionCountsPatch,
+        fixImageGradientEdgesPatch,
         fixLithoLayoutLoopPatch,
         fixVerticalScrollPatch,
-        disableRenderNextPatch,
+        renderNextHookPatch,
         filteredListItemSpacingPatch,
+        renderNextFilterPatch,
         keepPagesPatch
     )
 }

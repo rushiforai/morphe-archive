@@ -313,4 +313,82 @@ public class NativeSearchReplayTest {
         assertEquals(0, terminalLayout.getJSONObject("main").getJSONArray("edges").length());
         assertFalse(NativeSearchReplay.hasNextPage(terminal));
     }
+
+    @Test
+    public void hiddenProfileZeroMatchesKeepsScopeSwitcherAndShowsEmptyStateOnce() throws Exception {
+        NativeSearchReplay.RequestSpec spec = NativeSearchReplay.parseRequest(
+                requestPayload("chuggingdeemer", "kind", "posts", null));
+        JSONObject switcher = new JSONObject().put("node", new JSONObject().put("__typename", "SearchScopeSwitcher"));
+        JSONObject scopedWithSwitcherOnly = layoutReply("/user/chuggingdeemer", "posts", "kind",
+                new JSONArray().put(switcher), false, false, null);
+        JSONObject emptyUnscoped = layoutReply(null, "posts", "author:\"chuggingdeemer\" kind",
+                new JSONArray(), false, false, null);
+
+        assertTrue(NativeSearchReplay.spliceIntoScoped(
+                scopedWithSwitcherOnly, emptyUnscoped, spec, new HashSet<>(), new HashSet<>(), false));
+        JSONArray edges = NativeSearchReplay.componentsOf(scopedWithSwitcherOnly)
+                .getJSONObject("main").getJSONArray("edges");
+        assertEquals(2, edges.length());
+        assertEquals("SearchScopeSwitcher", edges.getJSONObject(0).getJSONObject("node").getString("__typename"));
+        assertEquals("SearchErrorMessage", edges.getJSONObject(1).getJSONObject("node").getString("__typename"));
+        assertFalse(NativeSearchReplay.ensureEmptyState(scopedWithSwitcherOnly));
+
+        JSONObject nativeEmpty = new JSONObject().put("node", new JSONObject()
+                .put("__typename", "SearchErrorMessage").put("id", "native_empty"));
+        JSONObject scopedWithNativeEmpty = layoutReply("/user/chuggingdeemer", "posts", "kind",
+                new JSONArray().put(switcher).put(nativeEmpty), false, false, null);
+        assertTrue(NativeSearchReplay.spliceIntoScoped(
+                scopedWithNativeEmpty, emptyUnscoped, spec, new HashSet<>(), new HashSet<>(), false));
+        JSONArray preserved = NativeSearchReplay.componentsOf(scopedWithNativeEmpty)
+                .getJSONObject("main").getJSONArray("edges");
+        assertEquals(2, preserved.length());
+        assertEquals("native_empty", preserved.getJSONObject(1).getJSONObject("node").getString("id"));
+    }
+
+    @Test
+    public void ensureEmptyStateHandlesScopeSwitcherOnlyDuplicatesHitsAndContinuationPages() throws Exception {
+        JSONObject switcher = new JSONObject().put("node", new JSONObject().put("__typename", "SearchScopeSwitcher"));
+        JSONObject empty = new JSONObject().put("node", new JSONObject().put("__typename", "SearchErrorMessage"));
+
+        // Scope switcher without empty message gets native empty state exactly once.
+        JSONObject blank = layoutReply("/user/sam", "posts", "kind", new JSONArray().put(switcher), false, false, null);
+        assertTrue(NativeSearchReplay.ensureEmptyState(blank));
+        JSONArray blankEdges = NativeSearchReplay.componentsOf(blank).getJSONObject("main").getJSONArray("edges");
+        assertEquals(2, blankEdges.length());
+        assertEquals("SearchErrorMessage", blankEdges.getJSONObject(1).getJSONObject("node").getString("__typename"));
+        assertFalse(NativeSearchReplay.ensureEmptyState(blank));
+
+        // Duplicate empty states collapse to one.
+        JSONObject dup = layoutReply("/user/sam", "posts", "kind",
+                new JSONArray().put(switcher).put(empty).put(empty), false, false, null);
+        assertTrue(NativeSearchReplay.ensureEmptyState(dup));
+        assertEquals(2, NativeSearchReplay.componentsOf(dup).getJSONObject("main").getJSONArray("edges").length());
+
+        // Real hits strip any stray empty state.
+        JSONObject hits = layoutReply("/user/sam", "posts", "kind",
+                new JSONArray().put(switcher).put(listEdge(new JSONArray().put(postChild("t3_1", "sam")))).put(empty),
+                false, false, null);
+        assertTrue(NativeSearchReplay.ensureEmptyState(hits));
+        JSONArray hitEdges = NativeSearchReplay.componentsOf(hits).getJSONObject("main").getJSONArray("edges");
+        assertEquals(2, hitEdges.length());
+        assertEquals("SearchListComponent", hitEdges.getJSONObject(1).getJSONObject("node").getString("__typename"));
+
+        // Continuation pages and non-terminal pages never show an empty state.
+        JSONObject page2 = layoutReply("/user/sam", "posts", "kind", new JSONArray(), false, true, null);
+        assertFalse(NativeSearchReplay.ensureEmptyState(page2));
+        assertEquals(0, NativeSearchReplay.componentsOf(page2).getJSONObject("main").getJSONArray("edges").length());
+
+        JSONObject grid = new JSONObject().put("node", new JSONObject().put("__typename", "SearchGridComponent")
+                .put("children", new JSONArray().put(new JSONObject().put("__typename", "SearchMediaPost"))));
+        JSONObject media = layoutReply("/r/test", "media", "", new JSONArray().put(grid).put(empty), true, false, "c2");
+        assertTrue(NativeSearchReplay.ensureEmptyState(media));
+        assertEquals(1, NativeSearchReplay.componentsOf(media).getJSONObject("main").getJSONArray("edges").length());
+        JSONObject tail = layoutReply("/r/test", "media", "", new JSONArray().put(empty), false, false, null);
+        assertTrue(NativeSearchReplay.ensureEmptyState(tail, false));
+        assertEquals(0, NativeSearchReplay.componentsOf(tail).getJSONObject("main").getJSONArray("edges").length());
+
+        JSONObject paging = layoutReply("/user/sam", "posts", "kind", new JSONArray().put(switcher), true, false, "c1");
+        assertFalse(NativeSearchReplay.ensureEmptyState(paging));
+        assertEquals(1, NativeSearchReplay.componentsOf(paging).getJSONObject("main").getJSONArray("edges").length());
+    }
 }

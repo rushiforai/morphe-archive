@@ -51,7 +51,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
@@ -104,7 +103,6 @@ public final class LocalDownloadManager {
     // song and playlist requests share one result for each active media download.
     private static final ConcurrentHashMap<String, FutureTask<Saved>> ACTIVE_DOWNLOADS = new ConcurrentHashMap<>();
     private static volatile long streamEpoch;
-    private static final AtomicInteger activeStreamSingles = new AtomicInteger();
     private static final ThreadLocal<Long> singleStreamEpoch = new ThreadLocal<>();
 
     private static volatile String currentTitle;
@@ -155,17 +153,32 @@ public final class LocalDownloadManager {
      * saved as its song, offers Remove instead, so no copy is ever made twice; any other song is downloaded.
      */
     public static void onDownloadTap(String videoId) {
+        if (downloadMode().streamCopy()) {
+            var task = StreamTransfers.track(videoId);
+            if (task != null) {
+                if (task.single) Utils.runOnBackgroundThread(() -> StreamTransfers.pause(videoId));
+                else PlaylistPause.requestPause(task.id);
+                return;
+            }
+            if (StreamTransfers.singles().contains(videoId)) {
+                resumeSingle(videoId, false);
+                return;
+            }
+        }
         String songId = savedCopyOf(videoId);
         if (songId != null) {
-            DownloadRemoval.confirmSong(songId);
+            StreamSheet.single(songId);
             return;
         }
         enqueue(videoId);
     }
 
-    /** Whether the Download of the song offers Remove: the song has a stream copy and stream copies are in use. */
-    public static boolean offersRemove(String videoId) {
-        return savedCopyOf(videoId) != null;
+    public static String actionLabel(String id) {
+        if (downloadMode().streamCopy()) {
+            if (StreamTransfers.track(id) != null) return str("morphe_music_downloads_pause");
+            if (StreamTransfers.singles().contains(id)) return str("morphe_music_downloads_resume");
+        }
+        return savedCopyOf(id) == null ? null : str("morphe_music_transfer_manage");
     }
 
     /** The id the stream copy of the song or video is stored under, or null when it has none. */
@@ -188,13 +201,26 @@ public final class LocalDownloadManager {
         DownloadNetwork.wakeWaiters();
     }
 
-    /** Whether a song is being downloaded as a stream copy: not yet saved, so not among the saved copies. */
-    static boolean hasActiveStreamDownload() {
-        return activeStreamSingles.get() > 0;
+    static void resumeSingle(String id, boolean automatic) {
+        if (!downloadMode().streamCopy() || !StreamTransfers.singles().contains(id)) return;
+        String value = StreamTransfers.singles().getString(id, "");
+        if (value.isEmpty()) return;
+        boolean replace = Character.isLowerCase(value.charAt(0));
+        if (automatic) enqueue(id, true, replace);
+        else StreamSheet.network(wifi -> enqueue(id, wifi, replace));
     }
 
     /** Must be called from the main thread. Resolution and downloading happen in background. */
     public static void enqueue(String videoId) {
+        if (!downloadMode().streamCopy()) enqueue(videoId, false, false);
+        else StreamSheet.network(wifiOnly -> enqueue(videoId, wifiOnly, false));
+    }
+
+    static void replace(String id) {
+        StreamSheet.network(wifi -> enqueue(id, wifi, true));
+    }
+
+    private static void enqueue(String videoId, boolean wifiOnly, boolean replace) {
         DownloadMode mode = downloadMode();
         DownloadQuality quality = Settings.DOWNLOAD_QUALITY.get();
         if (mode == DownloadMode.OFF) return;
@@ -203,26 +229,34 @@ public final class LocalDownloadManager {
             return;
         }
         if (mode.localFiles() && !NativeDownloads.ensureStoragePermission()) return;
-        if (ACTIVE_DOWNLOADS.containsKey(videoId)) {
+        if (ACTIVE_DOWNLOADS.containsKey(videoId) || mode.streamCopy() && StreamTransfers.single(videoId) != null) {
             Utils.showToastShort(str("morphe_music_downloads_already_running"));
             return;
         }
         String title = videoId.equals(VideoInformation.getVideoId()) ? currentTitle : videoId;
         DownloadKeepAlive.Hold hold = DownloadKeepAlive.acquire(videoId, title);
+        StreamTransfers.Job task = mode.streamCopy() ? StreamTransfers.register(hold, true, replace) : null;
+        if (mode.streamCopy() && task == null) {
+            hold.close();
+            return;
+        }
+        if (task != null) {
+            PlaylistPause.dismiss(videoId);
+        }
         long requestedEpoch = streamEpoch;
         Utils.submitOnBackgroundThread(() -> {
-            boolean streamSingle = mode.streamCopy();
-            if (streamSingle) activeStreamSingles.incrementAndGet();
-            try (hold) {
+            try (task; hold) {
+                if (task != null) task.start(() -> requestedEpoch != streamEpoch || hold.timedOut());
                 if (mode.streamCopy()) {
                     singleStreamEpoch.set(requestedEpoch);
                     if (requestedEpoch != streamEpoch) return null;
                 }
                 if (mode.localFiles()) NativeDownloads.migrateLegacy();
                 String known = mode.streamCopy() ? RawAudioStore.aliases().getOrDefault(videoId, videoId) : videoId;
-                boolean alreadySaved = mode.streamCopy() ? keepIndividual(known, requestedEpoch)
+                boolean alreadySaved = mode.streamCopy() ? !replace && keepIndividual(known, requestedEpoch)
                         : plan(known, mode) == DownloadMode.Work.SKIP;
                 if (alreadySaved) {
+                    if (task != null) task.finished = true;
                     Utils.showToastShort(str(mode.localFiles()
                             ? "morphe_music_downloads_already_saved" : "morphe_music_downloads_stream_already_saved"));
                     return null;
@@ -230,13 +264,15 @@ public final class LocalDownloadManager {
                 Utils.showToastShort(str("morphe_music_downloads_started"));
                 if (mode.streamCopy()) {
                     boolean canRepair = !OfflineCopyStore.has(known) && RawAudioStore.find(known) != null;
-                    new DownloadNetwork(false, () -> hold.timedOut() || requestedEpoch != streamEpoch, hold)
+                    new DownloadNetwork(wifiOnly, () -> task.stopped || hold.timedOut()
+                            || requestedEpoch != streamEpoch, hold)
                             .transfer(() -> {
                                 if (!canRepair || !repairSingle(known, requestedEpoch)) {
                                     downloadSingle(videoId, mode, quality, hold);
                                 }
                                 return null;
                             });
+                    task.finished = true;
                 } else if (!downloadSingle(videoId, mode, quality, hold).downloaded()) {
                     Utils.showToastShort(str("morphe_music_downloads_already_saved"));
                     return null;
@@ -245,7 +281,7 @@ public final class LocalDownloadManager {
                         ? "morphe_music_downloads_complete" : "morphe_music_downloads_stream_complete"));
                 if (mode.localFiles()) NativePlaylistStore.refreshUnsortedLater(); // list the new single.
             } catch (Exception ex) {
-                if (mode.streamCopy() && requestedEpoch != streamEpoch) return null;
+                if (task != null && (task.stopped || requestedEpoch != streamEpoch)) return null;
                 Logger.printException(() -> "Local audio download failed: " + videoId, ex);
                 awaitNotificationSlot();
                 showDownloadNotification(videoId, hold.title(), 0, false,
@@ -253,7 +289,6 @@ public final class LocalDownloadManager {
                 Utils.showToastShort(str("morphe_music_downloads_failed_reason", PlaylistText.failureReason(ex)));
             } finally {
                 singleStreamEpoch.remove();
-                if (streamSingle) activeStreamSingles.decrementAndGet();
             }
             return null;
         });
@@ -390,6 +425,7 @@ public final class LocalDownloadManager {
     }
 
     private static DownloadMode.Work workFor(String id, DownloadMode mode, Request request) throws IOException {
+        if (mode.streamCopy() && StreamTransfers.replacing()) return DownloadMode.Work.STREAM_COPY;
         if (mode.streamCopy() && request.individual()) {
             return keepIndividual(id, singleStreamEpoch.get()) ? DownloadMode.Work.SKIP : DownloadMode.Work.STREAM_COPY;
         }
@@ -413,8 +449,9 @@ public final class LocalDownloadManager {
         NativeAudioStore.Destination destination = null;
         File temporary = null;
         Long epoch = singleStreamEpoch.get();
+        StreamTransfers.Job job = StreamTransfers.current();
         BooleanSupplier stopped = hold == null ? PlaylistDownloads.stopSignal()
-                : () -> hold.timedOut() || (epoch != null && epoch.longValue() != streamEpoch);
+                : () -> hold.timedOut() || job != null && job.stopped || epoch != null && epoch != streamEpoch;
         // Device-file batches report only at list level, including on older Music versions without keep-alive.
         boolean report = (hold != null || !mode.localFiles() && !DownloadKeepAlive.supported())
                 && !PlaylistDownloads.quietTransfer();
@@ -429,7 +466,7 @@ public final class LocalDownloadManager {
             ResolvedStream resolved = candidates.next();
             checkStopped(stopped);
             if (resolved == null) throw new IOException("Audio stream unavailable");
-            if (request.mayRedirect() && work.keepsStreamCopy()) {
+            if (request.mayRedirect() && work.keepsStreamCopy() && !StreamTransfers.replacing()) {
                 String songId = songOfVideo(videoId, resolved.details());
                 if (songId != null) throw new SongRedirect(songId);
             }
@@ -448,7 +485,11 @@ public final class LocalDownloadManager {
                 Logger.printDebug(() -> "Download quality: v=" + videoId + " requested=" + quality
                         + " itag=" + selected.getItag() + " mime=" + selected.getMimeType()
                         + " averageBitrate=" + selected.getAverageBitrate());
-                temporary = File.createTempFile("rvx-audio-", ".part", Utils.getContext().getCacheDir());
+                if (job != null && !VideoCopyLogic.hasRoomFor(Utils.getContext().getFilesDir().getUsableSpace(),
+                        format.getContentLength())) throw new IOException(str("morphe_music_transfer_space"));
+                temporary = job != null && job.single && format.getLastModified() > 0 && format.getContentLength() > 0
+                        ? job.partial(videoId, format.getItag(), format.getContentLength(), format.getLastModified())
+                        : File.createTempFile("rvx-audio-", ".part", Utils.getContext().getCacheDir());
                 try {
                     // Keep the existing bounded parallel range/resume downloader.
                     downloadWithResume(videoId, title, format.getUrl(),
@@ -486,11 +527,18 @@ public final class LocalDownloadManager {
                 synchronized (PlaylistSync.MUTATION) {
                     PlaylistDownloads.publishMedia(() -> {
                         checkStopped(stopped);
-                        if (!RawAudioStore.retain(copy)) {
-                            throw new IOException("Could not keep the stream copy");
+                        if (StreamTransfers.replacing()) {
+                            if (!request.individual() && RawAudioStore.individualIds().contains(videoId)) return false;
+                            RawAudioStore.replace(copy, () -> OfflineCopyStore.storeDownloaded(
+                                    videoId, savedFormat, selected.details(), tags));
+                        } else {
+                            if (!RawAudioStore.retain(copy)) throw new IOException("Could not keep the stream copy");
+                            OfflineCopyStore.storeDownloaded(videoId, savedFormat, selected.details(), tags);
                         }
-                        OfflineCopyStore.storeDownloaded(videoId, savedFormat, selected.details(), tags);
-                        if (request.individual()) DownloadedMarkers.onIndividualStreamCopyKept(videoId, null);
+                        if (request.individual()) {
+                            DownloadedMarkers.onIndividualStreamCopyKept(videoId, null);
+                            if (job != null) job.finished = true;
+                        }
                         return true;
                     });
                 }
@@ -517,7 +565,8 @@ public final class LocalDownloadManager {
             throw ex;
         } finally {
             if (destination != null) NativeAudioStore.abort(destination);
-            if (temporary != null) temporary.delete();
+            if (temporary != null && (job == null || !job.single
+                    || temporary.getParentFile().equals(Utils.getContext().getCacheDir()))) temporary.delete();
         }
     }
 
@@ -625,10 +674,17 @@ public final class LocalDownloadManager {
         if (expectedLength <= 0) expectedLength = probeContentLength(url);
         final long totalLength = expectedLength;
 
-        if (totalLength <= 0) {
-            downloadUnknownLength(url, temporary, stopped);
-        } else {
-            downloadInParallel(videoId, title, url, temporary, totalLength, hold, stopped, report);
+        StreamTransfers.Job job = StreamTransfers.current();
+        try {
+            if (totalLength <= 0) {
+                AtomicLong bytes = new AtomicLong();
+                if (job != null) job.begin(videoId, bytes, -1);
+                downloadUnknownLength(url, temporary, stopped, bytes, job != null || PlaylistSync.transferring());
+            } else {
+                downloadInParallel(videoId, title, url, temporary, totalLength, hold, stopped, report);
+            }
+        } finally {
+            if (job != null) job.end();
         }
 
         if (totalLength > 0) {
@@ -646,23 +702,31 @@ public final class LocalDownloadManager {
                                            @Nullable DownloadKeepAlive.Hold hold, BooleanSupplier stopped,
                                            boolean report)
             throws Exception {
+        StreamTransfers.Job job = StreamTransfers.current();
+        boolean durable = job != null && job.single && temporary.file() != null
+                && !temporary.file().getParentFile().equals(Utils.getContext().getCacheDir());
+        // Shorter durable ranges bound the amount lost if Android kills the process between commits.
+        long maximum = durable ? 512 * 1024L : MAX_RANGE_SIZE;
+        long rangeSize = Math.min(maximum, (totalLength + SEGMENT_COUNT - 1) / SEGMENT_COUNT);
+        RangeCheckpoint checkpoint = durable ? new RangeCheckpoint(temporary.file(), totalLength, rangeSize) : null;
         temporary.setLength(totalLength);
-
-        AtomicLong downloaded = new AtomicLong();
+        AtomicLong downloaded = new AtomicLong(checkpoint == null ? 0 : checkpoint.ready());
+        if (checkpoint != null) Logger.printDebug(() -> "Stream download: verified " + checkpoint.ready()
+                + " of " + totalLength + " bytes for " + videoId);
+        if (job != null) job.begin(videoId, downloaded, totalLength);
         ProgressCallback progress = bytes -> {
-            if (!report || !canPostProgress()) return;
+            if (job != null || !report || !canPostProgress()) return;
             int percent = (int) Math.min(99, bytes * 100 / totalLength);
             String text = str("morphe_music_downloads_progress", percent);
             if (hold != null) hold.progress(title, percent, text);
             else showDownloadNotification(videoId, title, percent, true, text);
         };
 
-        // Short files keep the original equal split, longer ones use ranges below the throttle.
-        long rangeSize = Math.min(MAX_RANGE_SIZE, (totalLength + SEGMENT_COUNT - 1) / SEGMENT_COUNT);
         long rangeCount = (totalLength + rangeSize - 1) / rangeSize;
         int workers = (int) Math.min(MAX_CONNECTIONS, rangeCount);
         Requester.ConnectionProvider route = Requester.scopedConnection();
-        RangeQueue queue = new RangeQueue(url, temporary, totalLength, rangeSize, downloaded, progress, route, stopped);
+        RangeQueue queue = new RangeQueue(url, temporary, totalLength, rangeSize, downloaded, progress, route,
+                stopped, checkpoint, job != null || PlaylistSync.transferring());
 
         // Android's ExecutorService is not AutoCloseable, so it is shut down in the finally below.
         //noinspection resource
@@ -693,7 +757,8 @@ public final class LocalDownloadManager {
     }
 
     private static void shutdownRangeWorkers(ExecutorService executor) {
-        executor.shutdownNow();
+        // stop() has closed the connections. Interrupting a durable worker can close its channel mid-checkpoint.
+        executor.shutdown();
         boolean interrupted = false;
         while (!executor.isTerminated()) {
             try {
@@ -719,13 +784,17 @@ public final class LocalDownloadManager {
         private final ProgressCallback progress;
         private final Requester.ConnectionProvider route;
         private final BooleanSupplier transferStopped;
+        private final RangeCheckpoint checkpoint;
+        private final boolean stream;
         private final AtomicLong nextStart = new AtomicLong();
         private final Set<HttpURLConnection> connections = ConcurrentHashMap.newKeySet();
         private volatile boolean stopped;
 
         RangeQueue(String url, NativeAudioStore.Destination destination, long totalLength, long rangeSize,
                    AtomicLong downloaded, ProgressCallback progress, @Nullable Requester.ConnectionProvider route,
-                   BooleanSupplier transferStopped) {
+                   BooleanSupplier transferStopped, RangeCheckpoint checkpoint, boolean stream) {
+            this.checkpoint = checkpoint;
+            this.stream = stream;
             this.url = url;
             this.destination = destination;
             this.totalLength = totalLength;
@@ -752,8 +821,15 @@ public final class LocalDownloadManager {
                     long start = nextStart.getAndAdd(rangeSize);
                     if (start >= totalLength) return null;
 
-                    downloadRange(start, Math.min(totalLength - 1, start + rangeSize - 1),
-                            output, channel, buffer);
+                    long position = checkpoint == null ? start : checkpoint.start(start);
+                    long end = Math.min(totalLength, start + rangeSize);
+                    if (position == end) continue;
+                    channel.position(position);
+                    try {
+                        downloadRange(position, end - 1, output, channel, buffer);
+                    } finally {
+                        if (checkpoint != null) checkpoint.save(start, channel.position(), channel);
+                    }
                 }
             }
         }
@@ -825,9 +901,12 @@ public final class LocalDownloadManager {
             int filled = 0;
             while (filled < length) {
                 checkStopped();
-                int read = input.read(buffer, filled, length - filled);
+                int permitted = stream && StreamTransfers.limit > 0
+                        ? StreamTransfers.budget.permit(length - filled, this::checkStopped) : length - filled;
+                int read = input.read(buffer, filled, permitted);
                 if (read < 0) break;
                 filled += read;
+                if (stream && StreamTransfers.limit > 0) break;
             }
             return filled;
         }
@@ -874,7 +953,8 @@ public final class LocalDownloadManager {
     }
 
     private static void downloadUnknownLength(String url, NativeAudioStore.Destination destination,
-                                              BooleanSupplier stopped) throws Exception {
+                                              BooleanSupplier stopped, AtomicLong bytes, boolean stream)
+            throws Exception {
         HttpURLConnection connection = Requester.openConnection(url);
         connection.setConnectTimeout(CONNECT_TIMEOUT_MILLISECONDS);
         connection.setReadTimeout(READ_TIMEOUT_MILLISECONDS);
@@ -893,10 +973,17 @@ public final class LocalDownloadManager {
                 byte[] buffer = new byte[BUFFER_SIZE];
                 int read;
                 Requester.ConnectionProvider route = Requester.scopedConnection();
-                while ((read = input.read(buffer)) != -1) {
+                while (true) {
+                    int count = stream && StreamTransfers.limit > 0
+                            ? StreamTransfers.budget.permit(buffer.length, () -> {
+                                if (stopped.getAsBoolean()) throw new CancellationException();
+                            }) : buffer.length;
+                    read = input.read(buffer, 0, count);
+                    if (read == -1) break;
                     checkStopped(stopped);
                     if (route != null && route.cancelled()) throw new IOException("Download cancelled");
                     output.write(buffer, 0, read);
+                    bytes.addAndGet(read);
                 }
             }
         } finally {
@@ -929,6 +1016,10 @@ public final class LocalDownloadManager {
         try {
             Notification notification = buildDownloadNotification(context, title, progress, ongoing, text,
                     publishedFile);
+            if (ongoing || StreamTransfers.singles().contains(key) && progress != 100) {
+                notification = ongoing ? PlaylistPause.addPauseAction(context, notification, key, title, progress)
+                        : PlaylistPause.retry(context, notification, key, title);
+            }
             manager.notify(key.hashCode(), notification);
         } catch (RuntimeException failure) {
             Logger.printWarn(() -> "Music download notification unavailable", failure);
@@ -967,10 +1058,14 @@ public final class LocalDownloadManager {
                         : android.R.drawable.stat_sys_download_done)
                 .setContentTitle(title == null || title.isBlank() ? "YouTube Music" : title)
                 .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setOngoing(ongoing)
                 .setOnlyAlertOnce(true);
 
-        if (ongoing) builder.setProgress(100, Math.max(0, progress), progress < 0);
+        if (ongoing) {
+            builder.setProgress(100, Math.max(0, progress), progress < 0);
+            if (text.contains("/s")) builder.setSubText(text);
+        }
         else if (publishedFile != null && publishedFile.publishedMimeType() != null) {
             PendingIntent open = openFile(context, publishedFile.nativeTrack(), publishedFile.publishedMimeType());
             builder.setContentIntent(open).setAutoCancel(true)

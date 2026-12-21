@@ -32,6 +32,8 @@ final class Dock {
     /** The capsule's glass on screen, while {@link #capsuleShown}. */
     static final android.graphics.RectF capsule = new android.graphics.RectF();
     static boolean capsuleShown;
+    /** The glass bar's top on screen while it shows, else {@link Integer#MAX_VALUE}. */
+    static int songBarTop = Integer.MAX_VALUE;
 
     private Dock() {
     }

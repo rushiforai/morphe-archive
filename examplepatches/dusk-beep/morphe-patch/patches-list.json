@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "patches": [
     {
       "name": "DNS filter",
@@ -54,9 +54,91 @@
       ]
     },
     {
+      "name": "Enable about:config",
+      "description": "Enables the about:config page.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "162.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Protect LeechBlock NG",
       "description": "Protects LeechBlock NG from disabling, uninstalling and losing private browsing access.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "162.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove bloat",
+      "description": "Disables telemetry and crash-report uploads, sponsored-content fetching and the Nimbus message worker, so their background services stop holding memory and waking up.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

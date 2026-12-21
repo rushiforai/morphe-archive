@@ -19,6 +19,7 @@ internal object TruecallerControlsCategory {
     const val TABS = "Tabs & buttons"
     const val CALL_LOG = "Call log & search"
     const val CONTACTS = "Contacts & business"
+    const val MESSAGES = "Messages"
     const val CALL_SCREEN = "Call screen"
     const val PROFILE_MENU = "Profile menu"
     const val PRIVACY = "Privacy"

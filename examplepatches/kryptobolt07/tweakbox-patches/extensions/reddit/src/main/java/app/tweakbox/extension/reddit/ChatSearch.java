@@ -66,6 +66,8 @@ public final class ChatSearch {
 
     static void notifyConversationReady(Snapshot snapshot, View targetView) {
         ChatJump open = jump;
+        ChatReadActions.bind(snapshot, targetView, navigatingGlobal != null);
+        ChatReadActions.ready(snapshot);
         if (open != null && open.room.equals(snapshot.roomId)) {
             if (open.offer(snapshot.messages)) targetView.post(() -> { if (jump == open) scrollTo(snapshot, open.event); });
             if (open.over()) jump = null;
@@ -593,6 +595,7 @@ public final class ChatSearch {
 
         @Override
         protected void onDetachedFromWindow() {
+            ChatReadActions.detach(this);
             if (Diagnostics.RECORDING) Diagnostics.event("room button detached");
             if (mode != null) mode.close(false);
             recents.clear();

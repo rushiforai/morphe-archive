@@ -6,9 +6,12 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -18,32 +21,19 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
 import me.toidicakhia.patches.gnav.setRegisterConstAfter
-import me.toidicakhia.patches.gnav.stubReturnBoolean
 import me.toidicakhia.patches.gnav.watch.SettingsLoadFingerprint
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 
 private const val MAIN_ACTIVITY_DESCRIPTOR = "Lcom/gnavigation/mobile/MainActivity;"
-private const val DEFAULT_PRIVACY_CONSENT_GENERATION = "12"
 
-internal object PrivacyConsentToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsent(policyVersion="),
-)
+internal object PrivacyConsentToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsent(policyVersion="))
 
-internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("PrivacyConsentRecord(version="),
-)
+internal object PrivacyConsentRecordToStringFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("PrivacyConsentRecord(version="))
 
-internal object SignDisplaySwitchFingerprint : Fingerprint(
-    parameters = emptyList(),
-    returnType = "V",
-    strings = listOf("maps.sign_display", "gnavi", "route"),
-)
+internal object SignDisplaySwitchFingerprint : Fingerprint(parameters = emptyList(),
+    returnType = "V", strings = listOf("maps.sign_display", "gnavi", "route"))
 
 @Suppress("unused")
 val gnavNavigationUxTweaksPatch = bytecodePatch(
@@ -126,6 +116,36 @@ private fun BytecodePatchContext.patchPreserveUnpavedRoadSetting() {
     method.setRegisterConstAfter(moveResultIndex, 0)
 }
 
+internal fun resolveConsentGeneration(method: Method): String = method.implementation?.instructions
+    ?.asSequence()
+    ?.filterIsInstance<WideLiteralInstruction>()
+    ?.map { it.wideLiteral }
+    ?.firstOrNull { it > 0L }
+    ?.toString()
+    ?: throw PatchException(
+        "Failed to resolve positive privacy consent generation literal in ${method.definingClass}->${method.name}",
+    )
+
+internal fun injectForceRoadSignDisplay(method: MutableMethod, stateFlowDesc: String,
+    bothEnumDesc: String, setMethodDesc: String) {
+    val registerCount = method.implementation?.registerCount
+        ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    if (registerCount < 2) {
+        throw PatchException(
+            "Expected at least 2 registers in ${method.definingClass}->${method.name}, found $registerCount",
+        )
+    }
+    method.addInstructions(
+        0,
+        """
+            sget-object v0, $stateFlowDesc
+            sget-object v1, $bothEnumDesc
+            invoke-virtual {v0, v1}, $setMethodDesc
+            return-void
+        """.trimIndent(),
+    )
+}
+
 private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     // 1. PrivacyConsent validity check ()Z -> true.
     val consentClass = mutableClassDefBy(PrivacyConsentToStringFingerprint.classDef.type)
@@ -133,23 +153,15 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     val consentValidMethod = consentClass.methods.singleOrNull { m ->
         m.returnType == "Z" && m.parameterTypes.isEmpty()
     } ?: throw PatchException("Missing privacy consent validity check on $consentType")
-    val consentGeneration = consentValidMethod.implementation?.instructions
-        ?.asSequence()
-        ?.filterIsInstance<WideLiteralInstruction>()
-        ?.map { it.wideLiteral }
-        ?.firstOrNull { it > 0L }
-        ?.toString()
-        ?: DEFAULT_PRIVACY_CONSENT_GENERATION
-    consentValidMethod.stubReturnBoolean(true)
+    val consentGeneration = resolveConsentGeneration(consentValidMethod)
+    consentValidMethod.returnEarly(true)
 
     // 2. MainActivity privacy consent check ()Z referencing PrivacyConsent -> true.
     val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_DESCRIPTOR)
     val mainActivityConsentMethod = mainActivityClass.methods.singleOrNull { m ->
-        m.returnType == "Z" &&
-            m.parameterTypes.isEmpty() &&
-            m.referencesDescriptorSubstring("$consentType->")
+        m.returnType == "Z" && m.parameterTypes.isEmpty() && m.referencesDescriptorSubstring("$consentType->")
     } ?: throw PatchException("Missing privacy consent check on $MAIN_ACTIVITY_DESCRIPTOR referencing $consentType")
-    mainActivityConsentMethod.stubReturnBoolean(true)
+    mainActivityConsentMethod.returnEarly(true)
 
     // 3. PrivacyConsentRecord validity check ()Z -> true.
     val recordClass = mutableClassDefBy(PrivacyConsentRecordToStringFingerprint.classDef.type)
@@ -157,7 +169,7 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     val recordValidMethod = recordClass.methods.singleOrNull { m ->
         m.returnType == "Z" && m.parameterTypes.isEmpty()
     } ?: throw PatchException("Missing privacy consent record validity check on $recordType")
-    recordValidMethod.stubReturnBoolean(true)
+    recordValidMethod.returnEarly(true)
 
     // 4 & 5. Static Context helper class: (Context)Z -> true and (Context)String -> consentGeneration.
     val helperCandidates = ArrayList<ClassDef>()
@@ -186,7 +198,7 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
             m.parameterTypes[0].toString() == "Landroid/content/Context;" &&
             m.referencesDescriptorSubstring("$recordType->")
     } ?: throw PatchException("Missing static (Context)Z privacy consent check on ${helperClass.type}")
-    hasConsentMethod.stubReturnBoolean(true)
+    hasConsentMethod.returnEarly(true)
 
     val generationMethod = helperClass.methods.singleOrNull { m ->
         AccessFlags.STATIC.isSet(m.accessFlags) &&
@@ -226,9 +238,7 @@ private fun BytecodePatchContext.patchForceRoadSignDisplay() {
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .firstOrNull { mr ->
-            mr.definingClass == stateFlowField.type &&
-                mr.parameterTypes.size == 1 &&
-                mr.returnType == "V"
+            mr.definingClass == stateFlowField.type && mr.parameterTypes.size == 1 && mr.returnType == "V"
         }
         ?: throw PatchException(
             "Failed to resolve StateFlow setter on ${stateFlowField.type} in ${method.definingClass}->${method.name}",
@@ -239,13 +249,5 @@ private fun BytecodePatchContext.patchForceRoadSignDisplay() {
     val setParamsDesc = setMethod.parameterTypes.joinToString("") { it.toString() }
     val setMethodDesc = "${setMethod.definingClass}->${setMethod.name}($setParamsDesc)${setMethod.returnType}"
 
-    method.addInstructions(
-        0,
-        """
-            sget-object v0, $stateFlowDesc
-            sget-object v1, $bothEnumDesc
-            invoke-virtual {v0, v1}, $setMethodDesc
-            return-void
-        """.trimIndent(),
-    )
+    injectForceRoadSignDisplay(method, stateFlowDesc, bothEnumDesc, setMethodDesc)
 }

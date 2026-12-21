@@ -37,6 +37,7 @@ val sanitizeShareLinksPatch = patch(
         "own version.",
     default = false,
 ) {
+    category("Privacy and ads")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 

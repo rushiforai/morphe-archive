@@ -31,6 +31,18 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
      */
     @Override
     protected MorpheTheme theme() {
+        String preset = MyDialogThemeRuntime.currentPreset();
+        boolean dark = "Dark".equals(preset) || "AMOLED".equals(preset);
+        boolean amoled = "AMOLED".equals(preset);
+        if (dark) {
+            return new MorpheTheme(
+                    amoled ? 0xFF000000 : 0xFF16161A, // page background
+                    amoled ? 0xFF08080B : 0xFF202027, // card surface
+                    0xFF880167, // accent (MyDialog brand purple)
+                    0xFFFFFFFF, // text on accent
+                    0xFFEDEDF2, // primary text
+                    0xFFB9B9C4); // secondary text
+        }
         return new MorpheTheme(
                 0xFFFFFFFF, // page background
                 0xFFF6F6F6, // card surface
@@ -38,6 +50,14 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
                 0xFFFFFFFF, // text on accent
                 0xFF333333, // primary text
                 0xFF555555); // secondary text
+    }
+
+    private int cardSurface() {
+        return theme().surface;
+    }
+
+    private int primaryText() {
+        return theme().textPrimary;
     }
 
     @Override
@@ -92,7 +112,7 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
         final String current = MyDialogThemeRuntime.currentPreset();
         final FrameLayout card = new FrameLayout(this);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFFF6F6F6);
+        background.setColor(cardSurface());
         background.setCornerRadius(dp(14));
         card.setBackground(background);
         card.setClickable(true);
@@ -101,7 +121,7 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
 
         final TextView label = new TextView(this);
         label.setText("Theme");
-        label.setTextColor(0xFF333333);
+        label.setTextColor(primaryText());
         label.setTextSize(14);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setGravity(Gravity.CENTER_VERTICAL);
@@ -151,7 +171,7 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
     private void addViewerRow(LinearLayout root, final MyDialogTrafficLog.Entry entry) {
         final FrameLayout card = new FrameLayout(this);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(0xFFF6F6F6);
+        background.setColor(cardSurface());
         background.setCornerRadius(dp(14));
         card.setBackground(background);
         card.setClickable(true);
@@ -160,7 +180,7 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
 
         final TextView label = new TextView(this);
         label.setText(entry.label() + "  ·  " + MyDialogTrafficLog.age(entry));
-        label.setTextColor(0xFF333333);
+        label.setTextColor(primaryText());
         label.setTextSize(14);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setGravity(Gravity.CENTER_VERTICAL);
@@ -184,7 +204,7 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
                 body.setText(entry.body);
                 body.setTextSize(12);
                 body.setTypeface(Typeface.MONOSPACE);
-                body.setTextColor(0xFF333333);
+                body.setTextColor(primaryText());
                 body.setPadding(dp(12), dp(12), dp(12), dp(12));
                 body.setTextIsSelectable(true);
                 scroll.addView(body);
@@ -215,13 +235,8 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
         // Deliberately minimal: individual switches remain the primary interface.
     }
 
-    private static Setting<?>[] definitions() {
-        return new Setting<?>[] {
-                new Setting<>(MyDialogSettings.APPSFLYER, Boolean.class, true, false, true),
-                new Setting<>(MyDialogSettings.CLEVERTAP, Boolean.class, true, false, true),
-                new Setting<>(MyDialogSettings.FIREBASE_PERFORMANCE, Boolean.class, true, false, true),
-                new Setting<>(MyDialogSettings.BEACONS, Boolean.class, true, false, true),
-        };
+    static Setting<?>[] definitions() {
+        return MyDialogHooks.definitions();
     }
 
     private static boolean installed(String key) {

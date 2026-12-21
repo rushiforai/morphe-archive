@@ -20,7 +20,7 @@ internal val KEEP_SCREEN_ON = HevalFeature(
     id = "flashscore.keep_screen_on",
     name = "Keep screen on",
     description = "Keeps the screen on while the app is open.",
-    category = FlashscoreControlsCategory.DISPLAY,
+    category = FlashscoreControlsCategory.BEHAVIOUR,
     default = false,
     icon = "eye",
 )

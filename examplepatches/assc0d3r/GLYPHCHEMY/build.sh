@@ -355,7 +355,7 @@ if [ ${#CUSTOM_JAVA_SOURCES[@]} -gt 0 ]; then
         STUB_WIN_DIR="$(cygpath -w "${STUB_BUILD_DIR}" 2>/dev/null || echo "${STUB_BUILD_DIR}")"
         STUB_CP="${STUB_WIN_DIR}${CLASSPATH_SEP}${ANDROID_JAR}"
     fi
-    "${JAVAC_BIN}" -cp "${STUB_CP}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" 2>/dev/null || {
+    "${JAVAC_BIN}" -cp "${STUB_CP}" -d "${JAVA_BUILD_DIR}" "${CUSTOM_JAVA_SOURCES[@]}" || {
         echo "warning: custom Java sources could not be compiled standalone."
         rm -rf "${JAVA_BUILD_DIR}"
     }
@@ -382,6 +382,10 @@ if [ -d "${JAVA_BUILD_DIR}" ]; then
     rm -rf "${CW_DEX_DIR}"
     mkdir -p "${CW_DEX_DIR}"
     mapfile -t JAVA_CLASSES < <(find "${JAVA_BUILD_DIR}" -name "*.class")
+    echo "Found ${#JAVA_CLASSES[@]} class files for D8"
+    for cls in "${JAVA_CLASSES[@]}"; do
+        echo "  $cls"
+    done
     "${JAVA}" -cp "${R8_JAR}" com.android.tools.r8.D8 \
         --release \
         --min-api 26 \
@@ -389,7 +393,10 @@ if [ -d "${JAVA_BUILD_DIR}" ]; then
         "${JAVA_CLASSES[@]}" \
         --lib "${ANDROID_JAR}"
     cp "${CW_DEX_DIR}/classes.dex" "${BUILD_DIR}/colorwheel.dex"
-    rm -rf "${CW_DEX_DIR}" "${JAVA_BUILD_DIR}"
+    # Also copy to extensions folder so it's included in classpath resources
+    mkdir -p "${BUILD_DIR}/extensions"
+    cp "${BUILD_DIR}/colorwheel.dex" "${BUILD_DIR}/extensions/colorwheel.dex"
+    # rm -rf "${CW_DEX_DIR}" "${JAVA_BUILD_DIR}"  # Keep for debugging
 fi
 
 # 6. Create Manifest
@@ -478,8 +485,7 @@ done
 "${JAR_BIN}" -cfm "${MPP_OUTPUT}" "${MANIFEST_FILE}" ${CLASS_DIRS[@]+"${CLASS_DIRS[@]}"} -C "${BUILD_DIR}" classes.dex ${JAR_RESOURCE_ARGS[@]+"${JAR_RESOURCE_ARGS[@]}"}
 if [ -f "${BUILD_DIR}/colorwheel.dex" ]; then
     echo "Adding colorwheel.dex to patch bundle (under extensions/)..."
-    mkdir -p "${BUILD_DIR}/extensions"
-    cp "${BUILD_DIR}/colorwheel.dex" "${BUILD_DIR}/extensions/colorwheel.dex"
+    # colorwheel.dex is already in BUILD_DIR/extensions/ from earlier step
     "${JAR_BIN}" -uf "${MPP_OUTPUT}" -C "${BUILD_DIR}" extensions/colorwheel.dex
 fi
 if [ -d "${BUILD_DIR}/META-INF" ]; then

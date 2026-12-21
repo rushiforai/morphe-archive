@@ -104,6 +104,14 @@ private fun installSessionAndCachePolicy() {
             return v0
         """
     }
+    replaceSignedOutBridge(ENTRY, "username", locals = 1) {
+        """
+            check-cast p0, $SESSION
+            invoke-interface {p0}, $SESSION->getUsername()Ljava/lang/String;
+            move-result-object v0
+            return-object v0
+        """
+    }
     replaceSignedOutBridge(ENTRY, "sessionId", locals = 1) {
         """
             check-cast p0, $SESSION

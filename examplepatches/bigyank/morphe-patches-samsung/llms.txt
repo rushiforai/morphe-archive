@@ -17,5 +17,5 @@
 ## Releases
 
 - [Latest release](https://github.com/bigyank/morphe-patches-samsung/releases/latest)
-- Target app: `com.sec.android.app.shealth` (Samsung Health 6.32.0.001, 6.31.3.013)
-- Two default-on patches: Knox integrity bypass, Samsung Account provider bypass
+- Target app: `com.sec.android.app.shealth` (Samsung Health 7.00.6.011, 7.00.0.107, 6.32.0.001, 6.31.3.013)
+- Three default-on patches: Knox integrity bypass, Samsung Account provider bypass, home promotion panel

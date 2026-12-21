@@ -12,6 +12,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -35,8 +37,15 @@ public final class WeatherMasterBridge {
         return thread;
     });
 
+    /** How long Niagara's request may wait for WeatherMaster's refresh to finish. */
+    private static final long REFRESH_WAIT_MS = 10_000L;
+    /** Never start WeatherMaster's updater more often than this, whoever asks. */
+    private static final long REFRESH_COOLDOWN_MS = 2L * 60L * 1000L;
+
     private static volatile String latest;
     private static volatile long lastBroadcastAt;
+    private static volatile CountDownLatch refreshWaiter;
+    private static volatile long lastRefreshStartedAt;
 
     private WeatherMasterBridge() {
     }
@@ -57,6 +66,18 @@ public final class WeatherMasterBridge {
 
     private static void publish(Context context, Object weather) {
         try {
+            publishNow(context, weather);
+        } finally {
+            clearUpdateNotification(context);
+            CountDownLatch waiter = refreshWaiter;
+            if (waiter != null) {
+                waiter.countDown();
+            }
+        }
+    }
+
+    private static void publishNow(Context context, Object weather) {
+        try {
             long now = System.currentTimeMillis();
             if (now - lastBroadcastAt < DEBOUNCE_MS) {
                 return;
@@ -76,6 +97,88 @@ public final class WeatherMasterBridge {
             context.sendBroadcast(intent);
         } catch (Throwable t) {
             Log.e(TAG, "publish failed", t);
+        }
+    }
+
+    /**
+     * Returns the latest payload. When its data is older than {@code minAgeMillis}, runs
+     * WeatherMaster's own background update first and waits for it. WeatherMaster limits web
+     * requests itself, so when it is too early it answers from its cache and nothing is fetched.
+     */
+    static String refreshIfStale(Context context, long minAgeMillis) {
+        String payload = readPayload(context);
+        long now = System.currentTimeMillis();
+        if (payload != null && now - payloadTimeMillis(payload) < minAgeMillis) {
+            return payload;
+        }
+        if (now - lastRefreshStartedAt < REFRESH_COOLDOWN_MS) {
+            return payload;
+        }
+        CountDownLatch waiter = new CountDownLatch(1);
+        refreshWaiter = waiter;
+        try {
+            lastRefreshStartedAt = now;
+            if (!enqueueUpdate(context)) {
+                return payload;
+            }
+            waiter.await(REFRESH_WAIT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            refreshWaiter = null;
+        }
+        return readPayload(context);
+    }
+
+    private static long payloadTimeMillis(String payload) {
+        try {
+            return new org.json.JSONObject(payload).optLong("timestamp", 0L) * 1000L;
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    /**
+     * Runs WeatherMaster's background update worker once. Its Hilt worker factory builds the
+     * worker with everything it needs, which also works when the process was just started. The
+     * worker calls the widget updater, which publishes the new payload. Done by reflection
+     * because the extension cannot link against WeatherMaster or WorkManager.
+     */
+    private static boolean enqueueUpdate(Context context) {
+        try {
+            Class<?> manager = Class.forName("androidx.work.WorkManager");
+            Object instance = manager.getMethod("getInstance", Context.class).invoke(null, context);
+            Class<?> worker = Class.forName(
+                "com.pranshulgg.weather_master_app.data.worker.WeatherWorker");
+            Class<?> builder = Class.forName("androidx.work.OneTimeWorkRequest$Builder");
+            Object request = builder.getMethod("build")
+                .invoke(builder.getConstructor(Class.class).newInstance(worker));
+            manager.getMethod("enqueue", Class.forName("androidx.work.WorkRequest"))
+                .invoke(instance, request);
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "could not start the weather update", t);
+            return false;
+        }
+    }
+
+    /**
+     * WeatherMaster's background update worker posts an "Updating weather" notification when it
+     * starts and removes it when it ends. The payload is published at the very start of the
+     * widget update, and once whoever asked for it unbinds, the process can be stopped before
+     * the worker gets to remove it, which leaves the notification behind. The update is done
+     * as far as the notification is concerned once the payload is out, so remove it here too.
+     */
+    private static void clearUpdateNotification(Context context) {
+        try {
+            int id = Class.forName(
+                "com.pranshulgg.weather_master_app.data.worker.notification"
+                    + ".BackgroundUpdateNotificationConfig")
+                .getField("NOTIFICATION_ID").getInt(null);
+            ((android.app.NotificationManager)
+                context.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id);
+        } catch (Throwable t) {
+            Log.w(TAG, "could not clear the update notification", t);
         }
     }
 

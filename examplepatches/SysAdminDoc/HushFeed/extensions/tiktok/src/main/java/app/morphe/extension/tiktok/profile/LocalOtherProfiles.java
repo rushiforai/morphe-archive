@@ -397,6 +397,11 @@ public final class LocalOtherProfiles {
         return context != null && LocalProfileCounts.validUid(uid) && file(context, uid, kind).isFile();
     }
 
+    /** A bounded, cropped avatar for a one-time preview. No profile or file is changed. */
+    public static Bitmap prepareAvatar(InputStream in) throws IOException {
+        return prepare(in, Picture.AVATAR).picture;
+    }
+
     /** A picked picture made ready to keep, not kept yet. */
     public static final class Prepared {
         final Bitmap picture;
@@ -675,7 +680,7 @@ public final class LocalOtherProfiles {
 
     /** The reader's one static {@code (String, Class) -> Object} method, or null when there isn't exactly one. */
     @Nullable
-    private static java.lang.reflect.Method jsonReader(Class<?> reader) {
+    static java.lang.reflect.Method jsonReader(Class<?> reader) {
         java.lang.reflect.Method known = jsonRead;
         if (known != null && known.getDeclaringClass() == reader) return known;
         java.lang.reflect.Method found = null;

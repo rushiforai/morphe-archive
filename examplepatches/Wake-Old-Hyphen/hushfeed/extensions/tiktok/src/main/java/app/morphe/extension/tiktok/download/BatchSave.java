@@ -170,7 +170,9 @@ final class BatchSave {
                 Utils.showToastLong(L10n.t("None of the picked videos could be saved. Try again."));
                 return;
             }
-            SaveNotice.saved(message(app, outcome, already[0]), last[0]);
+            String notice = message(app, outcome, already[0]);
+            if (last[0] != null && last[0].inVault) notice += "\n" + L10n.t("Locked vault");
+            SaveNotice.saved(notice, last[0]);
         } catch (RuntimeException failure) {
             Logger.printException(() -> "The picked videos run failed", failure);
             Utils.showToastLong(L10n.t("None of the picked videos could be saved. Try again."));
@@ -230,7 +232,7 @@ final class BatchSave {
             if (checkSaved) SavedVideoArchive.rememberQuietly(app, id, first, photoGeneration);
             return Result.SAVED;
         }
-        if (checkSaved && SavedVideoArchive.find(app, id) != null) return Result.ALREADY_SAVED;
+        if (checkSaved && !VideoStore.privateSave(app) && SavedVideoArchive.find(app, id) != null) return Result.ALREADY_SAVED;
         // A single save of the same video is under way; this one would race it for the file.
         if (VideoDownloads.saving(id)) throw new IOException("This video is already being saved");
         long generation = SavedVideoArchive.generation();
@@ -245,7 +247,7 @@ final class BatchSave {
         String path = DownloadFilenameFormatter.destinationPath(post, false);
         MediaFileWriter.Saved saved = fetchVideo(app, source, name, path, MediaDates.timeToStamp(post));
         last[0] = saved;
-        if (checkSaved) {
+        if (checkSaved && !saved.inVault) {
             try {
                 SavedVideoArchive.remember(app, id, saved, generation);
             } catch (RuntimeException failure) {
@@ -393,7 +395,8 @@ final class BatchSave {
                 throw new IOException("Live Photo " + (i + 1) + " has no downloadable video address");
             }
             if (!clip.isEmpty()) {
-                last[0] = saveLiveClip(app, post, clip, i, path, time);
+                String name = DownloadFilenameFormatter.formatOriginalPhotoName(post, i + 1, "mp4");
+                last[0] = saveLiveClip(app, name, clip, path, time);
             } else {
                 if (photos.get(i).isEmpty()) throw new IOException("Original photo " + (i + 1) + " isn't available");
                 File temp = MediaCache.createTempFile(app, "original-photo-", ".tmp");
@@ -417,13 +420,12 @@ final class BatchSave {
      * A Live Photo's moving part (or a video item of a photo post), saved as its own MP4 under the
      * photo's numbered name, the way TikTok's own save of that photo takes the video over the still.
      */
-    private static MediaFileWriter.Saved saveLiveClip(Context app, Object post, List<String> clip, int index,
+    static MediaFileWriter.Saved saveLiveClip(Context app, String name, List<String> clip,
             String path, long time) throws IOException {
         File temp = MediaCache.createTempFile(app, "original-live-photo-", ".mp4");
         try {
             RemoteMedia.fetch(clip, temp, RemoteMedia.Kind.VIDEO);
             PlayableVideo.check(temp);
-            String name = DownloadFilenameFormatter.formatOriginalPhotoName(post, index + 1, "mp4");
             return MediaDates.publish(app, temp, name, "video/mp4", path, true, time);
         } finally {
             if (!MediaCache.delete(temp)) Logger.printInfo(() -> "Could not remove a run's Live Photo temporary file");

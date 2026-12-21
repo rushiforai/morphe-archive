@@ -7,12 +7,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.template.patches.shared.getReference
 import app.template.patches.shared.matchAllMethodIndicesForEach
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import app.morphe.patcher.patch.PatchException
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 
 /**
  * @param from Original string to replace.
@@ -31,23 +27,19 @@ fun replaceStringPatch(
 ) {
     execute {
         string(from, comparison).matchAllMethodIndicesForEach(requireMatches = requireMatches) { index ->
+            val instruction = getInstruction<Instruction>(index)
+            val original = instruction.stringConstantOrNull()
+                ?: throw PatchException(
+                    "replaceStringPatch matched ${instruction.opcode} at index $index; " +
+                        "expected const-string or const-string/jumbo.",
+                )
             val replacement = when (comparison) {
                 StringComparisonType.EQUALS -> to
-                else -> {
-                    getInstruction<ReferenceInstruction>(index)
-                        .getReference<StringReference>()!!.string
-                        .replace(from, to)
-                }
+                else -> original.replace(from, to)
             }
 
-            replaceInstruction(
-                index,
-                BuilderInstruction21c(
-                    Opcode.CONST_STRING,
-                    getInstruction<OneRegisterInstruction>(index).registerA,
-                    ImmutableStringReference(replacement),
-                )
-            )
+            // Preserve const-string/jumbo when the matched instruction is jumbo.
+            replaceInstruction(index, instruction.stringConstantReplacement(replacement))
         }
     }
 }

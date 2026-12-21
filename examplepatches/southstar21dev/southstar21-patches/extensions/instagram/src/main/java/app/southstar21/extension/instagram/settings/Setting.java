@@ -28,6 +28,16 @@ public abstract class Setting {
         return (T) this;
     }
 
+    /** The setting only does something while this holds: its row is greyed out when it doesn't. Null for always. */
+    public java.util.function.BooleanSupplier appliesWhen;
+
+    /** Greys this setting's row out while {@code applies} is false, e.g. a choice made higher up. */
+    @SuppressWarnings("unchecked")
+    public <T extends Setting> T appliesWhen(java.util.function.BooleanSupplier applies) {
+        this.appliesWhen = applies;
+        return (T) this;
+    }
+
     /** A longer explanation behind the setting's "?" button, or null for none. */
     public String help;
 
@@ -35,6 +45,19 @@ public abstract class Setting {
     @SuppressWarnings("unchecked")
     public <T extends Setting> T help(String text) {
         this.help = text;
+        return (T) this;
+    }
+
+    /**
+     * Where the setting acts, shown as chips in its "?" sheet; a name starting with "!" is a place
+     * it leaves alone. Null for none.
+     */
+    public String[] places;
+
+    /** Sets the places shown in the setting's "?" sheet; "!Reels tab" marks one it leaves alone. */
+    @SuppressWarnings("unchecked")
+    public <T extends Setting> T places(String... places) {
+        this.places = places;
         return (T) this;
     }
 
@@ -51,6 +74,7 @@ public abstract class Setting {
 
     /** Forgets the stored value, falling back to the default. */
     public void reset() {
-        Settings.preferences().edit().remove(key).apply();
+        android.content.SharedPreferences prefs = Settings.preferencesOrNull();
+        if (prefs != null) prefs.edit().remove(key).apply();
     }
 }

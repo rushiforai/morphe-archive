@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import static dev.abotmaker.ramblerenhancements.RamblerTestFixtures.*;
 
 import android.app.Application;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -325,5 +326,110 @@ public final class RamblerMicWheelRuntimeTest {
         assertNull(visibleIcon.getColorFilter());
         assertNotNull(visibleIcon.getImageTintList());
         assertEquals(Color.DKGRAY, visibleIcon.getImageTintList().getDefaultColor());
+    }
+
+    public static final class FakeAgenticUiManager {
+        volatile String state = "IDLING";
+        public String h() { return state; }
+    }
+    public static final class FakeAgenticExt {
+        public final Context b;
+        public final FakeAgenticUiManager c = new FakeAgenticUiManager();
+        volatile boolean active = true;
+        FakeAgenticExt(Context ctx) { b = ctx; }
+        public boolean ag() { return active; }
+    }
+
+    @Test public void micWheelDoesNotInterceptActiveRamblerPlusOrStandardVoiceSession() {
+        final int headerId = 0x7f0b7401, micId = 0x7f0b7402;
+        final String pkg = app.getPackageName();
+        Resources baseRes = app.getResources();
+        Resources fakeRes = new Resources(baseRes.getAssets(), baseRes.getDisplayMetrics(), baseRes.getConfiguration()) {
+            @Override public int getIdentifier(String name, String defType, String defPackage) {
+                if ("id".equals(defType) && pkg.equals(defPackage)) {
+                    if ("keyboard_header_view_holder".equals(name)) return headerId;
+                    if ("key_pos_header_power_key".equals(name)) return micId;
+                }
+                return super.getIdentifier(name, defType, defPackage);
+            }
+        };
+        FrameLayout decor = new FrameLayout(app) { @Override public Resources getResources() { return fakeRes; } };
+        AtomicInteger cancelCount = new AtomicInteger();
+        LinearLayout kb = new LinearLayout(app) {
+            @Override public Resources getResources() { return fakeRes; }
+            @Override public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_CANCEL) cancelCount.incrementAndGet();
+                return super.dispatchTouchEvent(ev);
+            }
+        };
+        kb.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout header = new FrameLayout(app); header.setId(headerId);
+        FrameLayout micSlot = new FrameLayout(app); micSlot.setId(micId);
+        header.addView(micSlot, new FrameLayout.LayoutParams(120, 120, Gravity.END | Gravity.TOP));
+        kb.addView(header, new LinearLayout.LayoutParams(1080, 120));
+        decor.addView(kb, new FrameLayout.LayoutParams(1080, 720, Gravity.BOTTOM));
+        layoutView(decor, 1080, 1920);
+
+        FakeImeService svc = Robolectric.buildService(FakeImeService.class).create().get();
+        svc.dialog = new android.app.Dialog(app) {
+            @Override public Window getWindow() { return new ForwardingWindow(app, super.getWindow(), decor); }
+        };
+        svc.editorInfo = textEditor(null);
+        RamblerVoiceOrbRuntime.onInputViewStarted(svc, svc.editorInfo);
+        RamblerMicWheelRuntime.onInputViewStarted(svc);
+
+        FakeAgenticExt fakeAgentic = new FakeAgenticExt(app);
+        RamblerSpacebarTrigger.resetForTesting();
+        RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "b";
+        RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD = "ag";
+        RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD = "c";
+        RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD = "h";
+        RamblerSpacebarTrigger.onAgenticExtensionCreated(fakeAgentic);
+
+        try {
+            // Rambler+ LISTENING and PROCESSING states must block radial wheel on checkmark slot.
+            for (String activeState : new String[]{"LISTENING", "PROCESSING"}) {
+                fakeAgentic.c.state = activeState;
+                long t = SystemClock.uptimeMillis();
+                MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, 1020f, 60f, 0);
+                assertFalse(RamblerMicWheelRuntime.onKeyboardTouchEvent(kb, down));
+                idle(RamblerMicWheelRuntime.HOLD_DELAY_MS + 40L);
+                assertFalse("Wheel must not open during Rambler+ " + activeState, RamblerMicWheelRuntime.isShowing());
+                assertEquals(0, cancelCount.get());
+                MotionEvent up = MotionEvent.obtain(t, t + 260L, MotionEvent.ACTION_UP, 1020f, 60f, 0);
+                assertFalse(RamblerMicWheelRuntime.onKeyboardTouchEvent(kb, up));
+                down.recycle(); up.recycle();
+            }
+
+            // Standard voice session active must also block radial wheel.
+            fakeAgentic.c.state = "IDLING";
+            RamblerStandardWaveformHost.onStandardVoiceStart(app);
+            idle();
+            assertTrue(RamblerStandardWaveformHost.isSessionActive());
+            long ts = SystemClock.uptimeMillis();
+            MotionEvent sDown = MotionEvent.obtain(ts, ts, MotionEvent.ACTION_DOWN, 1020f, 60f, 0);
+            assertFalse(RamblerMicWheelRuntime.onKeyboardTouchEvent(kb, sDown));
+            idle(RamblerMicWheelRuntime.HOLD_DELAY_MS + 40L);
+            assertFalse("Wheel must not open during Standard active session", RamblerMicWheelRuntime.isShowing());
+            assertEquals(0, cancelCount.get());
+            MotionEvent sUp = MotionEvent.obtain(ts, ts + 260L, MotionEvent.ACTION_UP, 1020f, 60f, 0);
+            assertFalse(RamblerMicWheelRuntime.onKeyboardTouchEvent(kb, sUp));
+            sDown.recycle(); sUp.recycle();
+
+            // Once both sessions return to idle/stopped, long-press opens wheel again.
+            RamblerStandardWaveformHost.onStandardVoiceStop();
+            idle();
+            assertFalse(RamblerStandardWaveformHost.isSessionActive());
+            long ti = SystemClock.uptimeMillis();
+            MotionEvent iDown = MotionEvent.obtain(ti, ti, MotionEvent.ACTION_DOWN, 1020f, 60f, 0);
+            assertFalse(RamblerMicWheelRuntime.onKeyboardTouchEvent(kb, iDown));
+            idle(RamblerMicWheelRuntime.HOLD_DELAY_MS + 40L);
+            assertTrue("Wheel should open normally when idle", RamblerMicWheelRuntime.isShowing());
+            assertEquals(1, cancelCount.get());
+            iDown.recycle();
+        } finally {
+            RamblerStandardWaveformHost.resetForTesting();
+            RamblerSpacebarTrigger.resetForTesting();
+        }
     }
 }

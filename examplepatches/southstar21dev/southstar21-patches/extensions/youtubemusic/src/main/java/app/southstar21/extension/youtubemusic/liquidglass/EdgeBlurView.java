@@ -15,6 +15,8 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
+import app.southstar21.extension.shared.settings.Dims;
 
 /**
  * iOS 26 "scroll edge effect": content behind the floating tab bar
@@ -42,8 +44,8 @@ final class EdgeBlurView extends View {
 
     EdgeBlurView(Context context, float density) {
         super(context);
-        this.extraTop = Math.round(36 * density);
-        this.blurRadiusPx = Math.round(16 * density);
+        this.extraTop = Dims.dp(density, 36);
+        this.blurRadiusPx = Dims.dp(density, 16);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setWillNotDraw(false);
         maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));

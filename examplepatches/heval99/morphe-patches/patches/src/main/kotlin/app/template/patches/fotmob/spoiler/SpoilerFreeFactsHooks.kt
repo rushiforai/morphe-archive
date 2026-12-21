@@ -4,7 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.morphe.patcher.patch.PatchException
@@ -312,8 +312,8 @@ internal fun BytecodePatchContext.composeBracketHook(): () -> Unit {
     if (builder.instructions.none { it.buildsData() }) throw PatchException("$where: does not build ${data.type}")
     val locals = builder.implementation!!.registerCount - 4
     val tie = locals
-    val result = builder.findFreeRegister(0, tie)
-    val zero = builder.findFreeRegister(0, tie, result)
+    val result = builder.findFreeRegisterChecked(0, tie)
+    val zero = builder.findFreeRegisterChecked(0, tie, result)
     if (result !in 0 until locals || zero !in 0 until locals || result > 15 || zero > 15) {
         throw PatchException("$where: no two free low locals at entry (got v$result, v$zero)")
     }

@@ -16,15 +16,10 @@ final class Interaction {
      */
     private static final long SCROLL_TAIL_MS = 60;
 
-    private static volatile long lastTouch;
     private static volatile long lastScroll;
     private static volatile boolean down;
 
     private Interaction() {
-    }
-
-    static void touched() {
-        lastTouch = SystemClock.uptimeMillis();
     }
 
     /** A finger went down on or came up from the window. */

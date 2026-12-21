@@ -7,7 +7,7 @@ implementation are excluded because another agent owns them; shared infrastructu
 
 ## Decision
 
-**Keep PDB's current bundle and patcher 2.0.1. Do not import a Hush repository wholesale.**
+**Keep PDB's bundle and current shared toolchain (patcher 2.9.0 / Manager floor 2.11.0 as of the 2026-12-19 audit). Do not import a Hush repository wholesale.**
 HushGram and Hushfacebook are large, app-specific convergent forks, not a smaller or inherently
 more stable patcher. Their value is a set of mechanisms that solve real PDB weaknesses:
 control-flow-safe injection, disciplined hook composition, runtime-state separation, and

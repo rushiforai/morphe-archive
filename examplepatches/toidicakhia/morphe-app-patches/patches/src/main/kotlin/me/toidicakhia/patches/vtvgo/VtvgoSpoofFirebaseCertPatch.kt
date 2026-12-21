@@ -20,11 +20,9 @@ private const val CERT_SPOOF_CLASS = "Lme/toidicakhia/extension/shared/CertSpoof
  * covers Firebase Installations, Remote Config, FCM and Firebase Auth.
  */
 @Suppress("unused")
-val vtvgoSpoofFirebaseCertPatch = bytecodePatch(
-    name = "Spoof Firebase signing certificate",
+val vtvgoSpoofFirebaseCertPatch = bytecodePatch(name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
-    default = true
-) {
+    default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
@@ -59,7 +57,7 @@ val vtvgoSpoofFirebaseCertPatch = bytecodePatch(
                 move-result-object v0
                 return-object v0
                 :vtvgo_cert_original
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

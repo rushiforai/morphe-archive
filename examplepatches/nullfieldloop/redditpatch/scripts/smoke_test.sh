@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APKM="${REDDIT_APKM:-/home/ramon/reddit/com.reddit.frontpage_2026.49.0-2649050_3arch_6dpi_23lang_019b073853f580d4ee34190ec4021ef8_apkmirror.com.apkm}"
-MORPHE_JAR="${MORPHE_DESKTOP_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.6.4-dev.1-all.jar}"
+MORPHE_JAR="${MORPHE_DESKTOP_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.7.0-all.jar}"
 KEYSTORE="${MORPHE_KEYSTORE:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-data/morphe.keystore}"
 JAVA_BIN="${MORPHE_JAVA:-java21}"
 OUT_DIR="${ROOT_DIR}/test/output"

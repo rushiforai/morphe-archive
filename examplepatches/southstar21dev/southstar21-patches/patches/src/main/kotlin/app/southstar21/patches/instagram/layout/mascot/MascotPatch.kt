@@ -1,9 +1,9 @@
 package app.southstar21.patches.instagram.layout.mascot
 
 import app.morphe.patcher.patch.bytecodePatch
-import app.southstar21.patches.instagram.misc.extension.markPatchIncluded
 import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
 import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
+import app.southstar21.util.markExtensionIncluded
 
 private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/instagram/mascot/MascotPatch;"
@@ -23,6 +23,6 @@ val mascotPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch)
 
     execute {
-        markPatchIncluded(EXTENSION_CLASS)
+        markExtensionIncluded(EXTENSION_CLASS)
     }
 }

@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.22.4",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.22.6",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -330,12 +330,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90700 (9.0.7)",
+              "version": "90800 (9.0.8)",
               "versionCodes": {
-                "ARM64_V8A": 90700,
-                "ARMEABI_V7A": 90700,
-                "X86_64": 90700,
-                "X86": 90700
+                "ARM64_V8A": 90800,
+                "ARMEABI_V7A": 90800,
+                "X86_64": 90800,
+                "X86": 90800
               },
               "isExperimental": false,
               "minSdk": null,
@@ -821,7 +821,7 @@
           "title": "Type",
           "description": "Choose which type of premium Duolingo subscription to enable.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "SUPER",
           "values": {
             "Duolingo Super": "SUPER",
@@ -910,12 +910,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90700 (9.0.7)",
+              "version": "90800 (9.0.8)",
               "versionCodes": {
-                "ARM64_V8A": 90700,
-                "ARMEABI_V7A": 90700,
-                "X86_64": 90700,
-                "X86": 90700
+                "ARM64_V8A": 90800,
+                "ARMEABI_V7A": 90800,
+                "X86_64": 90800,
+                "X86": 90800
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1256,7 +1256,7 @@
     {
       "name": "Remove internet & tracking permissions",
       "description": "Removes the INTERNET permission for an OS-enforced offline mode, together with the ad-tracking and licence-check permissions, and disables the Branch Search, Audience Network, FCM and Google Play Services measurement components.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -1269,12 +1269,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90700 (9.0.7)",
+              "version": "90800 (9.0.8)",
               "versionCodes": {
-                "ARM64_V8A": 90700,
-                "ARMEABI_V7A": 90700,
-                "X86_64": 90700,
-                "X86": 90700
+                "ARM64_V8A": 90800,
+                "ARMEABI_V7A": 90800,
+                "X86_64": 90800,
+                "X86": 90800
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1316,7 +1316,7 @@
           "title": "Engine build",
           "description": "Which native ABIs get an engine. Every ABI follows whichever build of the app is installed; picking one leaves out the other 80 MB downloads.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "every",
           "values": {
             "Every native ABI in the app": "every",
@@ -1330,7 +1330,7 @@
           "title": "Downloaded Stockfish archive",
           "description": "Optional: a Stockfish 19 Android archive downloaded by hand, used instead of the download when this device cannot reach GitHub.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }

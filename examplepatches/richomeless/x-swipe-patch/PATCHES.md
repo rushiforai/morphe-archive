@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.23** (`main`) · **10 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.6** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -20,14 +20,11 @@
 
 | Patch | Details |
 |---|---|
-| **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. |
+| **Ambient mode** | Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings &gt; Swipe Patches &gt; Video viewer. |
 | **Bypass country withheld restrictions** | Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.<br><sub>Options: Serverless API relay URL (no VPN), In-app proxy type, Proxy host, +6 more</sub> |
-| **Follow device rotation** | Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with "Swipe to fullscreen". |
+| **Duck other audio** | When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely. |
 | **Import/Export login token** | Exports the signed-in account as JSON from Piko settings and imports it from the sign-in screen in another profile or device, for when the Play Integrity login check blocks signing in. The exported text is a full credential. |
-| **Keep audio playing** | X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. |
-| **PiP for short videos** | Short videos also go picture-in-picture when you leave X while they play, the same way long videos already do. It still has to be playing and unmuted. |
-| **Swipe Patches settings** | Adds a "Swipe Patches" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build. |
-| **Swipe to fullscreen** | In the video viewer, swipe up to enter fullscreen landscape, swipe down to return to portrait, and swipe down in portrait to dismiss the viewer. |
+| **Patch settings** | Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build. |
 | **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 
 ---

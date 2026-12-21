@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketUnlockGoldPatch = locketConfigTogglePatch(
-    name = "Unlock Locket Gold",
+val locketUnlockGoldPatch = locketConfigTogglePatch(name = "Unlock Locket Gold",
     description = "Treats the account as a Locket Gold subscriber and removes the paywall.",
-    category = LocketCategories.GOLD,
-    markMethod = "markGoldPatchApplied",
-)
+    category = LocketCategories.GOLD, markMethod = "markGoldPatchApplied")

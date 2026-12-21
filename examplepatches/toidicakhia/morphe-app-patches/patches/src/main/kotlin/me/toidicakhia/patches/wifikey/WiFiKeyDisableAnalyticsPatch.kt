@@ -26,11 +26,8 @@ private val analyticsManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val wifiKeyDisableAnalyticsPatch = bytecodePatch(
-    name = "Disable analytics / telemetry",
-    description = "Disables the app's analytics agent and Firebase data collection.",
-    default = true
-) {
+val wifiKeyDisableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry",
+    description = "Disables the app's analytics agent and Firebase data collection.", default = true) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
     dependsOn(analyticsManifestPatch)

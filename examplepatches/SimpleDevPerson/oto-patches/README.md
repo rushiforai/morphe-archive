@@ -1,57 +1,63 @@
 # Oto Music Patches
 
-Dodici patch selezionabili singolarmente per Oto Music `com.piyush.music`, versione `5.1.8`, versionCode `280050108`. Le patch sono disattivate per impostazione predefinita. Il bundle è in `build/libs/oto-patches-1.2.9.mpp`.
+Twelve individually selectable patches for Oto Music `com.piyush.music`, version `5.1.8`, version code `280050108`. All patches are off by default. The build produces `build/libs/oto-patches-1.2.11.mpp`.
 
-| Patch | Comportamento |
-| --- | --- |
-| Coda prioritaria | La scelta di un brano dalla scheda **Brani** avvia una coda con i generi affini per primi in **Riproduzione automatica**. **Coda** mostra lo storico, il brano corrente e le aggiunte manuali in attesa. **Aggiungi alla coda** accoda alla lista manuale, **Riproduci dopo** inserisce in testa. I controlli di Oto permettono di rimuovere brani da entrambe le sezioni e di trascinare ogni riga all’interno della sua sezione. |
-| Scrobbling Last.fm | Aggiunge una pagina **Last.fm** accessibile dalla categoria **LAST.FM** sopra **REPLAYGAIN** nelle impostazioni **Audio**. Usa i metadati dei brani locali e registra gli ascolti oltre 30 secondi di durata al minore fra metà durata e quattro minuti di riproduzione effettiva. |
-| Brani mancanti negli album | Completa la lista dell’album con righe grigie per le tracce senza un file locale e rende riproducibili i singoli della libreria con lo stesso titolo e artista. |
-| Copertine per Collegamento al telefono | Pubblica la copertina già caricata da Oto nella sessione multimediale locale e nella notifica di riproduzione. |
-| Barra di navigazione fluttuante | Aggiunge tre layout con anteprima per la barra inferiore e il player ridotto, selezionabili in **Temi e colori**. |
-| Personalizzazione tema Glow | Aggiunge due toggle in **In riproduzione** per la barra ondulata di Material You e le icone arrotondate del player Glow. |
-| Gesti per la coda | Scorri a sinistra per accodare un brano e a destra per aggiungerlo a una playlist o rimuoverlo da quella aperta. |
-| Fonti dei brani e Canvas | Cerca i Canvas di Spotify tramite Aura Music e riproduce clip mute in **In riproduzione**. Supporta anche le clip locali. |
-| Ricerca e streaming online | Aggiunge **YouTube Music** in fondo alla ricerca di Oto. Riproduce i risultati nel player di Oto. |
-| Fonti dei testi | Aggiunge 14 fonti attivabili e riordinabili per la ricerca dei testi, con sincronizzazione parola per parola quando disponibile. |
-| Notifica di riproduzione in pausa | Mantiene il servizio disponibile per il tasto **Riproduci** della notifica quando rimuovi Oto dai recenti con un brano in pausa. |
-| Icona app personalizzata | Importa un’icona adattiva creata con l’editor di Morphe Manager e la usa nel launcher. |
+## Add to Morphe Manager
 
-## Aggiungi a Morphe Manager
+<a href="https://morphe.software/add-source?github=SimpleDevPerson/oto-patches&amp;name=Oto%20Music%20Patches&amp;app=com.piyush.music">
+  <img src="docs/images/add-to-morphe.svg" alt="Add Oto Music Patches to Morphe Manager" height="48">
+</a>
 
-[**Apri in Morphe Manager**](https://morphe.software/add-source?github=SimpleDevPerson/oto-patches&name=Oto%20Music%20Patches&app=com.piyush.music) · [Scarica il bundle `.mpp`](https://github.com/SimpleDevPerson/oto-patches/releases/latest)
+On Android, tap **Add to Morphe** and confirm that you want to add the source. You can also enter `https://github.com/SimpleDevPerson/oto-patches` under **Sources → + → Remote**. [Morphe patch source guide](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md)
 
-Apri il link su Android e conferma l’aggiunta della sorgente. La repository è pubblica e l’importazione funziona senza token GitHub. Puoi anche inserire `https://github.com/SimpleDevPerson/oto-patches` in **Sorgenti → + → Remota**. [Guida alle sorgenti Morphe](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md)
+To import a downloaded bundle, select it under **Sources → + → Local**. [Download the `.mpp` bundle](https://github.com/SimpleDevPerson/oto-patches/releases/latest)
 
-Per l’importazione locale, scarica il file `.mpp` dalla release e selezionalo in **Sorgenti → + → Locale**.
+## Available patches
 
-## Icona app personalizzata
+The table shows English descriptions alongside the Italian patch names displayed by Morphe. Some controls added by the patches and the screenshots also use Italian labels.
 
-1. In Morphe Manager, apri le opzioni **Custom branding** di YouTube Music e avvia **Crea icona adattiva**. Scegli l’immagine, regola sfondo e posizione e salva. Puoi usare l’editor senza applicare patch a YouTube Music.
-2. Seleziona l’APKM di Oto e, in modalità esperta, abilita **Icona app personalizzata**. Imposta **Cartella dell’icona** sulla cartella esportata dall’editor, quella che contiene le sottocartelle `mipmap-*`.
-3. Applica la patch e installa Oto. Il launcher usa la maschera adattiva di Android e, se presente nell’esportazione, la variante monocromatica per le icone a tema.
+| Patch | Description | Screenshot |
+| --- | --- | :---: |
+| Priority queue (`Coda prioritaria`) | Playing a track from **Songs** starts a queue with related genres first in **Autoplay**. **Queue** shows the history, the current track, and pending manual additions. **Add to queue** appends to the manual queue. **Play next** inserts at the front. In the Autoplay overflow menu, **Add to queue** moves only the selected track. **Add to queue through this track** (`Aggiungi alla coda fino a qui`) also moves all earlier tracks in that section. The current track keeps playing in both cases. | <a href="docs/images/queue.png"><img src="docs/images/queue.png" alt="Manual queue and Autoplay sections in Oto" width="125"></a> <a href="docs/images/queue-menu.png"><img src="docs/images/queue-menu.png" alt="Add to queue and Add to queue through this track in the overflow menu" width="125"></a> |
+| Last.fm scrobbling (`Scrobbling Last.fm`) | Adds a **Last.fm** page in the **LAST.FM** category above **REPLAYGAIN** in **Audio** settings. For local tracks longer than 30 seconds, it uses the track metadata and scrobbles after half the track or four minutes of actual playback, whichever comes first. | <a href="docs/images/lastfm.png"><img src="docs/images/lastfm.png" alt="Last.fm account and scrobbling settings" width="170"></a> |
+| Missing album tracks (`Brani mancanti negli album`) | Fills out album track lists with dimmed rows for missing local files. Singles in the library with matching titles and artists are playable from their album positions. | — |
+| Phone Link cover art (`Copertine per Collegamento al telefono`) | Publishes cover art already loaded by Oto through the local media session and playback notification. | — |
+| Floating navigation bar (`Barra di navigazione fluttuante`) | Adds three layouts with previews for the bottom bar and mini player, selectable in **Themes & colors**. | <a href="docs/images/floating-navigation.png"><img src="docs/images/floating-navigation.png" alt="Floating mini player and navigation bar in the library" width="170"></a> |
+| Glow theme customization (`Personalizzazione tema Glow`) | Adds switches in **Now playing** for the Material You wavy progress bar and rounded Glow player icons. | <a href="docs/images/glow.png"><img src="docs/images/glow.png" alt="Glow theme with a wavy progress bar" width="170"></a> |
+| Queue gestures (`Gesti per la coda`) | Swipe left to queue a track. Swipe right to add it to a playlist or remove it from the open playlist. | <a href="docs/images/swipe.png"><img src="docs/images/swipe.png" alt="Green feedback while swiping a track in the library" width="170"></a> |
+| Track sources and Canvas (`Fonti dei brani e Canvas`) | Finds Spotify Canvas clips through Aura Music and plays them muted in **Now playing**. Also supports local clips. | <a href="docs/images/canvas-settings.png"><img src="docs/images/canvas-settings.png" alt="Canvas provider and local clip settings" width="170"></a> |
+| Online search and streaming (`Ricerca e streaming online`) | Adds a **YouTube Music** section below local search results. Streams results in Oto's player. | — |
+| Lyrics sources (`Fonti dei testi`) | Adds 14 lyrics sources you can enable and reorder, with word-by-word timing where available. | <a href="docs/images/lyrics-sources.png"><img src="docs/images/lyrics-sources.png" alt="Lyrics sources with reorder handles and word-by-word badges" width="170"></a> |
+| Paused playback notification (`Notifica di riproduzione in pausa`) | Keeps the playback service available to the notification's **Play** button when you dismiss Oto from Recents with a track paused. | — |
+| Custom app icon (`Icona app personalizzata`) | Imports an adaptive icon made in Morphe Manager and uses it in the launcher. | — |
 
-Su desktop usa lo stesso bundle con `-e 'Icona app personalizzata' -O "customIcon=$iconDir"`, dove `$iconDir` è il percorso della cartella esportata. [Guida all’editor di Morphe](https://github.com/MorpheApp/morphe-manager/blob/main/docs/custom-app-icon.md)
+## Custom app icon
+
+1. In Morphe Manager, open YouTube Music's **Custom branding** options and select **Create adaptive icon**. Choose an image, adjust the background and position, and save it. The editor works without patching YouTube Music.
+2. Select the Oto APKM and enable **Icona app personalizzata** in Expert mode. Set **Icon folder** (`Cartella dell’icona`) to the exported folder containing the `mipmap-*` subfolders.
+3. Apply the patch and install Oto. The launcher uses Android's adaptive icon mask and the monochrome layer for themed icons if the export includes one.
+
+On desktop, use the same bundle with `-e 'Icona app personalizzata' -O "customIcon=$iconDir"`, where `$iconDir` is the exported folder. [Morphe icon editor guide](https://github.com/MorpheApp/morphe-manager/blob/main/docs/custom-app-icon.md)
 
 ## Build
 
-Il progetto deriva dal template ufficiale al commit `4373175558b018152dc68025bfde0f9fa3f63da5`, con il wrapper e la struttura dei sorgenti e delle estensioni del template. La build usa direttamente le API pubbliche del Patcher incluse nel JAR ufficiale di Morphe Desktop. Questo permette di compilare anche senza un token GitHub Packages. [Template Morphe](https://github.com/MorpheApp/morphe-patches-template/tree/4373175558b018152dc68025bfde0f9fa3f63da5)
+The project uses the official Morphe template at commit `4373175558b018152dc68025bfde0f9fa3f63da5`, including its Gradle wrapper and source and extension layout. The build calls the public patcher APIs in the official Morphe Desktop JAR, so you can build without a GitHub Packages token. [Morphe template](https://github.com/MorpheApp/morphe-patches-template/tree/4373175558b018152dc68025bfde0f9fa3f63da5)
 
-| Strumento | Versione usata |
+| Tool | Version |
 | --- | --- |
 | JDK | OpenJDK 25.0.1 |
-| Gradle Wrapper | 9.7.1, con SHA-256 nel wrapper |
-| Compilatore Kotlin | 2.4.0, incluso in Gradle 9.7.1 |
-| Android SDK | Platform 36 e Build Tools 36.0.0 |
+| Gradle wrapper | 9.7.1 with the SHA-256 checksum pinned in the wrapper |
+| Kotlin compiler | 2.4.0, bundled with Gradle 9.7.1 |
+| Android SDK | Platform 36 and Build Tools 36.0.0 |
 | Morphe Desktop / Patcher | 2.6.3 / 2.8.2 |
-| Analisi | JADX e baksmali inclusi in JADX 1.5.7, `aapt2` dei Build Tools 36.0.0 |
+| Analysis tools | JADX and baksmali from JADX 1.5.7, and `aapt2` from Build Tools 36.0.0 |
 
-Da PowerShell, nella radice del progetto, con Android Platform 36 e Build Tools 36.0.0 installati. Imposta `ANDROID_HOME` sul percorso del tuo Android SDK.
+Run these commands from the project root in PowerShell with Android Platform 36 and Build Tools 36.0.0 installed. Set `ANDROID_HOME` to your Android SDK folder.
 
 ```powershell
 $sdk = $env:ANDROID_SDK_ROOT
 if (-not $sdk) { $sdk = $env:ANDROID_HOME }
-if (-not $sdk) { throw 'Imposta ANDROID_HOME sul percorso di Android SDK.' }
+if (-not $sdk) { throw 'Set ANDROID_HOME to the Android SDK path.' }
 $work = Join-Path $env:TEMP 'oto-morphe-build'
 New-Item -ItemType Directory -Force $work | Out-Null
 $cli = Join-Path $work 'morphe.jar'
@@ -59,17 +65,17 @@ Invoke-WebRequest 'https://github.com/MorpheApp/morphe-desktop/releases/download
 .\gradlew.bat "-PandroidSdk=$sdk" "-PmorpheDesktop=$cli" clean build
 ```
 
-Il task `build` esegue i test e crea il MPP con le classi JVM, il DEX delle patch e le estensioni MPE. Per eseguire solo i test usa `.\gradlew.bat "-PandroidSdk=$sdk" test`. La build verifica lo SHA-256 del JAR di Morphe Desktop. Se ometti `-PmorpheDesktop`, il task `morpheTools` scarica e verifica lo stesso JAR in `build/tools`. [Morphe Desktop v2.6.3](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.6.3)
+The `build` task runs the tests and creates the MPP with the JVM classes, patch DEX, and MPE extensions. To run only the tests, use `.\gradlew.bat "-PandroidSdk=$sdk" test`. The build verifies the SHA-256 checksum of the Morphe Desktop JAR. If you omit `-PmorpheDesktop`, the `morpheTools` task downloads and verifies the same JAR in `build/tools`. [Morphe Desktop v2.6.3](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.6.3)
 
-Se la cache Gradle del profilo è di sola lettura, imposta `$env:GRADLE_USER_HOME = Join-Path $work 'gradle-home'` prima di invocare il wrapper.
+If your profile's Gradle cache is read-only, set `$env:GRADLE_USER_HOME = Join-Path $work 'gradle-home'` before running the wrapper.
 
-## Applicazione
+## Applying patches
 
-Morphe Desktop 2.6.3 accetta l’APKM fornito, fonde i 36 moduli e produce un APK firmato che include le librerie dei quattro ABI. `base.apk` serve per l’analisi. I comandi qui sotto usano l’archivio completo per ciascuna prova. [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/tree/v2.6.3)
+Morphe Desktop 2.6.3 accepts the APKM, merges its 36 modules, and generates a signed APK with libraries for all four ABIs. The commands below use the full APKM for each test. The extracted `base.apk` is used for analysis. Pass the Italian patch names exactly as shown in the commands. [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/tree/v2.6.3)
 
 ```powershell
-$apkm = (Resolve-Path -LiteralPath (Read-Host 'Percorso del file APKM di Oto Music 5.1.8')).Path
-$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.9.mpp).Path
+$apkm = (Resolve-Path -LiteralPath (Read-Host 'Path to the Oto Music 5.1.8 APKM')).Path
+$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.11.mpp).Path
 java -jar $cli list-patches --patches $mpp --with-versions --with-packages
 $verify = @('--exclusive', '--validate', "--verify-with-sdk=$sdk", '-p', $mpp)
 java -jar $cli patch @verify -e 'Coda prioritaria' -o "$work\queue.apk" -r "$work\queue.json" $apkm
@@ -86,131 +92,131 @@ java -jar $cli patch @verify -e 'Notifica di riproduzione in pausa' -o "$work\no
 java -jar $cli patch @verify -e 'Coda prioritaria' -e 'Scrobbling Last.fm' -e 'Brani mancanti negli album' -e 'Copertine per Collegamento al telefono' -e 'Barra di navigazione fluttuante' -e 'Personalizzazione tema Glow' -e 'Gesti per la coda' -e 'Fonti dei brani e Canvas' -e 'Ricerca e streaming online' -e 'Fonti dei testi' -e 'Notifica di riproduzione in pausa' -o "$work\all.apk" -r "$work\all.json" $apkm
 ```
 
-L'output e la firma di test si trovano nella cartella temporanea. Usa un emulatore o un dispositivo separato dal profilo con i dati Oto dell’utente. Per installare sulla copia di test, esegui `adb -s SERIAL_TEST install "$work\all.apk"` dopo aver verificato il seriale con `adb devices -l`. Il package rimane `com.piyush.music`.
+The output and test signing files are in the temporary folder. Use an emulator or a test device separate from the profile containing your Oto data. Check the target serial with `adb devices -l`, then install with `adb -s SERIAL_TEST install "$work\all.apk"`. These commands build an app with package name `com.piyush.music`.
 
-## Fonti dei testi
+## Lyrics sources
 
-Apri **Impostazioni → In riproduzione → Fonti dei testi**. Attiva le fonti che vuoi usare e trascina le maniglie per cambiare la priorità. L’ordine viene salvato al rilascio. Il badge **Parola per parola** identifica le fonti compatibili. L’ordine iniziale è Apple Music, lrc.red, Zarz-LRC, LyricsPlus e LRCLIB. Puoi attivare anche NetEase, Musixmatch, QQ Music, Spotify, Deezer, YouTube, KuGou, Genius e BetterLyrics. [Impostazioni dei testi in Mornye](https://github.com/mornyeapp/Mornye/blob/a5ee06b/lib/screens/settings/lyrics_provider_priority_page.dart)
+Open **Settings → Now playing → Lyrics sources** (`Fonti dei testi`). Enable the sources you want and drag the handles to set their priority. The order is saved when you release a row. The **Word by word** badge (`Parola per parola`) marks providers with that timing support. The initial order is Apple Music, lrc.red, Zarz-LRC, LyricsPlus, and LRCLIB. You can also enable NetEase, Musixmatch, QQ Music, Spotify, Deezer, YouTube, KuGou, Genius, and BetterLyrics. [Mornye lyrics settings](https://github.com/mornyeapp/Mornye/blob/a5ee06b/lib/screens/settings/lyrics_provider_priority_page.dart)
 
-Apri l’editor dei testi di un brano e usa **Cerca testo**. Oto prova le fonti attive nell’ordine scelto, usa il primo risultato disponibile e mostra il nome della fonte. Puoi controllare il testo prima di salvarlo. Quando la fonte fornisce tempi per parola, la patch mantiene i tempi in TTML per il player di Oto. Per provare l’ordine, lascia attivo un solo provider, importa un testo, quindi ripeti con un altro provider e riapri le impostazioni per controllare che le modifiche siano state salvate.
+Open a track's lyrics editor and use **Search lyrics**. Oto queries the active sources in order, uses the first available result, and shows its source. You can review the lyrics before saving them. When a source provides word timing, the patch keeps it in TTML for Oto's player. To test the order, import lyrics with one provider enabled, repeat with another provider, then reopen settings to check that your changes were saved.
 
-La ricerca invia titolo, artista e, quando supportati, album e durata ai servizi interrogati. Spotify, Deezer e Musixmatch dipendono dalla disponibilità della rispettiva fonte sui server LyricsPlus. BetterLyrics restituisce i brani disponibili nella sua cache pubblica. YouTube Music può limitare i testi in base a brano, area geografica e accesso. [API LyricsPlus](https://github.com/ibratabian17/LyricsPlus/) · [BetterLyrics](https://betterlyrics.org/)
+Search sends the track title and artist to the selected services, along with album and duration where supported. Spotify, Deezer, and Musixmatch depend on availability from the corresponding source on the LyricsPlus servers. BetterLyrics returns tracks available in its public cache. YouTube Music can restrict lyrics by track, region, and access. [LyricsPlus API](https://github.com/ibratabian17/LyricsPlus/) · [BetterLyrics](https://betterlyrics.org/)
 
-## Ricerca e streaming online
+## Online search and streaming
 
-Apri **Cerca nella raccolta** e cerca un titolo o un artista. Nei filtri **Tutti** e **Brani**, i risultati di **YouTube Music** compaiono sotto quelli locali. Usa **Aggiungi alla coda** o **Riproduci dopo** per inserirli insieme ai brani locali. Nel pannello della coda queste tracce hanno il tag **YouTube Music**. Oto ritrova i brani online quando ripristina la coda e riproduce l’audio tramite letture parziali HTTPS.
+Open **Search in library** and search for a title or artist. Under **All** and **Songs**, **YouTube Music** results appear below local matches. Use **Add to queue** or **Play next** to queue results alongside local tracks. The queue marks these tracks with a **YouTube Music** tag. Oto resolves the online tracks again when restoring the queue and streams their audio using HTTPS range requests.
 
-Con **Coda prioritaria** attiva, toccare un risultato YouTube Music lo riproduce nella coda esistente e conserva la riproduzione automatica. Se parti da una coda senza sezioni, il brano scelto va in **Coda** e gli altri risultati in **Riproduzione automatica**.
+With **Priority queue** enabled, tapping a YouTube Music result plays it in the existing queue and preserves Autoplay. If the queue has no sections yet, the selected track goes into **Queue** and the remaining results go into **Autoplay**.
 
-La sezione mostra soltanto le tracce catalogate da YouTube Music come brani audio. Oto richiede copertine quadrate da 768 × 768 pixel quando la sorgente le supporta e mantiene la miniatura originale come alternativa. Lo streaming usa un buffer con prelettura e prepara in anticipo l’indirizzo del brano successivo. La riga delle informazioni nel player mostra formato, bitrate e frequenza di campionamento dello stream quando disponibili. La sezione **Testo** usa LRCLIB per i brani online. Cerca la registrazione per titolo, artista e durata e mostra il testo sincronizzato quando disponibile. [LRCLIB API](https://lrclib.net/docs)
+The section only shows results YouTube Music catalogs as audio tracks. Oto requests 768 × 768 square cover art where supported and keeps the original thumbnail as a fallback. Streaming buffers ahead and resolves the next track's URL in advance. The player's information line shows the stream's format, bitrate, and sample rate when available. The **Lyrics** section uses LRCLIB for online tracks. It matches recordings by title, artist, and duration, and shows synchronized lyrics when available. [LRCLIB API](https://lrclib.net/docs)
 
-La build include NewPipe Extractor v0.26.5 e le sue dipendenze con versioni e checksum fissati. Il resolver JavaScript usa l’interprete Rhino 1.7.15 su Android. Al primo build Gradle scarica gli artefatti con il task `onlineTools`. Le build successive possono usare `--offline`. [NewPipe Extractor v0.26.5](https://github.com/TeamNewPipe/NewPipeExtractor/releases/tag/v0.26.5)
+The build includes NewPipe Extractor v0.26.5 and its dependencies with pinned versions and checksums. The JavaScript resolver uses Rhino 1.7.15 on Android. Gradle downloads the artifacts through `onlineTools` on the first build. Subsequent builds can use `--offline`. [NewPipe Extractor v0.26.5](https://github.com/TeamNewPipe/NewPipeExtractor/releases/tag/v0.26.5)
 
-## Fonti dei brani e Canvas
+## Track sources and Canvas
 
-In **Impostazioni → In riproduzione → Configura Canvas** trovi la fonte selezionata e le opzioni per il brano corrente. Usa **Link Spotify del brano** se vuoi scegliere la versione esatta per la ricerca del Canvas. [Obsidian Music](https://github.com/Varun7009/Obsidian-Music)
+Open **Settings → Now playing → Configure Canvas** (`Configura Canvas`) to see the selected provider and options for the current track. Use **Track Spotify link** to pick the exact version for the Canvas lookup. [Obsidian Music](https://github.com/Varun7009/Obsidian-Music)
 
-Canvas è spento all’avvio. L’icona della pellicola compare nell’angolo inferiore destro della copertina quando Oto trova una clip. Toccala per mostrare il video o tornare alla copertina. La scelta vale durante la sessione anche per i brani successivi. Se un brano è senza clip, Oto mostra la copertina e riprende a mostrare i Canvas quando ne trova un altro. [Icona Film di Font Awesome Free 6.7.2](https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/svgs/solid/film.svg)
+Canvas is initially off. A film icon appears at the lower right of the cover when Oto finds a clip. Tap it to show the video or return to the cover. The selection applies to subsequent tracks during the same session. Oto shows the cover on tracks without a clip and resumes showing Canvas when it finds another clip. [Font Awesome Free 6.7.2 film icon](https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/svgs/solid/film.svg)
 
-**Impostazioni → In riproduzione → Canvas come sfondo** è attivo per impostazione predefinita. Il video riempie la schermata dietro la copertina e i controlli. Al cambio brano, il video uscente sfuma verso lo sfondo di Oto e quello successivo appare in dissolvenza quando è pronto. Il pulsante sulla copertina continua a controllare la visualizzazione del video.
+**Settings → Now playing → Canvas as background** is on by default. The video fills the screen behind the artwork and controls. When the track changes, the outgoing video fades into Oto's background and the next video fades in when ready. The button on the cover controls whether the video is visible.
 
-**Gradiente scuro sotto i comandi**, nella stessa sezione, aggiunge una sfumatura dietro i pulsanti e la barra di avanzamento quando il video Canvas è visibile. L’opzione è disattivata per impostazione predefinita e funziona sia con il video a schermo intero sia nella copertina.
+**Dark gradient behind controls**, in the same section, adds a gradient behind the buttons and progress bar while a Canvas is visible. It is off by default and works with full-screen and cover art videos.
 
-Funziona anche con i brani locali. In **Impostazioni → In riproduzione → Configura Canvas → Scegli clip** puoi associare un MP4 al brano tramite il selettore file di Android. La patch cerca anche un file `nome-del-brano.canvas.mp4` accanto al file audio quando Android concede accesso al percorso. Il video è muto, va in loop e segue lo stato di riproduzione e lo scorrimento della copertina.
+For local tracks, go to **Settings → Now playing → Configure Canvas → Choose clip** to associate an MP4 using Android's file picker. The patch also looks for `track-name.canvas.mp4` beside the audio file when Android grants access to the folder. The video is muted, loops, and follows playback and cover transitions.
 
-Aura Music è selezionato per impostazione predefinita. Il servizio cerca il video usando titolo, artista, album e durata, oppure l’ID Spotify se hai associato un link. Oto dà precedenza alle clip locali e usa una cache temporanea per i Canvas scaricati. In **Configura Canvas** puoi scegliere **Solo clip locali** o impostare un provider HTTPS personalizzato. [Aura Music Canvas Server](https://github.com/TeamAuraMusic/AuraMusicCanvasServer)
+Aura Music is selected by default. It looks up videos by title, artist, album, and duration, or by Spotify ID if you have associated a link. Oto gives local clips priority and temporarily caches downloaded Canvas clips. **Configure Canvas** also offers **Local clips only** and a custom HTTPS provider. [Aura Music Canvas Server](https://github.com/TeamAuraMusic/AuraMusicCanvasServer)
 
-Per interrogare Spotify direttamente, scegli **Configura Canvas → Fonte dei Canvas → Spotify**. Inserisci l’access token e il client token del Web Player nei campi dedicati. Oto li cifra sul dispositivo con Android Keystore e li invia solo a Spotify. Quando scadono, sostituiscili in **Configura token Spotify**. L’associazione manuale usa la traccia esatta, altrimenti Oto cerca il brano per titolo, artista e durata. [Implementazione di riferimento](https://github.com/MorpheApp/morphe-patches/tree/v2.6.0/extensions/music/src/main/java/app/morphe/extension/music/patches/animatedartwork)
+To query Spotify directly, select **Configure Canvas → Canvas source → Spotify**. Enter the Web Player access token and client token in their respective fields. Oto encrypts them on the device with Android Keystore and sends them only to Spotify. When they expire, replace them in **Configure Spotify tokens**. A manually associated Spotify link uses the exact track. Without a link, Oto searches by title, artist, and duration. [Reference implementation](https://github.com/MorpheApp/morphe-patches/tree/v2.6.0/extensions/music/src/main/java/app/morphe/extension/music/patches/animatedartwork)
 
-In **Fonte dei Canvas** puoi scegliere anche **Solo clip locali** o **Provider HTTPS personalizzato**. Se selezioni il provider personalizzato, usa **Indirizzo del provider** per configurarlo. Il provider riceve `trackId`, risolto tramite il link Spotify del brano o MusicBrainz, e deve restituire `data.canvasesList` con un `trackUri` corrispondente e un `canvasUrl` HTTPS su `canvaz.scdn.co` o `canvaz-ak.scdn.co`. [Riferimento dello schema Canvas](https://github.com/Paxsenix0/Spotify-Canvas-API/blob/main/README.md)
+If you select **Custom HTTPS provider** in **Canvas source**, set its URL under **Provider address**. The provider receives a `trackId` resolved from the track's Spotify link or MusicBrainz. It must return `data.canvasesList` with a matching `trackUri` and an HTTPS `canvasUrl` on `canvaz.scdn.co` or `canvaz-ak.scdn.co`. [Canvas response schema](https://github.com/Paxsenix0/Spotify-Canvas-API/blob/main/README.md)
 
-Per la prova, apri **In riproduzione** su un brano con Canvas, ad esempio *Kill Bill* di SZA, e tocca l’icona della pellicola. Controlla pausa, ripresa, passaggio a un brano senza Canvas e ritorno a uno che ce l’ha. Associa un MP4 a un brano per verificare la precedenza della clip locale.
+To test, open **Now playing** for a track with a Canvas, such as SZA's *Kill Bill*, and tap the film icon. Check pause, resume, switching to a track without Canvas, and returning to one with a clip. Associate an MP4 with a track to verify that the local clip takes precedence.
 
-## Personalizzazione tema Glow
+## Glow theme customization
 
-In **Impostazioni → In riproduzione → Personalizzazione tema Glow**, **Barra di avanzamento ondulata** anima solo il tratto a sinistra dell’indicatore durante la riproduzione. Le onde crescono gradualmente quando il brano parte e si appiattiscono quando lo metti in pausa. Il tratto a destra resta dritto. L’opzione è attiva dopo il primo avvio della versione 1.1.1 e puoi disattivarla in qualsiasi momento. **Icone arrotondate** aggiorna Precedente, Successivo, Shuffle, Ripeti e Preferiti. Entrambe le opzioni si applicano al tema Glow.
+In **Settings → Now playing → Glow theme customization**, **Wavy progress bar** animates only the section to the left of the thumb during playback. The waves rise gradually when playback starts and flatten when you pause. The section to the right stays straight. The switch is on after the first launch of version 1.1.1 and can be turned off at any time. **Rounded icons** updates Previous, Next, Shuffle, Repeat, and Favorite. Both options apply to the Glow theme.
 
-Lo scorrimento delle copertine segue il brano selezionato anche durante salti ravvicinati con **Precedente** e **Successivo**.
+The artwork slide animation follows the selected track during rapid **Previous** and **Next** presses.
 
-Le icone Shuffle, Repeat e Heart usano i tracciati SVG originali di Font Awesome Free 6.7.2. Precedente e Successivo usano i tracciati originali Font Awesome Free del simbolo Step Backward, con riflessione orizzontale per Successivo. Le icone sono distribuite secondo CC BY 4.0. Fonte e attribuzione sono indicate qui: [Font Awesome Free](https://github.com/FortAwesome/Font-Awesome).
+Shuffle, Repeat, and Heart use the original SVG paths from Font Awesome Free 6.7.2. Previous and Next use the original Step Backward icon, mirrored for Next. The icons are distributed under CC BY 4.0. [Font Awesome Free source and attribution](https://github.com/FortAwesome/Font-Awesome)
 
-## Barra di navigazione fluttuante
+## Floating navigation bar
 
-Apri **Impostazioni → Temi e colori → Barra di navigazione e player**, sotto **Palette personalizzata**. Il selettore **Layout** salva la scelta sul dispositivo.
+Open **Settings → Themes & colors → Navigation bar and player** (`Barra di navigazione e player`), below **Custom palette**. The **Layout** selector saves your choice on the device.
 
-- **Barra fluttuante** è il layout predefinito della patch, con le icone racchiuse nella pillola e il player ridotto di Oto.
-- **Material 3 Expressive** ripristina la barra e il player ridotto originali di Oto.
-- **Barra e player fluttuanti** aggiunge una seconda pillola sopra la barra per i controlli del player ridotto, con la copertina circolare.
+- **Floating bar** is the default patch layout. It puts the navigation icons inside a pill and uses Oto's standard mini player.
+- **Material 3 Expressive** uses Oto's original navigation bar and mini player.
+- **Floating bar and player** adds a second pill above the navigation bar for the mini player controls and uses circular artwork.
 
-**Glow del mini player** anima due sfumature ricavate dalla copertina del brano attivo. I colori cambiano con una dissolvenza tra un brano e l’altro. Nel layout **Barra fluttuante**, il glow si estende dietro la barra di navigazione. Il mini player torna al suo sfondo quando il brano è senza copertina.
+**Mini player glow** animates two gradients derived from the current artwork. The colors crossfade between tracks. In the **Floating bar** layout, the glow extends behind the navigation bar. The mini player returns to its standard background for tracks without artwork.
 
-**Vetro satinato della barra**, subito sotto il glow, aggiunge una grana fine alla barra fluttuante. Su Android 12 e successivi sfoca il contenuto dietro la pillola. Nel layout **Barra fluttuante**, la sfocatura include anche il mini player di Oto, fin dall’apertura dell’app. Sulle versioni precedenti la barra usa la grana e la trasparenza.
+**Frosted navigation bar**, immediately below the glow switch, adds fine grain to the floating bar. On Android 12 and later, it blurs the content behind the pill. In the **Floating bar** layout, the blur includes Oto's mini player from launch. On earlier Android versions, the bar uses grain and transparency.
 
-Apri la schermata principale e passa fra le schede inferiori. La pillola usa le icone del menu nativo e mette in risalto la scheda attiva con una capsula neutra. Il tocco e la pressione prolungata illuminano una capsula delle stesse dimensioni e forma dell’indicatore della scheda attiva. TalkBack continua a leggere i nomi delle schede. Prova il tema chiaro e scuro, la navigazione a gesti e a tre pulsanti, quindi espandi e richiudi il player per verificare la transizione.
+Open the main screen and switch between the bottom tabs. The pill uses native tab icons and highlights the active tab with a neutral indicator. Tap and long-press feedback matches the shape and size of that indicator. TalkBack still reads the tab names. Try light and dark themes, gesture and three-button navigation, then expand and collapse the player to check the transition.
 
-## Copertine per Collegamento al telefono
+## Phone Link cover art
 
-Avvia su Android un brano locale con copertina e apri il lettore di **Collegamento al telefono** su Windows. Passa a un brano di un altro album e a uno senza copertina per verificare aggiornamento e cancellazione dell’immagine. La patch usa in `ART` e `DISPLAY_ICON` la stessa copertina che Oto pubblica in `ALBUM_ART`, alla risoluzione scelta dall’app. La copertina completa anche l’icona grande della notifica quando è vuota e corrisponde al brano attivo. [Android MediaMetadata](https://developer.android.com/reference/android/media/MediaMetadata)
+Play a local track with cover art on Android and open the media controls in **Phone Link** on Windows. Switch to a track from a different album and then to a track without artwork to check that the cover updates and clears. The patch publishes media session bitmaps and a URI for artwork at the resolution loaded by Oto. The notification uses the same URI when available and requests 768-pixel artwork from Glide for its bitmap path. The provider grants Link to Windows and Android System UI temporary access to the current cover only. [Android MediaMetadata](https://developer.android.com/reference/android/media/MediaMetadata)
 
-## Brani mancanti negli album
+## Missing album tracks
 
-Apri **Album** e seleziona un album locale con alcuni brani già indicizzati. La patch legge la tracklist dalla risposta `album.getInfo` che Oto richiede già per le informazioni dell’album. Se la risposta non fornisce la tracklist, cerca la pubblicazione su MusicBrainz, che Oto usa per i tag. In **Impostazioni → Immagini** tieni attivo **Scarica automaticamente i metadati**. La patch funziona indipendentemente da **Scrobbling Last.fm**. [API Last.fm](https://www.last.fm/it/api/show/album.getInfo) · [API MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API)
+Open **Albums** and select a local album with some tracks already indexed. The patch reads the track list from the `album.getInfo` response that Oto already requests for album details. If the response lacks a track list, it looks up the release in MusicBrainz, which Oto uses for tags. Keep **Automatically download metadata** enabled in **Settings → Images**. The patch works independently of **Last.fm scrobbling**. [Last.fm API](https://www.last.fm/it/api/show/album.getInfo) · [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API)
 
-Per provare, tieni il primo e l’ultimo brano sotto il nome dell’album. Tieni un brano intermedio sotto il nome della pubblicazione come singolo, con titolo e artista corrispondenti. Lascia un altro brano intermedio assente. Nella scheda dell’album il singolo deve essere riproducibile nella sua posizione e la traccia assente deve apparire in grigio con **Non disponibile**. **Riproduci** e **Casuale** includono il singolo e saltano le righe grigie. Il matching normalizza maiuscole, spazi e Unicode. In caso di più file con gli stessi crediti, preferisce la durata più vicina a quella di catalogo.
+To test, keep the first and last tracks under the album's name. Keep a middle track under its single release name, with matching title and artist. Leave another middle track missing. The single should be playable in its album position, and the missing track should appear dimmed and labeled **Unavailable**. **Play** and **Shuffle** include the single and skip the dimmed rows. Matching normalizes capitalization, spacing, and Unicode. When multiple files share the same credits, the patch prefers the duration closest to the catalog entry.
 
-Le righe grigie usano il layout nativo dei brani. La prima ricerca parte appena si apre l’album. La patch riconosce le variazioni nel separatore dei crediti, per esempio una virgola al posto di «feat.». Per i brani già dentro l’album può usare anche titolo, disco e posizione quando il file omette un ospite. Dopo il primo caricamento, Oto Music Patch può riaprire la tracklist anche offline e dopo il riavvio. La cache conserva fino a 64 album per 30 giorni.
+Dimmed rows use Oto's native track layout. The first lookup starts as soon as the album opens. The patch recognizes variants in credit separators, such as a comma in place of “feat.” For tracks already assigned to the album, it can also match by title, disc, and track number if a local file omits a featured artist. After the first load, Oto Music Patch can reopen the track list offline and after a restart. The cache keeps up to 64 albums for 30 days.
 
-In **Impostazioni → Immagini → Apri brani non disponibili** scegli **Chiedi ogni volta**, **Spotify**, **Deezer**, **Qobuz**, **TIDAL** o **SpotiFLAC**. Un tocco su una riga grigia cerca titolo e artista nel servizio scelto. Oto prova ad aprire l’app del servizio e usa il link web se l’app non gestisce la ricerca. Per SpotiFLAC o Mornye, apre l’app installata e copia il testo da incollare nella barra di ricerca.
+In **Settings → Images → Open unavailable tracks** (`Apri brani non disponibili`), choose **Ask every time**, **Spotify**, **Deezer**, **Qobuz**, **TIDAL**, or **SpotiFLAC**. Tapping a dimmed row searches for the title and artist on the selected service. Oto opens the service's app when it can handle the search and uses a web link otherwise. For SpotiFLAC or Mornye, it opens the installed app and copies the query for you to paste into search.
 
-## Coda prioritaria
+## Priority queue
 
-Tocca un brano nella scheda **Brani** della raccolta locale. Il brano scelto parte in **Coda** e gli altri appaiono in **Riproduzione automatica**. I brani con almeno un tag di genere in comune precedono gli altri. I due gruppi sono mescolati e un brano senza genere avvia una sequenza interamente casuale. Quando il brano finisce, Oto riproduce prima le aggiunte manuali eventualmente in attesa. Quando queste si esauriscono, il primo brano automatico passa in **Coda** appena inizia a suonare.
+Tap a track in the local library's **Songs** tab. The selected track starts in **Queue** and the remaining tracks appear in **Autoplay**. Tracks that share at least one genre tag come first. Both groups are shuffled. A track with no genre starts an entirely shuffled sequence. When playback finishes, Oto plays any pending manual additions first. Once those run out, the next Autoplay track moves into **Queue** as it starts.
 
-Il punto di inserimento usa le occorrenze di `QueueSong`. L’ordine effettivo è rappresentato nella timeline nativa di Oto, condivisa da schermata coda, servizio e comandi di sistema. La timeline contiene lo storico, la coda manuale e il seguito mescolato. Il cursore nativo e le occorrenze consumate determinano cosa è ancora in attesa. Il servizio identifica il brano precaricato e ricontrolla la scelta al passaggio, compresi MediaPlayer, gapless FFmpeg e crossfade. Le aggiunte non consumano il brano casuale precaricato.
+Queue entries use `QueueSong` occurrences. Oto's native playback timeline holds the history, manual queue, and shuffled continuation. The queue screen, service, and system controls share that timeline. The native cursor and consumed occurrences determine what is still pending. The service identifies the preloaded occurrence and rechecks the selection at handoff for MediaPlayer, FFmpeg gapless playback, and crossfade. Manual additions leave the preloaded shuffle track available for later.
 
-Aprendo il pannello durante la sessione prioritaria, la lista parte dalla sezione **Coda**. I brani già riprodotti restano nella stessa sezione anche quando si torna a un brano precedente. Il confine viene salvato con la coda e si azzera quando riparte la sequenza casuale. Il pulsante di Oto per raggiungere il brano corrente continua a portare alla riga attiva. Le intestazioni **Coda** e **Riproduzione automatica** usano entrambe Roboto Flex a 26 sp, con un separatore di 1 dp sotto ciascuna. Il layout nasconde il titolo centrato **In coda** e conserva la maniglia.
+Opening the panel during a priority session shows **Queue** first. Previously played tracks stay in that section when navigating back. The section boundary is saved with the queue and resets when a new shuffle sequence starts. Oto's jump-to-current button still goes to the active row. **Queue** and **Autoplay** both use Roboto Flex at 26 sp with a 1 dp divider below each heading. The layout hides the centered queue title and keeps the drag handle.
 
-Toccare un brano in **Riproduzione automatica** lo fa partire subito e sposta in **Coda** il brano scelto e tutti quelli che lo precedevano nella stessa sezione, nell’ordine della lista. Le aggiunte manuali in attesa mantengono la precedenza per il prossimo passaggio. Per spostare soltanto il brano scelto, disattiva **Accoda anche i brani precedenti** in **Impostazioni → Riproduzione → Audio → Riproduzione automatica**.
+Tapping an **Autoplay** track starts it immediately and moves it and all earlier tracks in that section into **Queue**, in their existing order. Pending manual additions keep priority for the next transition. To move only the selected track when tapping it, turn off **Also queue earlier tracks** (`Accoda anche i brani precedenti`) in **Settings → Playback → Audio → Autoplay**.
 
-Le maniglie di Oto riordinano tutti i brani di **Coda**, compreso quello in riproduzione. Nel seguito automatico si possono riordinare i brani all’interno di **Riproduzione automatica**. Se il brano corrente viene trascinato, la riproduzione continua sulla stessa occorrenza. I brani manuali ancora in attesa mantengono la precedenza anche se il riordino li colloca sopra la riga attiva.
+Oto's drag handles reorder every track in **Queue**, including the current one. Tracks in **Autoplay** can be reordered within that section. Dragging the current track keeps the same occurrence playing. Pending manual tracks retain priority even if moved above the active row.
 
-Il percorso **Precedente** usa lo storico di Oto. **Ripeti tutto** torna all’inizio della sequenza mescolata senza rimettere in attesa le aggiunte già riprodotte. La ripetizione del singolo brano conserva il percorso automatico di Oto. Le due liste usate dalla persistenza nativa conservano il tipo di occorrenza. Le code già salvate nella forma originale sono leggibili dalla patch. Disattivare la modalità casuale in Oto chiude la sessione prioritaria corrente.
+**Previous** follows Oto's playback history. **Repeat all** loops back to the start of the shuffled sequence and leaves completed manual additions marked as played. **Repeat one** follows Oto's native playback behavior. Both lists in native storage preserve each occurrence's type. The patch can also read queues saved in the original format. Turning off shuffle in Oto ends the current priority session.
 
-## Gesti per la coda
+## Queue gestures
 
-Scorri un brano **verso sinistra** per accodarlo. Dalla raccolta o dalla ricerca, scorri **verso destra** per aprire il selettore delle playlist. All’interno di una playlist modificabile, lo swipe verso destra rimuove la riga da quella playlist. Se un brano compare più volte, viene rimossa solo l’occorrenza su cui hai fatto il gesto.
+Swipe a track **left** to queue it. From the library or search, swipe **right** to open the playlist picker. Inside an editable playlist, swiping right removes that row. If the same track appears multiple times, only the selected occurrence is removed.
 
-Mentre trascini, il feedback usa icone native di Oto su uno sfondo blu per la coda, verde per aggiungere a una playlist e rosso per rimuovere. Puoi annullare tornando verso il punto di partenza prima di rilasciare. I gesti sono selezionabili indipendentemente da **Coda prioritaria**.
+While you drag, Oto's native icons appear on blue for queueing, green for adding to a playlist, and red for removing. To cancel, drag the row back toward its starting position before releasing. Queue gestures can be enabled independently of **Priority queue**.
 
 ## Last.fm
 
-Apri **Impostazioni → Riproduzione → Audio → Last.fm**. La chiave API e il segreto integrati provengono dalla patch Last.fm di Morphe v2.6.0. **Configura API Last.fm** permette di usare credenziali personali. Seleziona **Collega account**, inserisci e-mail o nome utente e password e tocca **Accedi**. Lo **Scrobbling** si attiva al primo collegamento dell’account. L’accesso diretto usa `auth.getMobileSession` via HTTPS e salva il nome utente restituito da Last.fm. La password resta in memoria durante la richiesta. La chiave, il segreto e la sessione locale sono cifrati con Android Keystore. Se scolleghi l’account, le credenziali API restano disponibili per il prossimo accesso. [Accesso mobile Last.fm](https://www.last.fm/api/show/auth.getMobileSession) · [Creazione account API](https://www.last.fm/api/account/create)
+Open **Settings → Playback → Audio → Last.fm**. The built-in API key and secret come from the Last.fm patch in Morphe v2.6.0. **Configure Last.fm API** accepts your own credentials. Select **Connect account**, enter your email address or username and password, and tap **Sign in**. Scrobbling turns on the first time you connect an account. Direct sign-in uses `auth.getMobileSession` over HTTPS and saves the username returned by Last.fm. The password stays in memory during the request. Android Keystore encrypts the key, secret, and local session. Disconnecting leaves the API credentials available for your next sign-in. [Last.fm mobile authentication](https://www.last.fm/api/show/auth.getMobileSession) · [Create an API account](https://www.last.fm/api/account/create)
 
-Il pulsante **Browser** offre il collegamento con `auth.getToken`, autorizzazione nel browser e `auth.getSession`. Il token di autorizzazione resta in memoria durante il collegamento. [Autenticazione Last.fm](https://www.last.fm/pt/api/authspec)
+**Browser** connects the account through `auth.getToken`, browser authorization, and `auth.getSession`. The authorization token stays in memory during the connection. [Last.fm authentication](https://www.last.fm/pt/api/authspec)
 
-Con una chiave API abilitata a leggere le classifiche, **Statistiche** mostra il badge **Dati da Last.fm**, il totale degli scrobble e i cinque brani, artisti e album più ascoltati negli ultimi 7 giorni, nell’ultimo mese o dall’inizio. Il totale si riferisce a tutto il profilo. Se Last.fm risponde che la chiave richiede Pro, puoi aprire la libreria del profilo nel browser o mostrare le statistiche locali di Oto senza scollegare l’account. Per gli errori temporanei puoi riprovare dalla schermata. [Totale profilo](https://www.last.fm/api/show/user.getInfo) · [Brani](https://www.last.fm/api/show/user.getTopTracks) · [Artisti](https://www.last.fm/api/show/user.getTopArtists) · [Album](https://www.last.fm/api/show/user.getTopAlbums)
+With an API key that can read charts, **Stats** shows a **Data from Last.fm** badge, total scrobbles, and the top five tracks, artists, and albums for the past seven days, the past month, or all time. The total always covers the entire profile. If Last.fm requires Pro for the configured key, you can open the profile library in your browser or view Oto's local stats while keeping the account connected. The screen also offers a retry for temporary errors. [Profile totals](https://www.last.fm/api/show/user.getInfo) · [Tracks](https://www.last.fm/api/show/user.getTopTracks) · [Artists](https://www.last.fm/api/show/user.getTopArtists) · [Albums](https://www.last.fm/api/show/user.getTopAlbums)
 
-**Aggiorna lo stato «In ascolto»** è attivo per impostazione predefinita e mostra subito il brano sul profilo Last.fm. Lo **Scrobbling** registra l’ascolto nella cronologia dopo la soglia prevista. Le soglie rispettano il minimo richiesto da Last.fm. Puoi sincronizzare i preferiti, attivare la pulizia dei metadati, applicare una regex, estrarre artista e titolo dal titolo del brano e cercare l’album mancante su Last.fm. [Specifiche di scrobbling](https://www.last.fm/es/api/scrobbling) · [Brano in riproduzione](https://www.last.fm/pt/api/show/track.updateNowPlaying) · [Informazioni sul brano](https://www.last.fm/it/api/show/track.getInfo)
+**Update Now Playing status** is on by default and shows the current track on your Last.fm profile immediately. **Scrobbling** records the listen in your history once the track reaches the required threshold. The thresholds respect Last.fm's minimum requirements. You can also sync favorites, clean up metadata, apply a regular expression, extract artist and title from the track title, and look up a missing album on Last.fm. [Scrobbling specification](https://www.last.fm/es/api/scrobbling) · [Now Playing](https://www.last.fm/pt/api/show/track.updateNowPlaying) · [Track information](https://www.last.fm/it/api/show/track.getInfo)
 
-La coda persistente conserva i brani qualificati nell’ordine di arrivo e li associa all’account e alla sua chiave API. Gli errori temporanei sono ritentati in background. Scollegare o sospendere lo scrobbling sospende gli invii. Gli elementi in attesa riprendono con lo stesso account, la stessa chiave API e lo scrobbling attivo. [Specifiche di scrobbling](https://www.last.fm/es/api/scrobbling) · [track.scrobble](https://www.last.fm/ja/api/show/track.scrobble)
+The persistent queue stores qualifying listens in arrival order and associates them with the account and API key. Temporary errors are retried in the background. Disconnecting the account or pausing scrobbling pauses submissions. Pending entries resume when scrobbling is enabled with the same account and API key. [Scrobbling specification](https://www.last.fm/es/api/scrobbling) · [track.scrobble](https://www.last.fm/ja/api/show/track.scrobble)
 
-Le opzioni di Last.fm sono state confrontate con la patch Scrobbling per YouTube Music nel bundle ufficiale Morphe Patches 2.5.0. L’implementazione usa codice proprio e credenziali configurate dall’utente. La licenza e l’attribuzione del template sono in [LICENSE](LICENSE) e [NOTICE](NOTICE). [Patch Scrobbling di Morphe per YouTube Music](https://github.com/MorpheApp/morphe-patches/pull/1856/files)
+The settings were compared with the YouTube Music Scrobbling patch from the official Morphe Patches 2.5.0 bundle. This project implements its own scrobbling code and accepts user-configured credentials. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for licensing and template attribution. [Morphe's YouTube Music scrobbling patch](https://github.com/MorpheApp/morphe-patches/pull/1856/files)
 
-## Verifica
+## Verification
 
-| Controllo | Risultato |
+| Check | Result |
 | --- | --- |
-| Identità input | SHA-256 APKM `bb01ef8ee44ed3ff77036a1c819c23315331c25f8827076f2f27b8ac8ef6e25e`. SHA-256 del base APK `0afb5611ab5fcb10513f34d0691b6f636d57110b998d59e38f7dc32f7fb82cd1`. |
-| Analisi input | Manifest, tabella risorse, `classes.dex` e `classes2.dex` ispezionati fuori dal progetto. I fingerprint verificano descrittori, riferimenti e cardinalità dei punti di inserimento. |
-| Test automatizzati | 280 controlli JVM. Coprono l’ordine della coda, gli identificatori delle pagine del player e dei brani YouTube Music, la selezione dei brani mancanti, i link Spotify, le fonti dei testi, le copertine, il riuso e le informazioni delle sorgenti audio e i valori predefiniti Last.fm. Un server finto verifica accesso, scrobbling, classifiche per periodo e risposte Last.fm, incluso il codice 33. |
-| Applicazione APKM | Morphe e Android SDK hanno verificato il bundle con tutte e dodici le patch sulla copia con package separato. Rapporti JSON e log in `$work`. |
-| Dispositivo | La copia con package separato è stata installata e avviata su Android. Sul Galaxy sono stati verificati i gesti per la coda e per le playlist, la copertina nel player YouTube Music, oltre un minuto di streaming a velocità normale e la ripresa dopo un salto di posizione. |
-| Account Last.fm reale | Il collegamento e la visualizzazione delle statistiche con un account reale restano da verificare su Android. |
+| Input identity | APKM SHA-256 `bb01ef8ee44ed3ff77036a1c819c23315331c25f8827076f2f27b8ac8ef6e25e`. Base APK SHA-256 `0afb5611ab5fcb10513f34d0691b6f636d57110b998d59e38f7dc32f7fb82cd1`. |
+| Input analysis | The manifest, resource table, `classes.dex`, and `classes2.dex` were inspected outside the repository. Fingerprints check descriptors, references, and the expected number of insertion points. |
+| Automated tests | 296 JVM checks cover queue ordering, player page and YouTube Music track IDs, missing-track matching, Spotify links, lyrics sources, cover art, audio source reuse and information, and Last.fm defaults. A mock server verifies authentication, scrobbling, charts by period, and Last.fm responses including error code 33. |
+| APKM patching | Morphe and the Android SDK validated the bundle with all 12 patches applied to a copy with a separate package name. JSON reports and logs are in `$work`. |
+| Device testing | The copy with a separate package name was installed and launched on Android. Tests on a Galaxy covered queue and playlist gestures, cover art in the YouTube Music player, more than one minute of streaming at normal speed, and playback resuming after seeking. |
+| Live Last.fm account | Connecting a real account and displaying its stats on Android still need verification. |
 
-Sulla copia Android verifica l’avvio e ripeti questi scenari con file locali.
+Launch the Android test copy and run these scenarios with local tracks.
 
-1. Inizia con A in riproduzione e B, C, D fra le canzoni successive. Aggiungi X e Y. Verifica A → X → Y → B → C → D. Aggiungi Z mentre suona Y e verifica che preceda B.
-2. Ripeti dopo il precaricamento di B, con gapless e crossfade disattivati e poi nelle rispettive configurazioni attive. Prova il riordino, la rimozione, «Riproduci dopo», due pressioni di «Successivo», «Precedente», le modalità di ripetizione, i duplicati, la fine della sequenza e il ripristino dopo riavvio.
-3. Collega l’account Last.fm su Android. Prova una traccia breve, una traccia con pause e seek e due ascolti della stessa traccia. Riproduci oltre soglia senza rete, riavvia Oto e riconnetti la rete. Verifica attività e timestamp nell’account configurato.
-4. Apri **Statistiche** con Last.fm collegato. Verifica il badge e confronta le tre classifiche con il profilo nei periodi selezionati. Scollega l’account e riapri **Statistiche** per verificare il ritorno ai dati locali. Ricollega l’account usando le credenziali API già salvate.
-5. Nella scheda **Brani**, seleziona un brano con genere noto. Verifica che occupi da solo **Coda** e che i brani con un genere in comune vengano prima del resto in **Riproduzione automatica**. Lascia terminare il brano e verifica che solo il primo brano automatico passi in **Coda** e inizi a suonare.
+1. Start with A playing and B, C, and D in Autoplay. Add X and Y. Verify the order A → X → Y → B → C → D. Add Z while Y is playing and check that Z comes before B.
+2. Repeat after B has preloaded. Test with gapless and crossfade off, then with each enabled. Check reordering, removal, **Play next**, two quick **Next** presses, **Previous**, repeat modes, duplicates, the end of the sequence, and restoring the queue after a restart.
+3. Connect a Last.fm account on Android. Try a short track, a track with pauses and seeks, and two separate listens to the same track. Play past the threshold offline, restart Oto, and reconnect. Verify the activity and timestamps on the configured account.
+4. Open **Stats** with Last.fm connected. Check the badge and compare the three charts with the profile for the selected periods. Disconnect the account and reopen **Stats** to verify that local data returns. Reconnect using the saved API credentials.
+5. In **Songs**, select a track with a known genre. Verify that it starts alone in **Queue** and that tracks with a shared genre come first in **Autoplay**. Let the track finish and check that only the first Autoplay track moves into **Queue** and starts playing.

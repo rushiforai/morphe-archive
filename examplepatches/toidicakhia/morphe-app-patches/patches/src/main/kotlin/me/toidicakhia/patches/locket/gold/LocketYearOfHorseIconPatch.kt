@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketYearOfHorseIconPatch = locketConfigTogglePatch(
     name = "Year of the Horse icon",
-    description = "Enables the seasonal Year of the Horse app icon. " +
-            "Applies after restart.",
+    description = "Enables the seasonal Year of the Horse app icon. " + "Applies after restart.",
     category = LocketCategories.GOLD,
     markMethod = "markYearOfHorseIconPatchApplied",
 )

@@ -488,29 +488,22 @@ public final class SpeedCameras {
     }
 
     static String emoji(int kind) {
-        int style = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.ICON_STYLE : MobileSpeedCameras.ICON_STYLE_BOLD;
-        if (style == MobileSpeedCameras.ICON_STYLE_CLASSIC) {
+        if (Shapes.mobileSpeedCamerasPatched()) {
+            int slot;
             switch (kind) {
-                case RED_LIGHT: return "\uD83D\uDEA6";   // vertical traffic light
-                case STOP: return "\uD83D\uDED1";        // stop sign
-                case PLATE: return "\uD83D\uDCF9";       // video camera
-                default: return "\uD83D\uDCF7";          // camera
+                case RED_LIGHT: slot = MobileSpeedCameras.ICON_SLOT_REDLIGHT; break;
+                case STOP: slot = MobileSpeedCameras.ICON_SLOT_STOP; break;
+                case PLATE: slot = MobileSpeedCameras.ICON_SLOT_FLOCK; break;
+                default: slot = MobileSpeedCameras.ICON_SLOT_FIXED; break;
             }
+            return MobileSpeedCameras.iconForSlot(slot);
         }
-        if (style == MobileSpeedCameras.ICON_STYLE_ALERT) {
-            switch (kind) {
-                case RED_LIGHT: return "\uD83D\uDED1";   // solid red octagon
-                case STOP: return "\uD83D\uDED1";        // solid red octagon
-                case PLATE: return "\uD83D\uDC41\uFE0F"; // watching eye
-                default: return "\uD83D\uDED1";          // solid red octagon
-            }
-        }
-        // High-contrast bold (default): vivid saturated symbols that pop on Google Maps' white pin circle
+        // Fallback when SpeedCameras patch is installed without MobileSpeedCameras
         switch (kind) {
-            case RED_LIGHT: return "\uD83D\uDED1";       // bold solid crimson octagon
-            case STOP: return "\uD83D\uDED1";            // bold solid crimson octagon
-            case PLATE: return "\uD83D\uDFE3";           // vivid purple circle (distinct from speed traps)
-            default: return "\u26D4";                    // bold crimson European sign with crisp white bar
+            case RED_LIGHT: return "\uD83D\uDED1";
+            case STOP: return "\uD83D\uDED1";
+            case PLATE: return "\uD83D\uDFE3";
+            default: return "\u26D4";
         }
     }
 

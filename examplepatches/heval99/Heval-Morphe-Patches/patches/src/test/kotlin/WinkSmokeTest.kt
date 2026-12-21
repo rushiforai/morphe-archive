@@ -11,8 +11,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "com.meitu.wink"
-private const val VERSION = "3.22.5"
-private const val VERSION_CODE = 32205
+private const val VERSION = "3.24.5"
+private const val VERSION_CODE = 32405
 
 class WinkSmokeTest {
 

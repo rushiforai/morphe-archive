@@ -14,7 +14,7 @@
 
 > [!WARNING]
 > - **No affiliation.** This is an independent community project. It is not affiliated with, endorsed by any app developer, or the Morphe project.
-> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Open FM, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
+> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Open FM, WP Poczta, Onet, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
 > - **No app files.** This repository contains only patch code. It **does not** host or distribute any original or modified APKs. You need to get the app yourself from an official source.
 > - **Your responsibility.** Modifying an app may break its terms of service, and some patches, change how paid features are offered. You are responsible for making sure your use follows the app's terms. If you find the app useful, consider supporting its developer.
 > - **Road safety.** Patched apps may behave differently from the original, including alerts and Android Auto behaviour. Don't rely on them alone, follow traffic rules, and don't handle your phone while driving.
@@ -29,7 +29,7 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.9](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;53 patches total
+> **[v1.9.0](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
 <details open>
 <summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
 <br>
@@ -153,6 +153,23 @@
 </details>
 
 <details open>
+<summary>📦 Onet&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 4.1.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks Ring Publishing (Onet) tracking, Branch attribution, Sentry crash reporting, Bugsee screen recording and Firebase Analytics, and removes the advertising ID permissions. Push notifications are left on. |  |
+| [Remove ads](#remove-ads) | Removes the ads in the mail list and messages, and tells the article pages that the reader has no ads. Paid articles stay paid. |  |
+| [Skip subscription screen](#skip-subscription-screen) | Opens the app without the subscription offer that newer accounts cannot close, as older accounts do. The account is not marked as subscribed, so paid content stays paid. |  |
+
+</details>
+
+<details open>
 <summary>📦 Open FM&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
@@ -184,6 +201,24 @@
 | [Hide notification prompt](#hide-notification-prompt) | Stops the popup asking to turn on notifications. |  |
 | [Hide offer carousels](#hide-offer-carousels) | Removes the offer carousels from the home screen. |  |
 | [Hide stories](#hide-stories) | Removes the Instagram-style stories row at the top of the home screen. |  |
+
+</details>
+
+<details open>
+<summary>📦 WP Poczta&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 6.1.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks WP statistics, the reports of opened and closed messages, the statistics identifier cookie, location statistics, the ad SDK's analytics, Survicate surveys, Firebase Analytics, Crashlytics and Performance, and removes the advertising ID permissions. Push notifications are left on. |  |
+| [Bypass license check](#bypass-license-check) | Removes the Google Play license check that shows "Get this app from Google Play" and closes the app when it was not installed from the Play Store. |  |
+| [Hide premium promotions](#hide-premium-promotions) | Hides the banner and the panel in the message list that advertise the paid premium mailbox. Premium can still be bought in the app. |  |
+| [Remove ads](#remove-ads) | Removes the banner ads and sponsored links from the message list, removes the Pakiety (paid packages) tab from the bottom bar and stops the WP and Google ad SDKs from starting. |  |
 
 </details>
 

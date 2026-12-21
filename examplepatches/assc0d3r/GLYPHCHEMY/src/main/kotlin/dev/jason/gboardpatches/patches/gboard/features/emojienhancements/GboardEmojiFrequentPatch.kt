@@ -61,6 +61,8 @@ internal val gboardEmojiFrequentBytecodePatch = bytecodePatch(
     compatibleWith(gboardCompatibility18_8Release())
 
     execute {
+        if (listOf(EMOJI_FREQUENT_ADAPTER, EMOJI_PAGER_ADAPTER, EMOJI_CATEGORY_VIEW)
+                .any { mutableClassDefByOrNull(it) == null }) return@execute
         // Hook 1: EmojiFrequentAdapter.onBindViewHolder - enhance frequent emoji binding
         val frequentAdapter = mutableClass(EMOJI_FREQUENT_ADAPTER)
         val onBindViewHolder = frequentAdapter.methods.firstOrNull { method ->

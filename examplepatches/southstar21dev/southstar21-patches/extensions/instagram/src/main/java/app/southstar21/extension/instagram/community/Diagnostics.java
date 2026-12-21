@@ -15,36 +15,48 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import app.southstar21.extension.instagram.PatchRegistry;
 import app.southstar21.extension.instagram.BuildConfig;
+import app.southstar21.extension.instagram.Crashes;
+import app.southstar21.extension.instagram.Health;
 import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
-import app.southstar21.extension.instagram.settings.Settings;
 import app.southstar21.extension.instagram.settings.SettingsGroup;
 import app.southstar21.extension.instagram.settings.TimeSetting;
 
 /** What a bug report can carry about this phone and its patches, read only when asked. */
 final class Diagnostics {
-    static final String SETTINGS_MENU = "Settings menu", NOT_SURE = "Unknown patch";
+    static final String SETTINGS_MENU = "Settings menu", COMMUNITY = "Community", NOT_SURE = "Unknown patch";
 
-    /** Piko's settings and the class that's only there when its patches are. */
+    /** Piko's settings. */
     private static final String PIKO_PREFS = "piko_settings";
-    private static final String PIKO_STATUS = "app.morphe.extension.instagram.settings.SettingsStatus";
 
     /**
-     * A stored value that reads like a choice: a word, a number, a color, a short list of words.
-     * Never text someone typed: no spaces, slashes, @ or dots outside a number.
+     * A stored value that reads like a choice: a choice's name (ON_REELS, liquid_glass), a color,
+     * or a short list of names. Never text someone typed: no spaces, slashes, @, dots, and no
+     * mixed-case words like a name or a tag.
      */
-    private static final Pattern CHOICE = Pattern.compile("[A-Za-z0-9_+#:,%-]{1,40}");
+    private static final String NAME = "(?:[A-Z][A-Z0-9_]*|[a-z][a-z0-9_]*)";
+    private static final Pattern CHOICE = Pattern.compile("#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?|" + NAME + "(?:," + NAME + ")*");
     private static final Pattern NUMBER = Pattern.compile("-?\\d{1,9}(\\.\\d{1,4})?");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{1,24}");
     /** Keys that keep a patch set's own bookkeeping rather than a setting. */
     private static final Pattern INTERNAL = Pattern.compile(
             ".*(migrat|first_time|first_run|last_seen|_last_|^last_|_version|timestamp|_history|_cache|_id$|token"
                     + "|install_|backup|onboard|changelog|_dismissed).*");
+    /** Keys that may hold who someone is: never reported, whatever the value looks like. */
+    private static final Pattern PERSONAL = Pattern.compile(
+            ".*(account|user|uid|fbid|_pk$|^pk_|email|phone|login|session|cookie|password|name$).*");
+    /** Keys of a text setting: whatever is stored there was typed, so it never goes, one word or not. */
+    private static final Pattern TYPED = Pattern.compile(
+            ".*(^|_)(text|texts|message|caption|nick|nickname|tag|tags|label|bio|note|notes|search|query|keyword|"
+                    + "keywords|word|words|custom|prefix|suffix|emoji|signature|url|link|path|string)(_|$).*");
+    /** A long run of digits: an account, a phone number or a time, not a setting. */
+    private static final Pattern DIGITS = Pattern.compile(".*\\d{7,}.*");
     /** Words written their own way in titles made from keys. */
     private static final Map<String, String> WORDS = new HashMap<>();
 
@@ -70,7 +82,7 @@ final class Diagnostics {
     static final class Phone {
         String app, patches, model, android;
 
-        /** "Instagram 457.0.0.55.73, patches v1.7.0-dev.9, Galaxy S26 Ultra, Android 16" */
+        /** "Instagram 459.0.0.47.68, patches v1.7.0-dev.9, Galaxy S26 Ultra, Android 16" */
         String line() {
             return app + ", patches " + patches + ", " + model + ", " + android;
         }
@@ -173,7 +185,7 @@ final class Diagnostics {
     static List<String> otherPatches(PatchSettings except) {
         List<String> titles = new ArrayList<>();
         try {
-            for (PatchSettings p : Settings.includedPatches()) {
+            for (PatchSettings p : PatchRegistry.includedPatches()) {
                 if (p != except && p.isActive()) titles.add(p.title);
             }
         } catch (Throwable ignored) {
@@ -182,14 +194,15 @@ final class Diagnostics {
         return titles;
     }
 
-    /** The picker's list: included patches, then "Settings menu" and the unknown patch. */
+    /** The picker's list: included patches, then Community (themes and these reports), "Settings menu" and the unknown patch. */
     static List<String> patchTitles() {
         List<String> titles = new ArrayList<>();
         try {
-            for (PatchSettings p : Settings.includedPatches()) titles.add(p.title);
+            for (PatchSettings p : PatchRegistry.includedPatches()) titles.add(p.title);
         } catch (Throwable ignored) {
-            // The two below still fit.
+            // The ones below still fit.
         }
+        if (!titles.contains(COMMUNITY)) titles.add(COMMUNITY);
         titles.add(SETTINGS_MENU);
         titles.add(NOT_SURE);
         return titles;
@@ -198,7 +211,7 @@ final class Diagnostics {
     static PatchSettings patchNamed(String title) {
         if (title == null) return null;
         try {
-            for (PatchSettings p : Settings.includedPatches()) if (title.equals(p.title)) return p;
+            for (PatchSettings p : PatchRegistry.includedPatches()) if (title.equals(p.title)) return p;
         } catch (Throwable ignored) {
             // Not one of them.
         }
@@ -221,7 +234,8 @@ final class Diagnostics {
 
     /** The same words as the menu's slider: "62", "83%", "1.2×" and "60 min". */
     private static String format(IntSetting s, int value) {
-        if (s.unit == null) return String.valueOf(value);
+        // No unit, or an empty one (the glass steps): the bare number, without a space after it.
+        if (s.unit == null || s.unit.isEmpty()) return String.valueOf(value);
         if (":00".equals(s.unit)) return TimeSetting.format(value * 60);
         boolean attached = "%".equals(s.unit) || s.unit.startsWith(":") || "×".equals(s.unit);
         return attached ? value + s.unit : value + " " + s.unit;
@@ -252,6 +266,122 @@ final class Diagnostics {
 
     // endregion
 
+    // region What stopped working
+
+    /** Frames of ours a report carries per feature, after the one it was thrown at. */
+    static final int REPORT_FRAMES = 6;
+    /** Frames a crash carries: where it crashed in Instagram, then ours. */
+    static final int CRASH_FRAMES = 10;
+    static final int MAX_SAFE_MESSAGE = 100;
+    /** A code name in quotes, as Java's own messages quote them: 'int android.view.View.getWidth()'. */
+    private static final Pattern CODE_NAME = Pattern.compile(
+            "(?:[\\w$\\[\\]<>]+ )?[\\w$]+(?:\\.[\\w$<>]+)+(?:\\([\\w$.,\\[\\] ]*\\))?");
+    private static final Pattern DOUBLE_QUOTED = Pattern.compile("\"[^\"]*\"?");
+    private static final Pattern SINGLE_QUOTED = Pattern.compile("'([^']*)'");
+    private static final Pattern WEB = Pattern.compile("\\S*(?:://|www\\.|@)\\S*");
+    private static final Pattern PATH = Pattern.compile("(?<![\\w.])/\\S+");
+    private static final Pattern LONG_NUMBER = Pattern.compile("\\d{5,}");
+
+    /** A feature that stopped working, as a report carries it: never view text or anything typed. */
+    static final class Stopped {
+        final String feature, patch, error;
+        final List<String> frames;
+        final boolean lastSession;
+
+        Stopped(String feature, String patch, String error, List<String> frames, boolean lastSession) {
+            this.feature = feature;
+            this.patch = patch;
+            this.error = error;
+            this.frames = frames;
+            this.lastSession = lastSession;
+        }
+
+        /** "Glow on posts (Look)", and when it was if not now. */
+        String title() {
+            return feature + " (" + patch + ")" + (lastSession ? ", last session" : "");
+        }
+    }
+
+    /** What stopped working in this session and the last, as a report carries it. Never throws. */
+    static List<Stopped> stopped() {
+        List<Stopped> out = new ArrayList<>();
+        try {
+            for (Health.Failure f : Health.snapshot()) out.add(stopped(f));
+            // And Instagram's crashes of the last day: the reason a report is sent, often.
+            for (Health.Failure f : Crashes.recent()) out.add(stopped(f));
+        } catch (Throwable ignored) {
+            // What was read so far.
+        }
+        return out;
+    }
+
+    static Stopped stopped(Health.Failure f) {
+        String safe = safeMessage(f.message);
+        // A crash keeps the frames where it happened, Instagram's too: they're what says why.
+        List<String> frames = Crashes.isCrash(f) ? crashFrames(f.frames) : topFrames(f.frames);
+        // A crash's context is our own words (the glass parts drawing then): safe to send as it is.
+        String context = Crashes.isCrash(f) && f.context != null ? "; " + f.context : "";
+        return new Stopped(f.feature, f.patch, f.typeLine() + (safe != null ? ": " + safe : "") + context, frames,
+                f.lastSession);
+    }
+
+    /** A crash's frames as kept (see Crashes#keep), without the gaps, at most {@link #CRASH_FRAMES}. */
+    static List<String> crashFrames(List<String> frames) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; frames != null && i < frames.size() && out.size() < CRASH_FRAMES; i++) {
+            String frame = frames.get(i);
+            if (frame != null && !"...".equals(frame)) out.add(frame);
+        }
+        return out;
+    }
+
+    /** Where it was thrown, then our frames under it: the ones that say which of our code it was. */
+    static List<String> topFrames(List<String> frames) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; frames != null && i < frames.size() && out.size() < REPORT_FRAMES + 1; i++) {
+            String frame = frames.get(i);
+            if (frame == null || "...".equals(frame)) continue;
+            if (i == 0 || frame.startsWith(Health.OURS)) out.add(frame);
+        }
+        return out;
+    }
+
+    /**
+     * An exception's message as a public issue may show it, or null. Messages can hold anything,
+     * text from a view or a link included, so only Java's own kind of message is kept: its first
+     * line, anything quoted dropped unless it's a code name, no links, paths or long numbers, no
+     * letters outside plain ASCII, and short.
+     */
+    static String safeMessage(String message) {
+        if (message == null) return null;
+        int nl = message.indexOf('\n');
+        String s = (nl >= 0 ? message.substring(0, nl) : message).trim();
+        if (s.isEmpty()) return null;
+        // Text in another script, or emoji: most likely something a person wrote.
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 0x20 || c > 0x7E) return null;
+        }
+        s = DOUBLE_QUOTED.matcher(s).replaceAll("\"...\"");
+        java.util.regex.Matcher quoted = SINGLE_QUOTED.matcher(s);
+        StringBuffer kept = new StringBuffer();
+        while (quoted.find()) {
+            String inside = quoted.group(1);
+            String replacement = CODE_NAME.matcher(inside).matches() ? "'" + inside + "'" : "'...'";
+            quoted.appendReplacement(kept, java.util.regex.Matcher.quoteReplacement(replacement));
+        }
+        quoted.appendTail(kept);
+        s = kept.toString();
+        s = WEB.matcher(s).replaceAll("...");
+        s = PATH.matcher(s).replaceAll("...");
+        s = LONG_NUMBER.matcher(s).replaceAll("#");
+        s = s.trim();
+        if (s.isEmpty()) return null;
+        return s.length() > MAX_SAFE_MESSAGE ? s.substring(0, MAX_SAFE_MESSAGE - 3).trim() + "..." : s;
+    }
+
+    // endregion
+
     // region Other patch sets
 
     /** A patch set other than ours, found in this Instagram. */
@@ -278,7 +408,8 @@ final class Diagnostics {
     static List<OtherSet> otherSets(Context c) {
         List<OtherSet> sets = new ArrayList<>();
         try {
-            if (pikoInstalled()) sets.add(new OtherSet("Piko", piko(c)));
+            // As Compatibility tells: the status class alone is in other Morphe sets too.
+            if (Compatibility.Source.PIKO.installed()) sets.add(new OtherSet("Piko", piko(c)));
         } catch (Throwable ignored) {
             // Not listed.
         }
@@ -288,15 +419,6 @@ final class Diagnostics {
             // Not listed.
         }
         return sets;
-    }
-
-    private static boolean pikoInstalled() {
-        try {
-            Class.forName(PIKO_STATUS, false, Diagnostics.class.getClassLoader());
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
     }
 
     /**
@@ -313,7 +435,8 @@ final class Diagnostics {
             Object value = all.get(key);
             if (Boolean.FALSE.equals(value)) continue;
             String worded = "navigation_tabs".equals(key) ? pikoTabs(value) : word(key, value);
-            if (worded != null) rows.add(new String[]{title(key, ""), worded, ""});
+            if (worded == null) continue;
+            rows.add(new String[]{title(key, ""), worded, Compatibility.clashOn(key) ? "clash" : ""});
         }
         return rows;
     }
@@ -359,14 +482,15 @@ final class Diagnostics {
     }
 
     /** A stored value in words, or null if it isn't a plain setting (or might be something typed). */
-    private static String word(String key, Object value) {
-        if (INTERNAL.matcher(key.toLowerCase(Locale.US)).matches()) return null;
+    static String word(String key, Object value) {
+        String lower = key.toLowerCase(Locale.US);
+        if (INTERNAL.matcher(lower).matches() || PERSONAL.matcher(lower).matches()) return null;
         if (value instanceof Boolean) return (Boolean) value ? "On" : "Off";
-        if (value instanceof Integer) return String.valueOf(value);
+        // Bigger numbers are a time or an id, not a setting.
+        if (value instanceof Integer) return Math.abs((long) (Integer) value) < 1_000_000L ? String.valueOf(value) : null;
         if (value instanceof Long) {
             long l = (Long) value;
-            // Bigger is a time or an id, not a setting.
-            return Math.abs(l) < 100_000_000L ? String.valueOf(l) : null;
+            return Math.abs(l) < 1_000_000L ? String.valueOf(l) : null;
         }
         if (value instanceof Float) {
             float f = (Float) value;
@@ -375,13 +499,15 @@ final class Diagnostics {
         }
         if (value instanceof String) {
             String s = ((String) value).trim();
-            if (s.isEmpty()) return null;
+            if (s.isEmpty() || s.length() > 40 || TYPED.matcher(lower).matches()) return null;
+            if (DIGITS.matcher(s).matches()) return null;
             if (NUMBER.matcher(s).matches()) return s;
             if (!CHOICE.matcher(s).matches()) return null;
             // NEVER, ON_REELS: the choice's name in words.
             return s.matches("[A-Z][A-Z0-9_]*") || s.matches("[a-z][a-z0-9_]*") ? readable(s) : s;
         }
         if (value instanceof Set) {
+            if (TYPED.matcher(lower).matches()) return null;
             List<String> items = new ArrayList<>();
             for (Object o : (Set<?>) value) {
                 if (!(o instanceof String) || !TOKEN.matcher((String) o).matches()) return null;

@@ -150,13 +150,13 @@ public final class SettingsSearchTerms {
         }
     }
 
-    /** Only expand literal native preference queries; each word can match independently. */
+    /** Expand literal native preference queries while requiring every entered word to match. */
     public static Matcher reset(Matcher original, CharSequence text) {
         String source = original.pattern().pattern();
         if (!source.startsWith("\\Q") || !source.endsWith("\\E")) return original.reset(text);
         String query = source.substring(2, source.length() - 2).replace("\\E\\\\E\\Q", "\\E");
         if (!Pattern.quote(query).equals(source)) return original.reset(text);
-        return (matchesAny(text == null ? "" : text.toString(), query) ? HIT : MISS).matcher("");
+        return (matches(text == null ? "" : text.toString(), query) ? HIT : MISS).matcher("");
     }
     private SettingsSearchTerms() {}
 }

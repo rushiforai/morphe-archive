@@ -25,7 +25,7 @@ import me.toidicakhia.patches.locket.locketMarkerPatch
 val locketHistorySearchBookmarksPatch = locketMarkerPatch(
     name = "History search, filters & bookmarks",
     description = "Adds live History & Grid search/filters (caption, overlay, friend, media type, " +
-            "date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
+        "date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills.",
     category = LocketCategories.HISTORY,
     markMethod = "markHistorySearchBookmarksPatchApplied",
     default = true,

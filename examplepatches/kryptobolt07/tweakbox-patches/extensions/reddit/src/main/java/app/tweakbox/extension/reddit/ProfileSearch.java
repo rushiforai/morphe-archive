@@ -27,6 +27,14 @@ final class ProfileSearch {
     final List<JSONObject> records = new ArrayList<>();
     String next;
 
+    static String personalPostsQuery() { throw new IllegalStateException(); }
+    static String personalCommentsQuery() { throw new IllegalStateException(); }
+    static String savedPostsQuery() { throw new IllegalStateException(); }
+    static String savedCommentsQuery() { throw new IllegalStateException(); }
+    static String upvotedPostsQuery() { return null; }
+    static String downvotedPostsQuery() { return null; }
+    static String hiddenPostsQuery() { return null; }
+
     private static String postQuery() { throw new IllegalStateException(); }
     private static String commentQuery() { throw new IllegalStateException(); }
 

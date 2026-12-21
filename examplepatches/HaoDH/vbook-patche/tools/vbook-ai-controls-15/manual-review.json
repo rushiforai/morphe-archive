@@ -1,0 +1,13 @@
+{
+  "version": "1.3.6/code40",
+  "nativeTargets": 27,
+  "nativeAdditions": 2,
+  "reviewed": [
+    "Account constructor signatures changed; preserve all stock fields and force only existing f:Z parameter6",
+    "Startup ReaderCold uses actual bookmark/progress; do not overwrite live TOC list v11",
+    "Startup viewport restore before native p1 invocation uses v12/v8",
+    "Both storage removal branches use engine key v6; raw retention helper unchanged",
+    "Native decoder primary unchanged; add old decoder only under a distinct library name",
+    "Identical D8 LambdaMethod annotation deduplicated; other collisions rejected"
+  ]
+}

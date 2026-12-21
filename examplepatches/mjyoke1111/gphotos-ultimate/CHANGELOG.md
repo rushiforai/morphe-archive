@@ -1,3 +1,9 @@
+## [1.2.2](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.1...v1.2.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** insert killswitch check after move-result in GmsCoreMaps ([9351d1b](https://github.com/mjyoke1111/gphotos-ultimate/commit/9351d1b0114111805f1891335509fed967ffd960))
+
 ## [1.2.1](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.0...v1.2.1) (2026-12-15)
 
 ### 🔧 Improvements

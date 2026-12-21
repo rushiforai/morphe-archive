@@ -4,13 +4,13 @@ import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-
+import android.view.ViewGroup;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -25,13 +25,17 @@ public final class LocketQuickSnap {
     private static final long AUTO_SEND_DELAY_MS = 180L;
     private static final Handler MAIN = createMainHandler();
     private static final Runnable DISPATCH_RUNNABLE = LocketQuickSnap::dispatchSend;
-    private static final ConcurrentHashMap<Class<?>, Gl2Fields> GL2_FIELD_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Gl2Fields> GL2_FIELD_CACHE = new ConcurrentHashMap<>();
+
+    private static final String[] LOCALIZED_SEND_DESCRIPTIONS = {
+        "send", "gửi", "envoyer", "enviar", "senden", "invia", "送信", "보내기", "发送", "發送"
+    };
+    private static final Object STATE_LOCK = new Object();
 
     private static volatile WeakReference<Activity> hostActivity = new WeakReference<>(null);
     private static volatile WeakReference<Object> sendReactor = new WeakReference<>(null);
-    private static volatile boolean wasReviewOpen;
-    private static volatile boolean sendDispatchedForCurrentReview;
+    private static boolean wasReviewOpen;
+    private static boolean sendDispatchedForCurrentReview;
     private static volatile DispatchScheduler schedulerForTest;
 
     public interface DispatchScheduler {
@@ -49,8 +53,10 @@ public final class LocketQuickSnap {
         schedulerForTest = null;
         hostActivity = new WeakReference<>(null);
         sendReactor = new WeakReference<>(null);
-        wasReviewOpen = false;
-        sendDispatchedForCurrentReview = false;
+        synchronized (STATE_LOCK) {
+            wasReviewOpen = false;
+            sendDispatchedForCurrentReview = false;
+        }
     }
 
     private static final class Gl2Fields {
@@ -63,8 +69,7 @@ public final class LocketQuickSnap {
         }
     }
 
-    private LocketQuickSnap() {
-    }
+    private LocketQuickSnap() {}
 
     private static Handler createMainHandler() {
         try {
@@ -80,8 +85,8 @@ public final class LocketQuickSnap {
     }
 
     /** Called from the send reactor lambda construction (`qf` kind 3). */
-    public static void captureSendReactor(Object thiz, Object arg1, Object arg2,
-                                          Object arg3, Object arg4, Object arg5, byte kind) {
+    public static void captureSendReactor(Object thiz, Object arg1, Object arg2, Object arg3, Object arg4,
+            Object arg5, byte kind) {
         if (kind == 3 && thiz != null) {
             sendReactor = new WeakReference<>(thiz);
         }
@@ -89,19 +94,30 @@ public final class LocketQuickSnap {
 
     public static void onCameraState(Object gl2) {
         if (!LocketSettings.isQuickSnapActive()) {
-            wasReviewOpen = false;
-            sendDispatchedForCurrentReview = false;
+            synchronized (STATE_LOCK) {
+                wasReviewOpen = false;
+                sendDispatchedForCurrentReview = false;
+            }
             cancelPendingDispatch();
             return;
         }
         boolean reviewOpen = readReviewOpen(gl2);
-        boolean prevReviewOpen = wasReviewOpen;
-        wasReviewOpen = reviewOpen;
-        if (reviewOpen && !prevReviewOpen && !sendDispatchedForCurrentReview) {
-            sendDispatchedForCurrentReview = true;
+        boolean shouldSchedule = false;
+        boolean shouldCancel = false;
+        synchronized (STATE_LOCK) {
+            boolean prevReviewOpen = wasReviewOpen;
+            wasReviewOpen = reviewOpen;
+            if (reviewOpen && !prevReviewOpen && !sendDispatchedForCurrentReview) {
+                sendDispatchedForCurrentReview = true;
+                shouldSchedule = true;
+            } else if (!reviewOpen) {
+                sendDispatchedForCurrentReview = false;
+                shouldCancel = true;
+            }
+        }
+        if (shouldSchedule) {
             scheduleDispatch(AUTO_SEND_DELAY_MS);
-        } else if (!reviewOpen) {
-            sendDispatchedForCurrentReview = false;
+        } else if (shouldCancel) {
             cancelPendingDispatch();
         }
     }
@@ -135,7 +151,11 @@ public final class LocketQuickSnap {
     }
 
     static void dispatchSend() {
-        if (!wasReviewOpen || !LocketSettings.isQuickSnapActive()) {
+        boolean reviewOpen;
+        synchronized (STATE_LOCK) {
+            reviewOpen = wasReviewOpen;
+        }
+        if (!reviewOpen || !LocketSettings.isQuickSnapActive()) {
             return;
         }
         Object reactor = sendReactor.get();
@@ -151,7 +171,7 @@ public final class LocketQuickSnap {
             }
         }
         Activity activity = hostActivity.get();
-        if (activity != null && activity.getWindow() != null) {
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed() && activity.getWindow() != null) {
             View decor = activity.getWindow().getDecorView();
             if (decor != null) {
                 ArrayList<View> found = new ArrayList<>();
@@ -162,9 +182,50 @@ public final class LocketQuickSnap {
                         return;
                     }
                 }
+                View fallback = findLocalizedSendButton(decor, 0);
+                if (fallback != null && fallback.performClick()) {
+                    LocketLogger.d(TAG, "QuickSnap auto-sent via localized Send button");
+                    return;
+                }
             }
         }
         LocketLogger.d(TAG, "QuickSnap: Send action not available yet");
+    }
+
+    private static View findLocalizedSendButton(View view, int depth) {
+        if (view == null || depth > 20 || !view.isShown()) {
+            return null;
+        }
+        if (view.isClickable()) {
+            CharSequence desc = view.getContentDescription();
+            if (desc != null && matchesSendDescription(desc.toString())) {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int count = group.getChildCount();
+            for (int i = 0; i < count; i++) {
+                View match = findLocalizedSendButton(group.getChildAt(i), depth + 1);
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+        return null;
+    }
+
+    static boolean matchesSendDescription(String description) {
+        if (description == null || description.isEmpty()) {
+            return false;
+        }
+        String normalized = description.trim().toLowerCase(Locale.ROOT);
+        for (String keyword : LOCALIZED_SEND_DESCRIPTIONS) {
+            if (normalized.equals(keyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean readReviewOpen(Object gl2) {
@@ -180,9 +241,7 @@ public final class LocketQuickSnap {
         if (cached != null) {
             return cached;
         }
-        Gl2Fields resolved = new Gl2Fields(
-                findDeclaredBooleanField(clazz, "a"),
-                findDeclaredBooleanField(clazz, "g"));
+        Gl2Fields resolved = new Gl2Fields(findDeclaredBooleanField(clazz, "a"), findDeclaredBooleanField(clazz, "g"));
         Gl2Fields existing = GL2_FIELD_CACHE.putIfAbsent(clazz, resolved);
         return existing != null ? existing : resolved;
     }

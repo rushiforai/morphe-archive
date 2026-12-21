@@ -96,7 +96,10 @@ val weatherMasterWeatherPatch = patch(
         // the instance there too, in case the process created the repository before the hook.
         WeatherRefreshFingerprint.method.addInstructions(
             0,
-            "invoke-static { p0 }, $EXTENSION->onRepositoryCreated(Ljava/lang/Object;)V"
+            """
+                iget-object t0, p0, $repositoryType->${contextField.name}:$CONTEXT
+                invoke-static { p0, t0 }, $EXTENSION->onRepositoryCreated(Ljava/lang/Object;$CONTEXT)V
+            """
         )
 
         // Redirect the fetch coroutine to the extension.

@@ -30,63 +30,42 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
-import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.jupiter.api.Test
 
 class XiaomiDirectMapSupportTest {
     private val protoMsg = "Lcom/gnavigation/mobile/core/model/ProtocolMessage;"
 
-    private fun sampleMapSymbols() = XiaomiDirectMapSymbols(
-        directTransportType = "Lx/DirectTr;",
-        velaTransportType = "Lx/VelaTr;",
-        velaConfigType = "Lx/VelaCfg;",
-        mapControllerType = "Lx/MapCtrl;",
-        mapLauncherClassType = "Lx/Launcher;",
-        mapLauncherMethodName = "L",
-        hostType = "Lx/Host;",
-        hostInitRef = "Lx/Host;-><init>(Ljava/lang/String;Ljava/lang/String;Z)V",
-        failureType = "Lx/Fail;",
-        failureInitRef = "Lx/Fail;-><init>(Ljava/lang/Throwable;)V",
-        exceptionType = "Lx/Ex;",
-        exceptionInitRef = "Lx/Ex;-><init>(Ljava/lang/String;Z)V",
-        stateFlowType = "Lx/Flow;",
+    private fun sampleMapSymbols() = XiaomiDirectMapSymbols(directTransportType = "Lx/DirectTr;",
+        velaTransportType = "Lx/VelaTr;", velaConfigType = "Lx/VelaCfg;", mapControllerType = "Lx/MapCtrl;",
+        mapLauncherClassType = "Lx/Launcher;", mapLauncherMethodName = "L", hostType = "Lx/Host;",
+        hostInitRef = "Lx/Host;-><init>(Ljava/lang/String;Ljava/lang/String;Z)V", failureType = "Lx/Fail;",
+        failureInitRef = "Lx/Fail;-><init>(Ljava/lang/Throwable;)V", exceptionType = "Lx/Ex;",
+        exceptionInitRef = "Lx/Ex;-><init>(Ljava/lang/String;Z)V", stateFlowType = "Lx/Flow;",
         stateFlowSetMethodRef = "Lx/Flow;->k(Ljava/lang/Object;Ljava/lang/Object;)Z",
         connectedStateFieldRef = "Lx/Connected;->a:Lx/Connected;",
         directContextFieldRef = "Lx/DirectTr;->c:Landroid/content/Context;",
         directStateFlowFieldRef = "Lx/DirectTr;->h:Lx/Flow;",
         directReadonlyStateFlowFieldRef = "Lx/DirectTr;->p:Lx/RoFlow;",
-        directSharedFlowFieldRef = "Lx/DirectTr;->i:Lx/SharedFlow;",
-        directMutexFieldRef = "Lx/DirectTr;->k:Lx/Mutex;",
-        mutexIsLockedMethodRef = "Lx/Mutex;->d()Z",
-        directProfileFieldRef = "Lx/DirectTr;->l:Lx/Profile;",
-        profileDeviceIdFieldRef = "Lx/Profile;->d:Ljava/lang/String;",
-        directSendMethodName = "n",
-        directSendMethodRef = "Lx/DirectTr;->n(${protoMsg}Lx/Cont;)Ljava/lang/Object;",
-        directConnectMethodName = "x",
-        directLaunchMethodRef = "Lx/DirectTr;->e(Lx/Cont;)Ljava/lang/Object;",
-        velaStateFlowFieldName = "d",
-        velaStateFlowFieldRef = "Lx/VelaTr;->d:Lx/Flow;",
-        velaReadonlyStateFlowFieldName = "J",
-        velaReadonlyStateFlowFieldRef = "Lx/VelaTr;->J:Lx/RoFlow;",
-        velaSharedFlowFieldNames = listOf("e", "K"),
+        directSharedFlowFieldRef = "Lx/DirectTr;->i:Lx/SharedFlow;", directMutexFieldRef = "Lx/DirectTr;->k:Lx/Mutex;",
+        mutexIsLockedMethodRef = "Lx/Mutex;->d()Z", directProfileFieldRef = "Lx/DirectTr;->l:Lx/Profile;",
+        profileDeviceIdFieldRef = "Lx/Profile;->d:Ljava/lang/String;", directSendMethodName = "n",
+        directSendMethodRef = "Lx/DirectTr;->n(${protoMsg}Lx/Cont;)Ljava/lang/Object;", directConnectMethodName = "x",
+        directLaunchMethodRef = "Lx/DirectTr;->e(Lx/Cont;)Ljava/lang/Object;", velaStateFlowFieldName = "d",
+        velaStateFlowFieldRef = "Lx/VelaTr;->d:Lx/Flow;", velaReadonlyStateFlowFieldName = "J",
+        velaReadonlyStateFlowFieldRef = "Lx/VelaTr;->J:Lx/RoFlow;", velaSharedFlowFieldNames = listOf("e", "K"),
         velaSharedFlowFieldRefs = listOf("Lx/VelaTr;->e:Lx/SharedFlow;", "Lx/VelaTr;->K:Lx/SharedFlow;"),
-        velaHostFieldRef = "Lx/VelaTr;->y:Lx/Host;",
-        velaDeviceIdFieldRef = "Lx/VelaTr;->A:Ljava/lang/String;",
+        velaHostFieldRef = "Lx/VelaTr;->y:Lx/Host;", velaDeviceIdFieldRef = "Lx/VelaTr;->A:Ljava/lang/String;",
         velaConnectedAtFieldRef = "Lx/VelaTr;->p:J",
         velaGenAtomicFieldRef = "Lx/VelaTr;->w:Ljava/util/concurrent/atomic/AtomicLong;",
-        velaRecordNavMethodRef = "Lx/VelaTr;->J(${protoMsg}J)V",
-        velaSendMethodName = "n",
-        velaSendTileMethodName = "b0",
-        velaLaunchInternalMethodName = "N",
-        controllerTransportFieldRef = "Lx/MapCtrl;->a:Lx/VelaTr;",
-        controllerCachedVersionMethodName = "b",
-        controllerVersionMethodName = "q",
-        controllerReadyMethodName = "e",
-    )
+        velaRecordNavMethodRef = "Lx/VelaTr;->J(${protoMsg}J)V", velaSendMethodName = "n",
+        velaSendTileMethodName = "b0", velaLaunchInternalMethodName = "N",
+        controllerTransportFieldRef = "Lx/MapCtrl;->a:Lx/VelaTr;", controllerCachedVersionMethodName = "b",
+        controllerVersionMethodName = "q", controllerReadyMethodName = "e")
 
     @Test
     fun `patchXiaomiDirectVelaTransportProxy strips ACC_FINAL, adds delegate field, and redirects send, tile, and launch`() {
@@ -336,6 +315,111 @@ class XiaomiDirectMapSupportTest {
         assertEquals(19, reload1.registerB)
         val hook1 = sendInsns[sentHookIndices[1]] as FiveRegisterInstruction
         assertEquals(listOf(0, 2), listOf(hook1.registerC, hook1.registerD))
+    }
+
+    @Test
+    fun `patchXiaomiDirectTransportMapHooks inserts connect hook after MOVE_RESULT following Flow_k`() {
+        val sym = sampleMapSymbols()
+        val connectMethod = ImmutableMethod(
+            sym.directTransportType,
+            "x",
+            listOf(ImmutableMethodParameter("Lx/Cont;", emptySet(), null)),
+            "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                18,
+                listOf(
+                    ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 16),
+                    ImmutableInstruction21c(
+                        Opcode.SGET_OBJECT,
+                        2,
+                        ImmutableFieldReference("Lx/Connected;", "a", "Lx/Connected;"),
+                    ),
+                    ImmutableInstruction22c(
+                        Opcode.IGET_OBJECT,
+                        0,
+                        1,
+                        ImmutableFieldReference(sym.directTransportType, "h", "Lx/Flow;"),
+                    ),
+                    ImmutableInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        3,
+                        0,
+                        13,
+                        2,
+                        0,
+                        0,
+                        ImmutableMethodReference("Lx/Flow;", "k", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), "Z"),
+                    ),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT, 3),
+                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val sendMethod = ImmutableMethod(
+            sym.directTransportType,
+            "n",
+            listOf(
+                ImmutableMethodParameter(protoMsg, emptySet(), null),
+                ImmutableMethodParameter("Lx/Cont;", emptySet(), null),
+            ),
+            "Ljava/lang/Object;",
+            AccessFlags.PUBLIC.value,
+            emptySet(),
+            emptySet(),
+            ImmutableMethodImplementation(
+                22,
+                listOf(
+                    ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 1, 19),
+                    ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference("Lx/Receipt;")),
+                    ImmutableInstruction22c(
+                        Opcode.IGET_OBJECT,
+                        0,
+                        5,
+                        ImmutableFieldReference(protoMsg, "b", "Ljava/lang/String;"),
+                    ),
+                    ImmutableInstruction21c(Opcode.NEW_INSTANCE, 0, ImmutableTypeReference("Lx/Receipt;")),
+                    ImmutableInstruction22c(
+                        Opcode.IGET_OBJECT,
+                        1,
+                        2,
+                        ImmutableFieldReference(protoMsg, "b", "Ljava/lang/String;"),
+                    ),
+                    ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val directClass = MutableClass(
+            ImmutableClassDef(
+                sym.directTransportType,
+                AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(connectMethod, sendMethod),
+            ),
+        )
+
+        assertTrue(patchXiaomiDirectTransportMapHooks(directClass, sym))
+
+        val connInsns = directClass.methods.single { it.name == "x" }.implementation!!.instructions.toList()
+        val flowCallIdx = connInsns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { mr ->
+                mr.definingClass == "Lx/Flow;" && mr.name == "k"
+            } == true
+        }
+        assertTrue(flowCallIdx >= 0)
+        assertEquals(Opcode.MOVE_RESULT, connInsns[flowCallIdx + 1].opcode)
+        val hookRef = (connInsns[flowCallIdx + 2] as? ReferenceInstruction)?.reference as? MethodReference
+        assertEquals("gnavOnDirectConnected", hookRef?.name)
     }
 
     @Test

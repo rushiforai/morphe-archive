@@ -13,7 +13,14 @@ object Constants {
         packageName = "pdb.app",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x6C5CE7,
-        targets = listOf(AppTarget(version = "2.135.1", versionCode = 2709))
+        targets = listOf(
+            AppTarget(version = "2.135.1", versionCode = 2709),
+            // 2.143.0 (versionCode 2785) — re-anchored: the app-scoped base
+            // activity moved Lez0; → Ljd1;, and the profile ⋮ menu row model,
+            // menu host, click dispatcher and chat icon id were all re-resolved
+            // (see patches/pdb/soul/ProfileChatAnchors.kt and PdbReanchorTest).
+            AppTarget(version = "2.143.0", versionCode = 2785)
+        )
     )
 
     val SKILLSHARE_COMPATIBILITY = Compatibility(
@@ -88,11 +95,17 @@ object Constants {
     val HUTCH_COMPATIBILITY = Compatibility(
         name = "Hutch",
         packageName = "com.omobio.etisalatone",
-        apkFileType = ApkFileType.APK,
+        // 5.0.0 ships only as a split bundle (base + config.<abi>/<density>/<locale>);
+        // 4.4.1 was a universal APK. The signer is the vendor key across both.
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xEE1C25,
-        // CN=EtISaLaToMoBiO — R8-shrunk RN build by Omobio, universal APK (4 ABIs).
+        // CN=EtISaLaToMoBiO — R8-shrunk RN build by Omobio.
         signatures = setOf("76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"),
         targets = listOf(
+            // 5.0.0: RN build re-shrank the R8 survivor packages (j4/i4/h4/g4/f4 →
+            // I4/H4/G4/F4/E4) and swapped react-native-ssl-pinning for
+            // react-native-ssl-public-key-pinning. Re-audited 2026-12-18.
+            AppTarget(version = "5.0.0", versionCode = 400520001, minSdk = 24),
             AppTarget(version = "4.4.1", versionCode = 400426001, minSdk = 24)
         )
     )
@@ -100,7 +113,7 @@ object Constants {
     val MATERIAL_CAPSULE_COMPATIBILITY = Compatibility(
         name = "Material Capsule",
         packageName = "com.pryshedko.mtisland",
-        // Split-APK XAPK: base + config.arm64_v8a/xxhdpi/en.
+        // Split-APK XAPK: base + config.<abi>/<density>/<locale>.
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x6750A4,
         // Play-signing certificate of the base APK ("CN=Android, O=Google Inc.").
@@ -108,8 +121,18 @@ object Constants {
         targets = listOf(
             AppTarget(
                 version = "17.3",
-                // The XAPK ships only config.arm64_v8a native code.
+                // The 17.3 XAPK ships only config.arm64_v8a native code.
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 173),
+                minSdk = 32,
+            ),
+            AppTarget(
+                version = "20.5",
+                // The 20.5 XAPK ships config.arm64_v8a + config.armeabi_v7a
+                // native code (four androidx .so files each, no pairipcore).
+                versionCodes = mapOf(
+                    SupportedAbi.ARM64_V8A to 205,
+                    SupportedAbi.ARMEABI_V7A to 205,
+                ),
                 minSdk = 32,
             )
         )
@@ -124,10 +147,19 @@ object Constants {
         signatures = setOf("25512576dacc619bd925d1ea05a3e140311d31b0b853183abe1d9da8fd3f240f"),
         targets = listOf(
             AppTarget(version = "4.80.0", versionCode = 1717895889, minSdk = 29),
-            // 4.80.1 ships in two repacks — APKMirror (…629) and APKCube (…625) — same
-            // versionName, same signer (verified). One AppTarget per version; the
-            // generator rejects duplicate (package, version) pairs.
-            AppTarget(version = "4.80.1", versionCode = 1717921629, minSdk = 29)
+            // 4.80.1 ships in multiple repacks with different versionCodes but the
+            // same versionName and signer: APKMirror (…628 / …629) and APKCube (…625).
+            // A universal APK is matched by any value in versionCodes; listing all
+            // three lets either repack patch without duplicate (package, version) rows.
+            AppTarget(
+                version = "4.80.1",
+                versionCodes = mapOf(
+                    SupportedAbi.ARM64_V8A to 1717921625,
+                    SupportedAbi.ARMEABI_V7A to 1717921628,
+                    SupportedAbi.X86 to 1717921629,
+                ),
+                minSdk = 29,
+            )
         )
     )
 
@@ -185,6 +217,7 @@ object Constants {
             AppTarget(version = "486.9", versionCode = 12400193),
             AppTarget(version = "486.11", versionCode = 12400195),
             AppTarget(version = "490.15", versionCode = 12400619),
+            AppTarget(version = "494.14", versionCode = 12401045),
         )
     )
 }

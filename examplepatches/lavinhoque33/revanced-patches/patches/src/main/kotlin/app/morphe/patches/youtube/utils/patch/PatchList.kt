@@ -464,6 +464,10 @@ internal enum class PatchList(
         "Unlock queue",
         "Adds an option to unlock YouTube’s video queue."
     ),
+    VIDEO_CODEC(
+        "Video codec menu",
+        "Adds a player menu option to change the video codec (AV1, VP9 or AVC) of the video that plays."
+    ),
     VIDEO_DELAY(
         "Video delay",
         "Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio."

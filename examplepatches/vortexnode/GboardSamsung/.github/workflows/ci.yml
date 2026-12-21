@@ -25,6 +25,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify release metadata (soft dev mode)
+        if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
+        run: python3 scripts/verify_release.py --dev
+
+      - name: Verify release metadata (hard release gate on main)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: python3 scripts/verify_release.py
+
       - name: Verify Morphe GitHub Packages credentials
         env:
           MORPHE_PACKAGES_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}

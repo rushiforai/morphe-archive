@@ -38,7 +38,6 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -47,7 +46,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
@@ -55,12 +53,12 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 
 /**
- * Live Ghost Mode controller for Locket 2.5.2 moments and chats.
+ * Live Ghost Mode controller for Locket moments and chats.
  *
  * <p>Provides:
  * <ul>
  *   <li>Atomic one-shot bypass tokens with TTL expiry for manual Mark-as-Viewed
- *       ({@code Let5.invokeSuspend} / {@code Lje.v}) and manual Mark-as-Read
+ *       ({@code Lrt5.invokeSuspend} / {@code Lxe.w}) and manual Mark-as-Read
  *       ({@code Lgd.d} / {@code Ld87} + {@code Ly77}).</li>
  *   <li>Bounded local caches of viewed moment UIDs and marked-read chat timestamps for
  *       synchronous ({@code <16ms}) UI icon flips.</li>
@@ -183,10 +181,8 @@ public final class LocketGhostMode {
     private static final AtomicReference<ActiveChatState> ACTIVE_CHAT = new AtomicReference<>(null);
 
     // Cached reflection handles.
-    private static final ConcurrentHashMap<Class<?>, Method> HISTORY_MARK_VIEWED_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> CHAT_CONV_ID_FIELD_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Method> HISTORY_MARK_VIEWED_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Field> CHAT_CONV_ID_FIELD_CACHE = new ConcurrentHashMap<>();
 
     // Floating Chat header overlay state.
     private static volatile Handler cachedMainHandler;
@@ -196,8 +192,7 @@ public final class LocketGhostMode {
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static WeakReference<ChatEyeButton> chatEyeRef = new WeakReference<>(null);
 
-    private LocketGhostMode() {
-    }
+    private LocketGhostMode() {}
 
     // ------------------------------------------------------------------
     // Pure-JVM helpers (icon visibility vs blocking independence)
@@ -596,10 +591,17 @@ public final class LocketGhostMode {
                 }
             }
 
-            @Override public void onActivityCreated(Activity a, Bundle b) {}
-            @Override public void onActivityStarted(Activity a) {}
-            @Override public void onActivityStopped(Activity a) {}
-            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {}
+
+            @Override
+            public void onActivityStarted(Activity a) {}
+
+            @Override
+            public void onActivityStopped(Activity a) {}
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {}
         });
     }
 
@@ -638,8 +640,7 @@ public final class LocketGhostMode {
         } catch (Throwable t) {
             LocketLogger.w(TAG, "Ghost chat overlay sync error", t);
         }
-        if (!pollerPaused && isAlive(activity)
-                && ACTIVE_CHAT.get() != null && shouldShowChatMarkIcon()) {
+        if (!pollerPaused && isAlive(activity) && ACTIVE_CHAT.get() != null && shouldShowChatMarkIcon()) {
             Handler h = mainHandler();
             if (h != null) {
                 h.removeCallbacks(POLL_RUNNABLE);
@@ -657,13 +658,11 @@ public final class LocketGhostMode {
         ChatEyeButton btn = chatEyeRef.get();
 
         // If the user returned to Camera, Capture Review, or History, clear any lingering chat state.
-        boolean onCameraOrHistory = LocketCameraControls.isReviewScreen()
-                || LocketHistoryBridge.isHistoryScreenActive();
+        boolean onCameraOrHistory =
+                LocketCameraControls.isReviewScreen() || LocketHistoryBridge.isHistoryScreenActive();
         if (!onCameraOrHistory) {
             Rect previewRect = LocketCameraControls.findPreviewRect(content, btn);
-            if (previewRect != null
-                    && previewRect.width() > 0
-                    && previewRect.height() >= previewRect.width() * 0.45f) {
+            if (previewRect != null && previewRect.width() > 0 && previewRect.height() >= previewRect.width() * 0.45f) {
                 onCameraOrHistory = true;
             }
         }
@@ -677,9 +676,7 @@ public final class LocketGhostMode {
             return;
         }
 
-        boolean shouldShow = shouldShowChatMarkIcon()
-                && !LocketCompactPreviewScale.isCoverLayout()
-                && hasActiveChat();
+        boolean shouldShow = shouldShowChatMarkIcon() && !LocketCompactPreviewScale.isCoverLayout() && hasActiveChat();
 
         if (!shouldShow) {
             if (btn != null && btn.getVisibility() != View.GONE) {
@@ -697,8 +694,7 @@ public final class LocketGhostMode {
             chatEyeRef = new WeakReference<>(btn);
             float d = density(activity);
             int size = dp(d, CHAT_BTN_SIZE_DP);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    size, size, Gravity.TOP | Gravity.END);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
             lp.rightMargin = dp(d, CHAT_BTN_RIGHT_MARGIN_DP);
             content.addView(btn, lp);
         }
@@ -805,17 +801,8 @@ public final class LocketGhostMode {
      * Draws a crisp vector eye icon ({@code eye_slash} when {@code slashed} is true, plain
      * {@code eye} when false) centered at {@code (cx, cy)}.
      */
-    public static void drawEyeGlyph(
-            Canvas canvas,
-            float cx,
-            float cy,
-            float d,
-            boolean slashed,
-            int color,
-            Paint strokePaint,
-            Paint fillPaint,
-            Path eyePath
-    ) {
+    public static void drawEyeGlyph(Canvas canvas, float cx, float cy, float d, boolean slashed, int color,
+            Paint strokePaint, Paint fillPaint, Path eyePath) {
         strokePaint.setColor(color);
         fillPaint.setColor(color);
 
@@ -911,12 +898,8 @@ public final class LocketGhostMode {
         }
     }
 
-    static void setTestHooks(
-            Clock testClock,
-            long testTtlMs,
-            MomentViewInvoker testMomentInvoker,
-            ChatMarkReadLauncher testChatLauncher
-    ) {
+    static void setTestHooks(Clock testClock, long testTtlMs,
+            MomentViewInvoker testMomentInvoker, ChatMarkReadLauncher testChatLauncher) {
         clock = testClock != null ? testClock : SYSTEM_CLOCK;
         bypassTtlMs = testTtlMs > 0L ? testTtlMs : DEFAULT_BYPASS_TTL_MS;
         momentInvoker = testMomentInvoker != null ? testMomentInvoker : DEFAULT_MOMENT_INVOKER;
@@ -977,9 +960,7 @@ public final class LocketGhostMode {
     @TargetApi(Build.VERSION_CODES.R)
     private static final class ModernInsets {
         static int topBar(WindowInsets insets) {
-            Insets bars = insets.getInsets(
-                    WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()
-            );
+            Insets bars = insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
             return bars.top;
         }
     }

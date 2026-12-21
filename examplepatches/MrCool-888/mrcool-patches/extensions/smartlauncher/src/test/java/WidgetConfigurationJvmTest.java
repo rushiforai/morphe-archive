@@ -45,6 +45,7 @@ public final class WidgetConfigurationJvmTest {
         hostExceptionPropagates();
         sizingReplacesHistoryAndPreservesCurrentSize();
         sizingUsesStockPathForOtherWidgets();
+        WidgetSizingStackJvmTest.run();
         System.out.println("PASS " + passed + " JVM behavior scenarios");
     }
 

@@ -11,7 +11,7 @@ group = "app.GinArena.onedm"
 patches {
     about {
         name = "GinArena Patch"
-        description = "Privacy, ad-removal, and quality-of-life patches for 1DM, AdGuard, AdGuard Mini, CRICFy TV, CricZ TV, CrexiFy TV, FCTV33, MX Player, Playfy TV, PlayZ TV, SK Tech TV, WPS Office, and Xodo PDF."
+        description = "Privacy, ad-removal, restriction-removal, and quality-of-life patches for 1DM, AdGuard, AdGuard Mini, AK47 Sports, CRICFy TV, CricPK TV, CricZ TV, CrexiFy TV, FCTV33, FalconCast, MX Player, Playfy TV, PlayZ TV, SK Tech TV, TFLIX, WPS Office, and Xodo PDF."
         source = "https://github.com/ginDoki19/GinArena-patch"
         author = "ginDoki19"
         contact = "https://github.com/ginDoki19/GinArena-patch/issues"

@@ -6,8 +6,11 @@ package app.morphe.patches.facebook.navigation.tabbadges
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -17,14 +20,17 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.navigation.reelstabdot.FB_USER_SESSION
 import app.morphe.patches.facebook.navigation.reelstabdot.jewelCountHookPatch
+import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val PATCH = "Hide tab badges"
@@ -81,8 +87,9 @@ val hideTabBadgesPatch = patch(
     dependsOn(jewelCountHookPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("tabBadges")
+        hookTabSparkles()
         findBadgeWriters().forEach { applyIconCount(it) }
         try {
             hookProfileSwitcherCount()
@@ -94,6 +101,40 @@ val hideTabBadgesPatch = patch(
 }
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+/**
+ * The blue sparkles are an ImageView over a tab, separate from its badge. Before building the
+ * controller Facebook tests the tab id and returns if the animation isn't eligible. Follow that
+ * branch while hidden so the image, timer and animation impression never start.
+ */
+private fun hookTabSparkles() {
+    val marker = "cdn_sparkle_controller_build_failed"
+    val worker = classDefByStrings(marker, StringComparisonType.EQUALS).flatMap { owner ->
+        owner.methods.filter {
+            it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() &&
+                holdsString(it, marker) && holdsString(it, "tab_bar") && holdsString(it, "Failed to stagger animation")
+        }
+    }.singleOrNull() ?: refuse("expected one tab sparkle worker")
+    val code = worker.implementation!!.instructions.toList()
+    val test = code.indexOfFirst { it.opcode == Opcode.IF_EQZ }
+    val check = code.getOrNull(test - 2)
+    val call = (check as? ReferenceInstruction)?.reference as? MethodReference
+    if (test < 3 || code[test - 3].opcode != Opcode.IGET_WIDE ||
+        check?.opcode != Opcode.INVOKE_VIRTUAL || call?.returnType != "Z" ||
+        call.parameterTypes.map(CharSequence::toString) != listOf("J") ||
+        code[test - 1].opcode != Opcode.MOVE_RESULT ||
+        branchTarget(code, test)?.let { code[it].opcode } != Opcode.RETURN_VOID
+    ) refuse("unexpected tab sparkle eligibility check")
+    val bit = (code[test - 1] as OneRegisterInstruction).registerA
+    if ((code[test] as OneRegisterInstruction).registerA != bit) refuse("tab sparkle result changed")
+    mutableClassDefBy(worker.definingClass).findMutableMethodOf(worker).addInstructions(
+        test,
+        """
+            invoke-static/range { v$bit .. v$bit }, $TAB_BADGES->allowSparkle(Z)Z
+            move-result v$bit
+        """,
+    )
+}
 
 /** Whether [method] is a launcher badge write: (FbUserSession, int) -> TriState. */
 internal fun isBadgeWrite(method: Method): Boolean =
@@ -113,7 +154,7 @@ private fun stringOf(instruction: Instruction): String? =
  * The badge writers' interface: the one interface of the class naming itself [GENERIC_BADGER], held
  * to one abstract badge write and getAnalyticsName.
  */
-internal fun BytecodePatchContext.badgeWriterInterface(): ClassDef {
+internal fun badgeWriterInterface(): ClassDef {
     val generic = classDefByStrings(GENERIC_BADGER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { holder -> holder.methods.any { it.name == "getAnalyticsName" && holdsString(it, GENERIC_BADGER) } }
@@ -134,7 +175,7 @@ internal fun BytecodePatchContext.badgeWriterInterface(): ClassDef {
  * Each launcher badge writer's write, every class implementing [badgeWriterInterface] that names
  * itself `*LauncherBadgesInterface`. The generic writer must be among them. Changes nothing.
  */
-internal fun BytecodePatchContext.findBadgeWriters(): List<Method> {
+internal fun findBadgeWriters(): List<Method> {
     val contract = badgeWriterInterface().type
     val writers = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
@@ -155,7 +196,7 @@ internal fun BytecodePatchContext.findBadgeWriters(): List<Method> {
  * a range: some writers have more than 16 registers (Htc's on 581 has 18), where the count's
  * register is past what a plain invoke can name.
  */
-internal fun BytecodePatchContext.applyIconCount(write: Method) {
+internal fun applyIconCount(write: Method) {
     val method = mutableClassDefBy(write.definingClass).findMutableMethodOf(write)
     method.addInstructions(
         0,
@@ -170,7 +211,7 @@ internal fun BytecodePatchContext.applyIconCount(write: Method) {
  * The arrow's constructor: on the one class whose render names it [PROFILE_SWITCHER] and draws
  * [SWITCHER_CAP], the one constructor taking exactly one int, which is the count.
  */
-internal fun BytecodePatchContext.profileSwitcherConstructor(): Method {
+internal fun profileSwitcherConstructor(): Method {
     val switchers = classDefByStrings(PROFILE_SWITCHER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { holder ->
@@ -202,7 +243,7 @@ internal fun switcherCountParameter(constructor: Method): Int {
  * replaces the parameter before anything reads it. A range call, so it holds wherever the
  * parameter's register sits.
  */
-internal fun BytecodePatchContext.hookProfileSwitcherCount() {
+internal fun hookProfileSwitcherCount() {
     val constructor = profileSwitcherConstructor()
     val count = switcherCountParameter(constructor)
     mutableClassDefBy(constructor.definingClass).findMutableMethodOf(constructor).addInstructions(

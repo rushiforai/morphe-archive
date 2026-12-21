@@ -1,5 +1,7 @@
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
@@ -13,6 +15,7 @@ import java.io.File
 private const val PKG = "com.flyersoft.moonreader"
 private const val MR_AD = "Lcom/flyersoft/components/MrAd;"
 private const val TOOLS_A = "Lcom/flyersoft/tools/A;"
+private const val INIT_PROVIDER = "Lcom/google/android/gms/ads/MobileAdsInitProvider;"
 
 class MoonReaderSmokeTest {
 
@@ -24,7 +27,7 @@ class MoonReaderSmokeTest {
     }
 
     @Test
-    fun `Disable ads forces the ad gate true and Enable Premium forces the Pro gate true`() {
+    fun `Disable ads forces the ad gate true, keeps the ad SDK from starting at launch, and Enable Premium forces the Pro gate true`() {
         val root = repoRoot()
         val apk = File(root, "apks/moonreader/base.apk")
 
@@ -47,6 +50,31 @@ class MoonReaderSmokeTest {
         val gate = cls(MR_AD).methods.firstOrNull { it.name == "disableAds" && it.returnType == "Z" }
             ?: error("MrAd.disableAds()Z not found")
         assertForcedBoolean(gate, expected = true, label = "MrAd.disableAds()")
+
+        // Disable ads step 2: MobileAdsInitProvider.attachInfo only calls ContentProvider.attachInfo
+        // with its own this/context/info registers and returns; the stock body (app-id check and the
+        // app-measurement thread) stays intact behind the early return.
+        val attachInfo = cls(INIT_PROVIDER).method(
+            "attachInfo", listOf("Landroid/content/Context;", "Landroid/content/pm/ProviderInfo;"),
+        )
+        val stockAttachInfo = StockMethods.find(attachInfo) ?: error("stock MobileAdsInitProvider.attachInfo not found")
+        val attachCode = attachInfo.instructions()
+        val superCall = attachCode.getOrNull(0) as? FiveRegisterInstruction
+        assertEquals(Opcode.INVOKE_SUPER, attachCode.getOrNull(0)?.opcode, "attachInfo does not start with invoke-super")
+        assertEquals(
+            "Landroid/content/ContentProvider;->attachInfo(Landroid/content/Context;Landroid/content/pm/ProviderInfo;)V",
+            ReferenceUtil.getReferenceString((attachCode[0] as ReferenceInstruction).reference),
+            "attachInfo does not call ContentProvider.attachInfo first",
+        )
+        val regs = attachInfo.implementation!!.registerCount
+        assertEquals(
+            listOf(regs - 3, regs - 2, regs - 1),
+            listOf(superCall!!.registerC, superCall.registerD, superCall.registerE),
+            "attachInfo's super call does not pass p0, p1, p2",
+        )
+        assertEquals(3, superCall.registerCount, "attachInfo's super call has the wrong argument count")
+        assertEquals(Opcode.RETURN_VOID, attachCode.getOrNull(1)?.opcode, "attachInfo does not return after the super call")
+        assertEquals(stockAttachInfo.code(), attachInfo.code().drop(2), "attachInfo: the stock body behind the early return changed")
 
         // Enable Premium: A.isPro() answers true before its stock body, which stays intact behind
         // the early return (isProVersion || subscribeAdFree).

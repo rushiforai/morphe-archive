@@ -30,6 +30,7 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketResourceFontFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -39,8 +40,8 @@ private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 val locketCustomFontPatch = bytecodePatch(
     name = "Custom font",
     description = "Replaces Locket's text with a system font or imported .ttf/.otf font file " +
-            "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
-    default = false
+        "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -53,32 +54,38 @@ val locketCustomFontPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markCustomFontPatchApplied()V")
         }
 
-        LocketResourceFontFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                invoke-static {p1}, $FONTS->overrideForResource(Ljava/lang/Object;)Landroid/graphics/Typeface;
-                move-result-object v0
-                if-eqz v0, :stock
-                return-object v0
-                :stock
-                nop
-            """.trimIndent()
-        )
+        LocketResourceFontFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Ln00;.d")
+            addInstructions(
+                0,
+                """
+                    invoke-static/range {p1 .. p1}, $FONTS->overrideForResource(Ljava/lang/Object;)Landroid/graphics/Typeface;
+                    move-result-object v0
+                    if-eqz v0, :stock
+                    return-object v0
+                    :stock
+                    nop
+                """.trimIndent(),
+            )
+        }
 
         // Route SAF .ttf/.otf font picker result (requestCode 0x4C46) through ComponentActivity
         // onActivityResult so no extra manifest <activity> entry is required.
-        LocketActivityResultFingerprint.matchSingle().method.addInstructions(
-            0,
-            """
-                const v0, 0x4c46
-                if-ne p1, v0, :custom_font_picker_stock
-                invoke-static {p1, p2, p3}, $FONTS->handleActivityResult(IILandroid/content/Intent;)Z
-                move-result v0
-                if-eqz v0, :custom_font_picker_stock
-                return-void
-                :custom_font_picker_stock
-                nop
-            """.trimIndent()
-        )
+        LocketActivityResultFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lp93;.onActivityResult")
+            addInstructions(
+                0,
+                """
+                    const v0, 0x4c46
+                    if-ne p1, v0, :custom_font_picker_stock
+                    invoke-static/range {p1 .. p3}, $FONTS->handleActivityResult(IILandroid/content/Intent;)Z
+                    move-result v0
+                    if-eqz v0, :custom_font_picker_stock
+                    return-void
+                    :custom_font_picker_stock
+                    nop
+                """.trimIndent(),
+            )
+        }
     }
 }

@@ -2,12 +2,9 @@
 package me.toidicakhia.extension.locket.spoof;
 
 import android.location.Location;
-
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.LinkedHashSet;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -16,34 +13,35 @@ public final class LocketSpoofs {
 
     private static final String TAG = "LocketSpoofs";
 
-    private LocketSpoofs() {
-    }
+    private LocketSpoofs() {}
 
     /**
      * PastMomentStreak.count deserialization hook (m1b.c).
      */
     public static double spoofStreakCount(double original) {
-        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
-        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive() || days <= 0) {
+        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive()) {
             return original;
         }
-        return days;
+        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
+        return days > 0 ? days : original;
     }
 
     /**
      * Clock-reference hook: every System.currentTimeMillis callable ref.
      */
     public static long nowMillis() {
-        if (LocketSettings.TIME_SPOOF_ENABLED.isActive() && LocketSettings.TIME_SPOOF_MILLIS.get() > 0) {
-            return LocketSettings.TIME_SPOOF_MILLIS.get();
+        if (LocketSettings.TIME_SPOOF_ENABLED.isActive()) {
+            long spoofed = LocketSettings.TIME_SPOOF_MILLIS.get();
+            if (spoofed > 0L) {
+                return spoofed;
+            }
         }
         return System.currentTimeMillis();
     }
 
     private static Class<?>[] collectInterfaces(Class<?> type) {
         LinkedHashSet<Class<?>> collected = new LinkedHashSet<>();
-        for (Class<?> current = type; current != null && current != Object.class;
-             current = current.getSuperclass()) {
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             for (Class<?> iface : current.getInterfaces()) {
                 collected.add(iface);
             }
@@ -75,7 +73,8 @@ public final class LocketSpoofs {
                 if ("toString".equals(name)) {
                     return "SpoofConsumer(" + consumer + ")";
                 }
-                if (args != null && args.length == 1
+                if (args != null
+                        && args.length == 1
                         && args[0] instanceof Location
                         && LocketSettings.LOCATION_SPOOF_ENABLED.isActive()
                         && LocketSettings.hasSpoofCoordinates()) {
@@ -92,8 +91,7 @@ public final class LocketSpoofs {
                     throw error.getCause();
                 }
             };
-            return Proxy.newProxyInstance(
-                    consumer.getClass().getClassLoader(), interfaces, handler);
+            return Proxy.newProxyInstance(consumer.getClass().getClassLoader(), interfaces, handler);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Location consumer wrap failed", error);
             return consumer;

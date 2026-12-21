@@ -13,3 +13,13 @@ object DisableAdsFingerprint : Fingerprint(
     name = "disableAds",
     returnType = "Z",
 )
+
+// Google Mobile Ads' manifest content provider (the class name is fixed by the merged manifest).
+// At process start its attachInfo checks the AdMob app id and starts the SDK's app-measurement
+// thread (flag load plus measurement start), whether or not the app ever shows an ad.
+object MobileAdsInitProviderAttachInfoFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/gms/ads/MobileAdsInitProvider;",
+    name = "attachInfo",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Landroid/content/pm/ProviderInfo;"),
+)

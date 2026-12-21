@@ -1135,20 +1135,8 @@ public final class SettingsActivity extends Activity {
                 status.setPadding(dp(18), dp(2), dp(18), dp(8));
                 targetBox.addView(status);
 
-                TextView action = label("", TwitchStyle.BODY, palette.text);
-                action.setTypeface(style.semibold);
-                action.setGravity(Gravity.CENTER);
-                action.setMinHeight(dp(48));
-                action.setPadding(dp(16), dp(10), dp(16), dp(10));
-                GradientDrawable btnBg = new GradientDrawable();
-                btnBg.setColor(palette.field);
-                btnBg.setStroke(dp(1), palette.accent);
-                btnBg.setCornerRadius(dp(10));
-                action.setBackground(btnBg);
-                LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                actionLp.setMargins(dp(18), 0, dp(18), dp(12));
-                targetBox.addView(action, actionLp);
+                TextView action = framedButton("", palette.text, palette.field, palette.accent, dp(18), 0, dp(12));
+                targetBox.addView(action);
 
                 Runnable refreshStatus = () -> LiveCaptions.status(this, japanese, status, action);
                 shows.add(refreshStatus);
@@ -1176,10 +1164,7 @@ public final class SettingsActivity extends Activity {
             addFeatureLists(feature, available, foldAdvanced, primaryControls, advancedControls, shows, showLists);
         }
         if (feature == Features.ADS_PLAYLIST_PROXY && available) {
-            TextView status = label("", TwitchStyle.BODY, palette.secondary);
-            status.setPadding(dp(18), 0, dp(18), dp(12));
-            primaryControls.addView(status);
-            shows.add(() -> PlaylistProxy.status(japanese, status));
+            primaryControls.addView(proxyHealthCard(shows));
         }
         if (feature == Features.CHAT_TRANSLATE && available) {
             // Whether this phone translates by itself, and why not, read again after each change of its settings.
@@ -1576,27 +1561,207 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    /**
+     * Live & historical status card for Feature A6 (ads.playlist_proxy): shows custom URL validation, an automatic
+     * failover notice when the saved preset is down, all 5 presets' live/cached status and usual track record without
+     * firing background requests on screen open, a 1-tap parallel live check, and PerfProd's public uptime history link.
+     */
+    View proxyHealthCard(List<Runnable> shows) {
+        LinearLayout wrap = vertical();
+        TextView customStatus = label("", TwitchStyle.BODY, palette.secondary);
+        customStatus.setPadding(dp(18), 0, dp(18), dp(10));
+        wrap.addView(customStatus);
+
+        TextView fallbackBanner = label("", TwitchStyle.BODY, palette.alertText);
+        GradientDrawable bannerBg = new GradientDrawable();
+        bannerBg.setColor(palette.alertTop);
+        bannerBg.setStroke(Math.max(1, dp(1)), palette.alertEdge);
+        bannerBg.setCornerRadius(dp(8));
+        fallbackBanner.setBackground(bannerBg);
+        fallbackBanner.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams bannerPlace = matchWidth();
+        bannerPlace.setMargins(dp(18), 0, dp(18), dp(10));
+        wrap.addView(fallbackBanner, bannerPlace);
+
+        LinearLayout card = vertical();
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(palette.stage);
+        cardBg.setStroke(Math.max(1, dp(1)), palette.stageEdge);
+        cardBg.setCornerRadius(dp(10));
+        card.setBackground(cardBg);
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams cardPlace = matchWidth();
+        cardPlace.setMargins(dp(18), dp(2), dp(18), dp(12));
+        wrap.addView(card, cardPlace);
+
+        LinearLayout head = horizontal(0, 0);
+        head.addView(strong(text("サーバー稼働状況", "Server status"), TwitchStyle.TITLE, palette.text),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView checkedAt = label("", TwitchStyle.BODY, palette.secondary);
+        head.addView(checkedAt);
+        card.addView(head);
+
+        TextView intro = label(text(
+                "普段の実績と今の応答状況です。応答がないサーバーは選択欄で誤選択を防ぎ、視聴中は稼働中のサーバーへ自動で切り替えます。",
+                "Usual reliability and current response. Unreachable servers are locked against accidental selection and fail over automatically."),
+                TwitchStyle.BODY, palette.secondary);
+        intro.setPadding(0, dp(4), 0, dp(6));
+        card.addView(intro);
+
+        int count = PlaylistProxy.PRESET_COUNT;
+        TextView[] dots = new TextView[count];
+        TextView[] titles = new TextView[count];
+        TextView[] summaries = new TextView[count];
+        for (int i = 0; i < count; i++) {
+            String value = PlaylistProxy.presetValue(i);
+            LinearLayout row = horizontal(0, dp(5));
+            row.setGravity(Gravity.TOP);
+            TextView dot = label("●", TwitchStyle.BODY, palette.health[PlaylistProxy.STATE_UNCHECKED]);
+            dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            dot.setPadding(0, dp(1), dp(8), 0);
+            row.addView(dot);
+            LinearLayout rowWords = vertical();
+            TextView rowTitle = strong(optionLabel(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, value), TwitchStyle.BODY, palette.text);
+            TextView rowSummary = label("", TwitchStyle.BODY, palette.secondary);
+            rowWords.addView(rowTitle);
+            rowWords.addView(rowSummary);
+            row.addView(rowWords, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            card.addView(row);
+            dots[i] = dot;
+            titles[i] = rowTitle;
+            summaries[i] = rowSummary;
+        }
+
+        TextView checkBtn = framedButton("", palette.text, palette.field, palette.accent, 0, dp(10), 0);
+        card.addView(checkBtn);
+
+        TextView historyBtn = framedButton(text("公開稼働履歴（PerfProd）↗", "Public uptime history (PerfProd) ↗"),
+                palette.accent, palette.background, palette.stageEdge, 0, dp(8), 0);
+        card.addView(historyBtn);
+
+        Runnable refreshCard = () -> {
+            PlaylistProxy.status(japanese, customStatus);
+            String notice = PlaylistProxy.activeFallbackNotice(this, japanese);
+            fallbackBanner.setText(notice == null ? "" : notice);
+            fallbackBanner.setVisibility(notice == null ? View.GONE : View.VISIBLE);
+            checkedAt.setText(PlaylistProxy.lastCheckedLabel(this, japanese));
+            for (int i = 0; i < count; i++) {
+                PlaylistProxy.OptionInfo info = PlaylistProxy.optionInfo(this, PlaylistProxy.presetValue(i), japanese);
+                dots[i].setTextColor(palette.health[info.state]);
+                titles[i].setTextColor(info.selectable ? palette.text : palette.faint);
+                summaries[i].setText(info.summary);
+                summaries[i].setTextColor(info.state == PlaylistProxy.STATE_DOWN_TEMP ? palette.alertAction
+                        : info.selectable ? palette.secondary : palette.faint);
+            }
+            boolean running = PlaylistProxy.isChecking();
+            checkBtn.setEnabled(!running);
+            checkBtn.setText(running ? text("稼働を確認中…", "Checking live status…") : text("今の稼働を確認", "Check live status"));
+            checkBtn.setTextColor(running ? palette.secondary : palette.text);
+        };
+        shows.add(refreshCard);
+        wrap.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                PlaylistProxy.addListener(refreshCard);
+                refreshCard.run();
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                PlaylistProxy.removeListener(refreshCard);
+            }
+        });
+
+        checkBtn.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (PlaylistProxy.checkAllAsync(this, handler::post)) {
+                refreshCard.run();
+            }
+        });
+        historyBtn.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            Report.open(this, PlaylistProxy.PUBLIC_STATUS_URL);
+        });
+        return wrap;
+    }
+
+    private TextView framedButton(String textValue, int textColor, int fillColor, int strokeColor,
+                                  int sideMargin, int topMargin, int bottomMargin) {
+        TextView btn = strong(textValue, TwitchStyle.BODY, textColor);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinHeight(dp(48));
+        btn.setMinWidth(dp(48));
+        btn.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setStroke(Math.max(1, dp(1)), strokeColor);
+        bg.setCornerRadius(dp(10));
+        btn.setBackground(bg);
+        LinearLayout.LayoutParams lp = matchWidth();
+        lp.setMargins(sideMargin, topMargin, sideMargin, bottomMargin);
+        btn.setLayoutParams(lp);
+        return btn;
+    }
+
+    CharSequence proxyOptionSpan(String labelText, PlaylistProxy.OptionInfo info) {
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        out.append("● ", new ForegroundColorSpan(palette.health[info.state]), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int titleStart = out.length();
+        out.append(labelText);
+        out.setSpan(new StyleSpan(Typeface.BOLD), titleStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        out.append('\n');
+        int subStart = out.length();
+        out.append(info.summary);
+        int subColor = !info.selectable && info.state == PlaylistProxy.STATE_DOWN_TEMP ? palette.alertAction
+                : info.selectable ? palette.secondary : palette.faint;
+        out.setSpan(new RelativeSizeSpan(0.84f), subStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        out.setSpan(new ForegroundColorSpan(subColor), subStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return out;
+    }
+
     /** The options of [choice] under [box]; picking one saves it, shows it in [picked] and tells [changed]. */
-    private void dropDown(int choice, View box, TextView picked, Runnable changed) {
+    void dropDown(int choice, View box, TextView picked, Runnable changed) {
         String[] values = Features.CHOICE_VALUES[choice];
+        boolean proxyChoice = choice == Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER;
         ListPopupWindow options = new ListPopupWindow(this);
         options.setAnchorView(box);
         options.setWidth(box.getWidth());
         options.setModal(true);
         GradientDrawable back = new GradientDrawable();
-        back.setColor(palette.background);
-        back.setCornerRadius(dp(4));
+        back.setColor(palette.stage);
+        back.setStroke(Math.max(1, dp(1)), palette.stageEdge);
+        back.setCornerRadius(dp(8));
         options.setBackgroundDrawable(back);
         options.setAdapter(new ArrayAdapter<String>(this, 0, values) {
+            @Override public boolean areAllItemsEnabled() {
+                return !proxyChoice;
+            }
+
+            @Override public boolean isEnabled(int position) {
+                return !proxyChoice || PlaylistProxy.optionInfo(SettingsActivity.this, values[position], japanese).selectable;
+            }
+
             @Override public View getView(int position, View reused, ViewGroup parent) {
-                TextView option = label(optionLabel(choice, values[position]), TwitchStyle.TITLE, palette.text);
-                option.setMinHeight(dp(48));
+                String labelText = optionLabel(choice, values[position]);
+                if (!proxyChoice) {
+                    TextView option = label(labelText, TwitchStyle.TITLE, palette.text);
+                    option.setMinHeight(dp(48));
+                    option.setGravity(Gravity.CENTER_VERTICAL);
+                    option.setPadding(dp(8), dp(6), dp(8), dp(6));
+                    return option;
+                }
+                PlaylistProxy.OptionInfo info = PlaylistProxy.optionInfo(SettingsActivity.this, values[position], japanese);
+                TextView option = label(proxyOptionSpan(labelText, info), TwitchStyle.TITLE,
+                        info.selectable ? palette.text : palette.faint);
+                option.setMinHeight(dp(56));
                 option.setGravity(Gravity.CENTER_VERTICAL);
-                option.setPadding(dp(8), dp(6), dp(8), dp(6));
+                option.setPadding(dp(10), dp(8), dp(10), dp(8));
+                option.setEnabled(info.selectable);
                 return option;
             }
         });
         options.setOnItemClickListener((list, view, position, id) -> {
+            if (proxyChoice && !PlaylistProxy.optionInfo(this, values[position], japanese).selectable) return;
             options.dismiss();
             String before = Settings.choice(choice);
             Settings.choose(this, choice, values[position]);

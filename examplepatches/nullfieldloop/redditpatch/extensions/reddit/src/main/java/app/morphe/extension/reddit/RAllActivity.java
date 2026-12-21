@@ -1486,6 +1486,21 @@ public final class RAllActivity extends Activity {
         }
     }
 
+    /** Opens a post or comment permalink (e.g. the thread a "more replies" row hangs under) in Reddit. */
+    private void openPermalinkInReddit(String permalink) {
+        try {
+            String url = permalink.startsWith("http") ? permalink : "https://www.reddit.com" + permalink;
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.setPackage(getPackageName());
+            saveToCache();
+            RAllFeedHelper.markOpeningFromRAll();
+            startActivity(intent);
+        } catch (Throwable t) {
+            CrashLogHelper.logException("RAllActivity", t);
+            Toast.makeText(this, "Could not open in Reddit", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void openSubreddit(PostItem item) {
         if (RAllFeedHelper.isOpenPostsInsideEnabled()) {
             while (!overlays.isEmpty()) popOverlay(true);
@@ -1866,6 +1881,8 @@ public final class RAllActivity extends Activity {
         boolean inlineMedia;
         /** Images / GIFs embedded in a text post (post view only). */
         LinearLayout inlineBox;
+        /** Text written with an image, gallery, video or link post; shown under the media in the post view. */
+        TextView mediaText;
     }
 
     private View buildRow() {
@@ -1995,6 +2012,15 @@ public final class RAllActivity extends Activity {
         mediaLp.topMargin = dp(10);
         row.addView(h.media, mediaLp);
 
+        h.mediaText = new TextView(this);
+        h.mediaText.setTextColor(C_TEXT);
+        h.mediaText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        h.mediaText.setVisibility(View.GONE);
+        LinearLayout.LayoutParams mediaTextLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mediaTextLp.topMargin = dp(10);
+        row.addView(h.mediaText, mediaTextLp);
+
         // Action pills
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -2077,6 +2103,12 @@ public final class RAllActivity extends Activity {
             h.body.setTextColor(C_TEXT_2);
             h.body.setMovementMethod(null);
             h.body.setText(item.selftext.trim());
+        }
+        boolean showMediaText = detail && !item.isSelf && !TextUtils.isEmpty(item.selftext);
+        h.mediaText.setVisibility(showMediaText ? View.VISIBLE : View.GONE);
+        if (showMediaText) {
+            h.mediaText.setText(renderBody(item.selftextHtml, item.selftext, null));
+            h.mediaText.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
         if (compact || (!hasPreview && !item.isSelf)) {
@@ -2922,6 +2954,80 @@ public final class RAllActivity extends Activity {
         if (TextUtils.isEmpty(item.author)) item.author = fresh.author;
     }
 
+    /**
+     * Replaces a "more replies" / "continue this thread" row with the comments it stands for, loaded inside r/all.
+     * Long-pressing the row still opens the post in Reddit.
+     */
+    private void loadMoreComments(RAllComments.CommentItem more, PostItem post,
+                                  List<RAllComments.CommentItem> all, Runnable recompute) {
+        if (more.moreLoading) return;
+        more.moreLoading = true;
+        recompute.run();
+        final View overlay = postOverlay;
+        final String acct = feedAccount();
+        executor.execute(() -> {
+            try {
+                String token = getValidAccessToken(acct);
+                List<RAllComments.CommentItem> loaded;
+                if (RAllComments.isContinueThread(more) || more.parentId.startsWith("t1_")) {
+                    // Replies under a comment: load that comment's thread (the same comments endpoint the post
+                    // view uses) and keep only what isn't on screen yet.
+                    String json = fetchAuthorizedJson(RAllComments.continueThreadUrl("https://oauth.reddit.com",
+                        post.permalink, more), token, userAgent());
+                    java.util.Set<String> shown = new java.util.HashSet<>();
+                    for (RAllComments.CommentItem c : all) {
+                        if (!c.isMore) shown.add(c.id);
+                    }
+                    loaded = RAllComments.withoutShown(
+                        RAllComments.continueThread(RAllComments.parse(json, post.permalink), more), shown);
+                } else {
+                    List<RAllComments.CommentItem> fromMore;
+                    try {
+                        String json = fetchAuthorizedJson(RAllComments.moreChildrenUrl("https://oauth.reddit.com",
+                            post.id, more), token, userAgent());
+                        fromMore = RAllComments.parseMoreChildren(json, more, post.permalink);
+                    } catch (Throwable t) {
+                        // morechildren refused: reload the post's comments with a bigger limit instead.
+                        CrashLogHelper.logException("RAllActivity", t);
+                        String json = fetchAuthorizedJson(RAllFormat.buildCommentsUrl("https://oauth.reddit.com",
+                            post.permalink, "confidence").replace("limit=200", "limit=500"), token, userAgent());
+                        java.util.Set<String> shown = new java.util.HashSet<>();
+                        for (RAllComments.CommentItem c : all) {
+                            if (!c.isMore) shown.add(c.id);
+                        }
+                        List<RAllComments.CommentItem> rest = new ArrayList<>();
+                        for (RAllComments.CommentItem c : RAllComments.withoutShown(
+                            RAllComments.parse(json, post.permalink).comments, shown)) {
+                            if (!c.isMore || !c.id.equals(more.id)) rest.add(c);
+                        }
+                        fromMore = rest;
+                    }
+                    loaded = fromMore;
+                }
+                final List<RAllComments.CommentItem> result = loaded;
+                mainHandler.post(() -> {
+                    if (postOverlay != overlay) return;
+                    more.moreLoading = false;
+                    int idx = all.indexOf(more);
+                    if (idx >= 0) {
+                        all.remove(idx);
+                        all.addAll(idx, result);
+                    }
+                    if (result.isEmpty()) Toast.makeText(this, "No more replies", Toast.LENGTH_SHORT).show();
+                    recompute.run();
+                });
+            } catch (Throwable t) {
+                CrashLogHelper.logException("RAllActivity", t);
+                mainHandler.post(() -> {
+                    more.moreLoading = false;
+                    recompute.run();
+                    Toast.makeText(this, "Couldn't load replies (" + t.getMessage()
+                        + "). Long-press to open them in Reddit.", Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
     private interface ReplyStarter {
         void start(RAllComments.CommentItem parent);
     }
@@ -3004,11 +3110,17 @@ public final class RAllActivity extends Activity {
             h.mediaBox.setVisibility(View.GONE);
             h.meta.setVisibility(View.GONE);
             h.body.setTextColor(RAllUi.LINK);
-            h.body.setText(c.moreCount > 0 ? "View " + c.moreCount + " more replies in Reddit" : "Continue thread in Reddit");
+            h.body.setText(c.moreLoading ? "Loading…" : RAllComments.moreLabel(c));
             h.actions.setVisibility(View.GONE);
-            View.OnClickListener open = v -> openPostInReddit(post);
-            row.setOnClickListener(open);
-            h.body.setOnClickListener(open);
+            View.OnClickListener load = v -> loadMoreComments(c, post, all, recompute);
+            View.OnLongClickListener inReddit = v -> {
+                openPermalinkInReddit(RAllComments.morePermalink(post.permalink, c));
+                return true;
+            };
+            row.setOnClickListener(load);
+            h.body.setOnClickListener(load);
+            row.setOnLongClickListener(inReddit);
+            h.body.setOnLongClickListener(inReddit);
             return;
         }
         long now = System.currentTimeMillis() / 1000L;
@@ -3052,7 +3164,9 @@ public final class RAllActivity extends Activity {
     private static CharSequence renderHtml(String html, String fallback) {
         if (TextUtils.isEmpty(html)) return fallback == null ? "" : fallback;
         try {
-            CharSequence out = Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT);
+            // Compact (single line breaks) for lists, headings and quotes, but a blank line between paragraphs.
+            int flags = Html.FROM_HTML_MODE_COMPACT & ~Html.FROM_HTML_SEPARATOR_LINE_BREAK_PARAGRAPH;
+            CharSequence out = Html.fromHtml(html, flags);
             int end = out.length();
             while (end > 0 && Character.isWhitespace(out.charAt(end - 1))) end--;
             return out.subSequence(0, end);

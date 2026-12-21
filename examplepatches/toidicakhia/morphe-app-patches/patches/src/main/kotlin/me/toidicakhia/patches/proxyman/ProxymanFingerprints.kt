@@ -16,6 +16,6 @@ internal object LicenseEntitlementToStringFingerprint : Fingerprint(
     strings = listOf(
         "LicenseEntitlement(isPremium=",
         ", activePlan=",
-        ", status="
-    )
+        ", status=",
+    ),
 )

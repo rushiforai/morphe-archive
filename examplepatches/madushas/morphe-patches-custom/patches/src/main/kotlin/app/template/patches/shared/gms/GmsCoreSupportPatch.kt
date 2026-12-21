@@ -1,19 +1,25 @@
 package app.template.patches.shared.gms
 
+
+import app.template.patches.shared.patchLog
+import app.template.patches.shared.optionalMethod
+import app.template.patches.shared.requireMethod
+import app.template.patches.shared.stringConstantOrNull
+import app.template.patches.shared.stringConstantReplacement
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.Document
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -33,11 +39,47 @@ private const val GSF_READ_PERMISSION_LITERAL = "com.google.android.providers.gs
 
 // Derive the vendor group prefix for com.google.* rewrites
 // e.g. "app.revanced.android.gms" → "app.revanced"
-private fun gmsVendorGroup(vendor: String): String = when {
+internal fun gmsVendorGroup(vendor: String): String = when {
     vendor.endsWith(".android.gms") -> vendor.removeSuffix(".android.gms")
     vendor.endsWith(".manager") -> vendor.removeSuffix(".manager")
     else -> vendor
 }
+
+/**
+ * Permission name used by the selected GmsCore fork for its extended account access.
+ * Historically this was hard-coded to app.revanced.gms.EXTENDED_ACCESS even when the
+ * user selected a different vendor; derive it from the vendor group instead.
+ * Stock Google GMS has no such permission, and MicroG uses org.microg.gms.
+ */
+internal fun gmsExtendedAccessPermission(vendor: String): String? = when {
+    vendor == "com.google.android.gms" -> null
+    vendor.startsWith("org.microg.gms") -> "org.microg.gms.EXTENDED_ACCESS"
+    else -> "${gmsVendorGroup(vendor)}.gms.EXTENDED_ACCESS"
+}
+
+/**
+ * Permissions the patched app must request for MicroG RE / a GmsCore fork.
+ * Derived from the selected vendor so a renamed fork gets its own permission name.
+ */
+internal fun gmsMicroGPermissions(vendor: String): List<String> = buildList {
+    // Older MicroG declared org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE;
+    // MicroG-RE 7.5.0 (app.revanced.android.gms 255070329) uses the platform
+    // android.permission.FAKE_PACKAGE_SIGNATURE instead. Request both so the
+    // spoof grant resolves on old and current MicroG builds.
+    add("org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE")
+    add("android.permission.FAKE_PACKAGE_SIGNATURE")
+    gmsExtendedAccessPermission(vendor)?.let(::add)
+    add(GSF_READ_PERMISSION_LITERAL)
+    add("${gmsVendorGroup(vendor)}.android.providers.gsf.permission.READ_GSERVICES")
+}
+
+/** c2dm authority replacement for custom vendors; stock/microg vendor names are left alone. */
+internal fun gmsC2dmReplacement(vendor: String): String? =
+    if (!vendor.contains("microg") && !vendor.startsWith("com.google")) {
+        "${gmsVendorGroup(vendor)}.android.c2dm"
+    } else {
+        null
+    }
 
 private const val EXTENSION_CLASS =
     "Lapp/template/extension/extension/GmsCoreSupportPatch;"
@@ -60,13 +102,16 @@ private val OriginalPackageNameFingerprint = Fingerprint(
 // Takes Bundle param — distinguishes Activity.onCreate from Application.onCreate.
 // activityClassSuffix is e.g. "/MainActivity;" or "/EntryActivity;" — we match by suffix
 // so it works even if the package is obfuscated. Falls back to any Activity.onCreate if not set.
-private var activityClassSuffix: String? = null
+internal var activityClassSuffix: String? = null
 
 private val ActivityOnCreateFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
     custom = { method: Method, classDef: ClassDef ->
+        // Extension activities are merged into the same patch context; never let the
+        // blank-suffix fallback match them instead of the host app's launch Activity.
         method.name == "onCreate" &&
+            !classDef.type.startsWith("Lapp/template/extension/") &&
             (activityClassSuffix?.let { classDef.type.endsWith(it) }
                 ?: classDef.superclass?.endsWith("Activity;") == true)
     },
@@ -181,12 +226,153 @@ private val GMS_AUTHORITIES = setOf(
 // App-declared permissions/authorities, seeded with the MicroG-era names and extended with
 // whatever the manifest declares (collected in the resource phase). DEX references to these are
 // rewritten to match the (optionally renamed) package, mirroring ReVanced's APP_* handling.
-private val APP_PERMISSIONS = mutableSetOf(
+// Reset at the start of every patch run so state from a previous app cannot leak across runs.
+private val INITIAL_APP_PERMISSIONS = setOf(
     "org.microg.gms.STATUS_BROADCAST",
     "org.microg.gms.EXTENDED_ACCESS",
     "org.microg.gms.PROVISION",
 )
-private val APP_AUTHORITIES = mutableSetOf<String>()
+internal val APP_PERMISSIONS = mutableSetOf<String>()
+internal val APP_AUTHORITIES = mutableSetOf<String>()
+
+/** Reset every mutable GmsCore global to its declaration-time value. */
+internal fun resetGmsCoreRunState() {
+    activityClassSuffix = null
+    APP_PERMISSIONS.clear()
+    APP_PERMISSIONS.addAll(INITIAL_APP_PERMISSIONS)
+    APP_AUTHORITIES.clear()
+}
+
+/**
+ * Shared manifest rewrite used by both [gmsCoreSupportResourcePatch] and the
+ * inline resource patch of [gmsCorePatch]. Previously these ~100 lines existed
+ * twice and drifted (EXTENDED_ACCESS vendor, c2dm replacement, queries check,
+ * and text edits being overwritten by the DOM writer on close).
+ */
+private fun ResourcePatchContext.applyGmsCoreManifest(
+    originalPackageName: String,
+    patchedPackageName: String,
+    vendor: String,
+    spoofedPackageSignature: String?,
+    appPermissions: Set<String> = emptySet(),
+    appAuthorities: Set<String> = emptySet(),
+) {
+    val vendorGroup = gmsVendorGroup(vendor)
+    val isCustomVendor = !vendor.contains("microg") && !vendor.startsWith("com.google")
+    val isRenaming = patchedPackageName != originalPackageName
+
+    // Phase 1: DOM edits. Document.close() serializes the DOM to the file.
+    document("AndroidManifest.xml").use { doc ->
+        val manifestNode = doc.getElementsByTagName("manifest").item(0)
+        val applicationNode = doc.getElementsByTagName("application").item(0)
+
+        // Permissions the app must request for MicroG RE (see the notes in the shared
+        // helper above). EXTENDED_ACCESS now follows the selected vendor.
+        val microGPermissions = gmsMicroGPermissions(vendor)
+        val declaredPerms = (0 until doc.getElementsByTagName("uses-permission").length)
+            .mapNotNull {
+                doc.getElementsByTagName("uses-permission").item(it)
+                    .attributes?.getNamedItem("android:name")?.nodeValue
+            }
+            .toSet()
+        microGPermissions.filter { it !in declaredPerms }.forEach { name ->
+            val permNode = doc.createElement("uses-permission")
+            permNode.setAttribute("android:name", name)
+            manifestNode.appendChild(permNode)
+        }
+
+        fun Node.upsertMeta(name: String, value: String) {
+            val existing = (0 until childNodes.length)
+                .map { childNodes.item(it) }
+                .firstOrNull { node ->
+                    node.nodeName == "meta-data" &&
+                        node.attributes?.getNamedItem("android:name")?.nodeValue == name
+                } as? Element
+            if (existing != null) {
+                existing.setAttribute("android:value", value)
+                return
+            }
+            val meta = (ownerDocument ?: doc).createElement("meta-data") as Element
+            meta.setAttribute("android:name", name)
+            meta.setAttribute("android:value", value)
+            appendChild(meta)
+        }
+
+        applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_NAME", originalPackageName)
+        if (spoofedPackageSignature != null) {
+            applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_SIGNATURE", spoofedPackageSignature)
+        }
+        // MicroG reads the MICROG_PACKAGE_NAME key from the vendor GROUP, not the
+        // full package: app.revanced.MICROG_PACKAGE_NAME.
+        applicationNode.upsertMeta(
+            "$vendorGroup.MICROG_PACKAGE_NAME",
+            vendor,
+        )
+
+        fun String.prefixOrReplace(from: String, to: String): String =
+            if (startsWith(from)) replace(from, to) else "$to.$this"
+
+        if (isRenaming) {
+            (0 until doc.getElementsByTagName("permission").length)
+                .mapNotNull { doc.getElementsByTagName("permission").item(it) as? Element }
+                .forEach { el ->
+                    val name = el.getAttribute("android:name").takeIf { it.isNotBlank() } ?: return@forEach
+                    el.setAttribute("android:name", name.prefixOrReplace(originalPackageName, patchedPackageName))
+                }
+        }
+        (0 until doc.getElementsByTagName("uses-permission").length)
+            .mapNotNull { doc.getElementsByTagName("uses-permission").item(it) as? Element }
+            .forEach { el ->
+                val name = el.getAttribute("android:name").takeIf { it.isNotBlank() } ?: return@forEach
+                when {
+                    // GServicesProvider matches this literal name in the caller's
+                    // manifest; the vendor-named twin is injected separately.
+                    isCustomVendor && name == GSF_READ_PERMISSION_LITERAL -> Unit
+                    isCustomVendor && name in GMS_PERMISSIONS ->
+                        el.setAttribute("android:name", name.replace("com.google", vendorGroup))
+                    isRenaming && name in appPermissions ->
+                        el.setAttribute("android:name", name.prefixOrReplace(originalPackageName, patchedPackageName))
+                }
+            }
+        if (isRenaming) {
+            (0 until doc.getElementsByTagName("provider").length)
+                .mapNotNull { doc.getElementsByTagName("provider").item(it) as? Element }
+                .forEach { el ->
+                    val authorities = el.getAttribute("android:authorities").takeIf { it.isNotBlank() } ?: return@forEach
+                    el.setAttribute(
+                        "android:authorities",
+                        authorities.split(";").joinToString(";") { auth ->
+                            auth.prefixOrReplace(originalPackageName, patchedPackageName)
+                        },
+                    )
+                }
+        }
+    }
+
+    // Phase 2: manifest text rewrites on the serialized DOM. These must run after
+    // Document.close(), otherwise the writer overwrites them with the DOM state.
+    val manifestFile = get("AndroidManifest.xml")
+    var text = manifestFile.readText()
+    if ("</queries>" in text && vendor !in text) {
+        text = text.replace("</queries>", "<package android:name=\"$vendor\"/></queries>")
+    }
+    gmsC2dmReplacement(vendor)?.let { c2dm ->
+        text = text.replace("com.google.android.c2dm", c2dm)
+    }
+    text = text.replace(
+        "android:authorities=\"$originalPackageName",
+        "android:authorities=\"$patchedPackageName",
+    )
+    text = text.replace(
+        "$originalPackageName.permission.C2D_MESSAGE",
+        "$patchedPackageName.permission.C2D_MESSAGE",
+    )
+    text = text.replace(
+        "$originalPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        "$patchedPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    )
+    manifestFile.writeText(text)
+}
 
 /**
  * Resource-only half of GmsCore support. Injects spoofing metadata into AndroidManifest so
@@ -210,90 +396,12 @@ fun gmsCoreSupportResourcePatch(
     gmsCoreVendor: String = DEFAULT_GMS_CORE_VENDOR,
 ) = resourcePatch {
     execute {
-        document("AndroidManifest.xml").use { doc ->
-            val manifestNode = doc.getElementsByTagName("manifest").item(0)
-            val applicationNode = doc.getElementsByTagName("application").item(0)
-
-            // Permissions the app must request for MicroG RE (see GSF_READ_PERMISSION_LITERAL
-            // and the EXTENDED_ACCESS note below):
-            //  - org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE — upstream MicroG spoof gate
-            //  - app.revanced.gms.EXTENDED_ACCESS — the ReVanced MicroG RE fork declares this
-            //    dangerous permission and gates account/service provider reads on it
-            //    ("Access denied, missing GET_ACCOUNTS or EXTENDED_ACCESS permission");
-            //    a pm grant only sticks if the app requests it, verified 2026-11-21.
-            //  - GSF_READ_PERMISSION_LITERAL — GServicesProvider reads this LITERAL name from the
-            //    manifest; the vendor-named twin keeps the grant resolvable.
-            val vendorGroup = gmsVendorGroup(gmsCoreVendor)
-            val microGPermissions = listOf(
-                "org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE",
-                "app.revanced.gms.EXTENDED_ACCESS",
-                GSF_READ_PERMISSION_LITERAL,
-                "$vendorGroup.android.providers.gsf.permission.READ_GSERVICES",
-            )
-            val declaredPerms = (0 until doc.getElementsByTagName("uses-permission").length)
-                .mapNotNull { doc.getElementsByTagName("uses-permission").item(it).attributes?.getNamedItem("android:name")?.nodeValue }
-                .toSet()
-            microGPermissions.filter { it !in declaredPerms }.forEach { name ->
-                val permNode = doc.createElement("uses-permission")
-                permNode.setAttribute("android:name", name)
-                manifestNode.appendChild(permNode)
-            }
-
-            // <queries> entry so the app can resolve the GmsCore package.
-            val manifestFile = get("AndroidManifest.xml")
-            var manifestContent = manifestFile.readText()
-            if ("</queries>" in manifestContent && "$gmsCoreVendor.android.gms" !in manifestContent) {
-                manifestContent = manifestContent.replace(
-                    "</queries>",
-                    "<package android:name=\"$gmsCoreVendor.android.gms\"/></queries>",
-                )
-            }
-
-            // Manifest string rewrites: c2dm, authorities, per-package permissions.
-            mapOf(
-                "com.google.android.c2dm" to "$gmsCoreVendor.android.c2dm",
-                "android:authorities=\"$originalPackageName" to "android:authorities=\"$patchedPackageName",
-                "$originalPackageName.permission.C2D_MESSAGE" to "$patchedPackageName.permission.C2D_MESSAGE",
-                "$originalPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" to
-                    "$patchedPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-            ).forEach { (from, to) ->
-                manifestContent = manifestContent.replace(from, to)
-            }
-            manifestFile.writeText(manifestContent)
-
-            // meta-data entries read by GmsCore to spoof the original identity.
-            fun Node.upsertMeta(name: String, value: String) {
-                val existing = (0 until childNodes.length)
-                    .map { childNodes.item(it) }
-                    .firstOrNull { node ->
-                        node.nodeName == "meta-data" &&
-                            node.attributes?.getNamedItem("android:name")?.nodeValue == name
-                    } as? Element
-                if (existing != null) {
-                    existing.setAttribute("android:value", value)
-                    return
-                }
-                val meta = (ownerDocument ?: doc).createElement("meta-data") as Element
-                meta.setAttribute("android:name", name)
-                meta.setAttribute("android:value", value)
-                appendChild(meta)
-            }
-
-            applicationNode.upsertMeta(
-                "$gmsCoreVendor.SPOOFED_PACKAGE_NAME",
-                originalPackageName,
-            )
-            applicationNode.upsertMeta(
-                "$gmsCoreVendor.SPOOFED_PACKAGE_SIGNATURE",
-                spoofedPackageSignature,
-            )
-            // MicroG reads the MICROG_PACKAGE_NAME key from the vendor GROUP, not the
-            // full package: app.revanced.MICROG_PACKAGE_NAME.
-            applicationNode.upsertMeta(
-                "${gmsVendorGroup(gmsCoreVendor)}.MICROG_PACKAGE_NAME",
-                gmsCoreVendor,
-            )
-        }
+        applyGmsCoreManifest(
+            originalPackageName = originalPackageName,
+            patchedPackageName = patchedPackageName,
+            vendor = gmsCoreVendor,
+            spoofedPackageSignature = spoofedPackageSignature,
+        )
     }
 }
 
@@ -379,6 +487,7 @@ val gmsCoreVendorOption by stringOption(
     dependsOn(extractApkCertificatePatch,
         resourcePatch {
             execute {
+                resetGmsCoreRunState()
                 document("AndroidManifest.xml").use { doc ->
                     originalPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
                         .getAttribute("package")
@@ -406,118 +515,14 @@ val gmsCoreVendorOption by stringOption(
                 resolvedPackageName = customPackageName?.takeIf { it.isNotBlank() }
                     ?: originalPackageName
 
-                document("AndroidManifest.xml").use { doc ->
-                    val manifestNode = doc.getElementsByTagName("manifest").item(0)
-                    val applicationNode = doc.getElementsByTagName("application").item(0)
-
-                    // Permissions the app must request for MicroG RE (see the shared
-                    // gmsCoreSupportResourcePatch for why EXTENDED_ACCESS and the literal
-                    // READ_GSERVICES name are required).
-                    val injectionVendorGroup = gmsVendorGroup(vendor)
-                    val microGPermissions = listOf(
-                        "org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE",
-                        "app.revanced.gms.EXTENDED_ACCESS",
-                        GSF_READ_PERMISSION_LITERAL,
-                        "$injectionVendorGroup.android.providers.gsf.permission.READ_GSERVICES",
-                    )
-                    val declaredPerms = (0 until doc.getElementsByTagName("uses-permission").length)
-                        .mapNotNull { doc.getElementsByTagName("uses-permission").item(it).attributes?.getNamedItem("android:name")?.nodeValue }
-                        .toSet()
-                    microGPermissions.filter { it !in declaredPerms }.forEach { name ->
-                        val perm = doc.createElement("uses-permission")
-                        perm.setAttribute("android:name", name)
-                        manifestNode.appendChild(perm)
-                    }
-
-                    fun Node.upsertMeta(name: String, value: String) {
-                        val existing = (0 until childNodes.length)
-                            .map { childNodes.item(it) }
-                            .firstOrNull { node ->
-                                node.nodeName == "meta-data" &&
-                                    node.attributes?.getNamedItem("android:name")?.nodeValue == name
-                            } as? Element
-                        if (existing != null) {
-                            existing.setAttribute("android:value", value)
-                            return
-                        }
-                        val meta = (ownerDocument ?: doc).createElement("meta-data") as Element
-                        meta.setAttribute("android:name", name)
-                        meta.setAttribute("android:value", value)
-                        appendChild(meta)
-                    }
-
-                    applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_NAME", originalPackageName)
-                    if (sig != null) applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_SIGNATURE", sig)
-                    // MicroG reads the MICROG_PACKAGE_NAME key from the vendor GROUP, not the
-                    // full package: app.revanced.MICROG_PACKAGE_NAME.
-                    applicationNode.upsertMeta(
-                        "${gmsVendorGroup(vendor)}.MICROG_PACKAGE_NAME",
-                        vendor,
-                    )
-
-                    // Rewrite GMS permissions (com.google.* → vendor) and, when the app is being
-                    // renamed, the app's own declared permissions/authorities so the manifest stays
-                    // consistent with the DEX rewrite below. Mirrors ReVanced's resource handling.
-                    fun String.prefixOrReplace(from: String, to: String): String =
-                        if (startsWith(from)) replace(from, to) else "$to.$this"
-
-                    val vendorGroup = gmsVendorGroup(vendor)
-                    val isCustomVendor = !vendor.contains("microg") && !vendor.startsWith("com.google")
-                    val isRenaming = resolvedPackageName != originalPackageName
-
-                    (0 until doc.getElementsByTagName("permission").length)
-                        .mapNotNull { doc.getElementsByTagName("permission").item(it) as? Element }
-                        .forEach { el ->
-                            val name = el.getAttribute("android:name").takeIf { it.isNotBlank() } ?: return@forEach
-                            if (isRenaming) {
-                                el.setAttribute("android:name", name.prefixOrReplace(originalPackageName, resolvedPackageName))
-                            }
-                        }
-                    (0 until doc.getElementsByTagName("uses-permission").length)
-                        .mapNotNull { doc.getElementsByTagName("uses-permission").item(it) as? Element }
-                        .forEach { el ->
-                            val name = el.getAttribute("android:name").takeIf { it.isNotBlank() } ?: return@forEach
-                            when {
-                                // GServicesProvider matches this literal name in the caller's
-                                // manifest; the vendor-named twin is injected separately.
-                                isCustomVendor && name == GSF_READ_PERMISSION_LITERAL -> Unit
-                                isCustomVendor && name in GMS_PERMISSIONS ->
-                                    el.setAttribute("android:name", name.replace("com.google", vendorGroup))
-                                isRenaming && name in APP_PERMISSIONS ->
-                                    el.setAttribute("android:name", name.prefixOrReplace(originalPackageName, resolvedPackageName))
-                            }
-                        }
-                    (0 until doc.getElementsByTagName("provider").length)
-                        .mapNotNull { doc.getElementsByTagName("provider").item(it) as? Element }
-                        .forEach { el ->
-                            val authorities = el.getAttribute("android:authorities").takeIf { it.isNotBlank() } ?: return@forEach
-                            if (isRenaming) {
-                                el.setAttribute(
-                                    "android:authorities",
-                                    authorities.split(";").joinToString(";") { auth ->
-                                        auth.prefixOrReplace(originalPackageName, resolvedPackageName)
-                                    },
-                                )
-                            }
-                        }
-                }
-
-                // Manifest text rewrites.
-                val manifestFile = get("AndroidManifest.xml")
-                var text = manifestFile.readText()
-                if ("</queries>" in text && vendor !in text)
-                    text = text.replace("</queries>", "<package android:name=\"$vendor\"/></queries>")
-                // c2dm rewrite only makes sense for app.revanced/app.morphe style vendors
-                if (!vendor.contains("microg") && !vendor.startsWith("com.google"))
-                    text = text.replace("com.google.android.c2dm", "${vendor.substringBeforeLast(".")}.c2dm")
-                // Rewrite package-specific manifest strings to the resolved package name.
-                text = text.replace("android:authorities=\"$originalPackageName", "android:authorities=\"$resolvedPackageName")
-                text = text.replace("$originalPackageName.permission.C2D_MESSAGE", "$resolvedPackageName.permission.C2D_MESSAGE")
-                text = text.replace(
-                    "$originalPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-                    "$resolvedPackageName.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+                applyGmsCoreManifest(
+                    originalPackageName = originalPackageName,
+                    patchedPackageName = resolvedPackageName,
+                    vendor = vendor,
+                    spoofedPackageSignature = sig,
+                    appPermissions = APP_PERMISSIONS.toSet(),
+                    appAuthorities = APP_AUTHORITIES.toSet(),
                 )
-                manifestFile.writeText(text)
             }
         }
     )
@@ -574,7 +579,7 @@ val gmsCoreVendorOption by stringOption(
         getAllClassesWithStrings().forEach { classDef ->
             val hasMatch = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { instr ->
-                    val s = ((instr as? Instruction21c)?.reference as? StringReference)?.string
+                    val s = instr.stringConstantOrNull()
                     s != null && transform(s) != null
                 } == true
             }
@@ -583,16 +588,11 @@ val gmsCoreVendorOption by stringOption(
             val mutableClass = mutableClassDefBy(classDef)
             for (mutableMethod in mutableClass.methods) {
                 val impl = mutableMethod.implementation ?: continue
-                val replacements = mutableListOf<Pair<Int, BuilderInstruction21c>>()
+                val replacements = mutableListOf<Pair<Int, BuilderInstruction>>()
                 impl.instructions.forEachIndexed { index, instr ->
-                    val s = ((instr as? Instruction21c)?.reference as? StringReference)?.string
-                        ?: return@forEachIndexed
+                    val s = instr.stringConstantOrNull() ?: return@forEachIndexed
                     val transformed = transform(s) ?: return@forEachIndexed
-                    replacements += index to BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        instr.registerA,
-                        ImmutableStringReference(transformed),
-                    )
+                    replacements += index to instr.stringConstantReplacement(transformed)
                 }
                 replacements.forEach { (idx, replacement) ->
                     mutableMethod.replaceInstruction(idx, replacement)
@@ -604,42 +604,44 @@ val gmsCoreVendorOption by stringOption(
         // but fingerprints are evaluated lazily on first access so we set this in execute).
         activityClassSuffix = mainActivityName
 
-        ServiceCheckFingerprint.methodOrNull?.addInstruction(0, "return-void")
+        // Optional app-shape anchors: some apps do not embed these GMS helper classes.
+        ServiceCheckFingerprint.optionalMethod("ServiceCheckFingerprint")
+            ?.addInstruction(0, "return-void")
 
         // Return CONNECTION_SUCCESS (0) for GPS availability checks.
-        GooglePlayUtilityFingerprint.methodOrNull?.let { method ->
+        GooglePlayUtilityFingerprint.optionalMethod("GooglePlayUtilityFingerprint")?.let { method ->
             method.addInstruction(0, "return v0")
             method.addInstruction(0, "const/4 v0, 0x0")
         }
-        IsGooglePlayServicesAvailableFingerprint.methodOrNull?.let { method ->
-            method.addInstruction(0, "return v0")
-            method.addInstruction(0, "const/4 v0, 0x0")
-        }
+        IsGooglePlayServicesAvailableFingerprint
+            .optionalMethod("IsGooglePlayServicesAvailableFingerprint")?.let { method ->
+                method.addInstruction(0, "return v0")
+                method.addInstruction(0, "const/4 v0, 0x0")
+            }
 
-        // Patch extension: getGmsCoreVendorGroupId() → return "<vendor group>"
-        GmsCoreSupportFingerprint.methodOrNull?.apply {
-            addInstruction(0, "return-object v0")
-            addInstruction(0, "const-string v0, \"$vendorGroup\"")
-            println("GmsCore extension: getGmsCoreVendorGroupId() patched → \"$vendorGroup\"")
-        } ?: println("GmsCore extension: getGmsCoreVendorGroupId() NOT FOUND — extension may not be merged.")
+        // Required extension methods: the extension is merged with this patch, so a
+        // missing method means the extension payload was not merged or was reshaped.
+        val gmsVendorGroupMethod = GmsCoreSupportFingerprint.requireMethod(
+            "GmsCoreSupportFingerprint(getGmsCoreVendorGroupId)",
+        )
+        gmsVendorGroupMethod.addInstruction(0, "return-object v0")
+        gmsVendorGroupMethod.addInstruction(0, "const-string v0, \"$vendorGroup\"")
+        patchLog("GmsCore extension: getGmsCoreVendorGroupId() patched → \"$vendorGroup\"")
 
-        // Patch extension: getOriginalPackageName() → return "<original package name>"
-        OriginalPackageNameFingerprint.methodOrNull?.apply {
-            addInstruction(0, "return-object v0")
-            addInstruction(0, "const-string v0, \"$originalPackageName\"")
-            println("GmsCore extension: getOriginalPackageName() patched → \"$originalPackageName\"")
-        } ?: println("GmsCore extension: getOriginalPackageName() NOT FOUND — extension may not be merged.")
+        val originalPackageMethod = OriginalPackageNameFingerprint.requireMethod(
+            "OriginalPackageNameFingerprint(getOriginalPackageName)",
+        )
+        originalPackageMethod.addInstruction(0, "return-object v0")
+        originalPackageMethod.addInstruction(0, "const-string v0, \"$originalPackageName\"")
+        patchLog("GmsCore extension: getOriginalPackageName() patched → \"$originalPackageName\"")
 
-        // Inject checkGmsCore(context) into Application.onCreate()
-        val onCreate = ActivityOnCreateFingerprint.methodOrNull
-        if (onCreate != null) {
-            onCreate.addInstruction(
-                0,
-                "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
-            )
-            println("GmsCore extension: checkGmsCore() injected into Activity.onCreate().")
-        } else {
-            println("GmsCore extension: Activity.onCreate() NOT FOUND — checkGmsCore() not injected.")
-        }
+        // Required: inject checkGmsCore(context) into the app's launch Activity.onCreate().
+        // Without this the app boots with no MicroG check at all, so fail loudly instead.
+        val onCreate = ActivityOnCreateFingerprint.requireMethod("ActivityOnCreateFingerprint")
+        onCreate.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
+        )
+        patchLog("GmsCore extension: checkGmsCore() injected into Activity.onCreate().")
     }
 }

@@ -107,6 +107,8 @@ The APK signature verified and the signing certificates match the recorded basel
 - Native ABI: $(jq -r '.nativeCode | if length == 0 then "none in base" else join(", ") end' <<< "$new_info")
 - Required resource or ABI splits: $(jq -r '.requiresSplit' <<< "$new_info")
 
+Before copying a profile, check the Manager minimum SDK and ABI against all supported variants of this version code. Use the lowest verified SDK across those variants.
+
 ## DexKit comparison
 EOF
 

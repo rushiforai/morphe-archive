@@ -5,7 +5,7 @@ import android.annotation.SuppressLint;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
-
+import android.os.Looper;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -20,10 +20,8 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -50,8 +48,7 @@ public final class LocketExifScrubber {
 
     private static final int MAX_MP4_DEPTH = 10;
 
-    private LocketExifScrubber() {
-    }
+    private LocketExifScrubber() {}
 
     public static void scrubBeforeUpload(Uri uri) {
         if (uri == null || !"file".equals(uri.getScheme())) {
@@ -76,6 +73,7 @@ public final class LocketExifScrubber {
         if (file == null || !file.isFile() || !file.canWrite() || file.length() < 8L) {
             return;
         }
+        warnIfMainThread(file.getName());
 
         try {
             if (isJpegFile(file)) {
@@ -93,6 +91,17 @@ public final class LocketExifScrubber {
         }
     }
 
+    private static void warnIfMainThread(String fileName) {
+        try {
+            Looper main = Looper.getMainLooper();
+            if (main != null && main == Looper.myLooper()) {
+                LocketLogger.w("ExifScrubber", "scrubBeforeUpload invoked on main thread for " + fileName);
+            }
+        } catch (Throwable ignored) {
+            // Plain JVM unit tests use unmocked Looper stubs.
+        }
+    }
+
     static boolean scrubJpegFile(File file, int orientation) throws IOException {
         File parent = file.getParentFile();
         File tmp = File.createTempFile(".locket_scrub_", ".tmp", parent != null ? parent : file.getAbsoluteFile().getParentFile());
@@ -100,7 +109,7 @@ public final class LocketExifScrubber {
         boolean strippedAny = false;
         try {
             try (InputStream in = new BufferedInputStream(new FileInputStream(file), 32768);
-                 OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp, false), 32768)) {
+                    OutputStream out = new BufferedOutputStream(new FileOutputStream(tmp, false), 32768)) {
                 int b0 = in.read();
                 int b1 = in.read();
                 if (b0 != 0xFF || b1 != 0xD8) {
@@ -143,7 +152,9 @@ public final class LocketExifScrubber {
                         }
                         out.write(0xFF);
                         out.write(0xDA);
-                        copyRemaining(in, out);
+                        if (copyJpegScanToEoi(in, out)) {
+                            strippedAny = true;
+                        }
                         break;
                     }
                     if ((marker >= 0xD0 && marker <= 0xD7) || marker == 0x01) {
@@ -226,24 +237,38 @@ public final class LocketExifScrubber {
                 Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 return true;
             } catch (IOException | LinkageError | UnsupportedOperationException ignored) {
-                // Fall back to safe in-place copy without deleting the original file first.
+                // Fall back to backup-rename when java.nio.file is unavailable.
             }
         }
-        return copyFileInPlace(tmp, file);
+        return replaceViaBackup(tmp, file);
     }
 
-    private static boolean copyFileInPlace(File source, File target) {
-        if (source == null || target == null || !source.isFile() || !target.canWrite()) {
+    static boolean replaceViaBackup(File tmp, File file) {
+        if (tmp == null || file == null || !tmp.isFile()) {
             return false;
         }
-        try (InputStream in = new BufferedInputStream(new FileInputStream(source), 32768);
-             OutputStream out = new BufferedOutputStream(new FileOutputStream(target, false), 32768)) {
-            copyRemaining(in, out);
-            out.flush();
+        File parent = file.getParentFile();
+        if (parent == null) {
+            parent = file.getAbsoluteFile().getParentFile();
+        }
+        File bak = new File(parent, "." + file.getName() + ".bak." + System.nanoTime());
+        boolean backedUp = false;
+        if (file.exists()) {
+            if (!file.renameTo(bak)) {
+                return false;
+            }
+            backedUp = true;
+        }
+        if (tmp.renameTo(file)) {
+            if (backedUp) {
+                bak.delete();
+            }
             return true;
-        } catch (IOException | RuntimeException ignored) {
-            return false;
         }
+        if (backedUp && !bak.renameTo(file)) {
+            LocketLogger.w("ExifScrubber", "Failed to restore backup for " + file.getName());
+        }
+        return false;
     }
 
     static byte[] buildMinimalExifApp1(int orientation) {
@@ -335,7 +360,8 @@ public final class LocketExifScrubber {
         return modified;
     }
 
-    private static boolean scrubMp4MetaBox(RandomAccessFile raf, long payloadStart, long boxEnd, int depth) throws IOException {
+    private static boolean scrubMp4MetaBox(RandomAccessFile raf, long payloadStart, long boxEnd, int depth)
+            throws IOException {
         if (boxEnd - payloadStart < 12L) {
             return false;
         }
@@ -390,12 +416,8 @@ public final class LocketExifScrubber {
         return modified;
     }
 
-    private static void collectLocationKeyIndices(
-            RandomAccessFile raf,
-            long payloadStart,
-            long boxEnd,
-            Set<Integer> outIndices
-    ) throws IOException {
+    private static void collectLocationKeyIndices(RandomAccessFile raf, long payloadStart,
+            long boxEnd, Set<Integer> outIndices) throws IOException {
         if (boxEnd - payloadStart < 8L) {
             return;
         }
@@ -423,12 +445,8 @@ public final class LocketExifScrubber {
         }
     }
 
-    private static boolean scrubMp4IlstBox(
-            RandomAccessFile raf,
-            long payloadStart,
-            long boxEnd,
-            Set<Integer> locationKeyIndices
-    ) throws IOException {
+    private static boolean scrubMp4IlstBox(RandomAccessFile raf, long payloadStart,
+            long boxEnd, Set<Integer> locationKeyIndices) throws IOException {
         boolean modified = false;
         long pos = payloadStart;
         while (pos + 8L <= boxEnd) {
@@ -478,8 +496,13 @@ public final class LocketExifScrubber {
         if (size < 8L || size > end - offset) {
             return false;
         }
-        return type == BOX_KEYS || type == BOX_ILST || type == BOX_UDTA
-                || type == 0x68646C72 || type == BOX_CXYZ || type == BOX_LOCI || type == BOX_FREE;
+        return type == BOX_KEYS
+                || type == BOX_ILST
+                || type == BOX_UDTA
+                || type == 0x68646C72
+                || type == BOX_CXYZ
+                || type == BOX_LOCI
+                || type == BOX_FREE;
     }
 
     private static void zeroRange(RandomAccessFile raf, long offset, long length) throws IOException {
@@ -518,14 +541,48 @@ public final class LocketExifScrubber {
         return buf;
     }
 
-    private static void copyRemaining(InputStream in, OutputStream out) throws IOException {
+    private static boolean copyJpegScanToEoi(InputStream in, OutputStream out) throws IOException {
+        // Copy SOS segment header first so length/component bytes cannot trigger EOI early.
+        int lenHi = in.read();
+        if (lenHi == -1) {
+            return false;
+        }
+        out.write(lenHi);
+        int lenLo = in.read();
+        if (lenLo == -1) {
+            return false;
+        }
+        out.write(lenLo);
+        int segLen = (lenHi << 8) | lenLo;
+        if (segLen >= 2) {
+            byte[] header = readExact(in, segLen - 2);
+            out.write(header);
+        }
+
+        // Scan entropy-coded bytes and stop right after JPEG EOI (0xFF 0xD9)
+        // so appended Motion Photo MP4 tails (e.g. ©xyz/loci atoms) are dropped.
         byte[] buf = new byte[32768];
+        boolean prevFf = false;
         int n;
         while ((n = in.read(buf)) != -1) {
-            if (n > 0) {
-                out.write(buf, 0, n);
+            for (int i = 0; i < n; i++) {
+                int v = buf[i] & 0xFF;
+                if (prevFf) {
+                    if (v == 0xFF) {
+                        continue;
+                    }
+                    if (v == 0xD9) {
+                        out.write(buf, 0, i + 1);
+                        return (i + 1 < n) || (in.read() != -1);
+                    }
+                    prevFf = false;
+                } else if (v == 0xFF) {
+                    prevFf = true;
+                }
             }
+            out.write(buf, 0, n);
         }
+        return false;
     }
 
     private static boolean startsWith(byte[] data, byte[] prefix) {

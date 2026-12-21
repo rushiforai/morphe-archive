@@ -38,19 +38,15 @@ import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private object CropResultFingerprint : Fingerprint(
-    definingClass = "Lcom/canhub/cropper/CropImageActivity;",
-    name = "u",
-    parameters = listOf("Landroid/net/Uri;", "Ljava/lang/Exception;", "I"),
-    returnType = "V"
-)
+private object CropResultFingerprint : Fingerprint(definingClass = "Lcom/canhub/cropper/CropImageActivity;", name = "u",
+    parameters = listOf("Landroid/net/Uri;", "Ljava/lang/Exception;", "I"), returnType = "V")
 
 @Suppress("unused")
 val locketNoCropPhotoPatch = bytecodePatch(
     name = "Fit photos uncropped",
     description = "Optional toggle that keeps full portrait/landscape gallery photos inside a " +
-            "1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",
-    default = true
+        "1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -59,17 +55,15 @@ val locketNoCropPhotoPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markPhotoNoCropPatchApplied()V"
-            )
+            addInstruction(1,
+                "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markPhotoNoCropPatchApplied()V")
         }
         CropResultFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                invoke-static {p0, p1}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->replaceCropResult(Landroid/app/Activity;Landroid/net/Uri;)Landroid/net/Uri;
+                invoke-static/range {p0 .. p1}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->replaceCropResult(Landroid/app/Activity;Landroid/net/Uri;)Landroid/net/Uri;
                 move-result-object p1
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         val momentMethod = LocketDraftMediaWriteFingerprint.matchSingle().method
@@ -79,7 +73,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
                 ?.contains("Lsb9;->c:Ljava/io/File;") == true
         }
         if (draftFileRead < 0) {
-            throw PatchException("Could not locate the draft photo file read in i2e.c.")
+            throw PatchException("Could not locate the draft photo file read in Lv3e;->c.")
         }
         val draftFileRegister =
             (momentBody[draftFileRead] as OneRegisterInstruction).registerA
@@ -88,7 +82,7 @@ val locketNoCropPhotoPatch = bytecodePatch(
             """
                 invoke-static/range {v$draftFileRegister .. v$draftFileRegister}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->prepareMomentSource(Ljava/io/File;)Ljava/io/File;
                 move-result-object v$draftFileRegister
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

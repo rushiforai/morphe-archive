@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-19.
@@ -89,6 +90,15 @@ public final class DownloadKeepAlive {
         }
 
         void progress(@Nullable String title, int progress, String text) {
+            var job = StreamTransfers.current();
+            if (job != null && job.hold == this) {
+                job.stage = text;
+                job.percent = progress;
+            }
+            display(title, progress, text);
+        }
+
+        void display(@Nullable String title, int progress, String text) {
             this.title = title;
             if (!supported()) {
                 LocalDownloadManager.showDownloadNotification(key, title, progress, true, text);
@@ -104,6 +114,8 @@ public final class DownloadKeepAlive {
         }
 
         void waiting(@Nullable String text) {
+            var job = StreamTransfers.current();
+            if (job != null && job.hold == this) job.waiting = text != null;
             if (!supported()) {
                 if (text != null) LocalDownloadManager.showDownloadNotification(key, title, -1, true, text);
                 return;

@@ -12,6 +12,7 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
@@ -90,7 +91,17 @@ public final class HideAskMusicPatch {
         if (!Settings.hideAskMusic()) {
             for (Map.Entry<View, Integer> entry : hidden.entrySet()) {
                 View view = entry.getKey();
-                if (view != null && view.getVisibility() == View.GONE) view.setVisibility(entry.getValue());
+                // The player's spacer follows its button below, not what it was.
+                if (view == null || extraSpaceId != 0 && view.getId() == extraSpaceId) continue;
+                if (view.getVisibility() == View.GONE) view.setVisibility(entry.getValue());
+            }
+            // YouTube Music hides the button and its spacer together (while a song loads), so the
+            // spacer shows only with its button, or the switch slides off center.
+            for (View view : hidden.keySet()) {
+                if (view == null || view.getId() != playerButtonId || playerButtonId == 0) continue;
+                if (!(view.getParent() instanceof ViewGroup)) continue;
+                View space = extraSpaceId == 0 ? null : ((ViewGroup) view.getParent()).findViewById(extraSpaceId);
+                if (space != null && hidden.containsKey(space)) space.setVisibility(view.getVisibility());
             }
             hidden.clear();
             return;
@@ -101,19 +112,14 @@ public final class HideAskMusicPatch {
     private static void resolve(Activity activity) {
         Resources res = activity.getResources();
         ids = new int[IDS.length];
-        for (int i = 0; i < IDS.length; i++) ids[i] = id(res, activity, IDS[i], "id");
+        for (int i = 0; i < IDS.length; i++) ids[i] = Res.id(activity, IDS[i], "id");
         playerButtonId = ids[0];
-        extraSpaceId = id(res, activity, "top_bar_extra_space", "id");
-        topBarImageId = id(res, activity, "top_bar_menu_item_image_view", "id");
-        int labelId = id(res, activity, "accessibility_ask_music", "string");
+        extraSpaceId = Res.id(activity, "top_bar_extra_space", "id");
+        topBarImageId = Res.id(activity, "top_bar_menu_item_image_view", "id");
+        int labelId = Res.id(activity, "accessibility_ask_music", "string");
         label = labelId == 0 ? "Ask Music" : res.getString(labelId);
     }
 
-    private static int id(Resources res, Activity activity, String name, String type) {
-        // Resources keep the original package name even if the app was renamed (GmsCore support).
-        int id = res.getIdentifier(name, type, "com.google.android.apps.youtube.music");
-        return id != 0 ? id : res.getIdentifier(name, type, activity.getPackageName());
-    }
 
 
     /** @return whether anything was hidden just now */

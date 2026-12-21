@@ -17,20 +17,13 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * RequiredUpdate screen) and launches the update-check coroutine.
  * No-oping it keeps that screen unreachable for this build.
  */
-private object RequireUpdateFingerprint : Fingerprint(
-    definingClass = "Lg81/b0;",
-    name = "Q",
+private object RequireUpdateFingerprint : Fingerprint(definingClass = "Lg86/z;", name = "Q",
     parameters = listOf("Ljava/lang/String;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 @Suppress("unused")
-val claudeBypassForcedUpdatePatch = bytecodePatch(
-    name = "Bypass forced updates",
-    description = "Prevents the server-mandated update screen from blocking this build.",
-    default = false
-) {
+val claudeBypassForcedUpdatePatch = bytecodePatch(name = "Bypass forced updates",
+    description = "Prevents the server-mandated update screen from blocking this build.", default = false) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
     execute {

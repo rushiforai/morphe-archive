@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -14,6 +15,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Layout;
@@ -21,6 +23,7 @@ import android.text.Selection;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.CursorAnchorInfo;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
@@ -36,8 +39,14 @@ import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntim
 
 /**
  * Adaptive floating cursor magnifier loupe shown during spacebar cursor control.
- * Matches the compact rounded stadium loupe style with large magnified text,
- * glowing centered blue caret, edge fade, and horizontal cursor tracking.
+ * Supports two position modes using one unified rounded stadium pill design:
+ * <ul>
+ *   <li>Above keyboard: anchored above the keyboard base area.</li>
+ *   <li>Near cursor: positioned snugly below the cursor line (or cleanly above it when near the
+ *       keyboard) using internal editor layout or {@link CursorAnchorInfo}, with seamless fallback
+ *       to above keyboard when cursor coordinates are unavailable.</li>
+ * </ul>
+ * Preserves Stock, Frosted Glass, and Liquid Glass visual styles.
  */
 public final class GboardCursorMagnifierPopup {
     public static final int STYLE_STOCK = 0;
@@ -46,9 +55,17 @@ public final class GboardCursorMagnifierPopup {
 
     private static final int MAX_SIDE_CHARS = 18;
     private static final int PROBE_CHARS = 48;
+    private static final long ANCHOR_STALE_MS = 2500L;
+    private static final long CURSOR_UPDATE_THROTTLE_MS = 1000L;
 
     private static volatile WeakReference<PopupWindow> popupRef = new WeakReference<>(null);
     private static volatile WeakReference<MagnifierView> viewRef = new WeakReference<>(null);
+
+    private static volatile float lastAnchorX = Float.NaN;
+    private static volatile float lastAnchorTop = Float.NaN;
+    private static volatile float lastAnchorBottom = Float.NaN;
+    private static volatile long lastAnchorAtMs = -1L;
+    private static volatile long lastCursorRequestAtMs = -1L;
 
     private GboardCursorMagnifierPopup() {
     }
@@ -64,6 +81,49 @@ public final class GboardCursorMagnifierPopup {
             this.right = right;
             this.clippedLeft = clippedLeft;
             this.clippedRight = clippedRight;
+        }
+    }
+
+    /**
+     * Stores fresh insertion marker coordinates in screen space when available from the host app.
+     */
+    public static void updateCursorAnchorInfo(CursorAnchorInfo info) {
+        if (info == null) {
+            return;
+        }
+        try {
+            float x = info.getInsertionMarkerHorizontal();
+            float top = info.getInsertionMarkerTop();
+            float bottom = info.getInsertionMarkerBottom();
+            if (Float.isNaN(x) || Float.isNaN(bottom)) {
+                return;
+            }
+            float[] pts = new float[]{x, Float.isNaN(top) ? bottom : top, x, bottom};
+            android.graphics.Matrix matrix = info.getMatrix();
+            if (matrix != null) {
+                matrix.mapPoints(pts);
+            }
+            lastAnchorX = pts[0];
+            lastAnchorTop = pts[1];
+            lastAnchorBottom = pts[3];
+            lastAnchorAtMs = SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void requestCursorUpdatesSafely(InputConnection ic) {
+        if (ic == null) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (lastCursorRequestAtMs >= 0L && (now - lastCursorRequestAtMs) < CURSOR_UPDATE_THROTTLE_MS) {
+            return;
+        }
+        lastCursorRequestAtMs = now;
+        try {
+            ic.requestCursorUpdates(
+                    InputConnection.CURSOR_UPDATE_IMMEDIATE | InputConnection.CURSOR_UPDATE_MONITOR);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -105,6 +165,9 @@ public final class GboardCursorMagnifierPopup {
             return;
         }
         try {
+            int positionMode = GboardCursorMagnifierSettings.getPositionMode(context);
+            boolean wantNearCursor = positionMode == GboardCursorMagnifierSettings.POSITION_NEAR_CURSOR;
+
             WindowText windowText = null;
             float lineFraction = 0.5f;
             if (internalEditor != null) {
@@ -131,6 +194,9 @@ public final class GboardCursorMagnifierPopup {
                     hide();
                     return;
                 }
+                if (wantNearCursor) {
+                    requestCursorUpdatesSafely(ic);
+                }
                 CharSequence before = ic.getTextBeforeCursor(PROBE_CHARS, 0);
                 CharSequence after = ic.getTextAfterCursor(PROBE_CHARS, 0);
                 if (before == null && after == null) {
@@ -155,11 +221,19 @@ public final class GboardCursorMagnifierPopup {
 
             float dp = context.getResources().getDisplayMetrics().density;
             int screenW = context.getResources().getDisplayMetrics().widthPixels;
+            boolean centerLocked = GboardCursorMagnifierSettings.isCenterLocked(context);
+
+            // Unified sleek rounded stadium pill across both position modes.
             int pillW = Math.min(Math.round(152f * dp), Math.max(Math.round(124f * dp), screenW - Math.round(24f * dp)));
             int pillH = Math.round(92f * dp);
 
-            boolean centerLocked = GboardCursorMagnifierSettings.isCenterLocked(context);
-            int[] anchor = resolveAnchorPosition(holder, internalEditor, pillW, pillH, dp, lineFraction, centerLocked);
+            int[] anchor = wantNearCursor
+                    ? resolveNearCursorAnchor(holder, internalEditor, pillW, pillH, dp)
+                    : null;
+            if (anchor == null) {
+                anchor = resolveAnchorPosition(holder, internalEditor, pillW, pillH, dp, lineFraction, centerLocked);
+            }
+
             PopupWindow popup = ensurePopup(context, pillW, pillH, style, dp);
             MagnifierView magView = viewRef.get();
             if (magView == null) {
@@ -175,6 +249,101 @@ public final class GboardCursorMagnifierPopup {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static int[] resolveNearCursorAnchor(
+            View holder, EditText internalEditor, int pillW, int pillH, float dp) {
+        int screenW = holder.getResources().getDisplayMetrics().widthPixels;
+        int screenH = holder.getResources().getDisplayMetrics().heightPixels;
+        int marginX = Math.round(6f * dp);
+        int minTop = Math.round(4f * dp);
+
+        float cursorX = Float.NaN;
+        float cursorTop = Float.NaN;
+        float cursorBottom = Float.NaN;
+        boolean fromCursorAnchor = false;
+
+        if (internalEditor != null && internalEditor.isShown() && internalEditor.getWidth() > 0) {
+            Layout layout = internalEditor.getLayout();
+            Editable text = internalEditor.getText();
+            if (layout != null && text != null) {
+                int[] edLoc = new int[2];
+                internalEditor.getLocationOnScreen(edLoc);
+                int sel = Math.max(0, Math.min(text.length(), Selection.getSelectionEnd(text)));
+                int line = layout.getLineForOffset(sel);
+                cursorX = edLoc[0] + internalEditor.getTotalPaddingLeft()
+                        + layout.getPrimaryHorizontal(sel) - internalEditor.getScrollX();
+                cursorTop = edLoc[1] + internalEditor.getTotalPaddingTop()
+                        + layout.getLineTop(line) - internalEditor.getScrollY();
+                cursorBottom = edLoc[1] + internalEditor.getTotalPaddingTop()
+                        + layout.getLineBottom(line) - internalEditor.getScrollY();
+            }
+        } else {
+            long now = SystemClock.uptimeMillis();
+            if (lastAnchorAtMs >= 0L && (now - lastAnchorAtMs) <= ANCHOR_STALE_MS
+                    && !Float.isNaN(lastAnchorX) && !Float.isNaN(lastAnchorBottom)) {
+                cursorX = lastAnchorX;
+                cursorTop = Float.isNaN(lastAnchorTop) ? lastAnchorBottom : lastAnchorTop;
+                cursorBottom = lastAnchorBottom;
+                fromCursorAnchor = true;
+            }
+        }
+
+        if (Float.isNaN(cursorX) || Float.isNaN(cursorBottom)) {
+            return null;
+        }
+
+        // Subtract top system bar offset when translating host CursorAnchorInfo screen coordinates
+        // to the IME PopupWindow frame so the pill hugs the cursor tightly instead of drifting down.
+        int topInsetOffset = fromCursorAnchor ? getTopFrameOffsetPx(holder) : 0;
+        float adjTop = cursorTop - topInsetOffset;
+        float adjBottom = cursorBottom - topInsetOffset;
+
+        // Determine the top of the keyboard base area so the loupe stays clear of it.
+        int keyboardTop = screenH - topInsetOffset;
+        View baseArea = findKeyboardBaseArea(holder.getRootView());
+        View anchorView = (baseArea != null && baseArea.isShown() && baseArea.getWidth() > 0)
+                ? baseArea
+                : holder;
+        int[] kbLoc = new int[2];
+        anchorView.getLocationOnScreen(kbLoc);
+        if (kbLoc[1] > 0 && kbLoc[1] < screenH) {
+            keyboardTop = kbLoc[1] - topInsetOffset;
+        }
+
+        int x = Math.round(cursorX - pillW * 0.5f);
+        x = Math.max(marginX, Math.min(screenW - pillW - marginX, x));
+
+        // Account for MagnifierView's 4dp inner shadow padding so the visible top border sits
+        // right beneath the bottom of the cursor line (minimal gap like the reference screenshot).
+        int belowY = Math.round(adjBottom - 3f * dp);
+        int y;
+        if (belowY + pillH <= keyboardTop + Math.round(2f * dp)) {
+            y = Math.max(minTop, belowY);
+        } else {
+            // Flip cleanly above the cursor line when there is not enough room before the keyboard.
+            y = Math.max(minTop, Math.round(adjTop - pillH - 4f * dp));
+        }
+        return new int[]{x, y};
+    }
+
+    private static int getTopFrameOffsetPx(View holder) {
+        try {
+            Rect frame = new Rect();
+            holder.getWindowVisibleDisplayFrame(frame);
+            if (frame.top > 0) {
+                return frame.top;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            int resId = holder.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (resId > 0) {
+                return holder.getResources().getDimensionPixelSize(resId);
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0;
     }
 
     private static int currentLineLength(CharSequence text, boolean fromEnd) {
@@ -415,10 +584,10 @@ public final class GboardCursorMagnifierPopup {
             textPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             caretGlowPaint.setStyle(Paint.Style.STROKE);
             caretGlowPaint.setStrokeCap(Paint.Cap.ROUND);
-            caretGlowPaint.setStrokeWidth(8.5f * dp);
+            caretGlowPaint.setStrokeWidth(7.0f * dp);
             caretPaint.setStyle(Paint.Style.STROKE);
             caretPaint.setStrokeCap(Paint.Cap.ROUND);
-            caretPaint.setStrokeWidth(3.4f * dp);
+            caretPaint.setStrokeWidth(2.8f * dp);
         }
 
         void updateState(WindowText wt, int style, boolean dark, boolean amoled, int stockSurface) {
@@ -455,8 +624,8 @@ public final class GboardCursorMagnifierPopup {
             float radius = cardRect.height() * 0.5f;
 
             int textColor;
-            int caretCore;
-            int caretGlow;
+            int caretCore = dark ? 0xFF5CAEFF : 0xFF0381FE;
+            int caretGlow = dark ? 0xA03E91FF : 0x700381FE;
             if (style == STYLE_LIQUID_GLASS) {
                 int topColor = dark ? 0xD92B303A : 0xE6FFFFFF;
                 int botColor = dark ? 0xD91A1D24 : 0xD9EEF2F8;
@@ -479,8 +648,6 @@ public final class GboardCursorMagnifierPopup {
                 canvas.drawRoundRect(innerRect, radius - 1.2f * dp, radius - 1.2f * dp, specPaint);
 
                 textColor = dark ? 0xFFF7F9FC : 0xFF14171C;
-                caretCore = dark ? 0xFF8BB0FF : 0xFF2B6EF2;
-                caretGlow = dark ? 0x807FA6FF : 0x552B6EF2;
             } else if (style == STYLE_FROSTED_GLASS) {
                 bgPaint.setShader(null);
                 bgPaint.setColor(dark ? (amoled ? 0xEA0C0E12 : 0xE01C2026) : 0xE6F4F6FA);
@@ -492,8 +659,6 @@ public final class GboardCursorMagnifierPopup {
                 canvas.drawRoundRect(cardRect, radius, radius, borderPaint);
 
                 textColor = dark ? 0xFFF5F7FA : 0xFF181C22;
-                caretCore = dark ? 0xFF8BB0FF : 0xFF2B6EF2;
-                caretGlow = dark ? 0x7A7FA6FF : 0x502B6EF2;
             } else {
                 bgPaint.setShader(null);
                 bgPaint.setColor(stockSurface);
@@ -505,8 +670,6 @@ public final class GboardCursorMagnifierPopup {
                 canvas.drawRoundRect(cardRect, radius, radius, borderPaint);
 
                 textColor = dark ? 0xFFF5F7FA : 0xFF181C22;
-                caretCore = dark ? 0xFF8BB0FF : 0xFF2B6EF2;
-                caretGlow = dark ? 0x7A7FA6FF : 0x502B6EF2;
             }
 
             float leftW = textPaint.measureText(left);
@@ -516,7 +679,7 @@ public final class GboardCursorMagnifierPopup {
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float baseline = cardRect.centerY() - (fm.ascent + fm.descent) * 0.5f;
 
-            // Soft fade out near the left/right edges of the rounded stadium loupe
+            // Soft fade out near the left/right edges of the rounded stadium loupe.
             float fadeEdge = cardRect.left + 8f * dp;
             float fadeInnerL = cardRect.left + 24f * dp;
             float fadeInnerR = cardRect.right - 24f * dp;
@@ -553,9 +716,9 @@ public final class GboardCursorMagnifierPopup {
             }
             textPaint.setShader(null);
 
-            float caretHalfH = cardRect.height() * 0.35f;
+            float caretHalfH = cardRect.height() * 0.25f;
             caretGlowPaint.setColor(caretGlow);
-            caretGlowPaint.setShadowLayer(6f * dp, 0f, 0f, caretGlow);
+            caretGlowPaint.setShadowLayer(5.5f * dp, 0f, 0f, caretGlow);
             canvas.drawLine(caretX, cardRect.centerY() - caretHalfH,
                     caretX, cardRect.centerY() + caretHalfH, caretGlowPaint);
             caretGlowPaint.clearShadowLayer();

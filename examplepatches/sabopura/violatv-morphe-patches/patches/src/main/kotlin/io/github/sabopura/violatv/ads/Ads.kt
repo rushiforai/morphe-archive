@@ -61,6 +61,7 @@ private const val MEDIA_PLAYER = "Lcom/amazonaws/ivs/player/MediaPlayer;"
 private const val IVS_PLAYER = "Lcom/amazonaws/ivs/player/Player;"
 private const val RN_SLOT = "Lcom/twitchrn/player/PlaybackSlot;"
 private const val RN_CUSTODY = "Lcom/twitchrn/player/PlayerCustody;"
+private const val RN_HELD_CUES = "Lcom/twitchrn/player/HeldAdCueReplay;"
 private const val BASE_VIEW_DELEGATE = "Ltv/twitch/android/core/mvp/viewdelegate/BaseViewDelegate;"
 private const val OBJECT = "Ljava/lang/Object;"
 
@@ -254,6 +255,27 @@ val adsPatch = bytecodePatch(name = Group.ADS.patchName, description = Group.ADS
             hook(slotMethod("routeAdCue", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnCue"), listOf(Arg.This, Arg.Param(0)), Result.Void))
             hook(slotMethod("setStreamUrl", listOf("Ljava/lang/String;")), Hook.SkipIf(Ext(STREAM_ADS, "rnLoading"), listOf(Arg.This, Arg.Param(0)), Result.Void))
             hook(slotMethod("release", listOf()), Hook.SkipIf(Ext(STREAM_ADS, "loading"), listOf(Arg.This), Result.Void))
+            part("warm_preload") {
+                if (slotFields["ownsAdState"] != "Z" ||
+                    slotFields["lastSourceFence"] != "Ljava/lang/Runnable;" ||
+                    slotFields["loadedUrl"] != "Ljava/lang/String;"
+                ) {
+                    throw PatchException("the React Native player holds no preload ad state fields")
+                }
+                val adoptCall = "$RN_HELD_CUES->adopt(Ljava/util/List;Z)Z"
+                val adoptWarm = slot.methods.singleOrNull {
+                    it.name == "adoptWarmPlayer" && it.returnType == "V" &&
+                        it.implementation?.instructions?.any { ins ->
+                            ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == adoptCall
+                        } == true
+                } ?: throw PatchException("the React Native player has no adoptWarmPlayer adopting held cues")
+                bridge(Ext(STREAM_ADS, "adoptHeldCues"), adoptCall)
+                hook(adoptWarm, Hook.ReplaceCalls(adoptCall, Ext(STREAM_ADS, "rnAdoptCues"), withThis = true))
+                hook(
+                    slotMethod("handleMetadata", listOf("Ljava/lang/String;", "Ljava/nio/ByteBuffer;")),
+                    Hook.SkipIf(Ext(STREAM_ADS, "rnMetadata"), listOf(Arg.This, Arg.Param(0), Arg.Param(1)), Result.Void),
+                )
+            }
         }
 
         applyFeature(Registry.stitchedAds) {

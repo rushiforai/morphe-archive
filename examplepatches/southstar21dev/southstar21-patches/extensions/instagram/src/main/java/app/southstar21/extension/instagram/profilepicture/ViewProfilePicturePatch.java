@@ -20,13 +20,16 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.SystemColors;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.WeakHashMap;
 
-import app.southstar21.extension.instagram.settings.Icons;
+import app.southstar21.extension.shared.settings.Icons;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
+import app.southstar21.extension.instagram.Health;
 
 /**
  * View profile picture patch: a small button on the profile picture of profile pages that
@@ -39,19 +42,24 @@ import app.southstar21.extension.instagram.settings.Setting;
  *       to the one the page last loaded from the network.</li>
  * </ul>
  */
-@SuppressWarnings("unused")
 public final class ViewProfilePicturePatch {
-    private static final String TAG = "ViewProfilePicture";
+    /** Where its parts record that they stopped working. */
+    private static final Health.Feature BUTTON = Health.feature("View profile picture", "Profile picture button"),
+            VIEWER = Health.feature("View profile picture", "Opening the picture");
+
+    private static final String TAG = "southstar21/ViewProfilePicture";
     private static final String PACKAGE = "com.instagram.android";
     private static final String ACTION_BAR_CLASS = "com.instagram.profile.actionbar.ProfileActionBar";
     private static final String TAB_CONTROLLER_CLASS = "com.instagram.profile.fragment.UserDetailTabController";
 
     public static final PatchSettings SETTINGS = new PatchSettings("profile_picture",
-            "Profile picture",
+            "View profile picture",
             "A button on profile pictures that shows them in full size and saves them.",
             ViewProfilePicturePatch::isIncluded,
             new Setting[0])
-            .icon(Icons.Glyph.PICTURE, 0xFFAF52DE)
+            .scenes(ProfilePictureScene::create)
+            .heroes(PicHero::create, "Every profile picture, full size")
+            .icon(Icons.Glyph.PICTURE, SystemColors.PURPLE_LIGHT)
             .about("Adds a small button on the profile picture of every profile page. It opens the picture "
                     + "full screen in its original size, where you can zoom in and save it to Pictures/Instagram "
                     + "exactly as Instagram serves it.",
@@ -63,6 +71,8 @@ public final class ViewProfilePicturePatch {
      * Weak, so closed profiles are forgotten.
      */
     private static final WeakHashMap<Object, Object> profiles = new WeakHashMap<>();
+    /** The button on each profile page. Weak both ways: the button holds views of its page. */
+    private static final WeakHashMap<View, WeakReference<PictureButton>> buttons = new WeakHashMap<>();
 
     private static Field actionBarField;
     private static Field tabControllerField;
@@ -74,23 +84,31 @@ public final class ViewProfilePicturePatch {
     private static int avatarId;
 
     /** The patch makes this return true, so the menu only shows patches that were applied. */
+    @SuppressWarnings("unused")
     public static boolean isIncluded() {
         return false;
     }
 
     // The methods below are overwritten by the patch to call Instagram's obfuscated getters.
 
-    /** User's ProfilePicUrlInfo for the full size picture, or null if it wasn't loaded. */
-    public static Object hdProfilePicInfo(Object user) {
+    /** One of User's fields, by the hash code of its name (User's own getter for all of them). */
+    @SuppressWarnings("unused")
+    public static Object userField(Object user, int key) {
         return null;
     }
 
-    /** User's ImageUrl for the regular, small profile picture. */
-    public static Object profilePicUrl(Object user) {
-        return null;
+    /** User's ProfilePicUrlInfo for the full size picture, or null if it wasn't loaded. */
+    private static Object hdProfilePicInfo(Object user) {
+        return userField(user, "hd_profile_pic_url_info".hashCode());
+    }
+
+    /** The regular, small profile picture's url. */
+    private static Object profilePicUrl(Object user) {
+        return userField(user, "profile_pic_url".hashCode());
     }
 
     /** UserDetailTabController's current user. */
+    @SuppressWarnings("unused")
     public static Object tabControllerUser(Object tabController) {
         return null;
     }
@@ -102,18 +120,21 @@ public final class ViewProfilePicturePatch {
      * the button shows whichever activity the profile opens in (the main one, or the modal
      * one used for profiles opened from DMs, notifications, ...).
      */
+    @SuppressWarnings("unused")
     public static void onProfileCreated(Object fragment, View page) {
         if (fragment == null) return;
         synchronized (profiles) {
             if (!profiles.containsKey(fragment)) profiles.put(fragment, null);
         }
         try {
-            if (page == null || !SETTINGS.isActive()) return;
+            // Watched even while the patch is off, so switching it on shows the button on open pages.
+            if (page == null) return;
             ViewTreeObserver.OnGlobalLayoutListener onLayout = () -> {
                 try {
                     install(fragment, page);
                 } catch (Throwable t) {
                     Log.e(TAG, "Failed to add button", t);
+                    Health.report(BUTTON, t);
                 }
             };
             page.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -130,10 +151,12 @@ public final class ViewProfilePicturePatch {
             if (page.isAttachedToWindow()) page.getViewTreeObserver().addOnGlobalLayoutListener(onLayout);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to watch profile", t);
+            Health.report(BUTTON, t);
         }
     }
 
     /** Called when a profile page has loaded its user from the network. */
+    @SuppressWarnings("unused")
     public static void onProfileUserLoaded(Object fragment, Object user) {
         if (fragment == null || user == null) return;
         synchronized (profiles) {
@@ -146,6 +169,17 @@ public final class ViewProfilePicturePatch {
     // region Button
 
     private static void install(Object fragment, View page) {
+        WeakReference<PictureButton> added = buttons.get(page);
+        PictureButton existing = added == null ? null : added.get();
+        if (!SETTINGS.isActive()) {
+            if (existing != null && existing.getParent() instanceof ViewGroup) {
+                ((ViewGroup) existing.getParent()).removeView(existing);
+            }
+            buttons.remove(page);
+            return;
+        }
+        // Runs on every layout of the window, so a page that has its button stops here.
+        if (existing != null && existing.isAttachedToWindow()) return;
         resolveIds(page.getResources());
         if (frameId == 0) return;
         View frame = page.findViewById(frameId);
@@ -157,12 +191,14 @@ public final class ViewProfilePicturePatch {
             if (host.getChildAt(i) instanceof PictureButton) return;
         }
         float density = page.getResources().getDisplayMetrics().density;
-        int size = Math.round(26 * density);
+        // The badge is drawn smaller, in the middle: this is the size of its touch target.
+        int size = Dims.dp(density, 48);
         PictureButton button = new PictureButton(page.getContext(), frame, ring);
         button.setOnClickListener(v -> open(v, fragment));
         // Added last with elevation, so it's drawn over the avatar and its story ring.
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
         host.addView(button, params);
+        buttons.put(page, new WeakReference<>(button));
         button.setElevation(4 * density);
         button.setTranslationZ(4 * density);
     }
@@ -228,6 +264,7 @@ public final class ViewProfilePicturePatch {
             ProfilePictureViewer.show(activity, avatar, username(fragment, page), smallUrl, hdUrl);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to open profile picture", t);
+            Health.report(VIEWER, t);
         }
     }
 
@@ -246,12 +283,6 @@ public final class ViewProfilePicturePatch {
     // endregion
 
     // region Profile pages
-
-    private static ArrayList<Object> fragments() {
-        synchronized (profiles) {
-            return new ArrayList<>(profiles.keySet());
-        }
-    }
 
     private static Object loadedUser(Object fragment) {
         synchronized (profiles) {
@@ -310,6 +341,8 @@ public final class ViewProfilePicturePatch {
     /** Calls getUrl() on a ProfilePicUrlInfo or ImageUrl, both real interface methods. */
     private static String url(Object picture) {
         if (picture == null) return null;
+        // The small picture comes as its url, the full size one as a picture info.
+        if (picture instanceof String) return ((String) picture).isEmpty() ? null : (String) picture;
         try {
             Object url = picture.getClass().getMethod("getUrl").invoke(picture);
             return url instanceof String && !((String) url).isEmpty() ? (String) url : null;
@@ -333,6 +366,17 @@ public final class ViewProfilePicturePatch {
      */
     @SuppressLint("ViewConstructor")
     private static final class PictureButton extends View {
+        /**
+         * The badge's radius and its ring in the page's color, in dp: the size of the story "+"
+         * on your own profile, a 17.5dp circle in a 2.25dp ring.
+         */
+        private static final float BADGE_RADIUS = 11;
+        private static final float RING = 2.25f;
+        /**
+         * How far the badge's center sits from the avatar's, across and down, as a share of the
+         * avatar's radius: where the story "+" sits on the other side.
+         */
+        private static final float OFFSET = 0.733f;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -357,13 +401,12 @@ public final class ViewProfilePicturePatch {
             outline.setColor(dark ? Color.BLACK : Color.WHITE);
             glyph.setColor(dark ? Color.WHITE : Color.BLACK);
             glyph.setStyle(Paint.Style.STROKE);
-            glyph.setStrokeWidth(1.75f * density);
+            glyph.setStrokeWidth(1.5f * density);
             glyph.setStrokeCap(Paint.Cap.ROUND);
             glyph.setStrokeJoin(Paint.Join.ROUND);
             setContentDescription("View profile picture");
             setClickable(true);
             setFocusable(true);
-            setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         }
 
         @Override
@@ -384,7 +427,7 @@ public final class ViewProfilePicturePatch {
          */
         private void follow() {
             View anchor = ring != null && ring.isShown() && ring.getWidth() > 0 ? ring : frame;
-            boolean shown = frame.isShown() && frame.getWidth() > 0 && anchor.isAttachedToWindow();
+            boolean shown = SETTINGS.isActive() && frame.isShown() && frame.getWidth() > 0 && anchor.isAttachedToWindow();
             int visibility = shown ? VISIBLE : INVISIBLE;
             if (getVisibility() != visibility) setVisibility(visibility);
             if (!shown || !(getParent() instanceof View)) return;
@@ -394,8 +437,8 @@ public final class ViewProfilePicturePatch {
             float ax = location[0], ay = location[1];
             host.getLocationInWindow(location);
             float r = Math.min(anchor.getWidth(), anchor.getHeight()) / 2f;
-            float cx = ax - location[0] + anchor.getWidth() / 2f - r * 0.7071f;
-            float cy = ay - location[1] + anchor.getHeight() / 2f + r * 0.7071f;
+            float cx = ax - location[0] + anchor.getWidth() / 2f - r * OFFSET;
+            float cy = ay - location[1] + anchor.getHeight() / 2f + r * OFFSET;
             float tx = cx - getWidth() / 2f - getLeft() + host.getScrollX();
             float ty = cy - getHeight() / 2f - getTop() + host.getScrollY();
             if (getTranslationX() != tx) setTranslationX(tx);
@@ -422,11 +465,11 @@ public final class ViewProfilePicturePatch {
         @Override
         protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
-            float cx = w / 2f, cy = h / 2f, r = Math.min(w, h) / 2f;
+            float cx = w / 2f, cy = h / 2f, r = Math.min(BADGE_RADIUS * density, Math.min(w, h) / 2f);
             canvas.drawCircle(cx, cy, r, outline);
-            canvas.drawCircle(cx, cy, r - 2 * density, fill);
+            canvas.drawCircle(cx, cy, r - RING * density, fill);
             // Four corner brackets (fullscreen).
-            float half = 5.5f * density, arm = 3f * density;
+            float half = 4.25f * density, arm = 2.5f * density;
             path.reset();
             for (int sx = -1; sx <= 1; sx += 2) {
                 for (int sy = -1; sy <= 1; sy += 2) {

@@ -11,6 +11,9 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import app.template.extension.shared.settings.MorpheFab;
+import app.template.extension.shared.settings.MorpheShortcut;
+
 /**
  * The "Morphe patches" button on Runna's own profile page, next to the
  * "EDIT PROFILE" button in the upper part of the page.
@@ -34,6 +37,7 @@ public final class RunnaProfileEntry {
     private static FrameLayout button;
     private static ViewGroup contentRoot;
     private static long lastScan;
+    private static long lastShortcutCheck;
     private static Runnable ticker;
 
     /** Collects a short list of visible texts for the one-shot diagnostic log. */
@@ -67,9 +71,7 @@ public final class RunnaProfileEntry {
                 }
                 contentRoot = content;
                 if (button == null) button = buildButton(activity);
-                content.addView(button, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.START));
+                content.addView(button, MorpheFab.fabParams(activity));
                 button.setVisibility(View.GONE);
                 content.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                     @Override
@@ -105,6 +107,14 @@ public final class RunnaProfileEntry {
                             return;
                         }
                         reconcile(a);
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastShortcutCheck >= 1500) {
+                            lastShortcutCheck = now;
+                            // Runna's quick-action module clears all dynamic shortcuts on
+                            // startup/navigation; keep "Morphe settings" present without
+                            // touching the app's own entries (ensure is idempotent/add-only).
+                            MorpheShortcut.ensure(a, RunnaSettingsActivity.class);
+                        }
                         a.getWindow().getDecorView().postDelayed(this, 300);
                     }
                 };
@@ -116,7 +126,7 @@ public final class RunnaProfileEntry {
         }
     }
 
-    /** Re-position/visibility pass; cheap when throttled, silent on any failure. */
+    /** Show the bottom-right Morphe "M" FAB only while the profile marker is on screen. */
     private static void sync(Activity activity) {
         try {
             if (!wired || button == null || contentRoot == null) return;
@@ -124,30 +134,12 @@ public final class RunnaProfileEntry {
             if (now - lastScan < SCAN_INTERVAL_MS) return;
             lastScan = now;
 
-            int[] contentOrigin = new int[2];
-            contentRoot.getLocationOnScreen(contentOrigin);
-
-            ScanResult scan = scan(contentRoot);
-            View markerView = scan.marker;
-
-            // On the profile page the upsell card is hijacked in place: Runna
-            // renders the card itself, so it keeps the app's own look and opens
-            // the Morphe settings instead. The standalone button is only the
-            // fallback for when the card is not on the page.
-            if (markerView != null && scan.card != null
-                    && RunnaReferCardHijack.apply(scan.card, activity)) {
-                if (button.getVisibility() != View.GONE) {
-                    button.setVisibility(View.GONE);
-                }
-                return;
-            }
-
+            View markerView = findTextView(contentRoot, MARKER, 0);
             if (markerView == null) {
                 if (button.getVisibility() != View.GONE) {
                     android.util.Log.i("MorpheRunna", "entry hidden (marker gone)");
                 }
                 button.setVisibility(View.GONE);
-                // One-shot diagnostic of what the scan actually sees on this screen.
                 if (!dumpedOnce) {
                     dumpedOnce = true;
                     StringBuilder sb = new StringBuilder();
@@ -156,38 +148,7 @@ public final class RunnaProfileEntry {
                 }
                 return;
             }
-            if (button.getVisibility() != View.VISIBLE) {
-                android.util.Log.i("MorpheRunna", "entry marker found at "
-                    + markerView.getWidth() + "x" + markerView.getHeight());
-            }
             dumpedOnce = false;
-
-            // The marker text sits inside the white "EDIT PROFILE" pill. Use the
-            // pill's own bounds when its container is pill-shaped, so the entry
-            // never lands under the button.
-            int[] anchor = new int[2];
-            int anchorWidth = markerView.getWidth();
-            int anchorHeight = markerView.getHeight();
-            markerView.getLocationOnScreen(anchor);
-            View container = markerView.getParent() instanceof View ? (View) markerView.getParent() : null;
-            if (container != null && container.getWidth() > 0
-                    && container.getWidth() <= markerView.getWidth() + dp(activity, 140)) {
-                container.getLocationOnScreen(anchor);
-                anchorWidth = container.getWidth();
-                anchorHeight = container.getHeight();
-            }
-
-            // Right of the EDIT PROFILE pill, on the same row.
-            int left = anchor[0] + anchorWidth - contentOrigin[0] + dp(activity, 8);
-            int top = anchor[1] - contentOrigin[1]
-                    + Math.max(0, (anchorHeight - dp(activity, 22)) / 2);
-
-            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) button.getLayoutParams();
-            params.leftMargin = left;
-            params.topMargin = top;
-            params.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-            params.height = Math.max(dp(activity, 24), Math.min(dp(activity, 40), anchorHeight));
-            button.setLayoutParams(params);
             button.setVisibility(View.VISIBLE);
         } catch (Throwable ignored) {
         }
@@ -288,34 +249,9 @@ public final class RunnaProfileEntry {
     }
 
     private static FrameLayout buildButton(final Activity activity) {
-        FrameLayout row = new FrameLayout(activity);
-        GradientDrawable bg = new GradientDrawable();
-        // Runna's own card colour, so the entry reads as part of the page.
-        bg.setColor(Color.rgb(37, 43, 52));
-        bg.setCornerRadius(dp(activity, 18));
-        row.setBackground(bg);
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setPadding(dp(activity, 14), 0, dp(activity, 14), 0);
-        row.setOnClickListener(v -> {
-            try {
-                activity.startActivity(new android.content.Intent(activity, RunnaSettingsActivity.class));
-            } catch (Throwable ignored) {
-            }
-        });
-
-        TextView label = new TextView(activity);
-        label.setText("Morphe patches");
-        // Runna's accent colour ("neptune").
-        label.setTextColor(Color.rgb(53, 204, 182));
-        label.setTextSize(12);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setGravity(Gravity.CENTER);
-        row.addView(label, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-            Gravity.CENTER));
-
-        return row;
+        // Runna's accent colour ("neptune") on the shared Morphe "M" FAB.
+        return MorpheFab.create(activity, Color.rgb(53, 204, 182),
+                RunnaSettingsActivity.class.getName());
     }
 
     private static int dp(Activity activity, int value) {

@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
@@ -59,5 +61,5 @@ internal fun BytecodePatchContext.applyStravaModuleLoggingGuard() {
         )
     }
 
-    println("Morphe settings: module-data-logging crash guard wired")
+    patchLog("Morphe settings: module-data-logging crash guard wired")
 }

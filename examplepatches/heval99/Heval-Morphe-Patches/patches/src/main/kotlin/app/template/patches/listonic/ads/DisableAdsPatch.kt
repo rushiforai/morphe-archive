@@ -5,6 +5,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_LISTONIC
 import app.template.patches.shared.addInstructionChecked
+import app.template.patches.shared.addInstructionsWithLabelsChecked
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -44,5 +46,27 @@ val disableAdsPatch = bytecodePatch(
         // 3. AppConfiguration.isAdsEnabled false: the bottom banner composable reads it and then
         // does not reserve its slot.
         AppConfigurationConstructorFingerprint.method.addInstructionChecked(0, "const/4 p5, 0x0")
+
+        // 4. The ad consent form (UMP, for the ad partners) is not shown on its own: showIfNeeded
+        // reports it dismissed at once (the app's own callback), so the start-up flow goes on.
+        ConsentShowIfNeededFingerprint.method.apply {
+            val onDismissed = parameterTypes[1].toString()
+            val callback = classDefByOrNull(onDismissed)
+                ?: throw PatchException("Disable ads: consent callback type $onDismissed not found")
+            if (!AccessFlags.INTERFACE.isSet(callback.accessFlags) ||
+                callback.methods.none { it.name == "invoke" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" }
+            ) {
+                throw PatchException("Disable ads: consent callback $onDismissed is not a no-argument function interface")
+            }
+            addInstructionsWithLabelsChecked(
+                0,
+                """
+                    if-eqz p2, :done
+                    invoke-interface {p2}, $onDismissed->invoke()Ljava/lang/Object;
+                    :done
+                    return-void
+                """,
+            )
+        }
     }
 }

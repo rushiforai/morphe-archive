@@ -31,13 +31,29 @@ internal object SportsAdCardViewSetDataFingerprint : Fingerprint(
 // the remote config keys, so the class is found by two of them. Its public no-arg boolean getters
 // are the ad switches read outside the class: taboolaNativePencilAdEnabled (12.10.3: a()),
 // taboolaStreamAdEnabled (b(): the Taboola stream ad view hides itself when false) and useGamAds
-// (c(): the GAM pencil prefetch queue and the extra scores-list ad slots).
+// (c(): the GAM pencil prefetch queue and the extra scores-list ad slots). 12.31.0 keeps two
+// getters (a() Taboola native pencil, b() useGamAds); the stream switch is inlined into the view.
 internal object AdConfigManagerClinitFingerprint : Fingerprint(
     name = "<clinit>",
     strings = listOf(
         string("stream_taboola_ad_enabled", StringComparisonType.CONTAINS),
         string("sponsored_moments_use_gam_ads", StringComparisonType.CONTAINS),
     ),
+)
+
+// The Taboola stream ad view's typed setData. From 12.31.0 R8 inlines the taboolaStreamAdEnabled
+// getter here (config delegate read of the manager's property array, then booleanValue), so the
+// getter loop above no longer covers it. The view class is R8-renamed, but it keeps its Kotlin
+// property getter getSponsoredMomentsTaboolaStreamAdManager, which pins it.
+internal object TaboolaStreamAdViewSetDataFingerprint : Fingerprint(
+    name = "setData",
+    returnType = "V",
+    custom = { method, classDef ->
+        method.implementation != null &&
+            method.parameterTypes.size == 1 &&
+            method.parameterTypes[0].toString() != "Ljava/lang/Object;" &&
+            classDef.methods.any { it.name == "getSponsoredMomentsTaboolaStreamAdManager" }
+    },
 )
 
 // SapiMediaItem.getAdTagUri(): the IMA VAST tag of a Yahoo video. MediaItem is an interface with a

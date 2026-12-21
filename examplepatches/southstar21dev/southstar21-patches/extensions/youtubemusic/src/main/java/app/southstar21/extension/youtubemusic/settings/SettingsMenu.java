@@ -1,5 +1,6 @@
 package app.southstar21.extension.youtubemusic.settings;
 
+import android.animation.TimeInterpolator;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -15,22 +16,25 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.animation.PathInterpolator;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
+import app.southstar21.extension.shared.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.ColorMath;
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.RestartSplash;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
@@ -43,43 +47,43 @@ import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
  * needs no resources.
  * <p>
  * Patches and their settings are declared in {@link Patches}. A patch's page is built from its
- * {@link PatchSettings} groups by {@link #buildPatchPage}. The pieces here that pages are made of (frame, cards, rows, sheets)
+ * {@link PatchSettings} groups by {@link MenuPatchPages#buildPatchPage}. The pieces here that pages are made of (frame, cards, rows, sheets)
  * are package-private for them.
+ * <p>
+ * This class opens and closes the menu, moves between pages and builds their frame and the blocks
+ * they're made of; each of its parts is a class of its own, made with the menu: the home
+ * ({@link MenuHome}), a patch's page ({@link MenuPatchPages}), search ({@link MenuSearch}), the
+ * rows ({@link MenuRows}), the sheets ({@link MenuSheets}), the restart banner ({@link MenuRestart})
+ * and the undo bar ({@link MenuUndo}).
  */
 @SuppressWarnings("deprecation")
 public final class SettingsMenu {
-    private static final long PUSH_MS = 320;
+    static final long PUSH_MS = 320;
+    /** Press feedback: how far an icon or a row's icon dips, and how far a button or pill does. */
+    static final float PRESS_ICON = 0.92f, PRESS_BUTTON = 0.97f;
+    /** The gap that stands in for a card's missing heading, on the home and on every page. */
+    static final int UNTITLED_GAP_DP = 20;
+    /** Line spacing of the small print under a card, on the home and on every page. */
+    static final float FOOTNOTE_SPACING = 1.2f;
 
-    private final Activity activity;
-    private final float density;
+    final Activity activity;
+    final float density;
     /** YouTube Music is always dark. */
-    private final boolean dark = true;
+    final boolean dark = true;
 
-    private Dialog dialog;
-    private FrameLayout root;
-    private FrameLayout pages;
-    private View restartBanner;
-    private TextView restartTitle, restartSummary;
-    /**
-     * Each restart setting's value when it was first changed since YouTube Music started, by key.
-     * Kept while the app runs, not just while the menu is open: a change made before the menu was
-     * closed still waits for the restart when it opens again. A restart starts them afresh.
-     */
-    private static final Map<String, Object> restartOriginal = new HashMap<>();
+    Dialog dialog;
+    FrameLayout root;
+    FrameLayout pages;
+    View restartBanner;
     /** Restart settings now different from that value: key to the name shown in the banner. */
-    private static final Map<String, String> restartChanged = new LinkedHashMap<>();
+    static final Map<String, String> restartChanged = new LinkedHashMap<>();
     /** The "changed" dots on screen, by setting key. */
     private final Map<String, List<View>> dots = new HashMap<>();
-    private View undoBar;
-    private TextView undoText;
-    private Runnable undoAction;
-    private final Runnable hideUndoLater = this::hideUndo;
-    /** What's typed in search, kept so the page comes back with it after opening a result. */
-    private String searchQuery = "";
+    View undoBar;
     /** The key of a row to scroll to and make glow on the next page pushed, after picking it in search. */
-    private String pendingReveal;
+    String pendingReveal;
     /** The icon of the row just tapped, flown into the next page's header. */
-    private View sharedIcon;
+    View sharedIcon;
     /** The system's predictive back callback (API 34+). */
     private Object backCallback;
     private boolean backRegistered;
@@ -88,8 +92,23 @@ public final class SettingsMenu {
     /** Open pages, the list at the bottom. */
     private final ArrayDeque<Page> stack = new ArrayDeque<>();
     /** Set while a page slides, so a quick second tap or back press can't mix up the pages. */
-    private boolean animating;
+    boolean animating;
     /** A back press that came while a page slid: it goes back once the page is in place. */
+    /** Lets the rows of the page on top arrive one by one ({@link Motion#cascade}), {@code delayMs} from now. */
+    private void cascadeTopPage(long delayMs) {
+        if (pages.getChildCount() == 0) return;
+        View top = pages.getChildAt(pages.getChildCount() - 1);
+        ScrollView scroll = top instanceof ViewGroup ? findScroll((ViewGroup) top) : null;
+        if (scroll != null && scroll.getChildAt(0) instanceof ViewGroup) {
+            Motion.cascade((ViewGroup) scroll.getChildAt(0), delayMs);
+        }
+    }
+
+    /** Which way a page slides in from: 1 from the right, -1 from the left when laid out right to left. */
+    private float slide() {
+        return Dims.isRtl(activity) ? -1f : 1f;
+    }
+
     private boolean backQueued;
     /** The page sliding away while going back; the page under it is already the one on top. */
     private View leaving;
@@ -97,7 +116,14 @@ public final class SettingsMenu {
     private final List<View> behind = new ArrayList<>();
     /** Shades YouTube Music while the menu covers it. */
     private View scrim;
-    private boolean closing;
+    boolean closing;
+    final MenuHome home;
+    final MenuPatchPages patchPages;
+    final MenuSearch search;
+    final MenuRows rows;
+    final MenuSheets sheets;
+    final MenuRestart restart;
+    final MenuUndo undo;
 
     /** A page and how to build it again, so a page shows what changed when it's back on top. */
     interface Page {
@@ -142,7 +168,16 @@ public final class SettingsMenu {
 
     private SettingsMenu(Activity activity) {
         this.activity = activity;
+        // YouTube Music's bar is always glass, so the menu's switches and sliders are too.
+        Fluid.setControlStyle(() -> true);
         this.density = activity.getResources().getDisplayMetrics().density;
+        home = new MenuHome(this);
+        patchPages = new MenuPatchPages(this);
+        search = new MenuSearch(this);
+        rows = new MenuRows(this);
+        sheets = new MenuSheets(this);
+        restart = new MenuRestart(this);
+        undo = new MenuUndo(this);
     }
 
     // region Opening and closing
@@ -206,7 +241,8 @@ public final class SettingsMenu {
         shell.addView(buildRoot(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         // Changes from an earlier visit that still wait for a restart.
-        if (!restartChanged.isEmpty()) updateRestartBanner();
+        if (!restartChanged.isEmpty()) restart.updateRestartBanner();
+        Fluid.mirrorText(shell);
         dialog.setContentView(shell);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -233,8 +269,12 @@ public final class SettingsMenu {
                 view.setScaleY(1f);
             }
         });
-        push(this::buildPatchList, false);
+        push(home::buildPatchList, false);
+        // The first page's rows arrive one by one as the menu grows open, like any page opened later.
+        cascadeTopPage(OPEN_MS / 4);
         root.setAlpha(0f);
+        // Rebuilt under it (a new font or display size): the menu goes with its activity, not leaked.
+        BottomSheet.dismissWithActivity(activity, dialog);
         dialog.show();
         updateBackCallback();
         root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
@@ -248,7 +288,7 @@ public final class SettingsMenu {
                 android.view.Choreographer c = android.view.Choreographer.getInstance();
                 // Not if it's already closing (back pressed this soon).
                 c.postFrameCallback(t1 -> c.postFrameCallback(t2 -> {
-                    if (!closing) animateOpen(1f, OPEN_MS, OPEN_CURVE, null);
+                    if (!closing) animateOpen(1f, OPEN_MS, Motion.SPRING, null);
                 }));
                 return true;
             }
@@ -256,9 +296,6 @@ public final class SettingsMenu {
     }
 
     private static final long OPEN_MS = 520;
-    /** Quick out of the icon, then settles, never growing past the screen. */
-    private static final PathInterpolator OPEN_CURVE = new PathInterpolator(0.25f, 1f, 0.35f, 1f);
-    private static final PathInterpolator CLOSE_CURVE = new PathInterpolator(0.3f, 0.8f, 0.3f, 1f);
 
     /** Where the menu grows from and shrinks back into, on screen; null for the middle of the screen. */
     private android.graphics.RectF origin;
@@ -269,10 +306,6 @@ public final class SettingsMenu {
     /** How far the menu has grown: 0 the icon, 1 covering YouTube Music. */
     private float openProgress;
     private android.animation.ValueAnimator openAnimator;
-
-    private static float lerp(float a, float b, float f) {
-        return a + (b - a) * f;
-    }
 
     /** Where the shell sits on screen; it never moves, so it's looked up once. */
     private int[] shellAt;
@@ -309,10 +342,10 @@ public final class SettingsMenu {
             float side = 64 * density;
             from.set(width / 2 - side / 2, height / 2 - side / 2, width / 2 + side / 2, height / 2 + side / 2);
         }
-        frame.set(lerp(from.left, 0, f), lerp(from.top, 0, f), lerp(from.right, width, f), lerp(from.bottom, height, f));
+        frame.set(ColorMath.lerp(from.left, 0, f), ColorMath.lerp(from.top, 0, f), ColorMath.lerp(from.right, width, f), ColorMath.lerp(from.bottom, height, f));
         float scale = frame.width() / width;
         // Rounded like an icon at first, like the screen's corners on the way, square once it's there.
-        float radius = lerp(from.width() * 0.3f, 38 * density, Math.min(1f, f));
+        float radius = ColorMath.lerp(from.width() * 0.3f, 38 * density, Math.min(1f, f));
         if (f > 0.9f) radius *= Math.max(0f, (1f - f) / 0.1f);
         frameRadius = radius / Math.max(0.01f, scale);
         clipHeight = frame.height() / Math.max(0.01f, scale);
@@ -389,7 +422,7 @@ public final class SettingsMenu {
     }
 
     private void animateOpen(float target, long duration, Runnable end) {
-        animateOpen(target, duration, CLOSE_CURVE, end);
+        animateOpen(target, duration, Motion.CLOSE, end);
     }
 
     private void animateOpen(float target, long duration, android.animation.TimeInterpolator curve, Runnable end) {
@@ -437,7 +470,7 @@ public final class SettingsMenu {
         closing = true;
         endFlight();
         updateBackCallback();
-        hideKeyboard(root);
+        search.hideKeyboard(root);
         long duration = Math.max(200, Math.round(440 * Math.min(1f, openProgress)));
         refreshBackdrop(() -> animateOpen(0f, duration, () -> {
             if (dialog.isShowing()) dialog.dismiss();
@@ -453,17 +486,17 @@ public final class SettingsMenu {
         root.addView(pages, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
-        restartBanner = buildRestartBanner();
+        restartBanner = restart.buildRestartBanner();
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        lp.setMargins(dp(16), 0, dp(16), dp(12));
+        lp.setMargins(dp(12), 0, dp(12), dp(12));
         root.addView(restartBanner, lp);
         restartBanner.setVisibility(View.GONE);
 
-        undoBar = buildUndoBar();
+        undoBar = undo.buildUndoBar();
         FrameLayout.LayoutParams undoLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        undoLp.setMargins(dp(16), 0, dp(16), dp(12));
+        undoLp.setMargins(dp(12), 0, dp(12), dp(12));
         root.addView(undoBar, undoLp);
         undoBar.setVisibility(View.GONE);
 
@@ -495,12 +528,14 @@ public final class SettingsMenu {
         updateBackCallback();
         String reveal = pendingReveal;
         pendingReveal = null;
-        if (reveal != null) view.postDelayed(() -> revealRow(view, reveal), animate ? PUSH_MS : 60);
+        if (reveal != null) view.postDelayed(() -> search.revealRow(view, reveal), animate ? PUSH_MS : 60);
         if (!animate || previous == null) return;
+        // The rows follow the page in, one by one (only on a forward open, never on back or a rebuild).
+        if (reveal == null) cascadeTopPage(PUSH_MS / 5);
         if (from != null) flyIconAfterLayout(view, from, view.findViewWithTag("shared_icon"));
 
         float width = pages.getWidth() > 0 ? pages.getWidth() : activity.getResources().getDisplayMetrics().widthPixels;
-        view.setTranslationX(width);
+        view.setTranslationX(slide() * width);
         view.setElevation(dp(2));
         animating = true;
         view.animate().translationX(0f).setDuration(PUSH_MS).setInterpolator(ease())
@@ -508,12 +543,12 @@ public final class SettingsMenu {
                     animating = false;
                     runQueuedBack();
                 }).start();
-        previous.animate().translationX(-width * 0.3f).alpha(0.6f).setDuration(PUSH_MS).setInterpolator(ease())
+        previous.animate().translationX(-slide() * width * 0.3f).alpha(0.6f).setDuration(PUSH_MS).setInterpolator(ease())
                 .withEndAction(() -> previous.setVisibility(View.INVISIBLE)).start();
     }
 
     /** Something to do with the page under once the page on top has slid away. */
-    private interface AfterPop {
+    interface AfterPop {
         void run(View page);
     }
 
@@ -523,7 +558,7 @@ public final class SettingsMenu {
     }
 
     /** Slides the page on top away, then runs {@code then} with the page now on top. */
-    private boolean pop(AfterPop then) {
+    boolean pop(AfterPop then) {
         if (animating) {
             // Not lost: it goes back once the page sliding now is in place, if there's a page to go back to.
             if (stack.size() > 1 && !closing) backQueued = true;
@@ -540,7 +575,7 @@ public final class SettingsMenu {
         leaving = top;
         // Kept as a picture while it slides.
         top.setLayerType(View.LAYER_TYPE_HARDWARE, null);
-        hideKeyboard(top);
+        search.hideKeyboard(top);
 
         // Built again, so it shows what changed (e.g. a patch's "2 on").
         Page under = stack.peek();
@@ -572,7 +607,7 @@ public final class SettingsMenu {
 
         float width = pages.getWidth();
         fresh.animate().translationX(0f).alpha(1f).setDuration(PUSH_MS).setInterpolator(ease()).start();
-        top.animate().translationX(width).scaleX(Math.min(1f, top.getScaleX())).setDuration(PUSH_MS).setInterpolator(ease())
+        top.animate().translationX(slide() * width).scaleX(Math.min(1f, top.getScaleX())).setDuration(PUSH_MS).setInterpolator(ease())
                 .withEndAction(() -> {
                     pages.removeView(top);
                     leaving = null;
@@ -624,7 +659,7 @@ public final class SettingsMenu {
         }
     }
 
-    private static ScrollView findScroll(ViewGroup group) {
+    static ScrollView findScroll(ViewGroup group) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (child instanceof ScrollView) return (ScrollView) child;
@@ -632,8 +667,8 @@ public final class SettingsMenu {
         return null;
     }
 
-    private static PathInterpolator ease() {
-        return new PathInterpolator(0.2f, 0.9f, 0.3f, 1f);
+    private static TimeInterpolator ease() {
+        return Motion.EASE;
     }
 
     /** Flies {@code from} into {@code to} once {@code page} is laid out, which happens on its first frame. */
@@ -730,7 +765,7 @@ public final class SettingsMenu {
         float[] target = {tx, ty, to.getWidth() / (float) from.getWidth()};
         android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
         animator.setDuration(440);
-        animator.setInterpolator(SETTLE);
+        animator.setInterpolator(Motion.SPRING);
         animator.addUpdateListener(a -> {
             // Where the row is now: it moves if its page is scrolled mid-flight.
             if (to.isAttachedToWindow()) {
@@ -804,7 +839,7 @@ public final class SettingsMenu {
             public void onBackCancelled() {
                 if (closeDrag) {
                     closeDrag = false;
-                    animateOpen(1f, 300, OPEN_CURVE, null);
+                    animateOpen(1f, 300, Motion.SPRING, null);
                 } else {
                     cancelBackDrag();
                 }
@@ -842,7 +877,7 @@ public final class SettingsMenu {
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
             }
         });
-        backBelow.setTranslationX(-width * 0.3f * (1f - eased * 0.6f));
+        backBelow.setTranslationX(-slide() * width * 0.3f * (1f - eased * 0.6f));
         backBelow.setAlpha(0.6f + 0.25f * eased);
     }
 
@@ -852,12 +887,12 @@ public final class SettingsMenu {
         if (top == null) return;
         top.setLayerType(View.LAYER_TYPE_NONE, null);
         float width = pages.getWidth();
-        top.animate().scaleX(1f).scaleY(1f).translationX(0f).setDuration(220).setInterpolator(ease())
+        top.animate().scaleX(1f).scaleY(1f).translationX(0f).setDuration(Motion.BASE).setInterpolator(ease())
                 .withEndAction(() -> {
                     top.setClipToOutline(false);
                     top.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
                 }).start();
-        below.animate().translationX(-width * 0.3f).alpha(0.6f).setDuration(220).setInterpolator(ease())
+        below.animate().translationX(-slide() * width * 0.3f).alpha(0.6f).setDuration(Motion.BASE).setInterpolator(ease())
                 .withEndAction(() -> below.setVisibility(View.INVISIBLE)).start();
     }
 
@@ -899,8 +934,6 @@ public final class SettingsMenu {
 
     /** How tall the row of round buttons at the top of a page is, under the status bar. */
     private static final int BAR_DP = 52;
-    /** Presses dip a little and ease back, never past their size. */
-    private static final PathInterpolator SETTLE = new PathInterpolator(0.25f, 1f, 0.35f, 1f);
 
     /**
      * A page's frame: the content scrolls on under a band of glass along the top, which holds the
@@ -929,20 +962,18 @@ public final class SettingsMenu {
     }
 
     /**
-     * A round button for the top of a page, on its glass band: a see-through fill with a bright
-     * edge, and a thin line icon ({@link PatchIcons#line}) such as "back", "close", "help" or "search".
+     * A button for the top of a page, with a thin line icon ({@link PatchIcons#line}) such as
+     * "back", "close", "help" or "search". Back and close are round pieces of glass on the page's
+     * glass band; the page's other actions are their plain icon.
      */
     View topButton(String kind, String description, Runnable action) {
         Fluid.Palette p = pal();
         FrameLayout b = new FrameLayout(activity);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(p.glassFill);
-        bg.setStroke(Math.max(1, dp(1)), p.glassRim);
-        b.setBackground(bg);
+        // Every round button at the top is the same piece of glass as Back and Close.
+        Fluid.floatingDisc(activity, p, b);
         ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(PatchIcons.line(kind, p.icon, density, 21, 2.1f));
-        b.addView(icon, new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER));
+        icon.setImageDrawable(PatchIcons.line(kind, p.icon, density, 22, 2.1f));
+        b.addView(icon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         b.setContentDescription(description);
         b.setClickable(true);
         b.setFocusable(true);
@@ -950,7 +981,7 @@ public final class SettingsMenu {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
             action.run();
         });
-        dipOnPress(b, b, 0.92f);
+        dipOnPress(b, b, PRESS_ICON);
         return b;
     }
 
@@ -962,9 +993,9 @@ public final class SettingsMenu {
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 // A greyed out row doesn't answer a touch at all.
                 if (!v.isEnabled()) return false;
-                target.animate().scaleX(scale).scaleY(scale).setDuration(120).setInterpolator(SETTLE).start();
+                target.animate().scaleX(scale).scaleY(scale).setDuration(Motion.FAST).setInterpolator(Motion.SPRING).start();
             } else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
-                target.animate().scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(SETTLE).start();
+                target.animate().scaleX(1f).scaleY(1f).setDuration(280).setInterpolator(Motion.SPRING).start();
             }
             return false;
         });
@@ -980,8 +1011,8 @@ public final class SettingsMenu {
      *                 field), or null
      * @param actions  round buttons at the band's right end, from {@link #topButton}
      */
-    private View shell(String backLabel, boolean close, String barTitle, LinearLayout content, View barField,
-                       View... actions) {
+    View shell(String backLabel, boolean close, String barTitle, LinearLayout content, View barField,
+               View... actions) {
         Fluid.Palette p = pal();
         int extra = barField != null ? 12 : 0;
 
@@ -1008,19 +1039,19 @@ public final class SettingsMenu {
                 : topButton("back", backLabel != null ? "Back to " + backLabel : "Back", () -> {
                     if (!pop()) close();
                 });
-        bar.addView(back, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
+        bar.addView(back, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START | Gravity.CENTER_VERTICAL));
 
         int right = 0;
         if (actions.length > 0) {
             LinearLayout row = new LinearLayout(activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
             for (int i = 0; i < actions.length; i++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
-                if (i > 0) lp.leftMargin = dp(8);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
+                if (i > 0) lp.setMarginStart(dp(8));
                 row.addView(actions[i], lp);
             }
-            right = actions.length * 44 + (actions.length - 1) * 8;
-            bar.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44),
+            right = actions.length * 48 + (actions.length - 1) * 8;
+            bar.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48),
                     Gravity.END | Gravity.CENTER_VERTICAL));
         }
 
@@ -1028,18 +1059,20 @@ public final class SettingsMenu {
         if (barField != null) {
             FrameLayout.LayoutParams fieldLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48),
                     Gravity.CENTER_VERTICAL);
-            fieldLp.leftMargin = dp(44 + 8);
-            fieldLp.rightMargin = right > 0 ? dp(right + 8) : 0;
+            fieldLp.setMarginStart(dp(44 + 8));
+            fieldLp.setMarginEnd(right > 0 ? dp(right + 8) : 0);
             bar.addView(barField, fieldLp);
         } else if (barTitle != null) {
-            barTitleView = Fluid.text(activity, barTitle, 17, p.text, Fluid.BOLD);
+            // Small, at the start right after the back button.
+            barTitleView = Fluid.text(activity, barTitle, 20, p.text, Fluid.SEMIBOLD);
             barTitleView.setSingleLine(true);
             barTitleView.setEllipsize(TextUtils.TruncateAt.END);
-            barTitleView.setGravity(Gravity.CENTER);
+            barTitleView.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             barTitleView.setAlpha(0f);
             FrameLayout.LayoutParams titleLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-            titleLp.leftMargin = titleLp.rightMargin = dp(Math.max(44, right) + 12);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
+            titleLp.setMarginStart(dp(48 + 12));
+            titleLp.setMarginEnd(dp(right + 12));
             bar.addView(barTitleView, titleLp);
         }
         page.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.TOP));
@@ -1081,1450 +1114,23 @@ public final class SettingsMenu {
 
     // endregion
 
-    // region Home
-
-    private View buildPatchList() {
-        LinearLayout list = pageList();
-        Fluid.Palette p = pal();
-
-        // southstar21.dev logo, centered, the glass one from the README. Its view is taller than
-        // the 26dp lettering, to leave room for the shadow.
-        ImageView logo = new ImageView(activity);
-        logo.setImageDrawable(new GlassLogo(dark));
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setContentDescription("southstar21.dev");
-        float logoUnit = dp(26) / GlassLogo.HEIGHT;
-        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.round((GlassLogo.HEIGHT + GlassLogo.PAD_TOP + GlassLogo.PAD_BOTTOM) * logoUnit));
-        logoParams.setMargins(dp(12), Math.max(0, dp(8) - Math.round(GlassLogo.PAD_TOP * logoUnit)), dp(12), 0);
-        list.addView(logo, logoParams);
-
-        TextView subtitle = Fluid.text(activity, "southstar21 Patches for YouTube Music", 14, p.sub, Typeface.DEFAULT);
-        subtitle.setTag("bar_anchor");
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(dp(4), Math.max(0, dp(8) - Math.round(GlassLogo.PAD_BOTTOM * logoUnit)), dp(4), 0);
-        list.addView(subtitle, matchWrap());
-        String version = app.southstar21.extension.youtubemusic.BuildConfig.PATCHES_VERSION;
-        TextView versionLine = Fluid.text(activity, version.startsWith("v") ? version : "v" + version, 12, p.sub,
-                Typeface.DEFAULT);
-        versionLine.setGravity(Gravity.CENTER);
-        versionLine.setPadding(dp(4), dp(6), dp(4), dp(2));
-        list.addView(versionLine, matchWrap());
-
-        int searchable = settingCount(searchIndex());
-        if (searchable > 0) {
-            View search = searchPill("Search " + searchable + " settings");
-            LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-            searchLp.topMargin = dp(14);
-            list.addView(search, searchLp);
-        }
-
-        List<PatchSettings> patches = Patches.included();
-        if (patches.isEmpty()) {
-            list.addView(homeHeading(null));
-            LinearLayout empty = homeCard();
-            TextView message = Fluid.text(activity, "No patches with settings are included in this build.", 15, p.sub,
-                    Typeface.DEFAULT);
-            message.setPadding(dp(20), dp(16), dp(20), dp(16));
-            empty.addView(message);
-            list.addView(empty);
-        } else {
-            int on = 0;
-            for (PatchSettings patch : patches) if (patch.isOn()) on++;
-            list.addView(homeHeading("Installed patches"));
-            LinearLayout patchCard = homeCard();
-            for (int i = 0; i < patches.size(); i++) {
-                PatchSettings patch = patches.get(i);
-                if (i > 0) patchCard.addView(homeDivider(true));
-                patchCard.addView(homeRow(PatchIcons.tile(patch.glyph, patch.color, density, 34), true, patch.title,
-                        shortDescription(patch.description), patch.statusText(), p.text, true, () -> openPatch(patch)));
-            }
-            list.addView(patchCard);
-            list.addView(homeFootnote(on + " of " + patches.size() + (patches.size() == 1 ? " patch" : " patches")
-                    + " on. Patches not selected in Morphe Manager aren't listed."));
-        }
-
-        list.addView(homeHeading("App"));
-        LinearLayout app = homeCard();
-        View buttonRow = switchRow(Patches.MENU_BUTTON_SETTING);
-        buttonRow.setTag("setting:" + Patches.MENU_BUTTON_SETTING.key);
-        app.addView(buttonRow);
-        app.addView(homeDivider(false));
-        View restart = homeRow(PatchIcons.line("restart", p.icon, density, 22), false, RESTART_TITLE, null, null,
-                p.text, false, () -> RestartSplash.restart(activity));
-        restart.setTag("setting:" + RESTART_KEY);
-        app.addView(restart);
-        if (!patches.isEmpty()) {
-            int red = p.danger;
-            app.addView(homeDivider(false));
-            View reset = homeRow(PatchIcons.line("reset", red, density, 22), false, RESET_ALL_TITLE, null, null,
-                    red, false, () -> confirm("Reset all settings?",
-                            "Every patch goes back to its defaults, and the menu's button comes back to the top bar.",
-                            "Reset", this::resetAll));
-            reset.setTag("setting:" + RESET_ALL_KEY);
-            app.addView(reset);
-        }
-        list.addView(app);
-
-        return shell(null, true, "Patches", list, null);
-    }
-
-    /** Every included patch and the menu's own settings back to their defaults. */
-    private void resetAll() {
-        List<Setting> all = new ArrayList<>();
-        for (PatchSettings patch : Patches.included()) all.addAll(patch.settings());
-        all.add(Patches.MENU_BUTTON_SETTING);
-        Map<Setting, Object> before = restartValues(all);
-        for (PatchSettings patch : Patches.included()) patch.reset(activity);
-        Patches.MENU_BUTTON_SETTING.reset(activity);
-        for (Map.Entry<Setting, Object> e : before.entrySet()) trackChange(e.getKey(), e.getValue(), e.getKey().value());
-        replaceTop();
-    }
-
-    /** Opens a patch's page, its icon flying from its row into the page. */
-    void openPatch(PatchSettings patch) {
-        push(() -> buildPatchPage(patch), true);
-    }
-
-    /** A solid card for the home's rows. */
-    private LinearLayout homeCard() {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Fluid.card(activity, pal(), 24));
-        card.setClipToOutline(true);
-        card.setPadding(0, dp(4), 0, dp(4));
-        return card;
-    }
-
-    /** A small grey heading over a card; an empty space without a title. */
-    private View homeHeading(String title) {
-        if (TextUtils.isEmpty(title)) {
-            View space = new View(activity);
-            space.setLayoutParams(new LinearLayout.LayoutParams(1, dp(20)));
-            return space;
-        }
-        TextView t = Fluid.text(activity, title, 14, pal().sub, Fluid.MEDIUM);
-        // The list is inset 16dp already: 32dp from the screen's edge, like the cards' text.
-        t.setPadding(dp(16), dp(22), dp(16), dp(10));
-        return t;
-    }
-
-    private View homeFootnote(String value) {
-        TextView t = Fluid.text(activity, value, 13, pal().sub, Typeface.DEFAULT);
-        t.setLineSpacing(0f, 1.15f);
-        t.setPadding(dp(16), dp(10), dp(16), 0);
-        return t;
-    }
-
-    /** The line between two rows, from where the words start. */
-    private View homeDivider(boolean pastTile) {
-        View line = new View(activity);
-        line.setBackgroundColor(pal().div);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.max(1, Math.round(density * 0.75f)));
-        lp.leftMargin = dp(pastTile ? 64 : 56);
-        lp.rightMargin = dp(20);
-        line.setLayoutParams(lp);
-        return line;
-    }
-
-    /**
-     * A row of the home: a patch's colored tile (or a thin line icon), its name and a line under it,
-     * a value and a chevron. Its icon flies into the page it opens.
-     */
-    private View homeRow(android.graphics.drawable.Drawable iconDrawable, boolean tile, String title, String sub,
-                         String value, int titleColor, boolean chevron, Runnable onClick) {
-        Fluid.Palette p = pal();
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(chevron || sub != null ? 62 : 56));
-        row.setPadding(dp(tile ? 16 : 20), dp(8), dp(18), dp(8));
-
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(iconDrawable);
-        // Only a patch's tile flies to and from its page's header.
-        if (tile) icon.setTag("row_icon:" + title);
-        int size = tile ? 34 : 22;
-        row.addView(icon, new LinearLayout.LayoutParams(dp(size), dp(size)));
-
-        LinearLayout words = new LinearLayout(activity);
-        words.setOrientation(LinearLayout.VERTICAL);
-        TextView name = Fluid.text(activity, title, 16, titleColor, Fluid.BOLD);
-        name.setSingleLine(true);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        words.addView(name);
-        if (!TextUtils.isEmpty(sub)) {
-            TextView line = Fluid.text(activity, sub, 13, p.sub, Typeface.DEFAULT);
-            line.setSingleLine(true);
-            line.setEllipsize(TextUtils.TruncateAt.END);
-            line.setPadding(0, dp(3), 0, 0);
-            words.addView(line);
-        }
-        LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        wordsLp.leftMargin = dp(14);
-        row.addView(words, wordsLp);
-
-        if (!TextUtils.isEmpty(value)) {
-            TextView v = Fluid.text(activity, value, 14, p.sub, Typeface.DEFAULT);
-            v.setSingleLine(true);
-            LinearLayout.LayoutParams valueLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            valueLp.leftMargin = dp(10);
-            row.addView(v, valueLp);
-        }
-        if (chevron) row.addView(chevron());
-
-        row.setBackground(ripple());
-        dipOnPress(row, icon, 0.92f);
-        row.setOnClickListener(v -> {
-            if (animating) return;
-            sharedIcon = tile ? icon : null;
-            onClick.run();
-            sharedIcon = null;
-        });
-        return row;
-    }
-
-    /** The home's search: a rounded field that opens the search page. */
-    private View searchPill(String hint) {
-        Fluid.Palette p = pal();
-        LinearLayout pill = new LinearLayout(activity);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(p.card);
-        shape.setCornerRadius(dp(24));
-        shape.setStroke(Math.max(1, dp(1)), p.rim);
-        pill.setBackground(shape);
-        pill.setPadding(dp(18), 0, dp(18), 0);
-        ImageView glass = new ImageView(activity);
-        glass.setImageDrawable(PatchIcons.line("search", p.sub, density, 20, 2.2f));
-        pill.addView(glass, new LinearLayout.LayoutParams(dp(20), dp(20)));
-        TextView words = Fluid.text(activity, hint, 16, p.sub, Typeface.DEFAULT);
-        words.setSingleLine(true);
-        LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        wordsLp.leftMargin = dp(10);
-        pill.addView(words, wordsLp);
-        pill.setContentDescription(hint);
-        pill.setClickable(true);
-        pill.setOnClickListener(v -> {
-            if (!animating) push(this::buildSearchPage, true);
-        });
-        dipOnPress(pill, pill, 0.97f);
-        return pill;
-    }
-
-    // endregion
-
-    // region Patch pages
-
-    /**
-     * A patch's page, built from its {@link PatchSettings}: its big title and description, its
-     * switch (or its status) in a card with its icon, its groups of settings, and Reset to defaults.
-     */
-    View buildPatchPage(PatchSettings patch) {
-        pageRefresh = new ArrayList<>();
-        pageOn = patch.master == null || patch.master.get();
-        LinearLayout list = pageList();
-        list.addView(bigTitle(patch.title, patch.description));
-
-        List<View> dependent = new ArrayList<>();
-        ImageView tile = new ImageView(activity);
-        tile.setImageDrawable(PatchIcons.tile(patch.glyph, patch.color, density, 34));
-        LinearLayout main = cardView();
-        TextView offHint = null;
-        if (patch.master != null) {
-            // While it's off: what that means, under its card.
-            boolean more = patch.settings().size() > 1;
-            TextView hint = footnote("While it's off, YouTube Music works as without the patch."
-                    + (more ? " Your settings here are kept." : ""));
-            hint.setVisibility(patch.master.get() ? View.GONE : View.VISIBLE);
-            offHint = hint;
-            // The patch's own switch, with its colored icon and its "?"; the rest greys out while
-            // it's off. A long press opens its menu, like any other row's, and doesn't flip it.
-            View[] master = new View[1];
-            master[0] = switchRow(patch.master, patch.title, patch.master.get() ? "On" : "Off", enabled -> {
-                View sub = master[0].findViewWithTag("row_sub");
-                if (sub instanceof TextView) ((TextView) sub).setText(enabled ? "On" : "Off");
-                pageOn = enabled;
-                setEnabled(dependent, enabled);
-                if (enabled) Motion.collapse(hint);
-                else Motion.expand(hint);
-            }, tile, 34, 0, false, true);
-            attachLongPress(master[0], patch.master);
-            master[0].setTag("setting:" + patch.master.key);
-            main.addView(master[0]);
-        } else {
-            // No switch of its own: its icon and how much of it is on, kept up to date.
-            LinearLayout row = settingRow(tile, 34, 0);
-            row.setBackground(null);
-            LinearLayout words = labels(patch.title, patch.statusText(), true);
-            row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            main.addView(row);
-            View sub = words.findViewWithTag("row_sub");
-            if (sub instanceof TextView) {
-                TextView status = (TextView) sub;
-                pageRefresh.add(() -> status.setText(patch.statusText()));
-            }
-        }
-        LinearLayout.LayoutParams mainLp = matchWrap();
-        mainLp.topMargin = dp(12);
-        list.addView(main, mainLp);
-        if (offHint != null) list.addView(offHint, matchWrap());
-
-        List<Runnable> statusRefresh = new ArrayList<>(pageRefresh);
-        addGroups(list, patch.groups(), dependent);
-        pageRefresh.addAll(statusRefresh);
-        if (patch.master != null) {
-            setEnabled(dependent, patch.master.get());
-            // That took every row's input along; the rows greyed out on their own stay so.
-            for (Bound b : bound) {
-                View row = b.view.findViewWithTag("setting:" + b.setting.key);
-                if (row != null && !b.setting.isUsable()) setEnabledRecursive(row, false);
-            }
-        }
-
-        if (patch.settings().size() > 1 || patch.master == null) {
-            list.addView(footnote("A dot marks a setting you changed from its default. Long press a row to reset "
-                    + "just that one."));
-            View reset = pillButton("Reset to defaults", false, () -> resetWithUndo(patch));
-            LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-            resetLp.topMargin = dp(18);
-            list.addView(reset, resetLp);
-            if (!TextUtils.isEmpty(patch.resetNote)) list.addView(footnote(patch.resetNote));
-        }
-
-        View built = TextUtils.isEmpty(patch.aboutWhat)
-                ? page("Patches", patch.title, list)
-                : page("Patches", patch.title, list, topButton("help", "What " + patch.title + " is",
-                () -> push(() -> buildAboutPage(patch), true)));
-        return tagged(built, patch.title, tile);
-    }
-
-    /** Marks a page and its header icon so the icon can fly to and from the row that opened it. */
-    static View tagged(View page, String key, View icon) {
-        page.setTag("page:" + key);
-        icon.setTag("shared_icon");
-        return page;
-    }
-
-    /** A setting's row and what decides whether it shows and can be used, to refresh after a change. */
-    private static final class Bound {
-        final Setting setting;
-        final View view;
-
-        Bound(Setting setting, View view) {
-            this.setting = setting;
-            this.view = view;
-        }
-    }
-
-    /** The rows on the page last built from groups, refreshed after each change on it. */
-    private List<Bound> bound = new ArrayList<>();
-    /**
-     * What else on that page follows its settings: the patch's status, color swatches drawn from
-     * other settings. Run after each change, and while a live slider moves.
-     */
-    private List<Runnable> pageRefresh = new ArrayList<>();
-
-    /**
-     * Adds {@code groups} to {@code list} as titled cards, collecting their views in
-     * {@code dependent} so the patch's switch can grey them out. A setting that only shows while a
-     * switch above it in the same card is on sits indented under it, and folds away with it.
-     */
-    void addGroups(LinearLayout list, List<SettingsGroup> groups, List<View> dependent) {
-        bound = new ArrayList<>();
-        pageRefresh = new ArrayList<>();
-        Map<BooleanSetting, List<View>> folds = new HashMap<>();
-        for (SettingsGroup group : groups) {
-            View headerView = sectionHeader(group.title);
-            list.addView(headerView);
-            dependent.add(headerView);
-            LinearLayout groupCard = cardView();
-            if (group.settings.isEmpty() && group.empty != null) {
-                TextView none = Fluid.text(activity, group.empty, 15, pal().sub, Typeface.DEFAULT);
-                none.setLineSpacing(0, 1.2f);
-                none.setPadding(dp(20), dp(14), dp(20), dp(14));
-                groupCard.addView(none);
-            }
-            for (Setting setting : group.settings) {
-                boolean child = setting.shownWhen != null && group.settings.contains(setting.shownWhen);
-                int indent = child ? CHILD_INDENT : 0;
-                View row = settingRow(setting, indent, folds);
-                row.setTag("setting:" + setting.key);
-                boolean first = groupCard.getChildCount() == 0;
-                // The line between rows starts where the words do; a slider has its icon inside.
-                View divider = first ? null : dividerView((setting instanceof IntSetting ? 20 : 56) + indent);
-                // Divider and row fold together.
-                LinearLayout fold = new LinearLayout(activity);
-                fold.setOrientation(LinearLayout.VERTICAL);
-                if (divider != null) fold.addView(divider);
-                fold.addView(row);
-                boolean shown = setting.isShown() && (setting.shownWhen == null || setting.shownWhen.get());
-                fold.setVisibility(shown ? View.VISIBLE : View.GONE);
-                if (setting.shownWhen != null) {
-                    List<View> children = folds.get(setting.shownWhen);
-                    if (children == null) folds.put(setting.shownWhen, children = new ArrayList<>());
-                    children.add(fold);
-                }
-                groupCard.addView(fold, matchWrap());
-                bound.add(new Bound(setting, fold));
-                // Greyed out from the start, not only after the next change on the page.
-                if (!setting.isUsable()) dim(row, true, false);
-            }
-            list.addView(groupCard);
-            dependent.add(groupCard);
-            if (!TextUtils.isEmpty(group.footer)) {
-                View footer = footnote(group.footer);
-                list.addView(footer);
-                dependent.add(footer);
-            }
-        }
-    }
-
-    /**
-     * After a change: rows that show or can be used only with some other setting follow it, and so
-     * does what else on the page is drawn from the settings.
-     */
-    private void refreshBound() {
-        refreshPage();
-        for (Bound b : bound) {
-            Setting s = b.setting;
-            boolean shown = s.isShown() && (s.shownWhen == null || s.shownWhen.get());
-            if (shown && b.view.getVisibility() != View.VISIBLE) Motion.expand(b.view);
-            else if (!shown && b.view.getVisibility() == View.VISIBLE) Motion.collapse(b.view);
-            View row = b.view.findViewWithTag("setting:" + s.key);
-            if (row != null) dim(row, !s.isUsable(), true);
-        }
-    }
-
-    /** Whether the patch whose page is on top is switched on: while it's off, nothing on it takes input. */
-    private boolean pageOn = true;
-
-    private void refreshPage() {
-        for (Runnable r : pageRefresh) {
-            try {
-                r.run();
-            } catch (Throwable t) {
-                Log.e(YouTubeMusicHooks.TAG, "Page refresh failed", t);
-            }
-        }
-    }
-
-    /** Runs {@code refresh} after each change on the page being built, e.g. to redraw a swatch. */
-    void onPageChange(Runnable refresh) {
-        pageRefresh.add(refresh);
-    }
-
-    /**
-     * Notes that a custom row changed {@code setting} from {@code before}: its dot, the restart
-     * bar, and the rows and status that follow it.
-     */
-    void changed(Setting setting, Object before) {
-        trackChange(setting, before, setting.value());
-        refreshDots(setting);
-        refreshBound();
-    }
-
-    /**
-     * Greys {@code row} out (or back), as for a setting that does nothing with the others as they
-     * are: a greyed out row takes no taps, drags or long presses.
-     */
-    private void dim(View row, boolean dimmed, boolean animate) {
-        float alpha = dimmed ? 0.4f : 1f;
-        boolean enabled = !dimmed && pageOn;
-        if (row.getAlpha() == alpha && row.isEnabled() == enabled) return;
-        row.animate().cancel();
-        if (animate) row.animate().alpha(alpha).setDuration(180).setInterpolator(SETTLE).start();
-        else row.setAlpha(alpha);
-        setEnabledRecursive(row, enabled);
-    }
-
-    /** How far a setting that only matters with the switch above it sits in, under that switch. */
-    private static final int CHILD_INDENT = 14;
-
-    /** The row for a setting, by its kind; its own {@link Setting#row} if it has one. */
-    View settingRow(Setting setting, int indent, Map<BooleanSetting, List<View>> folds) {
-        if (setting.row != null) {
-            try {
-                View custom = setting.row.build(this, setting);
-                if (custom != null) return custom;
-            } catch (Throwable t) {
-                Log.e(YouTubeMusicHooks.TAG, "Row of " + setting.key + " failed", t);
-            }
-        }
-        if (setting instanceof IntSetting) return sliderRow((IntSetting) setting, indent);
-        if (setting instanceof ChoiceSetting) return choiceRow((ChoiceSetting) setting, indent);
-        if (setting instanceof BooleanSetting) {
-            // Switching a setting that others depend on unfolds or folds them away.
-            BooleanSetting parent = (BooleanSetting) setting;
-            return switchRow(parent, setting.title, setting.summary, checked -> {
-                List<View> children = folds != null ? folds.get(parent) : null;
-                if (children == null) return;
-                for (View child : children) {
-                    if (checked) Motion.expand(child);
-                    else Motion.collapse(child);
-                }
-            }, lineIcon(LineIcons.forSetting(setting)), 22, indent, true);
-        }
-        return valueRow(setting, indent);
-    }
-
-    /** "What is this?": what a patch does and what it's for, in plain words. */
-    View buildAboutPage(PatchSettings patch) {
-        LinearLayout list = pageList();
-        list.addView(bigTitle(patch.title, "What it does, and what it's for."));
-        addAboutSection(list, "What it does", patch.aboutWhat);
-        addAboutSection(list, "What it's for", patch.aboutWhy);
-        return page(patch.title, patch.title, list);
-    }
-
-    private void addAboutSection(LinearLayout list, String title, String body) {
-        if (TextUtils.isEmpty(body)) return;
-        list.addView(sectionHeader(title));
-        LinearLayout section = cardView();
-        TextView text = Fluid.text(activity, body, 15, pal().text, Typeface.DEFAULT);
-        text.setLineSpacing(0, 1.3f);
-        text.setPadding(dp(20), dp(12), dp(20), dp(12));
-        section.addView(text);
-        list.addView(section);
-    }
-
-    // endregion
-
-    // region Search
-
-    /**
-     * A setting as search finds it: its patch (null for the menu's own) and its group. Or one of
-     * the App card's actions, with no setting: search finds it by its name and shows where it is.
-     */
-    private static final class Hit {
-        final PatchSettings patch;
-        final String group;
-        final Setting setting;
-        final String key, title, summary, help, icon;
-
-        Hit(PatchSettings patch, String group, Setting setting) {
-            this.patch = patch;
-            this.group = group;
-            this.setting = setting;
-            this.key = setting.key;
-            this.title = setting.title;
-            this.summary = setting.summary;
-            this.help = setting.help;
-            this.icon = PatchIcons.kindFor(setting);
-        }
-
-        /** An action on the App card. */
-        Hit(String key, String title, String summary, String icon) {
-            this.patch = null;
-            this.group = "App";
-            this.setting = null;
-            this.key = key;
-            this.title = title;
-            this.summary = summary;
-            this.help = null;
-            this.icon = icon;
-        }
-    }
-
-    private static final String RESTART_KEY = "app_restart", RESET_ALL_KEY = "app_reset_all";
-    private static final String RESTART_TITLE = "Restart YouTube Music", RESET_ALL_TITLE = "Reset all settings";
-
-    /** How many of {@code hits} are settings, not actions. */
-    private static int settingCount(List<Hit> hits) {
-        int n = 0;
-        for (Hit hit : hits) if (hit.setting != null) n++;
-        return n;
-    }
-
-    /** Every setting listed now, in menu order, each once; the menu's own and the App card's actions last. */
-    private static List<Hit> searchIndex() {
-        List<Hit> hits = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        for (PatchSettings patch : Patches.included()) {
-            if (patch.master != null && seen.add(patch.master.key)) hits.add(new Hit(patch, null, patch.master));
-            for (SettingsGroup group : patch.groups()) {
-                for (Setting s : group.settings) {
-                    // One that shows with a choice of another is found either way, so the count
-                    // stays the same whatever is chosen.
-                    if ((s.isShown() || s.shownWith != null) && seen.add(s.key)) hits.add(new Hit(patch, group.title, s));
-                }
-            }
-        }
-        hits.add(new Hit(null, "App", Patches.MENU_BUTTON_SETTING));
-        hits.add(new Hit(RESTART_KEY, RESTART_TITLE, "Puts changes that wait for a restart into effect.", "restart"));
-        if (!Patches.included().isEmpty()) {
-            hits.add(new Hit(RESET_ALL_KEY, RESET_ALL_TITLE, "Every patch back to its defaults.", "reset"));
-        }
-        return hits;
-    }
-
-    /** Search across every setting: by name, by what it does, or by words in its help. */
-    private View buildSearchPage() {
-        Fluid.Palette p = pal();
-        LinearLayout list = pageList();
-
-        // The field sits in the glass band, next to the back button, ringed in the accent.
-        LinearLayout box = new LinearLayout(activity);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(p.track);
-        shape.setCornerRadius(dp(24));
-        shape.setStroke(Math.max(1, Math.round(1.5f * density)), p.accent);
-        box.setBackground(shape);
-        box.setPadding(dp(16), 0, dp(6), 0);
-        ImageView glass = new ImageView(activity);
-        glass.setImageDrawable(PatchIcons.line("search", p.sub, density, 20, 2.2f));
-        box.addView(glass, new LinearLayout.LayoutParams(dp(20), dp(20)));
-        EditText field = new EditText(activity);
-        field.setBackground(null);
-        field.setSingleLine(true);
-        field.setHint("Search settings");
-        field.setHintTextColor(p.sub);
-        field.setTextColor(p.text);
-        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        field.setPadding(dp(10), 0, dp(4), 0);
-        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-        if (android.os.Build.VERSION.SDK_INT >= 29) {
-            GradientDrawable caret = new GradientDrawable();
-            caret.setColor(p.accent);
-            caret.setSize(Math.max(2, dp(2)), dp(22));
-            field.setTextCursorDrawable(caret);
-        }
-        field.setHighlightColor((p.accent & 0x00FFFFFF) | 0x4D000000);
-        field.setText(searchQuery);
-        field.setSelection(field.getText().length());
-        box.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        FrameLayout clear = new FrameLayout(activity);
-        ImageView x = new ImageView(activity);
-        x.setImageDrawable(PatchIcons.line("close", p.sub, density, 18, 2.2f));
-        clear.addView(x, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        clear.setContentDescription("Clear");
-        // Cleared, the field is ready for the next words: focused, the keyboard up.
-        clear.setOnClickListener(v -> {
-            field.setText("");
-            field.requestFocus();
-            android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
-                    activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showSoftInput(field, 0);
-        });
-        dipOnPress(clear, x, 0.85f);
-        box.addView(clear, new LinearLayout.LayoutParams(dp(36), dp(36)));
-
-        LinearLayout results = new LinearLayout(activity);
-        results.setOrientation(LinearLayout.VERTICAL);
-        list.addView(results);
-        renderResults(results, searchQuery);
-        clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
-        field.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(android.text.Editable s) {
-                searchQuery = s.toString();
-                clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
-                renderResults(results, searchQuery);
-            }
-        });
-        field.setOnEditorActionListener((v, actionId, event) -> {
-            hideKeyboard(field);
+    /** The restart splash in this app: always dark, like YouTube Music. */
+    public static final RestartSplash.Host SPLASH = new RestartSplash.Host() {
+        @Override
+        public boolean dark(Activity activity) {
             return true;
-        });
-
-        View page = shell("Patches", false, null, list, box);
-        if (searchQuery.isEmpty()) {
-            field.postDelayed(() -> {
-                field.requestFocus();
-                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
-                        activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(field, 0);
-            }, PUSH_MS);
-        }
-        return page;
-    }
-
-    private void hideKeyboard(View view) {
-        if (view == null) return;
-        android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
-                activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-    }
-
-    private void renderResults(LinearLayout results, String query) {
-        results.removeAllViews();
-        String q = query.trim().toLowerCase(java.util.Locale.ROOT);
-        List<Hit> all = searchIndex();
-        if (q.isEmpty()) {
-            int patches = Patches.included().size();
-            results.addView(homeFootnote("Search the " + settingCount(all) + " settings of your " + patches
-                    + (patches == 1 ? " patch" : " patches") + " by their name, what they do, or words in their help."));
-            return;
-        }
-        // Name matches first, then what it does, then its help, then its patch's name.
-        List<Hit> found = new ArrayList<>();
-        for (int pass = 0; pass < 4; pass++) {
-            for (Hit hit : all) {
-                if (found.contains(hit)) continue;
-                String text = pass == 0 ? hit.title : pass == 1 ? hit.summary
-                        : pass == 2 ? hit.help : hit.patch != null ? hit.patch.title : null;
-                if (text != null && text.toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(hit);
-            }
-        }
-        if (found.isEmpty()) {
-            results.addView(homeFootnote("Nothing matches “" + query.trim() + "”."));
-            return;
-        }
-        Map<String, List<Hit>> byPatch = new LinkedHashMap<>();
-        for (Hit hit : found) {
-            String name = hit.patch != null ? hit.patch.title : "App";
-            List<Hit> list = byPatch.get(name);
-            if (list == null) byPatch.put(name, list = new ArrayList<>());
-            list.add(hit);
-        }
-        boolean anySwitch = false;
-        for (Map.Entry<String, List<Hit>> entry : byPatch.entrySet()) {
-            results.addView(homeHeading(entry.getKey()));
-            LinearLayout card = homeCard();
-            List<Hit> hits = entry.getValue();
-            for (int i = 0; i < hits.size(); i++) {
-                if (i > 0) card.addView(homeDivider(false));
-                card.addView(resultRow(hits.get(i), q));
-                anySwitch |= flipsHere(hits.get(i));
-            }
-            results.addView(card);
-        }
-        results.addView(homeFootnote((found.size() == 1 ? "1 match" : found.size() + " matches")
-                + (anySwitch ? ". A switch flips right here; tap a row to open where it lives." : ". Tap one to open where it lives.")));
-    }
-
-    /** Whether a result's switch can flip right in the list: a plain switch that can be used now. */
-    private static boolean flipsHere(Hit hit) {
-        return hit.setting instanceof BooleanSetting && hit.setting.isUsable();
-    }
-
-    /**
-     * A result: the setting's line icon, its name, where it lives (in the accent) and what it does.
-     * A switch flips right here; anything else shows its value and opens where it lives.
-     */
-    private View resultRow(Hit hit, String q) {
-        Fluid.Palette p = pal();
-        Setting s = hit.setting;
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(66));
-        row.setPadding(dp(20), dp(10), dp(18), dp(10));
-        row.setTag("result:" + hit.key);
-
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(PatchIcons.line(hit.icon, p.icon, density, 22));
-        row.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
-
-        LinearLayout labels = new LinearLayout(activity);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Fluid.text(activity, hit.title, 16, p.text, Fluid.BOLD);
-        title.setText(highlight(hit.title, q));
-        labels.addView(title);
-        String where = hit.group != null ? hit.group : hit.patch != null ? hit.patch.title : "App";
-        TextView path = Fluid.text(activity, where, 12, p.accentInk, Fluid.BOLD);
-        path.setSingleLine(true);
-        path.setEllipsize(TextUtils.TruncateAt.END);
-        path.setPadding(0, dp(4), 0, 0);
-        labels.addView(path);
-        String lowerTitle = hit.title.toLowerCase(java.util.Locale.ROOT);
-        String summary = hit.summary == null ? "" : hit.summary;
-        String about;
-        if (!lowerTitle.contains(q) && !summary.toLowerCase(java.util.Locale.ROOT).contains(q) && hit.help != null
-                && hit.help.toLowerCase(java.util.Locale.ROOT).contains(q)) {
-            about = "In its help: " + snippet(hit.help, q);
-        } else {
-            about = summary;
-        }
-        if (s != null && s.shownWhen != null && !s.shownWhen.get()) {
-            about += (about.isEmpty() ? "" : " ") + "Shows when " + s.shownWhen.title + " is on.";
-        } else if (s != null && s.shownWith != null && !s.isShown()) {
-            about += (about.isEmpty() ? "" : " ") + "Shows when " + s.shownWithWords + ".";
-        }
-        if (!about.isEmpty()) {
-            TextView sub = Fluid.text(activity, about, 13, p.sub, Typeface.DEFAULT);
-            sub.setText(highlight(about, q));
-            sub.setLineSpacing(0f, 1.12f);
-            sub.setMaxLines(3);
-            sub.setEllipsize(TextUtils.TruncateAt.END);
-            sub.setPadding(0, dp(3), 0, 0);
-            labels.addView(sub);
-        }
-        LinearLayout.LayoutParams labelsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelsLp.leftMargin = dp(14);
-        labelsLp.rightMargin = dp(10);
-        row.addView(labels, labelsLp);
-
-        if (flipsHere(hit)) {
-            BooleanSetting setting = (BooleanSetting) s;
-            SpringSwitch toggle = new SpringSwitch(activity, dark, p.accent);
-            toggle.setChecked(setting.get(), false);
-            toggle.setContentDescription(s.title);
-            toggle.setListener(checked -> {
-                setting.set(checked, activity);
-                trackChange(setting, !checked, checked);
-                refreshDots(setting);
-            });
-            row.addView(toggle, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            String value = s != null ? s.valueText() : null;
-            if (value != null) {
-                TextView v = Fluid.text(activity, value, 14, p.sub, Typeface.DEFAULT);
-                v.setSingleLine(true);
-                row.addView(v);
-            }
-            row.addView(chevron());
-        }
-        row.setBackground(ripple());
-        dipOnPress(row, icon, 0.9f);
-        row.setOnClickListener(v -> {
-            if (animating) return;
-            hideKeyboard(v);
-            if (hit.patch == null) {
-                // The menu's own and the App card's actions: on the first page, under search. Shown
-                // once search has slid away, on the page then on top.
-                pop(home -> revealRow(home, hit.key));
-                return;
-            }
-            // Hidden until another setting's choice: that setting, where it's chosen.
-            pendingReveal = s != null && s.shownWith != null && !s.isShown() ? s.shownWith.key : hit.key;
-            openPatch(hit.patch);
-        });
-        return row;
-    }
-
-    /** {@code text} with each place {@code q} appears in it tinted. */
-    private CharSequence highlight(String text, String q) {
-        android.text.SpannableString span = new android.text.SpannableString(text);
-        String lower = text.toLowerCase(java.util.Locale.ROOT);
-        for (int at = lower.indexOf(q); at >= 0 && !q.isEmpty(); at = lower.indexOf(q, at + q.length())) {
-            span.setSpan(new android.text.style.BackgroundColorSpan((pal().accent & 0x00FFFFFF) | 0x66000000),
-                    at, at + q.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            span.setSpan(new android.text.style.ForegroundColorSpan(pal().text), at, at + q.length(),
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return span;
-    }
-
-    /** A few words of {@code text} around where {@code q} appears. */
-    private static String snippet(String text, String q) {
-        int at = text.toLowerCase(java.util.Locale.ROOT).indexOf(q);
-        if (at < 0) return text;
-        int start = Math.max(0, text.lastIndexOf(' ', Math.max(0, at - 24)) + 1);
-        int end = Math.min(text.length(), at + q.length() + 40);
-        int space = text.indexOf(' ', end);
-        if (space > 0 && space < end + 12) end = space;
-        return (start > 0 ? "…" : "") + text.substring(start, end) + (end < text.length() ? "…" : "");
-    }
-
-    /** Scrolls {@code page} to the row of the setting {@code key} and makes it glow twice, so it's easy to find. */
-    private void revealRow(View page, String key) {
-        if (!(page instanceof ViewGroup)) return;
-        View row = page.findViewWithTag("setting:" + key);
-        if (row == null || !row.isShown()) return;
-        ScrollView scroll = findScroll((ViewGroup) page);
-        if (scroll == null) return;
-        int top = row.getTop();
-        for (View p = (View) row.getParent(); p != null && p != scroll; p = (View) p.getParent()) top += p.getTop();
-        // Clear of the glass band the page scrolls under.
-        scroll.smoothScrollTo(0, Math.max(0, top - scroll.getPaddingTop() - dp(96)));
-        ColorDrawable glow = new ColorDrawable((pal().accent & 0x00FFFFFF) | 0x40000000);
-        glow.setAlpha(0);
-        View lit = row;
-        lit.setForeground(glow);
-        android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        animator.setStartDelay(250);
-        animator.setDuration(1500);
-        animator.addUpdateListener(a -> {
-            float f = (float) a.getAnimatedValue();
-            glow.setAlpha(Math.round(255 * Math.abs((float) Math.sin(f * Math.PI * 2))));
-        });
-        animator.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                lit.setForeground(null);
-            }
-        });
-        animator.start();
-    }
-
-    // endregion
-
-    // region Rows
-
-    interface BooleanListener {
-        void onChanged(boolean value);
-    }
-
-    /** A setting shown with its value only, for a kind without a plain row of its own. */
-    private View valueRow(Setting setting, int indent) {
-        LinearLayout row = settingRow(lineIcon(LineIcons.forSetting(setting)), 22, indent);
-        row.addView(labels(setting.title, setting.summary, false, setting),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        String value = setting.valueText();
-        if (value != null) {
-            TextView v = Fluid.text(activity, value, 14, pal().sub, Typeface.DEFAULT);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = dp(10);
-            row.addView(v, lp);
-        }
-        attachLongPress(row, setting);
-        return row;
-    }
-
-    /** A switch with its line icon, name and line under it. */
-    View switchRow(BooleanSetting setting) {
-        return switchRow(setting, setting.title, setting.summary, null, lineIcon(LineIcons.forSetting(setting)), 22, 0,
-                true);
-    }
-
-    /**
-     * A switch: its icon, name and line under it, and the switch at the end. Tapping anywhere on
-     * the row flips it.
-     *
-     * @param lead its icon: a thin line icon, or a patch's tile for the patch's own switch
-     * @param menu long pressing the row opens its menu, and a dot shows while it's changed
-     */
-    View switchRow(BooleanSetting setting, String title, String summary, BooleanListener listener, View lead,
-                   int leadDp, int indent, boolean menu) {
-        return switchRow(setting, title, summary, listener, lead, leadDp, indent, menu, false);
-    }
-
-    /** @param help a "?" after the name even without its menu and dot, as on a patch's own switch */
-    View switchRow(BooleanSetting setting, String title, String summary, BooleanListener listener, View lead,
-                   int leadDp, int indent, boolean menu, boolean help) {
-        LinearLayout row = settingRow(lead, leadDp, indent);
-        row.addView(menu ? labels(title, summary, false, setting)
-                        : help ? labels(title, summary, false, setting, false) : labels(title, summary, false),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        SpringSwitch toggle = new SpringSwitch(activity, dark, pal().accent);
-        toggle.setChecked(setting.get(), false);
-        toggle.setContentDescription(title);
-        toggle.setListener(checked -> {
-            setting.set(checked, activity);
-            trackChange(setting, !checked, checked);
-            refreshDots(setting);
-            if (listener != null) listener.onChanged(checked);
-            refreshBound();
-        });
-        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        toggleLp.leftMargin = dp(12);
-        row.addView(toggle, toggleLp);
-        row.setOnClickListener(v -> toggle.toggle());
-        // Pressing anywhere on the row holds the knob, as if the switch itself were held.
-        row.setOnTouchListener((v, event) -> {
-            int action = event.getActionMasked();
-            if (action == android.view.MotionEvent.ACTION_DOWN) {
-                if (v.isEnabled()) toggle.hold(true);
-            }
-            else if (action == android.view.MotionEvent.ACTION_UP || action == android.view.MotionEvent.ACTION_CANCEL) {
-                toggle.hold(false);
-            }
-            return false;
-        });
-        if (menu) attachLongPress(row, setting);
-        return row;
-    }
-
-    /**
-     * A number: a thick pill slider with the setting's icon and name inside and its value at the
-     * end (tap the value to type one), its ends and the default under it (tap the default to go
-     * back to it), and what it does under that.
-     */
-    View sliderRow(IntSetting setting, int indent) {
-        Fluid.Palette p = pal();
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16 + indent), dp(8), dp(16), dp(8));
-        ValueSlider slider = new ValueSlider(activity, p, setting, setting::format,
-                LineIcons.drawable(activity, LineIcons.forSetting(setting), p.text, 19), new ValueSlider.Listener() {
-            @Override
-            public void moved(int value) {
-                // A live one is stored as it moves, so what's drawn from it (a swatch) follows.
-                if (!setting.live || value == setting.get()) return;
-                setting.store(value);
-                refreshPage();
-            }
-
-            @Override
-            public void set(int before, int after) {
-                setting.set(after, activity);
-                trackChange(setting, before, after);
-                refreshDots(setting);
-                refreshBound();
-            }
-        });
-        slider.setContentDescription(setting.title);
-        slider.setOnLongPress(() -> showSettingMenu(setting));
-        if (TextUtils.isEmpty(setting.help)) {
-            row.addView(slider, matchWrap());
-        } else {
-            // What it does, beside it.
-            LinearLayout line = new LinearLayout(activity);
-            line.addView(slider, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            View help = helpButton(setting.title, setting);
-            LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(dp(40), dp(44));
-            helpLp.leftMargin = dp(2);
-            help.setLayoutParams(helpLp);
-            line.addView(help);
-            row.addView(line, matchWrap());
-        }
-        if (!TextUtils.isEmpty(setting.summary)) {
-            TextView about = Fluid.text(activity, setting.summary, 13, p.sub, Typeface.DEFAULT);
-            about.setLineSpacing(0, 1.15f);
-            about.setPadding(dp(14), dp(4), dp(14), 0);
-            row.addView(about);
-        }
-        attachLongPress(row, setting);
-        return row;
-    }
-
-    /**
-     * A choice: its name with the chosen option's name, then the options: a segmented control
-     * when they're words (its pill can be dragged between them), or color swatches (the chosen one
-     * ringed).
-     */
-    View choiceRow(ChoiceSetting setting, int indent) {
-        Fluid.Palette p = pal();
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, 0, 0, dp(12));
-        LinearLayout head = settingRow(lineIcon(LineIcons.forSetting(setting)), 22, indent);
-        head.setMinimumHeight(dp(52));
-        head.setBackground(null);
-        head.addView(labels(setting.title, setting.summary, false, setting),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView chosen = Fluid.text(activity, setting.valueText(), 14, p.sub, Typeface.DEFAULT);
-        LinearLayout.LayoutParams chosenLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        chosenLp.leftMargin = dp(10);
-        head.addView(chosen, chosenLp);
-        row.addView(head);
-
-        if (setting.colors == null && setting.labels.length <= 5) {
-            Fluid.Segmented segmented = new Fluid.Segmented(activity, p, setting.labels, setting.get(), 40, 14);
-            segmented.setListener(index -> {
-                Object before = setting.value();
-                setting.set(index, activity);
-                trackChange(setting, before, setting.value());
-                refreshDots(setting);
-                chosen.setText(setting.valueText());
-                refreshBound();
-            });
-            LinearLayout.LayoutParams segLp = matchWrap();
-            segLp.setMargins(dp(16 + indent), dp(2), dp(16), 0);
-            row.addView(segmented, segLp);
-            attachLongPress(head, setting);
-            return row;
-        }
-
-        if (setting.colors != null) {
-            row.addView(swatches(setting, indent, chosen));
-            attachLongPress(head, setting);
-            return row;
-        }
-
-        LinearLayout options = new LinearLayout(activity);
-        options.setGravity(Gravity.CENTER_VERTICAL);
-        options.setPadding(dp(50 + indent), 0, dp(16), 0);
-        List<View> chips = new ArrayList<>();
-        for (int i = 0; i < setting.labels.length; i++) {
-            final int index = i;
-            TextView chip = Fluid.text(activity, setting.labels[i], 14, p.text, Fluid.MEDIUM);
-            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
-            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.rightMargin = dp(8);
-            chip.setLayoutParams(chipLp);
-            chip.setContentDescription(setting.labels[i]);
-            chip.setOnClickListener(v -> {
-                Object before = setting.value();
-                setting.set(index, activity);
-                trackChange(setting, before, setting.value());
-                refreshDots(setting);
-                chosen.setText(setting.valueText());
-                markChoice(chips, index);
-                refreshBound();
-            });
-            chips.add(chip);
-            options.addView(chip);
-        }
-        markChoice(chips, setting.get());
-        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(activity);
-        scroller.setHorizontalScrollBarEnabled(false);
-        scroller.setClipToPadding(false);
-        scroller.addView(options);
-        row.addView(scroller, matchWrap());
-        attachLongPress(head, setting);
-        return row;
-    }
-
-    /**
-     * The options of a choice of colors, side by side in equal columns: a swatch with its name
-     * under it, as the colors can be close (several near black). Each swatch's color is worked
-     * out again after every change on the page, so one drawn from other settings follows them.
-     */
-    private View swatches(ChoiceSetting setting, int indent, TextView chosenName) {
-        Fluid.Palette p = pal();
-        LinearLayout options = new LinearLayout(activity);
-        options.setPadding(dp(12 + indent), dp(4), dp(12), 0);
-        List<View> chips = new ArrayList<>();
-        List<TextView> names = new ArrayList<>();
-        for (int i = 0; i < setting.labels.length; i++) {
-            final int index = i;
-            LinearLayout column = new LinearLayout(activity);
-            column.setOrientation(LinearLayout.VERTICAL);
-            column.setGravity(Gravity.CENTER_HORIZONTAL);
-            column.setPadding(0, dp(4), 0, dp(4));
-            Swatch swatch = new Swatch(setting.colors.color(i));
-            swatch.setClickable(false);
-            swatch.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            column.addView(swatch, new LinearLayout.LayoutParams(dp(46), dp(46)));
-            TextView name = Fluid.text(activity, setting.labels[i], 12, p.sub, Fluid.MEDIUM);
-            name.setGravity(Gravity.CENTER);
-            name.setMaxLines(2);
-            name.setPadding(dp(2), dp(6), dp(2), 0);
-            column.addView(name, matchWrap());
-            column.setContentDescription(setting.labels[i]);
-            column.setClickable(true);
-            column.setFocusable(true);
-            column.setBackground(ripple());
-            column.setOnClickListener(v -> {
-                if (setting.get() == index) return;
-                Object before = setting.value();
-                setting.set(index, activity);
-                trackChange(setting, before, setting.value());
-                refreshDots(setting);
-                chosenName.setText(setting.valueText());
-                markSwatches(chips, names, index);
-                refreshBound();
-            });
-            dipOnPress(column, swatch, 0.92f);
-            chips.add(swatch);
-            names.add(name);
-            options.addView(column, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        markSwatches(chips, names, setting.get());
-        // A color drawn from other settings (a custom one) follows them, even while they slide.
-        onPageChange(() -> {
-            for (int i = 0; i < chips.size(); i++) ((Swatch) chips.get(i)).setColor(setting.colors.color(i));
-        });
-        return options;
-    }
-
-    private void markSwatches(List<View> swatches, List<TextView> names, int chosen) {
-        markChoice(swatches, chosen);
-        Fluid.Palette p = pal();
-        for (int i = 0; i < names.size(); i++) {
-            names.get(i).setTextColor(i == chosen ? p.text : p.sub);
-            ((View) names.get(i).getParent()).setContentDescription(names.get(i).getText()
-                    + (i == chosen ? ", chosen" : ""));
-        }
-    }
-
-    /**
-     * A color to pick: a dot inset in its cell, ringed in the accent while it's chosen. Nothing
-     * grows: the ring sits inside the cell.
-     */
-    private final class Swatch extends View {
-        private int color;
-        private boolean chosen;
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-
-        Swatch(int color) {
-            super(activity);
-            this.color = color;
-            setClickable(true);
-            setFocusable(true);
-        }
-
-        void setColor(int color) {
-            if (this.color == color) return;
-            this.color = color;
-            invalidate();
-        }
-
-        void setChosen(boolean chosen) {
-            if (this.chosen == chosen) return;
-            this.chosen = chosen;
-            invalidate();
         }
 
         @Override
-        protected void onDraw(android.graphics.Canvas canvas) {
-            Fluid.Palette p = pal();
-            float cx = getWidth() / 2f, cy = getHeight() / 2f, outer = Math.min(cx, cy);
-            float dot = outer - dp(6);
-            if (chosen) {
-                paint.setStyle(android.graphics.Paint.Style.STROKE);
-                paint.setStrokeWidth(dp(2));
-                paint.setColor(p.accent);
-                canvas.drawCircle(cx, cy, outer - dp(1), paint);
-            }
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setColor(color);
-            canvas.drawCircle(cx, cy, dot, paint);
-            // A light ring keeps each swatch visible on the dark card, even one as dark as the card.
-            float ring = Math.max(1f, 1.5f * density);
-            paint.setStyle(android.graphics.Paint.Style.STROKE);
-            paint.setStrokeWidth(ring);
-            paint.setColor(0x59FFFFFF);
-            canvas.drawCircle(cx, cy, dot - ring / 2f, paint);
+        public android.graphics.drawable.Drawable logo(boolean dark) {
+            return new GlassLogo(dark);
         }
-    }
 
-    /** Rings the chosen swatch, or fills the chosen chip. */
-    private void markChoice(List<View> chips, int chosen) {
-        Fluid.Palette p = pal();
-        for (int i = 0; i < chips.size(); i++) {
-            View chip = chips.get(i);
-            boolean on = i == chosen;
-            if (chip instanceof Swatch) {
-                ((Swatch) chip).setChosen(on);
-            } else {
-                chip.setBackground(Fluid.pill(on ? p.accent : p.idle));
-                ((TextView) chip).setTextColor(on ? Color.WHITE : p.text);
-            }
+        @Override
+        public void restartApp(Activity activity) {
+            SettingsMenu.restartApp(activity);
         }
-    }
-
-    // endregion
-
-    // region Sheets
-
-    /**
-     * Slides up a sheet explaining {@code setting}: its name and what it does. Every sheet is a
-     * {@link BottomSheet}, in a window of its own.
-     */
-    void showHelp(Setting setting) {
-        showHelp(setting.title, setting.help);
-    }
-
-    void showHelp(String title, String help) {
-        Fluid.Palette p = pal();
-        LinearLayout sheet = sheetCard();
-        sheet.addView(sheetTitle(title));
-        TextView body = Fluid.text(activity, help, 15, p.text, Typeface.DEFAULT);
-        body.setLineSpacing(0, 1.3f);
-        body.setGravity(Gravity.CENTER_HORIZONTAL);
-        body.setPadding(dp(28), dp(10), dp(28), 0);
-        sheet.addView(body);
-        Runnable[] close = new Runnable[1];
-        TextView done = sheetButton("Got it", true, () -> close[0].run());
-        LinearLayout.LayoutParams doneLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        doneLp.setMargins(dp(16), dp(20), dp(16), 0);
-        sheet.addView(done, doneLp);
-        close[0] = presentSheet(sheet);
-    }
-
-    /** Shows {@code content} as the menu's bottom sheet; returns what closes it with its slide down. */
-    Runnable presentSheet(View content) {
-        return BottomSheet.present(activity, content, 0.45f, dark, false, null);
-    }
-
-    /** Asks before something that can't be undone, in the menu's sheet. */
-    void confirm(String title, String message, String action, Runnable onConfirm) {
-        LinearLayout sheet = sheetCard();
-        sheet.addView(sheetTitle(title));
-        sheet.addView(sheetText(message));
-        Runnable[] close = new Runnable[1];
-        sheet.addView(sheetButtons(sheetButton("Cancel", false, () -> close[0].run()),
-                sheetButton(action, true, () -> {
-                    close[0].run();
-                    onConfirm.run();
-                })));
-        close[0] = presentSheet(sheet);
-    }
-
-    /** A row's menu, in the sheet: put this one setting back to its default, or see what it does. */
-    private void showSettingMenu(Setting setting) {
-        boolean changed = setting.isChanged();
-        String now = setting.valueText();
-        Object def = setting.defaultValue();
-        Object was = setting.value();
-        // The default in words: shown by putting it in place for a moment would change it, so
-        // the kinds that can say it say it.
-        String target = setting instanceof BooleanSetting ? (((BooleanSetting) setting).getDefault() ? "On" : "Off")
-                : setting instanceof ChoiceSetting ? ((ChoiceSetting) setting).labels[((ChoiceSetting) setting).getDefault()]
-                : setting instanceof IntSetting ? ((IntSetting) setting).format(((IntSetting) setting).getDefault()) : null;
-        LinearLayout sheet = sheetCard();
-        sheet.addView(sheetTitle(setting.title));
-        sheet.addView(sheetText(changed
-                ? (now != null ? "Set to " + now + ". " : "Changed. ") + (target != null ? "Its default is " + target + "." : "")
-                : (now != null ? "At its default, " + now + "." : "At its default.")));
-        Runnable[] close = new Runnable[1];
-        TextView reset = sheetButton(changed && target != null ? "Reset to " + target : "Reset", true, () -> {
-            setting.put(def, activity);
-            trackChange(setting, was, setting.value());
-            close[0].run();
-            replaceTop();
-        });
-        if (!changed) {
-            reset.setEnabled(false);
-            reset.setAlpha(0.4f);
-        }
-        TextView other = !TextUtils.isEmpty(setting.help)
-                ? sheetButton("What it does", false, () -> {
-                    close[0].run();
-                    // Once this sheet is down, not over it while it slides away.
-                    root.postDelayed(() -> {
-                        if (!closing && dialog != null && dialog.isShowing()) showHelp(setting);
-                    }, 280);
-                })
-                : sheetButton("Cancel", false, () -> close[0].run());
-        sheet.addView(sheetButtons(other, reset));
-        close[0] = presentSheet(sheet);
-    }
-
-    // Sheets, from the kit's parts (BottomSheet): a grabber, a centered title and a line under it,
-    // what the sheet is for, then two pills.
-
-    /** A sheet's card, with its grabber, to fill and hand to {@link #presentSheet}. */
-    LinearLayout sheetCard() {
-        return BottomSheet.card(activity, pal());
-    }
-
-    TextView sheetTitle(String s) {
-        return BottomSheet.title(activity, pal(), s);
-    }
-
-    TextView sheetText(String s) {
-        return BottomSheet.note(activity, pal(), s);
-    }
-
-    TextView sheetButton(String label, boolean primary, Runnable action) {
-        return primary ? Fluid.button(activity, pal(), label, true, action) : BottomSheet.plain(activity, pal(), label, action);
-    }
-
-    /** Two buttons side by side at the bottom of a sheet. */
-    View sheetButtons(View left, View right) {
-        return BottomSheet.buttons(activity, left, right);
-    }
-
-    // endregion
-
-    // region Restart
-
-    /**
-     * The floating glass bar at the bottom: how many changes wait for a restart, which ones, and
-     * Restart, over the page scrolling under it.
-     */
-    private View buildRestartBanner() {
-        Fluid.Palette kit = pal();
-        Fluid.Glass glass = new Fluid.Glass(activity, kit, Fluid.Glass.BAR);
-        glass.setSource(pages);
-        glass.setPadding(dp(7), dp(7), dp(7), dp(7));
-        glass.setClickable(true);
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        glass.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout labels = new LinearLayout(activity);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setPadding(dp(14), 0, 0, 0);
-        restartTitle = Fluid.text(activity, "Restart required", 15, kit.text, Fluid.BOLD);
-        restartTitle.setSingleLine(true);
-        restartTitle.setEllipsize(TextUtils.TruncateAt.END);
-        labels.addView(restartTitle);
-        restartSummary = Fluid.text(activity, "Some changes apply after YouTube Music restarts.", 12, kit.sub,
-                Typeface.DEFAULT);
-        restartSummary.setSingleLine(true);
-        restartSummary.setEllipsize(TextUtils.TruncateAt.END);
-        restartSummary.setPadding(0, dp(3), 0, 0);
-        labels.addView(restartSummary);
-        bar.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView[] restart = new TextView[1];
-        restart[0] = Fluid.button(activity, kit, "Restart", true, () -> {
-            // Answers the tap at once: the button says what's happening before the app closes.
-            restart[0].setText("Restarting");
-            restart[0].setEnabled(false);
-            restart[0].postDelayed(() -> RestartSplash.restart(activity), 120);
-        });
-        restart[0].setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        restart[0].setPadding(dp(22), 0, dp(22), 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46));
-        lp.leftMargin = dp(10);
-        bar.addView(restart[0], lp);
-        return glass;
-    }
-
-    /**
-     * Notes a change of {@code setting} from {@code before} to {@code after}. A setting that needs a
-     * restart counts in the banner until it's back where it was when first changed here.
-     */
-    void trackChange(Setting setting, Object before, Object after) {
-        if (!setting.requiresRestart) return;
-        if (!restartOriginal.containsKey(setting.key)) restartOriginal.put(setting.key, before);
-        boolean changed;
-        if (Objects.equals(restartOriginal.get(setting.key), after)) {
-            changed = restartChanged.remove(setting.key) != null;
-        } else {
-            changed = !restartChanged.containsKey(setting.key);
-            restartChanged.put(setting.key, setting.title);
-        }
-        // A reset goes through every restart setting of a page: one that stays as it was mustn't
-        // stop the bar on its way out, or it stays behind, half there and still taking taps.
-        if (changed) updateRestartBanner();
-    }
-
-    private boolean bannerShown;
-
-    private void updateRestartBanner() {
-        int count = restartChanged.size();
-        boolean show = count > 0;
-        if (count > 0) {
-            restartTitle.setText(count == 1 ? "1 change waits for a restart" : count + " changes wait for a restart");
-            restartSummary.setText(TextUtils.join(", ", restartChanged.values()));
-        } else {
-            restartTitle.setText("Restart required");
-            restartSummary.setText("Some changes apply after YouTube Music restarts.");
-        }
-        if (!show && !bannerShown) {
-            positionUndoBar();
-            return;
-        }
-        restartBanner.animate().cancel();
-        if (show && !bannerShown) {
-            restartBanner.setVisibility(View.VISIBLE);
-            restartBanner.setAlpha(0f);
-            restartBanner.setTranslationY(dp(60));
-            restartBanner.animate().alpha(1f).translationY(0f).setDuration(460).setInterpolator(SETTLE).start();
-        } else if (show) {
-            restartBanner.setAlpha(1f);
-            restartBanner.setTranslationY(0f);
-            // The count changed: the words blink softly, nothing grows.
-            restartTitle.animate().cancel();
-            restartTitle.setAlpha(0.35f);
-            restartTitle.animate().alpha(1f).setDuration(260).setInterpolator(Motion.EASE).start();
-        } else if (bannerShown) {
-            restartBanner.animate().alpha(0f).translationY(dp(80)).setDuration(240).setInterpolator(Motion.EASE)
-                    .withEndAction(() -> restartBanner.setVisibility(View.GONE)).start();
-        }
-        bannerShown = show;
-        positionUndoBar();
-    }
-
-    /** The values now of those of {@code settings} that need a restart, to count a reset's changes. */
-    private static Map<Setting, Object> restartValues(List<Setting> settings) {
-        Map<Setting, Object> values = new LinkedHashMap<>();
-        for (Setting s : settings) if (s.requiresRestart) values.put(s, s.value());
-        return values;
-    }
+    };
 
     /**
      * Relaunches YouTube Music: starts its launcher activity in a new task while it's still in the
@@ -2538,119 +1144,14 @@ public final class SettingsMenu {
         Runtime.getRuntime().exit(0);
     }
 
-    // endregion
-
-    // region Undo
-
-    /**
-     * The Undo toast: the same floating glass bar as the restart bar, what happened on the left
-     * and Undo on a soft pill at the right.
-     */
-    private View buildUndoBar() {
-        Fluid.Palette p = pal();
-        Fluid.Glass glass = new Fluid.Glass(activity, p, Fluid.Glass.BAR);
-        glass.setSource(pages);
-        glass.setPadding(dp(7), dp(7), dp(7), dp(7));
-        glass.setClickable(true);
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        glass.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        undoText = Fluid.text(activity, "", 15, p.text, Fluid.MEDIUM);
-        undoText.setSingleLine(true);
-        undoText.setEllipsize(TextUtils.TruncateAt.END);
-        undoText.setPadding(dp(14), 0, 0, 0);
-        bar.addView(undoText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView undo = Fluid.text(activity, "Undo", 15, p.accent, Fluid.BOLD);
-        undo.setGravity(Gravity.CENTER);
-        undo.setPadding(dp(22), 0, dp(22), 0);
-        undo.setBackground(Fluid.pill(0x26FFFFFF));
-        undo.setOnClickListener(v -> {
-            Runnable action = undoAction;
-            hideUndo();
-            if (action != null) action.run();
-        });
-        Fluid.press(undo, 0.96f, 0.96f);
-        LinearLayout.LayoutParams undoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(46));
-        undoLp.leftMargin = dp(10);
-        bar.addView(undo, undoLp);
-        return glass;
-    }
-
-    /** Shows {@code message} with an Undo button for four seconds. */
-    void showUndo(String message, Runnable undo) {
-        undoAction = undo;
-        undoText.setText(message);
-        root.removeCallbacks(hideUndoLater);
-        positionUndoBar();
-        undoBar.animate().cancel();
-        undoBar.setVisibility(View.VISIBLE);
-        undoBar.setAlpha(0f);
-        undoBar.setTranslationY(dp(24));
-        undoBar.animate().translationY(0f).alpha(1f).setDuration(320).setInterpolator(SETTLE).start();
-        root.postDelayed(hideUndoLater, 4000);
-    }
-
-    private void hideUndo() {
-        root.removeCallbacks(hideUndoLater);
-        undoAction = null;
-        if (undoBar.getVisibility() != View.VISIBLE) return;
-        undoBar.animate().cancel();
-        undoBar.animate().translationY(dp(24)).alpha(0f).setDuration(220).setInterpolator(SETTLE)
-                .withEndAction(() -> undoBar.setVisibility(View.GONE)).start();
-    }
-
-    /** Keeps the Undo bar above the restart banner when both show. */
-    private void positionUndoBar() {
-        if (undoBar == null) return;
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) undoBar.getLayoutParams();
-        int banner = restartBanner.getHeight() > 0 ? restartBanner.getHeight() : dp(64);
-        int bottom = bannerShown ? dp(12) + banner + dp(8) : dp(12);
-        if (lp.bottomMargin == bottom) return;
-        lp.bottomMargin = bottom;
-        undoBar.setLayoutParams(lp);
-    }
-
-    /**
-     * Resets {@code patch} right away, without asking first, and offers to undo it: the values are
-     * kept until the Undo bar goes.
-     */
-    void resetWithUndo(PatchSettings patch) {
-        boolean anyChanged = false;
-        for (Setting s : patch.settings()) if (s.isChanged()) anyChanged = true;
-        if (!anyChanged) {
-            // What isn't a setting (the Library's noted filter) still goes, as the reset note says.
-            patch.resetExtras();
-            Toast.makeText(activity, "Everything here is already at its default.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Map<Setting, Object> snapshot = patch.snapshot();
-        List<Setting> settings = new ArrayList<>(snapshot.keySet());
-        Map<Setting, Object> before = restartValues(settings);
-        patch.reset(activity);
-        // Counted like any other change: a reset that lands back where a setting started leaves the bar.
-        for (Map.Entry<Setting, Object> e : before.entrySet()) trackChange(e.getKey(), e.getValue(), e.getKey().value());
-        replaceTop();
-        showUndo(patch.title + " reset to defaults", () -> {
-            Map<Setting, Object> reset = restartValues(settings);
-            patch.restore(snapshot, activity);
-            for (Map.Entry<Setting, Object> e : reset.entrySet()) trackChange(e.getKey(), e.getValue(), e.getKey().value());
-            replaceTop();
-        });
-    }
-
-    // endregion
-
     // region Building blocks
 
-    /** A solid rounded card with a thin light edge, for a group of rows. */
+    /** A solid card with big round corners, for a group of rows. */
     LinearLayout cardView() {
-        LinearLayout cardView = new LinearLayout(activity);
-        cardView.setOrientation(LinearLayout.VERTICAL);
-        cardView.setBackground(Fluid.card(activity, pal(), 24));
-        cardView.setPadding(0, dp(4), 0, dp(4));
-        cardView.setClipToOutline(true);
+        // Its room above the first row and below the last goes inside them: a pressed row lights
+        // up right to the card's edges.
+        LinearLayout cardView = new Fluid.RowCard(activity, dp(4), dp(4));
+        cardView.setBackground(Fluid.card(activity, pal(), Fluid.CARD_RADIUS));
         return cardView;
     }
 
@@ -2658,73 +1159,74 @@ public final class SettingsMenu {
     View sectionHeader(String title) {
         if (TextUtils.isEmpty(title)) {
             View space = new View(activity);
-            space.setLayoutParams(new LinearLayout.LayoutParams(1, dp(16)));
+            space.setLayoutParams(new LinearLayout.LayoutParams(1, dp(UNTITLED_GAP_DP)));
             return space;
         }
-        TextView header = Fluid.text(activity, title, 14, pal().sub, Fluid.MEDIUM);
-        header.setPadding(dp(16), dp(22), dp(16), dp(10));
+        TextView header = Fluid.text(activity, title, 14, pal().sub, Fluid.SEMIBOLD);
+        header.setPadding(dp(14), dp(24), dp(14), dp(8));
         return header;
     }
 
     /** Small print under a card. */
     TextView footnote(String value) {
         TextView footer = Fluid.text(activity, value, 13, pal().sub, Typeface.DEFAULT);
-        footer.setLineSpacing(0, 1.2f);
-        footer.setPadding(dp(16), dp(10), dp(16), 0);
+        footer.setLineSpacing(0, FOOTNOTE_SPACING);
+        footer.setPadding(dp(14), dp(10), dp(14), 0);
         return footer;
     }
 
-    /** The page's big bold title on the left, with a line under it. */
+    /** The page's large title on the left, with room above it and a line under it. */
     View bigTitle(String title, String sub) {
         Fluid.Palette p = pal();
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(8), dp(4), dp(8), dp(6));
+        box.setPadding(dp(12), dp(Fluid.TITLE_ROOM), dp(12), dp(10));
         TextView name = Fluid.title(activity, title, p);
         name.setTag("bar_anchor");
         box.addView(name);
         if (!TextUtils.isEmpty(sub)) {
-            TextView line = Fluid.text(activity, sub, 14, p.sub, Typeface.DEFAULT);
+            TextView line = Fluid.text(activity, sub, 15, p.sub, Typeface.DEFAULT);
             line.setLineSpacing(0, 1.2f);
-            line.setPadding(0, dp(8), 0, 0);
+            line.setPadding(0, dp(10), 0, 0);
             box.addView(line);
         }
         return box;
     }
 
     /**
-     * A setting's row: its icon (a thin line icon, or a patch's tile), then whatever's added after
-     * it: the words and a control at the end.
+     * A setting's row: a patch's tile when it has one (rows inside a page have no icon), then
+     * whatever's added after it: the words and a control at the end.
      */
     LinearLayout settingRow(View lead, int leadDp, int indent) {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(60));
-        row.setPadding(dp((leadDp > 22 ? 16 : 20) + indent), dp(8), dp(18), dp(8));
+        row.setMinimumHeight(dp(62));
+        row.setPaddingRelative(dp((leadDp > 22 ? 16 : 18) + indent), dp(10), dp(20), dp(10));
         if (lead != null) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(leadDp), dp(leadDp));
-            lp.rightMargin = dp(14);
+            lp.setMarginEnd(dp(16));
             row.addView(lead, lp);
         }
         row.setBackground(ripple());
         return row;
     }
 
-    /** A thin line icon in the text color, for a row. */
-    ImageView lineIcon(String kind) {
+    /** A thin line icon in the text color with no backing, for tiles and lists that size it themselves. */
+    ImageView plainLineIcon(String kind) {
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(LineIcons.drawable(activity, kind, pal().icon, 22));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return icon;
     }
 
-    private ImageView chevron() {
-        ImageView chev = new ImageView(activity);
-        chev.setImageDrawable(PatchIcons.line("chev", 0xFF5A5A64, density, 16, 2.4f));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(16), dp(16));
-        lp.leftMargin = dp(10);
-        chev.setLayoutParams(lp);
-        return chev;
+    /**
+     * What used to be a row's chevron. Rows that open a page show no arrow now, as in the system's own
+     * settings: the whole row is the button. Kept as an empty view so rows lay out as before.
+     */
+    View chevron() {
+        View none = new View(activity);
+        none.setVisibility(View.GONE);
+        return none;
     }
 
     static LinearLayout.LayoutParams matchWrap() {
@@ -2744,15 +1246,16 @@ public final class SettingsMenu {
     }
 
     /** @param dot whether the name gets the "changed" dot; its "?" shows either way */
-    private LinearLayout labels(String title, String summary, boolean singleLineSummary, Setting setting, boolean dot) {
+    LinearLayout labels(String title, String summary, boolean singleLineSummary, Setting setting, boolean dot) {
         Fluid.Palette p = pal();
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
         TextView name = setting != null ? new Hug(activity) : new TextView(activity);
         name.setText(title);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         name.setTextColor(p.text);
-        name.setTypeface(Fluid.BOLD);
+        name.setTypeface(Fluid.REGULAR);
+        name.setLineSpacing(0, 1.1f);
         name.setIncludeFontPadding(false);
         if (setting != null) {
             LinearLayout titleRow = new LinearLayout(activity);
@@ -2761,20 +1264,21 @@ public final class SettingsMenu {
             // wide as its content, and only the name gives way when that's too wide.
             titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            if (dot) titleRow.addView(changedDot(setting));
             if (!TextUtils.isEmpty(setting.help) && !(setting instanceof IntSetting)) {
                 titleRow.addView(helpButton(title, setting));
             }
+            // Last, so the "?" sits right by the name; the dot keeps its room even while hidden.
+            if (dot) titleRow.addView(changedDot(setting));
             labels.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
             labels.addView(name);
         }
         if (!TextUtils.isEmpty(summary)) {
-            TextView s = Fluid.text(activity, summary, 13, p.sub, Typeface.DEFAULT);
+            TextView s = Fluid.text(activity, summary, 14, p.sub, Typeface.DEFAULT);
             s.setTag("row_sub");
             s.setLineSpacing(0, 1.15f);
-            s.setPadding(0, dp(3), dp(4), 0);
+            s.setPaddingRelative(0, dp(3), dp(4), 0);
             if (singleLineSummary) {
                 s.setSingleLine(true);
                 s.setEllipsize(TextUtils.TruncateAt.END);
@@ -2803,54 +1307,111 @@ public final class SettingsMenu {
             int width = (int) Math.ceil(widest) + getCompoundPaddingLeft() + getCompoundPaddingRight();
             if (width < getMeasuredWidth()) setMeasuredDimension(width, getMeasuredHeight());
         }
+
+        /**
+         * Wrapped, what follows the name (the dot and the "?") moves to the end of its last line,
+         * rather than beside the middle of the whole block.
+         */
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            if (!(getParent() instanceof ViewGroup)) return;
+            ViewGroup row = (ViewGroup) getParent();
+            android.text.Layout layout = getLayout();
+            float dx = 0f, dy = 0f;
+            if (layout != null && layout.getLineCount() >= 2) {
+                int last = layout.getLineCount() - 1;
+                // The row centers what follows the name on its own height.
+                dy = top + getTotalPaddingTop() + (layout.getLineTop(last) + layout.getLineBottom(last)) / 2f
+                        - row.getHeight() / 2f;
+                // Right to left the neighbors stay where the row put them.
+                if (!Dims.isRtl(this)) {
+                    dx = Math.min(0f, getTotalPaddingLeft() + layout.getLineRight(last)
+                            - (right - left - getTotalPaddingRight()));
+                }
+            }
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View child = row.getChildAt(i);
+                if (child == this) continue;
+                child.setTranslationX(dx);
+                child.setTranslationY(dy);
+            }
+        }
     }
 
     /** A small accent dot after a setting's name while it differs from its default. */
     private View changedDot(Setting setting) {
-        View dot = new View(activity);
-        dot.setBackground(Fluid.pill(pal().accent));
-        dot.setContentDescription("Changed");
-        dot.setVisibility(setting.isChanged() ? View.VISIBLE : View.GONE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(7), dp(7));
-        lp.leftMargin = dp(7);
-        dot.setLayoutParams(lp);
+        View dot = Fluid.changedDot(activity, pal().accent, density, setting.isChanged());
         List<View> list = dots.get(setting.key);
         if (list == null) dots.put(setting.key, list = new ArrayList<>());
         list.add(dot);
         return dot;
     }
 
+    /** The pages' pictures, told about each change so they can play it. */
+    private final List<java.lang.ref.WeakReference<View>> watching = new ArrayList<>();
+
+    void watch(View art) {
+        watching.add(new java.lang.ref.WeakReference<>(art));
+    }
+
     /** Fades the setting's dots in or out as it moves off or back onto its default. */
     void refreshDots(Setting setting) {
+        // Lighter settings menu: every picture draws again, still or moving as it now says.
+        if (setting == Performance.LIGHTER_MENU) Art.refreshAll();
+        for (java.lang.ref.WeakReference<View> ref : new ArrayList<>(watching)) {
+            View v = ref.get();
+            if (v == null || !v.isAttachedToWindow()) {
+                watching.remove(ref);
+                continue;
+            }
+            if (v instanceof Changes) ((Changes) v).changed(setting);
+        }
         List<View> list = dots.get(setting.key);
         if (list == null) return;
         boolean changed = setting.isChanged();
-        for (View dot : list) {
-            dot.animate().cancel();
-            if (changed) {
-                if (dot.getVisibility() == View.VISIBLE && dot.getAlpha() == 1f) continue;
-                dot.setVisibility(View.VISIBLE);
-                dot.setAlpha(0f);
-                dot.animate().alpha(1f).setDuration(200).setInterpolator(SETTLE).start();
-            } else if (dot.getVisibility() == View.VISIBLE) {
-                dot.animate().alpha(0f).setDuration(160).setInterpolator(SETTLE)
-                        .withEndAction(() -> dot.setVisibility(View.GONE)).start();
-            }
-        }
+        // Dots of rows from pages that were rebuilt are off screen for good: forget them.
+        list.removeIf(dot -> !dot.isAttachedToWindow());
+        for (View dot : list) Fluid.showDot(dot, changed);
     }
 
     /** A thin "?" after a setting's name that opens what it does. */
-    private View helpButton(String title, Setting setting) {
+    View helpButton(String title, Setting setting) {
         ImageView help = new ImageView(activity);
         help.setImageDrawable(LineIcons.drawable(activity, "help", pal().sub, 18));
         help.setScaleType(ImageView.ScaleType.CENTER);
         help.setContentDescription("What " + title + " does");
-        help.setOnClickListener(v -> showHelp(setting));
+        help.setOnClickListener(v -> sheets.showHelp(setting));
         help.setBackground(ripple());
         LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(dp(30), dp(30));
-        helpLp.leftMargin = dp(2);
+        helpLp.setMarginStart(dp(2));
         help.setLayoutParams(helpLp);
+        extendHitArea(help, 48);
         return help;
+    }
+
+    /**
+     * Makes {@code target} answer touches within {@code minDp} of its center, without changing how
+     * it looks or the room it takes: the touch area is taken from the nearest parent with room for
+     * it, once the layout is known.
+     */
+    private void extendHitArea(View target, int minDp) {
+        target.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int min = dp(minDp);
+            for (android.view.ViewParent up = target.getParent(); up instanceof ViewGroup; up = up.getParent()) {
+                ViewGroup parent = (ViewGroup) up;
+                android.graphics.Rect area = new android.graphics.Rect();
+                target.getDrawingRect(area);
+                parent.offsetDescendantRectToMyCoords(target, area);
+                int growX = Math.max(0, (min - area.width()) / 2), growY = Math.max(0, (min - area.height()) / 2);
+                area.inset(-growX, -growY);
+                area.intersect(0, 0, parent.getWidth(), parent.getHeight());
+                if (area.height() >= min - dp(2) && area.width() >= min - dp(2)) {
+                    parent.setTouchDelegate(new android.view.TouchDelegate(area, target));
+                    return;
+                }
+            }
+        });
     }
 
     /** Long pressing a setting's row opens its menu: put just that setting back, or what it does. */
@@ -2858,19 +1419,23 @@ public final class SettingsMenu {
         row.setLongClickable(true);
         row.setOnLongClickListener(v -> {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            showSettingMenu(setting);
+            sheets.showSettingMenu(setting);
             return true;
         });
     }
 
-    /** A line between rows, from {@code leftDp} in (where the row's words start) to 20 from the right. */
+    /**
+     * A line between rows, inset 22 from both sides; past a row's icon ({@code leftDp} of 40 or
+     * more) it starts where the row's words start.
+     */
     View dividerView(int leftDp) {
         View line = new View(activity);
         line.setBackgroundColor(pal().div);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.max(1, Math.round(density)));
-        lp.leftMargin = dp(leftDp);
-        lp.rightMargin = dp(20);
+                Dims.hairline(density));
+        // Rows inside a page have no icon now, so their words start at 18.
+        lp.setMarginStart(dp(leftDp >= 40 ? 18 : 22));
+        lp.setMarginEnd(dp(22));
         line.setLayoutParams(lp);
         return line;
     }
@@ -2891,14 +1456,14 @@ public final class SettingsMenu {
         return b;
     }
 
-    private void setEnabled(List<View> views, boolean enabled) {
+    void setEnabled(List<View> views, boolean enabled) {
         for (View view : views) {
-            view.animate().alpha(enabled ? 1f : 0.4f).setDuration(180).setInterpolator(SETTLE).start();
+            view.animate().alpha(enabled ? 1f : 0.4f).setDuration(Motion.SHORT).setInterpolator(Motion.SPRING).start();
             setEnabledRecursive(view, enabled);
         }
     }
 
-    private static void setEnabledRecursive(View view, boolean enabled) {
+    static void setEnabledRecursive(View view, boolean enabled) {
         view.setEnabled(enabled);
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -2907,14 +1472,14 @@ public final class SettingsMenu {
     }
 
     /** The first sentence of a description, for the list. */
-    private static String shortDescription(String d) {
+    static String shortDescription(String d) {
         if (TextUtils.isEmpty(d)) return null;
         int end = d.indexOf(". ");
         return end > 0 ? d.substring(0, end + 1) : d;
     }
 
     int dp(float value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 
     // endregion

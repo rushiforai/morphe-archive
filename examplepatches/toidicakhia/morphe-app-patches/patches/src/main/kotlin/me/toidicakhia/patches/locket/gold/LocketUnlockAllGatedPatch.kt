@@ -27,9 +27,9 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketUnlockAllGatedPatch = locketConfigTogglePatch(
     name = "Unlock all gated features",
     description = "Unlocks every RemoteConfig-gated feature that is switched off, including " +
-            "gates added by future Locket updates. Ads, telemetry, debug and kill-switch keys are " +
-            "left alone, and specific Locket Extra toggles still win. Controlled by a Locket Extra " +
-            "switch (off by default, like stock).",
+        "gates added by future Locket updates. Ads, telemetry, debug and kill-switch keys are " +
+        "left alone, and specific Locket Extra toggles still win. Controlled by a Locket Extra " +
+        "switch (off by default, like stock).",
     category = LocketCategories.GOLD,
     markMethod = "markUnlockAllGatedPatchApplied",
 )

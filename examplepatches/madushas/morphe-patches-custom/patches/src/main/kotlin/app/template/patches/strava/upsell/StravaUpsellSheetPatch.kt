@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.template.patches.strava.shared.*
 
@@ -15,5 +17,5 @@ internal fun BytecodePatchContext.applyStravaUpsellSheetGate() {
         addVoidReturnPrefGate("morphe.hide.upsell_sheets")
     }
 
-    println("Morphe settings: subscription bottom-sheet upsell gate wired")
+    patchLog("Morphe settings: subscription bottom-sheet upsell gate wired")
 }

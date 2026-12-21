@@ -10,9 +10,13 @@ package app.morphe.patches.facebook.coexist
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -21,7 +25,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 import app.morphe.util.finalizeResources
 import app.morphe.util.findMutableMethodOf
@@ -254,7 +257,7 @@ internal fun Method.ownComponentChecks(): List<Pair<Int, Int>> {
 }
 
 /** Sends the component's package through [AS_FACEBOOK_CALL] at every [ownComponentChecks] site. Answers how many. */
-internal fun BytecodePatchContext.routeOwnComponentChecks(): Int {
+internal fun routeOwnComponentChecks(): Int {
     val owners = classDefByStrings(INTERNAL_ACTIVITY_MARKER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_ROOT) }
         .filter { owner -> owner.methods.any { it.ownComponentChecks().isNotEmpty() } }
@@ -288,7 +291,7 @@ internal fun Method.taskAlreadyLabelled(at: Int): Boolean {
  * clone's name. Each holder is read again as patched so far, so a site App name already hooked
  * is seen at its new index and left alone. Answers how many it hooked.
  */
-internal fun BytecodePatchContext.labelCloneTasks(): Int {
+internal fun labelCloneTasks(): Int {
     val holders = mutableListOf<String>()
     forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_ROOT) && taskLabels(it).isNotEmpty()) holders += it.type }
     var hooked = 0
@@ -324,8 +327,8 @@ internal val cloneResources = patch {
         val request = cloneRequest ?: return@finalizeResources
         cloneRequest = null
         // App name may have decoded it already. Decoding it again would read it back from the APK.
-        if (!get(CLONE_STRINGS, false).exists()) decode(CLONE_STRINGS)
-        if (!get(CLONE_STRINGS, false).exists()) fail("Facebook has no $CLONE_STRINGS to hold the app name")
+        if (!resourceFile(CLONE_STRINGS, false).exists()) decode(CLONE_STRINGS)
+        if (!resourceFile(CLONE_STRINGS, false).exists()) fail("Facebook has no $CLONE_STRINGS to hold the app name")
         val renamed = document("AndroidManifest.xml").use { it.renameForClone(request.packageName, request.label) }
         document(CLONE_STRINGS).use { it.putAppName(request.label, CLONE_LABEL) }
         patchLog.info(
@@ -370,7 +373,7 @@ val cloneInstallPatch = patch(
         required = true,
     ) { isCloneLabel(it) }
 
-    executeBytecode {
+    execute {
         val target = packageName?.takeIf(::isClonePackage) ?: fail("$packageName can't be used as a package name")
         val label = appLabel?.takeIf(::isCloneLabel) ?: fail("\"$appLabel\" can't be used as an app name")
         requireStatusMethod("cloneInstall")

@@ -1,0 +1,49 @@
+# Optional hooks expected on Instagram 459.0.0.47.68 (version code 386513432): one `<patch>/<hook>: ok|missing` per line.
+# Checked by .github/scripts/check_hooks.sh in the verify workflow.
+Shared extension/settings row: ok
+Liquid Glass navigation bar/SurfaceView check: ok
+Liquid Glass navigation bar/Reels viewer created: ok
+Liquid Glass navigation bar/seek bar on every reel: ok
+Liquid Glass navigation bar/navigation gap: ok
+Hide ads/group chat button: ok
+Look/theme qualified styles: ok
+Look/theme color files: ok
+Look/theme: ok
+Look/corners: ok
+Look/post rows: ok
+Look/post mounts: ok
+Look/post outlines: ok
+Look/post header name lines: ok
+Look/post row layout: ok
+Look/type configuration change: ok
+Look/type typeface repository: ok
+Look/type variable font loaders: ok
+Look/type Litho text layout: ok
+Look/type Compose font cache: ok
+Look/type default typeface reads: ok
+Look/home header: ok
+Look/spacing: ok
+Look/spacing post rows: ok
+Look/large stories: ok
+Look/avatar outline: ok
+Look/avatar border: ok
+Look/avatar drawables: ok
+Look/circle pictures: ok
+Look/feed header mask: ok
+Look/compose picture shape: ok
+Look/compose pictures: ok
+Look/compose picture styles: ok
+Look/compose picture clips: ok
+Look/story ring: ok
+Look/button styles: ok
+Look/follow buttons: ok
+Look/repost icon: ok
+Look/BasePrismColors: ok
+Look/BasePrismColorsV2: ok
+Look/BaseColors: ok
+Look/indigo button style: ok
+Look/indigo link: ok
+Look/chat theme colors: ok
+Look/Meta blue: ok
+Look/glow carousel pages: ok
+Look/glow: ok

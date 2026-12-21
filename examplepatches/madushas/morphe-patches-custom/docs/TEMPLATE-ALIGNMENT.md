@@ -1,5 +1,9 @@
 # Patch-template alignment audit (2026-11-12)
 
+> **Historical snapshot:** toolchain pins and findings below (e.g. plugin 2.0.0,
+> category extraction) describe the November baseline. Current pins are in
+> `docs/BUILDING.md`; the 2026-12-19 hardening pass is in `docs/AUDIT-2026-12-19.md`.
+
 Against the updated `morphe-patching` skill (`SKILL.md` §Phase 2 +
 `references/patching-cookbook.md` §11 "Definition of done" +
 `references/official-patch-study.md` §7). The bar is the official
@@ -27,7 +31,7 @@ Against the updated `morphe-patching` skill (`SKILL.md` §Phase 2 +
 
 ### Known limitation (bucket-level, not patch-level)
 
-Our pin's patch-list generator (morphe-patches-gradle-plugin **2.0.0**) emits only
+At the time of this audit, the patch-list generator (morphe-patches-gradle-plugin **2.0.0**) emitted only
 `name, description, default, dependencies, compatiblePackages, options` — **no
 `category`, no `use`, no rich `compatibility[]`**. So `category()` is declared
 correctly but does not appear in `patches-list.json`; whether Manager surfaces it

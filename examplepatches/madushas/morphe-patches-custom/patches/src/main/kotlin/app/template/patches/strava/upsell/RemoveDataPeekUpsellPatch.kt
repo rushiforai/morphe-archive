@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.strava.shared.*
 
@@ -41,6 +43,6 @@ val removeDataPeekUpsellPatch = bytecodePatch(
         applyStravaModuleLoggingGuard()
         applyStravaPredictionsGates()
 
-        println("Morphe settings: module gates wired, Settings Subscriptions section disabled")
+        patchLog("Morphe settings: module gates wired, Settings Subscriptions section disabled")
     }
 }

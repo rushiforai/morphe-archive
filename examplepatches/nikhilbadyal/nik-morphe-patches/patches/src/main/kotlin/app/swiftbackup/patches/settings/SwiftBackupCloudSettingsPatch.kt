@@ -4,6 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.swiftbackup.patches.cloud.swiftBackupLocalCloudMetadataPatch
 import app.swiftbackup.patches.shared.Constants.COMPATIBILITY_SWIFTBACKUP
+import app.swiftbackup.patches.shared.SettingsTransferClickFingerprint
+import app.swiftbackup.patches.shared.SettingsTransferVisibilityFingerprint
 
 /** Reuse the existing durable cloud transport and native settings exporter/importer; automatic backup is opt-in. */
 @Suppress("unused")

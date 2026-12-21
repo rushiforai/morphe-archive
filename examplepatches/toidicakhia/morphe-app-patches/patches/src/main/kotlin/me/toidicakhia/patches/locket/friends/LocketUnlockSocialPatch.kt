@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketUnlockSocialPatch = locketConfigTogglePatch(
     name = "Unlock Groups, Rollcall & Birthday",
-    description = "Enables Groups chat and creation, Rollcall and Birthday frames " +
-            "that are otherwise gated off.",
+    description = "Enables Groups chat and creation, Rollcall and Birthday frames " + "that are otherwise gated off.",
     category = LocketCategories.FRIENDS,
     markMethod = "markUnlockSocialPatchApplied",
 )

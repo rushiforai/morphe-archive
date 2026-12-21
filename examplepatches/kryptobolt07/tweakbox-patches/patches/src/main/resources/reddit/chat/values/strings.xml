@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="tweakbox_reddit_chat_search_unread_action">Mark unread from here</string>
+    <string name="tweakbox_reddit_chat_search_unread_clear">Mark as read</string>
+    <string name="tweakbox_reddit_chat_search_unread_note">Marked unread on this device</string>
+    <string name="tweakbox_reddit_chat_search_seen">Seen</string>
+    <string name="tweakbox_reddit_chat_search_seen_group">Seen by %d</string>
     <string name="tweakbox_reddit_chat_search_title">Search messages</string>
     <string name="tweakbox_reddit_chat_search_home_placeholder">Search chats and messages</string>
     <string name="tweakbox_reddit_chat_search_home_description">Search all eligible chats and messages</string>

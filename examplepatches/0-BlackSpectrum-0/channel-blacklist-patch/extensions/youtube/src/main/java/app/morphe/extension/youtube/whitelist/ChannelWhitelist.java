@@ -26,6 +26,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.youtube.patches.VideoInformation;
+import app.morphe.extension.youtube.patches.playback.speed.RememberPlaybackSpeedPatch;
 import app.morphe.extension.youtube.patches.utils.FlyoutUtils;
 import app.morphe.extension.youtube.patches.utils.requests.ChannelIdRequest;
 import app.morphe.extension.youtube.settings.Settings;
@@ -132,7 +133,7 @@ public final class ChannelWhitelist {
         // Reparsing only when the raw value changed also picks up setting imports.
         if (!json.equals(cachedJson.get(type))) {
             cachedJson.put(type, json);
-            cachedChannels.put(type, parse(json));
+            cachedChannels.put(type, parse(type, json));
         }
         return cachedChannels.get(type);
     }
@@ -161,6 +162,7 @@ public final class ChannelWhitelist {
             Map<String, String> channels = new LinkedHashMap<>(getWhitelistedChannels(type));
             if (!channelId.isEmpty() && channels.put(channelId, channelName == null ? "" : channelName) == null) {
                 save(type, channels);
+                onChannelChanged(type, channelId, true);
             }
             Utils.showSnackbarShort(str("morphe_channel_whitelist_channel_added"));
         }
@@ -170,15 +172,27 @@ public final class ChannelWhitelist {
         Map<String, String> channels = new LinkedHashMap<>(getWhitelistedChannels(type));
         if (channels.remove(channelId) != null) {
             save(type, channels);
+            onChannelChanged(type, channelId, false);
         }
     }
 
-    private static Map<String, String> parse(String json) {
+    /**
+     * Applies a whitelist change to the playing video right away.
+     */
+    private static void onChannelChanged(WhitelistType type, String channelId, boolean isWhitelisted) {
+        if (type == WhitelistType.PLAYBACK_SPEED && channelId.equals(VideoInformation.getChannelId())) {
+            RememberPlaybackSpeedPatch.onCurrentChannelWhitelistChanged(isWhitelisted);
+        }
+    }
+
+    private static Map<String, String> parse(WhitelistType type, String json) {
         Map<String, String> channels = new LinkedHashMap<>();
         try {
             if (!json.isEmpty()) {
                 JSONArray whitelist = new JSONArray(json);
                 for (int i = 0, length = whitelist.length(); i < length; i++) {
+                    // Skip only the malformed entry. It cannot whitelist anything, and
+                    // the valid entries after it must still be read.
                     JSONObject entry = whitelist.optJSONObject(i);
                     if (entry != null) {
                         String id = entry.optString("id");
@@ -189,7 +203,11 @@ public final class ChannelWhitelist {
                 }
             }
         } catch (Exception ex) {
+            // The stored value is not a readable whitelist at all. Reset it instead of
+            // returning an empty list that the next add/remove would save back.
             Logger.printInfo(() -> "Whitelist JSON parse error, resetting", ex);
+            type.setting.resetToDefault();
+            return Collections.emptyMap();
         }
         return Collections.unmodifiableMap(channels);
     }

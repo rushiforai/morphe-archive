@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-27.
@@ -91,6 +92,11 @@ final class RawAudioStore {
         if (!StreamSwap.supported()) return null;
         return RawAudioFiles.prepare(videoId, temporary, format.getItag(), format.getMimeType(),
                 format.getContentLength(), format.getLastModified(), null, individual);
+    }
+
+    static void replace(RawAudioFiles.Prepared copy, MediaReplacement.Publish response) throws Exception {
+        Storage.files.replace(copy, response, new File(Utils.getContext().getFilesDir(), "rvx_offline"));
+        StreamSwapSources.invalidate(copy.videoId());
     }
 
     static boolean retain(RawAudioFiles.Prepared copy) throws Exception {

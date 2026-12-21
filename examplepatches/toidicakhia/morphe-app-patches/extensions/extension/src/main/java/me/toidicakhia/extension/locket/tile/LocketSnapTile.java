@@ -31,7 +31,6 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 public final class LocketSnapTile extends TileService {

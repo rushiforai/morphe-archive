@@ -18,19 +18,14 @@ private val RESTORE_LAST_VISITED_REGEX = Regex(
     """(if\()(!$IDENT\.current)(&&!$IDENT\.current\)\{let $IDENT=await $IDENT\($IDENT\.current,$IDENT\.current\),$IDENT=$IDENT\.getLessonCount\(\);)""",
 )
 
-internal val REMEMBER_LESSON_POSITION_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_REMEMBER_LESSON_POSITION,
+internal val REMEMBER_LESSON_POSITION_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_REMEMBER_LESSON_POSITION,
     title = "Remember lesson position",
     description = "Save and snap Lynx back to your last visited lesson on map launch",
-    category = CATEGORY_LEARNING,
-    defaultEnabled = true,
-)
+    category = CATEGORY_LEARNING, defaultEnabled = true)
 
 internal fun rememberLessonPositionRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        REMEMBER_LESSON_POSITION_TOGGLE.key,
-        REMEMBER_LESSON_POSITION_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(REMEMBER_LESSON_POSITION_TOGGLE.key,
+        REMEMBER_LESSON_POSITION_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "RememberLessonPosition.saveOnStart",

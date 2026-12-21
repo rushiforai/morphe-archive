@@ -1,5 +1,7 @@
 package app.template.patches.shima.premium
 
+
+import app.template.patches.shared.patchLog
 import app.template.patches.shared.requireProgress
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -106,7 +108,7 @@ val shimaUnlockProPatch = bytecodePatch(
             mm.replaceInstruction(t.index, "const/4 v${insn.registerA}, 0x1")
             forced++
         }
-        println("[shimaUnlockPro] forced pro_unlock checks: $forced (of ${targets.size} found)")
+        patchLog("[shimaUnlockPro] forced pro_unlock checks: $forced (of ${targets.size} found)")
         requireProgress(targets.size, forced, "shima pro_unlock checks")
     }
 }

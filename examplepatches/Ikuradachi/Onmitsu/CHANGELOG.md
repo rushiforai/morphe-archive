@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.1.0...v1.2.0) (2026-12-21)
+
+### ✨ New Features
+
+* support v3.132.0, drop support v3.131.0 ([8cdd91c](https://github.com/Ikuradachi/Onmitsu/commit/8cdd91c1ac4b5fa697e7e70d38280f96673af340))
+
+## [1.2.0-dev.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.1.0...v1.2.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* support v3.132.0, drop support v3.131.0 ([8cdd91c](https://github.com/Ikuradachi/Onmitsu/commit/8cdd91c1ac4b5fa697e7e70d38280f96673af340))
+
 ## [1.1.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.1...v1.1.0) (2026-12-08)
 
 ### ✨ New Features

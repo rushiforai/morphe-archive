@@ -10,6 +10,25 @@ A regular Stremio addon can't do this, because addons have no access to the play
 - **The Stremio app for Android phones**, through a [Morphe](https://morphe.software) patch (in `android/`). The phone app is native, so it gets its own Java version of the same lookup.
 - **[Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced)**, which has a built-in plugin system. Note that its Chromium player can't play some files, such as HEVC 10-bit MKV.
 
+## Subtitles (Windows)
+
+A second, separate plugin, `subtitles.plugin.js`. It adds an **Add subtitles** button to the player bar, which works even when the stream has no subtitles:
+
+- **Open file from PC:** `.srt`, `.vtt`, `.ass` or `.ssa`. You can also drop the file on the player. Files Stremio would normally refuse (odd numbering, old encodings) are repaired first.
+- **Search online:** subtitles from OpenSubtitles, with the ones that best match your file first. No account needed. It works for videos with an IMDb or Kitsu id.
+
+What you choose turns on straight away and is listed in Stremio's own subtitles menu, where you can change its size and delay.
+
+**Automatic timing:** the plugin listens to the video's audio through Stremio's own local server and moves the subtitle to match the speech. It usually takes a second or two, fixes shifts and wrong playback speeds, and checks again every 5 minutes as you watch. If it isn't sure, it leaves the subtitle alone and says so. Nothing is uploaded. Turn it off with **Match timing to the audio** in the panel.
+
+The Windows installer below installs both plugins. If you installed Skip Intro before this plugin existed, run the installer again to get it. To turn one off or on without affecting the other:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\StremioSkipIntro\launcher\Set-StremioPlugin.ps1" subtitles off
+```
+
+Use `on` to bring it back, and `skip-intro` for the other plugin.
+
 ## Install: normal Stremio (Windows)
 
 ### Easy way
@@ -181,7 +200,7 @@ AniSkip times are matched to your file's length, within ±30 s, so a release of 
 
 ## Development
 
-There's no build step: the plugin is one plain JS file.
+There's no build step: each plugin is one plain JS file. Test the subtitles plugin's file repair and ranking with `node --test test/subtitles.test.js`.
 
 `test/harness.html` fakes Stremio's player DOM and core state, so you can test the UI and the live lookups in a normal browser:
 

@@ -19,7 +19,7 @@ private const val QUICK_SNAP = "Lme/toidicakhia/extension/locket/camera/LocketQu
 val locketQuickSnapPatch = bytecodePatch(
     name = "Quick snap",
     description = "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
-    default = false
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -30,11 +30,9 @@ val locketQuickSnapPatch = bytecodePatch(
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markQuickSnapPatchApplied()V")
         }
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static/range {p0 .. p0}, $QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V"
-        )
-        // Capture the stock send reactor (`qf` kind 3) at construction
+        LocketMainActivityOnCreateFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static/range {p0 .. p0}, $QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V")
+        // Capture the stock send reactor (`Lig` kind 3) at construction
         // (byte kind passed directly, mirroring LocketCoverRail).
         val reactorInit = LocketSendReactorInitFingerprint.matchSingle().method
         val reactorSuper = findObjectSuperInit(reactorInit, "Lig;-><init>")
@@ -42,16 +40,14 @@ val locketQuickSnapPatch = bytecodePatch(
             reactorSuper + 1,
             "invoke-static/range {p0 .. p6}, $QUICK_SNAP->captureSendReactor(Ljava/lang/Object;" +
                 "Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;" +
-                "Ljava/lang/Object;B)V"
+                "Ljava/lang/Object;B)V",
         )
-        // Observe compose-mode camera state (`sk2.<init>` p3 = hm2)
+        // Observe compose-mode camera state (`Lil2.<init>` p3 = Lwm2)
         // instead of the shutter row, which stops composing on review.
         val footerInit = LocketSendFooterInitFingerprint.matchSingle().method
         val footerSuper = findObjectSuperInit(footerInit, "Lil2;-><init>")
-        footerInit.addInstruction(
-            footerSuper + 1,
-            "invoke-static/range {p3 .. p3}, $QUICK_SNAP->onCameraState(Ljava/lang/Object;)V"
-        )
+        footerInit.addInstruction(footerSuper + 1,
+            "invoke-static/range {p3 .. p3}, $QUICK_SNAP->onCameraState(Ljava/lang/Object;)V")
     }
 }
 

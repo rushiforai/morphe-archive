@@ -1,8 +1,16 @@
 name: CI
 
+# Integration CI only: it runs on `dev` and on pull requests that target
+# `dev`. `main` is release-only and has no push, pull_request, or scheduled
+# CI, so merging there never waits on checks. CodeQL is part of this workflow
+# and therefore scans both dev pushes and dev pull requests.
+#
+# When a push to `dev` passes every job, the publish-dev job calls
+# dev-build.yml to publish a versioned `v<next patch>-dev.<N>` prerelease, so
+# merged commits are testable without cutting a stable release.
 on:
   push:
-    branches: [main]
+    branches: [dev]
     # Docs-only changes need no tests or analysis. Workflow files under
     # .github/workflows are intentionally not ignored, so changes to them
     # still run everything (including CodeQL for actions).
@@ -12,24 +20,22 @@ on:
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/assets/**'
   pull_request:
-    branches: [main]
+    branches: [dev]
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
       - '.github/ISSUE_TEMPLATE/**'
       - '.github/assets/**'
-  # Weekly CodeQL scan of main, independent of the test job below.
-  schedule:
-    - cron: '31 4 * * 1'
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests supersede their own older runs. Pushes queue instead of
+  # cancelling so a dev build that is mid-upload is never interrupted.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Unit Tests
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,7 +62,7 @@ jobs:
         run: python3 -m unittest discover -s .github/scripts/tests -v
 
   # build-mode 'none': no build needed, so this is cheap enough to run on
-  # every push, PR, and scheduled scan.
+  # every dev push and dev pull request.
   analyze-actions:
     name: Analyze (actions)
     runs-on: ubuntu-latest
@@ -80,13 +86,11 @@ jobs:
         with:
           category: '/language:actions'
 
-  # The heavy manual build (~2m on a cold cache) only runs on push to main
-  # and on the weekly schedule, not on every PR. Results reach main via the
-  # push run. Split into its own job (instead of a matrix leg) because
-  # `matrix` is not available in a job-level `if`.
+  # The heavy manual build (~2m on a cold cache) runs for every dev push and
+  # every pull request targeting dev, so CodeQL sees a change before it can
+  # reach main. main itself is not scanned by CI.
   analyze-java-kotlin:
     name: Analyze (java-kotlin)
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -112,13 +116,27 @@ jobs:
 
       # The build needs credentials for https://maven.pkg.github.com/MorpheApp/registry,
       # which CodeQL's autobuild does not provide, so the build runs manually.
+      # CodeQL extracts Java/Kotlin while the compiler runs, so the Gradle build
+      # cache must be bypassed: a cache hit replays compiled outputs without
+      # invoking the compiler and leaves CodeQL with no code.
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew --no-daemon :patches:classes :extensions:extension:compileDebugJavaWithJavac
+        run: ./gradlew --no-daemon --no-build-cache :patches:classes :extensions:extension:compileDebugJavaWithJavac
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:java-kotlin'
+
+  # Only merged commits on dev are published as dev prereleases, and only
+  # after tests and both CodeQL scans pass.
+  publish-dev:
+    name: Publish dev prerelease
+    needs: [test, analyze-actions, analyze-java-kotlin]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    permissions:
+      contents: write
+      packages: read
+    uses: ./.github/workflows/dev-build.yml

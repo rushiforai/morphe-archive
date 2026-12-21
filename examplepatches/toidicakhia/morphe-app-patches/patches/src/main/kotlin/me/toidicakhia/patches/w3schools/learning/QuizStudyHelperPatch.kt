@@ -19,7 +19,7 @@ private val QUIZ_RESET_SETTERS_REGEX = Regex(
 )
 
 private val QUIZ_ON_SHOW_ANSWER_REGEX = Regex(
-    """(onClick:\(\)=>\{(?:"next"===$IDENT\?$IDENT\?\.label\?$IDENT\.next\(\):$IDENT\(\):)($IDENT)\?$IDENT\?$IDENT\(\):($IDENT)\(\):[\s\S]{0,140}?\},onLearnWhy:\(\)=>$IDENT\(!0\),showLearnWhy:!!$IDENT,onShowAnswer:)("fill-in-blank"===($IDENT)\.type&&0===\5\.options\.length\?\(\)=>\{if\("fill-in-blank"!==\5\.type\)return;if\(($IDENT)\)\{($IDENT)\(($IDENT)\.current\),($IDENT)\(!1\);return\}let $IDENT=($IDENT)\(\5\);\8\.current=($IDENT),\7\($IDENT\),\9\(!0\)\}:void 0)""",
+    """(onClick:\(\)=>\{(?:"next"===$IDENT\?$IDENT\?\.label\?$IDENT\.next\(\):$IDENT\(\):)($IDENT)\?$IDENT\?$IDENT\(\):$IDENT\(\):[\s\S]{0,140}?\},onLearnWhy:\(\)=>$IDENT\(!0\),showLearnWhy:!!$IDENT,onShowAnswer:)("fill-in-blank"===($IDENT)\.type&&0===\4\.options\.length\?\(\)=>\{if\("fill-in-blank"!==\4\.type\)return;if\(($IDENT)\)\{($IDENT)\(($IDENT)\.current\),($IDENT)\(!1\);return\}let $IDENT=($IDENT)\(\4\);\7\.current=($IDENT),\6\($IDENT\),\8\(!0\)\}:void 0)""",
 )
 
 private val ACTIVITY_PLAYER_FOOTER_REGEX = Regex(
@@ -35,7 +35,7 @@ private val DUEL_HIGHLIGHT_KNOWN_REGEX = Regex(
 )
 
 private val DUEL_FILL_KNOWN_BAR_REGEX = Regex(
-    """(children:\[($IDENT)\?(?:\(0,$IDENT\.jsx\)\($IDENT\.Fragment,\{children:)?\(0,($IDENT)\.jsx\)\($IDENT,\{question:\2,picked:$IDENT,answered:($IDENT),busy:($IDENT),onPick:($IDENT)\}\)(?:\}\))?:\(0,\3\.jsx\)\("p",\{className:"font-mono text-sm text-\[color:var\(--clash-label\)\]",children:"Loading question[^"]*"\}\),[\s\S]{0,260}?\]\}\),)(${IDENT}&&\4&&\(0,\3\.jsxs\)\("footer",\{className:"clash-fade-in)""",
+    """(children:\[($IDENT)\?(?:\(0,$IDENT\.jsx\)\($IDENT\.Fragment,\{children:)?\(0,($IDENT)\.jsx\)\($IDENT,\{question:\2,picked:$IDENT,answered:($IDENT),busy:($IDENT),onPick:($IDENT)\}\)(?:\}\))?:\(0,\3\.jsx\)\("p",\{className:"font-mono text-sm text-\[color:var\(--clash-label\)\]",children:"Loading question[^"]*"\}\),[\s\S]{0,260}?\]\}\),)($IDENT&&\4&&\(0,\3\.jsxs\)\("footer",\{className:"clash-fade-in)""",
 )
 
 internal val QUIZ_STUDY_HELPER_TOGGLE = AkiraToggleSpec(
@@ -132,10 +132,7 @@ internal fun quizStudyHelperBootstrapSnippet(): String {
 }
 
 internal fun quizStudyHelperRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        QUIZ_STUDY_HELPER_TOGGLE.key,
-        QUIZ_STUDY_HELPER_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(QUIZ_STUDY_HELPER_TOGGLE.key, QUIZ_STUDY_HELPER_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "QuizStudyHelper.footerPreSubmitActions",
@@ -152,13 +149,13 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
 
                 val preSubmitBar =
                     "$enabledCheck&&(\"disabled\"===$stateArg||\"enabled\"===$stateArg)&&($showAnswerArg||$showLearnWhyArg&&$learnWhyArg)&&" +
-                            "(0,$jsxMod.jsxs)(\"div\",{className:\"flex w-full items-center justify-end gap-1\"," +
-                            "children:[" +
-                            "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
-                            "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
-                            "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
-                            "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
-                            "]}),"
+                        "(0,$jsxMod.jsxs)(\"div\",{className:\"flex w-full items-center justify-end gap-1\"," +
+                        "children:[" +
+                        "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
+                        "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
+                        "]}),"
                 "$prefix$preSubmitBar$postSubmitBlock"
             },
         ),
@@ -175,13 +172,31 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                 val setFocus = match.groupValues[10]
                 val setChecked = match.groupValues[11]
 
-                "$orig,__akiraFill=(__q,__iI)=>{" +
-                        "if(\"fill-in-blank\"===__q.type){let __b=__iI(__q)||[];if(Array.isArray(__q.blanks)&&(__b.length<__q.blanks.length||__b.some(__v=>!__v)))__b=__q.blanks.map((__x,__i)=>(__b[__i]||__x?.acceptedAnswers?.[0]||__q.options?.[__x?.correctOptionIndex])??\"\");return $setBlanks(__b),$setFocus(null),!0}" +
-                        "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length?($setMulti([...__q.correctAnswers]),!0):Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
-                        "if(\"locate-error-line\"===__q.type)return Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
-                        "if(\"spot-the-error\"===__q.type)return Number.isInteger(__q.correctTokenIndex)?($setSingle(__q.correctTokenIndex),!0):!1;" +
-                        "if(\"put-in-order\"===__q.type)return Array.isArray(__q.correctOrder)?($setOrder([...__q.correctOrder]),!0):!1;" +
-                        "return!1},__akiraResetCheck=()=>{$setChecked(!1)}"
+                "$orig,__akiraBlanks=(__q,__iI)=>{" +
+                    "if(!__q||\"fill-in-blank\"!==__q.type)return null;" +
+                    "let __r=__iI?.(__q),__b=Array.isArray(__r)?__r:[],__os=Array.isArray(__q.options)?__q.options:null;" +
+                    "if(Array.isArray(__q.blanks)&&__q.blanks.length>0&&(__b.length<__q.blanks.length||__b.some(__v=>\"string\"!=typeof __v||!__v.trim())))" +
+                    "__b=__q.blanks.map((__x,__i)=>{let __cur=__b[__i];if(\"string\"==typeof __cur&&__cur.trim())return __cur;" +
+                    "let __a=(Array.isArray(__x?.acceptedAnswers)?__x.acceptedAnswers.find(__s=>\"string\"==typeof __s&&__s.trim()):void 0)" +
+                    "??(\"string\"==typeof __x?.correctAnswer&&__x.correctAnswer.trim()?__x.correctAnswer:void 0)" +
+                    "??(__os&&Number.isInteger(__x?.correctOptionIndex)&&__x.correctOptionIndex>=0&&__x.correctOptionIndex<__os.length?__os[__x.correctOptionIndex]:void 0);" +
+                    "return\"string\"==typeof __a&&__a.trim()?__a:\"\"});" +
+                    "return __b.length>0&&__b.every(__v=>\"string\"==typeof __v&&__v.trim())?__b:null}," +
+                    "__akiraCanFill=(__q,__iI)=>{" +
+                    "if(!__q)return!1;" +
+                    "if(\"fill-in-blank\"===__q.type)return!!__akiraBlanks(__q,__iI);" +
+                    "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length>0||Number.isInteger(__q.correctAnswer);" +
+                    "if(\"locate-error-line\"===__q.type)return Number.isInteger(__q.correctAnswer);" +
+                    "if(\"spot-the-error\"===__q.type)return Number.isInteger(__q.correctTokenIndex);" +
+                    "if(\"put-in-order\"===__q.type)return Array.isArray(__q.correctOrder)&&__q.correctOrder.length>0;" +
+                    "return!1}," +
+                    "__akiraFill=(__q,__iI)=>{" +
+                    "if(\"fill-in-blank\"===__q.type){let __b=__akiraBlanks(__q,__iI);return __b?($setBlanks(__b),$setFocus(null),!0):!1}" +
+                    "if(\"multiple-choice\"===__q.type)return Array.isArray(__q.correctAnswers)&&__q.correctAnswers.length?($setMulti([...__q.correctAnswers]),!0):Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
+                    "if(\"locate-error-line\"===__q.type)return Number.isInteger(__q.correctAnswer)?($setSingle(__q.correctAnswer),!0):!1;" +
+                    "if(\"spot-the-error\"===__q.type)return Number.isInteger(__q.correctTokenIndex)?($setSingle(__q.correctTokenIndex),!0):!1;" +
+                    "if(\"put-in-order\"===__q.type)return Array.isArray(__q.correctOrder)&&__q.correctOrder.length?($setOrder([...__q.correctOrder]),!0):!1;" +
+                    "return!1},__akiraResetCheck=()=>{$setChecked(!1)}"
             },
         ),
         ChunkRule(
@@ -191,27 +206,25 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
             transform = { match ->
                 val prefix = match.groupValues[1]
                 val hasCheckedVar = match.groupValues[2]
-                val stockExpr = match.groupValues[4]
-                val qVar = match.groupValues[5]
-                val setRevealedFn = match.groupValues[9]
-                val fillBlanksFn = match.groupValues[10]
+                val stockExpr = match.groupValues[3]
+                val qVar = match.groupValues[4]
+                val setRevealedFn = match.groupValues[8]
+                val fillBlanksFn = match.groupValues[9]
 
                 // Pre-submit (!hasChecked) fills state directly; post-submit wrong state clears hasChecked
                 // and isAnswerRevealed before filling so Check submits immediately without Try again wiping state.
                 val helperHandler =
-                    "\"lesson\"!==$qVar.type?()=>{" +
-                            "if(!$hasCheckedVar){__akiraFill($qVar,$fillBlanksFn);return}" +
-                            "__akiraResetCheck(),$setRevealedFn(!1),__akiraFill($qVar,$fillBlanksFn)" +
-                            "}:void 0"
+                    "\"lesson\"!==$qVar.type&&__akiraCanFill($qVar,$fillBlanksFn)?()=>{" +
+                        "if(!$hasCheckedVar){__akiraFill($qVar,$fillBlanksFn);return}" +
+                        "__akiraCanFill($qVar,$fillBlanksFn)&&(__akiraResetCheck(),$setRevealedFn(!1),__akiraFill($qVar,$fillBlanksFn))" +
+                        "}:void 0"
                 "$prefix($enabledCheck?$helperHandler:($stockExpr))"
             },
         ),
         ChunkRule(
             id = "QuizStudyHelper.activityPlayerAutofill",
             prefilter = {
-                it.contains("onRetryBeforeChange:") &&
-                    it.contains("activitySelector:") &&
-                    it.contains("canSkipTask:")
+                it.contains("onRetryBeforeChange:") && it.contains("activitySelector:") && it.contains("canSkipTask:")
             },
             regex = ACTIVITY_PLAYER_FOOTER_REGEX,
             transform = { match ->

@@ -180,14 +180,14 @@ export function filterResult(row, where, depth = 0) {
       return aggregateMatcher(row[key.slice(0,-10)], condition);
     if (!(key in row)) throw new CatalogError("Unsupported filter field: " + key);
     const rawValue = row[key];
-    const timestamp = isTimestampField(row, key) && typeof rawValue === "string" &&
-      Number.isFinite(Date.parse(rawValue));
-    const value = timestamp ? Date.parse(rawValue) : rawValue;
+    const parsed = isTimestampField(row, key) && typeof rawValue === "string" ? Date.parse(rawValue) : NaN;
+    const timestamp = Number.isFinite(parsed);
+    const value = timestamp ? parsed : rawValue;
     // Relationship predicates use EXISTS: unknown comparisons in a related
     // row cannot satisfy the relation, and an empty relation is false.
     if (Array.isArray(value)) return value.some(v => matches(v, condition, depth + 1));
     if (value && typeof value === "object") return matches(value, condition, depth + 1);
-    return combineConditions(Object.entries(condition ?? {}), ([op, input]) => {
+    return combineConditions(Object.entries(condition), ([op, input]) => {
       const expected = timestamp && input != null && op !== "_is_null" ?
         Array.isArray(input) ? input.map(v => Date.parse(v)) : Date.parse(input) : input;
       switch (op) {
@@ -226,26 +226,47 @@ export function sortKeys(order, prefix = []) {
       typeof direction === "object" ? sortKeys(direction, [...prefix, key]) :
         [{ path: [...prefix, key], direction }]));
 }
+function sortTimestamp(value, cache) {
+  if (value == null) return value;
+  if (typeof value !== "string") return Date.parse(value);
+  let parsed = cache.get(value);
+  if (parsed === undefined) {
+    parsed = Date.parse(value);
+    cache.set(value, parsed);
+  }
+  return parsed;
+}
 export function selectRows(rows, args = {}, maximum = 100) {
   const { limit, offset } = pagination(args, maximum);
-  let result = rows.filter(row => matches(row, args.where ?? {}));
-  const keys = sortKeys(args.order_by ?? []);
+  const where = args.where;
+  let result = rows.filter(row => where == null || matches(row, where));
+  const keys = args.order_by == null ? [] : sortKeys(args.order_by);
   if (!keys.length) keys.push({path:["id"],direction:"asc"});
-  if (keys.some(k => !["asc", "desc", "asc_nulls_first", "asc_nulls_last",
-                      "desc_nulls_first", "desc_nulls_last"].includes(k.direction)))
-    throw new CatalogError("Invalid order direction");
-  result = result.slice().sort((a, b) => {
-    for (const { path, direction } of keys) {
-      const leftValue = path.reduce((v, k) => v?.[k], a);
-      const rightValue = path.reduce((v, k) => v?.[k], b);
-      const parent = path.slice(0, -1).reduce((v, k) => v?.[k], a);
-      const timestamp = isTimestampField(parent, path.at(-1));
-      const left = timestamp && leftValue != null ? Date.parse(leftValue) : leftValue;
-      const right = timestamp && rightValue != null ? Date.parse(rightValue) : rightValue;
+  const specs = keys.map(({path, direction}) => {
+    if (!["asc", "desc", "asc_nulls_first", "asc_nulls_last",
+          "desc_nulls_first", "desc_nulls_last"].includes(direction))
+      throw new CatalogError("Invalid order direction");
+    const ascending = direction.startsWith("asc");
+    const nullsFirst = direction.endsWith("nulls_first") ||
+      (!ascending && !direction.endsWith("nulls_last"));
+    const field = path.at(-1);
+    return { parents: path.slice(0, -1), field, dateField: field.endsWith("_at"), ascending, nullsFirst };
+  });
+  let timestamps;
+  result.sort((a, b) => {
+    for (const { parents, field, dateField, ascending, nullsFirst } of specs) {
+      let leftParent = a, rightParent = b;
+      for (const key of parents) {
+        leftParent = leftParent?.[key];
+        rightParent = rightParent?.[key];
+      }
+      let left = leftParent?.[field], right = rightParent?.[field];
+      if (dateField && isTimestampField(leftParent, field)) {
+        timestamps ??= new Map();
+        left = sortTimestamp(left, timestamps);
+        right = sortTimestamp(right, timestamps);
+      }
       if (left == null && right == null) continue;
-      const ascending = direction.startsWith("asc");
-      const nullsFirst = direction.endsWith("nulls_first") ||
-        (!ascending && !direction.endsWith("nulls_last"));
       if (left == null || right == null) return left == null ? (nullsFirst ? -1 : 1) :
         (nullsFirst ? 1 : -1);
       const compared = compareValues(left,right);
@@ -262,7 +283,8 @@ export function selectRows(rows, args = {}, maximum = 100) {
       seen.add(key); return true;
     });
   }
-  return { data: result.slice(offset, offset + limit), total: result.length, limit, offset };
+  const data = !offset && limit >= result.length ? result : result.slice(offset, offset + limit);
+  return { data, total: result.length, limit, offset };
 }
 export function packageQueryMatcher(query) {
   const value = query.trim().toLowerCase();
@@ -489,10 +511,12 @@ export class Catalog {
     // cached counts and deduct only the internal rows actually present.
     const rows = (await this.file("bundles.json")).filter(row => ids.has(row.id));
     const inventory = await this.bundleInventory(rows);
-    return new Map(rows.map(row => {
+    const counts = new Map();
+    for (const row of rows) {
       const internal = inventory.get(row.id)?.internal ?? 0;
-      return [row.id, Number.isSafeInteger(row.patch_count) ? row.patch_count - internal : row.patch_count];
-    }));
+      counts.set(row.id, Number.isSafeInteger(row.patch_count) ? row.patch_count - internal : row.patch_count);
+    }
+    return counts;
   }
   async checkedBundles(bundles) {
     const inventory = await this.bundleInventory(bundles);
@@ -644,11 +668,19 @@ export class Catalog {
   }
   async patchCandidates(pages, reverse) {
     const shards = await Promise.all(pages.map(page => this.file(page)));
-    return shards.flatMap(page => reverse ? page.slice().reverse() : page);
+    // Reverse only local arrays, never the cached shard contents.
+    return reverse ? shards.reverse().flat().reverse() : shards.flat();
   }
-  async patchRows({ q = "", package: packageName, bundle_id: bundleId, bundle_ids: bundleIds, page_cursor = 0,
+  async patchRows(args = {}, options) {
+    const cursor = args.page_cursor;
+    const readPage = await this.preparePatchRows(args, options);
+    return readPage(cursor);
+  }
+  // One reader per query and snapshot. Website callers consume raw matches immediately;
+  // API callers still receive the related bundle and expanded package rows.
+  async preparePatchRows({ q = "", package: packageName, bundle_id: bundleId, bundle_ids: bundleIds,
                     page_count = 12, all = false, include_unverified = false, patch_id: patchId, patch_ids: patchIds,
-                    compact_bundles = false, bundle_rows: bundleRows, reverse_pages = false, chargeShards } = {}) {
+                    compact_bundles = false, bundle_rows: bundleRows, reverse_pages = false, chargeShards } = {}, { website = false } = {}) {
     const scoped = (bundleId || bundleIds) && !packageName && patchId == null &&
       !patchIds && this.manifest.files["patch-bundle-index.json"];
     let index, pages;
@@ -664,8 +696,10 @@ export class Catalog {
       index = await this.patchIndex(compact_bundles ? bundleRows : undefined);
       pages = index.pages;
     }
-    function intersect(candidate) {
+    function intersect(candidate, extra) {
+      if (candidate === pages) return;
       const selected = new Set(candidate ?? []);
+      if (extra) for (const page of extra) selected.add(page);
       pages = pages.filter(page => selected.has(page));
     }
     function own(indexRows, key) {
@@ -674,8 +708,9 @@ export class Catalog {
     if (patchId != null && index.patch_ids) intersect(own(index.patch_ids,String(patchId)));
     if (patchIds && index.patch_ids)
       intersect(patchIds.flatMap(id => own(index.patch_ids,String(id))));
-    if (bundleId && index.bundles) intersect(own(index.bundles,bundleId));
-    if (bundleIds && index.bundles) intersect(bundleIds.flatMap(id => own(index.bundles,id)));
+    // Scoped pages already cover bundleIds, or bundleId when no list was supplied.
+    if (bundleId && index.bundles && (!scoped || bundleIds)) intersect(own(index.bundles,bundleId));
+    if (bundleIds && index.bundles && !scoped) intersect(bundleIds.flatMap(id => own(index.bundles,id)));
     if (packageName) intersect(packagePages(index, packageName));
     const unicodeSearch = /[^\x00-\x7F]/.test(q);
     q = q.toLowerCase();
@@ -695,7 +730,7 @@ export class Catalog {
     } else if (modernUnicode) {
       const grams = new Map();
       for (let i = 0; i < characters.length - 2; i++) {
-        const gram = characters.slice(i,i+3).join("");
+        const gram = characters[i] + characters[i+1] + characters[i+2];
         const bucket = "search-unicode-v2/" + (characters[i].codePointAt(0) % 16) +
           "-" + (characters[i+1].codePointAt(0) % 16) + ".json";
         grams.set(gram,bucket);
@@ -710,9 +745,11 @@ export class Catalog {
         if (chosen && bytes + added > 2 * 1024 * 1024) continue;
         if (!loaded.has(bucket)) loaded.set(bucket, await this.file(bucket));
         const postings = loaded.get(bucket)[gram] ?? [];
-        const selected = new Set(postings);
-        unicodePages = unicodePages === null ? postings :
-          unicodePages.filter(page => selected.has(page));
+        if (unicodePages === null) unicodePages = postings;
+        else {
+          const selected = new Set(postings);
+          unicodePages = unicodePages.filter(page => selected.has(page));
+        }
         bytes += added;
         if (++chosen === 3 || !unicodePages.length) break;
       }
@@ -724,7 +761,7 @@ export class Catalog {
         .map(([page]) => page);
     }
     function intersectSearch(candidate) {
-      intersect(unicodePages ? [...(candidate ?? []), ...unicodePages] : candidate);
+      intersect(candidate, unicodePages);
     }
     if (unicodeSearch && !unicodePages) {
       // Older snapshots without a Unicode index must scan scoped pages.
@@ -746,7 +783,7 @@ export class Catalog {
       const buckets = new Map();
       const candidateGrams = new Map();
       for (let i = 0; i < characters.length - 2; i++) {
-        const gram = characters.slice(i, i + 3).join("");
+        const gram = characters[i] + characters[i+1] + characters[i+2];
         const first = characters[i].codePointAt(0) % 16;
         const second = characters[i + 1].codePointAt(0) % 16;
         const v2 = "search-v2/" + first + "-" + second + ".json";
@@ -771,25 +808,30 @@ export class Catalog {
     }
     if (all) checkPatchShardCount(pages.length);
     if (reverse_pages) pages = pages.slice().reverse();
-    if (!Number.isInteger(+page_cursor) || +page_cursor < 0 || +page_cursor > pages.length)
-      throw new CatalogError("Invalid page_cursor");
-    const selected = all ? pages : pages.slice(+page_cursor, +page_cursor + page_count);
-    if (!selected.length) return { rows: [], next_cursor: null, candidate_pages: pages.length };
-    const bundles = new Map((bundleRows ?? await this.bundles({ compact: compact_bundles }))
-      .filter(b => b.availability !== "unavailable" && b.source?.enabled !== false)
-      .map(b => [b.id, b]));
-    chargeShards?.(selected);
-    const candidates = await this.patchCandidates(selected, reverse_pages);
-    const rows = candidates
-      .filter(p => isPublicPatch(p, bundles) &&
-        (!patchIds || patchIds.includes(p.legacy_id)) &&
-        (include_unverified || p.metadata_status === "verified") && patchMatchesText(p, q) &&
-        (!bundleId || p.bundle_id === bundleId) &&
-        (!bundleIds || bundleIds.includes(p.bundle_id)) &&
-        (!packageName || p.packages.some(pkg => pkg.name === packageName)))
-      .map(p => ({ ...p, bundle: bundles.get(p.bundle_id), patch_packages: patchPackages(p) }));
-    const next = +page_cursor + selected.length;
-    return { rows, next_cursor: next < pages.length ? next : null,
-             candidate_pages: pages.length };
+    const allowedBundles = bundleIds && new Set(bundleIds);
+    let bundles;
+    return async (page_cursor = 0) => {
+      if (!Number.isInteger(+page_cursor) || +page_cursor < 0 || +page_cursor > pages.length)
+        throw new CatalogError("Invalid page_cursor");
+      const selected = all ? pages : pages.slice(+page_cursor, +page_cursor + page_count);
+      if (!selected.length) return { rows: [], next_cursor: null, candidate_pages: pages.length };
+      bundles ??= new Map((bundleRows ?? await this.bundles({ compact: compact_bundles }))
+        .filter(b => b.availability !== "unavailable" && b.source?.enabled !== false)
+        .map(b => [b.id, b]));
+      chargeShards?.(selected);
+      const candidates = await this.patchCandidates(selected, reverse_pages);
+      const matches = candidates
+        .filter(p => isPublicPatch(p, bundles) &&
+          (!patchIds || patchIds.includes(p.legacy_id)) &&
+          (include_unverified || p.metadata_status === "verified") && patchMatchesText(p, q) &&
+          (!bundleId || p.bundle_id === bundleId) &&
+          (!allowedBundles || allowedBundles.has(p.bundle_id)) &&
+          (!packageName || p.packages.some(pkg => pkg.name === packageName)));
+      const rows = website ? matches : matches.map(p =>
+        ({ ...p, bundle: bundles.get(p.bundle_id), patch_packages: patchPackages(p) }));
+      const next = +page_cursor + selected.length;
+      return { rows, next_cursor: next < pages.length ? next : null,
+               candidate_pages: pages.length };
+    };
   }
 }

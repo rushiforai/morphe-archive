@@ -112,4 +112,66 @@ class ForceVideoSeekbarPatchTest {
         assertTrue(calls.any { it.name == "onDraw" && it.definingClass == "Landroidx/appcompat/widget/AppCompatSeekBar;" })
         assertTrue(calls.any { it.name == "drawSeekbarGlowDot" })
     }
+
+    @Test
+    fun `installVideoScrubberDockTouchGuardOnClass adds dispatchTouchEvent idempotently`() {
+        val seekBarClass = MutableClass(
+            ImmutableClassDef(
+                "Lcom/instagram/ui/mediaactions/VideoScrubberSeekBar;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                "Landroidx/appcompat/widget/AppCompatSeekBar;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+
+        assertTrue(installVideoScrubberDockTouchGuardOnClass(seekBarClass))
+        assertFalse(installVideoScrubberDockTouchGuardOnClass(seekBarClass))
+
+        val dispatch = seekBarClass.methods.single { it.name == "dispatchTouchEvent" }
+        val calls = dispatch.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(calls.any { it.name == "shouldIgnoreDockTouch" })
+        assertTrue(calls.any { it.name == "dispatchTouchEvent" && it.definingClass == "Landroidx/appcompat/widget/AppCompatSeekBar;" })
+    }
+
+    @Test
+    fun `installVideoScrubberDockTouchGuardOnClass hooks existing dispatchTouchEvent at entry`() {
+        val existing = compileMethod(
+            definingClass = "Lcom/instagram/ui/mediaactions/VideoScrubberSeekBar;",
+            name = "dispatchTouchEvent",
+            params = listOf("Landroid/view/MotionEvent;"),
+            returnType = "Z",
+            isStatic = false,
+            registers = 4,
+            body = """
+                invoke-super {v2, v3}, Landroidx/appcompat/widget/AppCompatSeekBar;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+                move-result v0
+                return v0
+            """,
+        )
+        val seekBarClass = MutableClass(
+            ImmutableClassDef(
+                "Lcom/instagram/ui/mediaactions/VideoScrubberSeekBar;",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                "Landroidx/appcompat/widget/AppCompatSeekBar;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(existing),
+            ),
+        )
+
+        assertTrue(installVideoScrubberDockTouchGuardOnClass(seekBarClass))
+        assertFalse(installVideoScrubberDockTouchGuardOnClass(seekBarClass))
+
+        val dispatch = seekBarClass.methods.single { it.name == "dispatchTouchEvent" }
+        val calls = dispatch.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(calls.any { it.name == "shouldIgnoreDockTouch" })
+    }
 }

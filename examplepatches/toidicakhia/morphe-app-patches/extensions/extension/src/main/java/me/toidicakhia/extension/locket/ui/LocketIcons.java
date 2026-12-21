@@ -33,7 +33,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,77 +54,75 @@ public final class LocketIcons {
     private static final float DEFAULT_STROKE_WIDTH = 2.0f;
 
     /** Official GitHub Octocat 24x24 silhouette (adapted from LocketBrandIcons). */
-    static final String GITHUB_PATH_DATA =
-            "M 12 0.297 "
-                    + "c -6.63 0 -12 5.373 -12 12 "
-                    + "c 0 5.303 3.438 9.8 8.205 11.385 "
-                    + "c 0.6 0.113 0.82 -0.258 0.82 -0.577 "
-                    + "c 0 -0.285 -0.01 -1.04 -0.015 -2.04 "
-                    + "c -3.338 0.724 -4.042 -1.61 -4.042 -1.61 "
-                    + "C 4.422 18.07 3.633 17.7 3.633 17.7 "
-                    + "c -1.087 -0.744 0.084 -0.729 0.084 -0.729 "
-                    + "c 1.205 0.084 1.838 1.236 1.838 1.236 "
-                    + "c 1.07 1.835 2.809 1.305 3.495 0.998 "
-                    + "c 0.108 -0.776 0.417 -1.305 0.76 -1.605 "
-                    + "c -2.665 -0.3 -5.466 -1.332 -5.466 -5.93 "
-                    + "c 0 -1.31 0.465 -2.38 1.235 -3.22 "
-                    + "c -0.135 -0.303 -0.54 -1.523 0.105 -3.176 "
-                    + "c 0 0 1.005 -0.322 3.3 1.23 "
-                    + "c 0.96 -0.267 1.98 -0.399 3 -0.405 "
-                    + "c 1.02 0.006 2.04 0.138 3 0.405 "
-                    + "c 2.28 -1.552 3.285 -1.23 3.285 -1.23 "
-                    + "c 0.645 1.653 0.24 2.873 0.12 3.176 "
-                    + "c 0.765 0.84 1.23 1.91 1.23 3.22 "
-                    + "c 0 4.61 -2.805 5.625 -5.475 5.92 "
-                    + "c 0.42 0.36 0.81 1.096 0.81 2.22 "
-                    + "c 0 1.606 -0.015 2.896 -0.015 3.286 "
-                    + "c 0 0.315 0.21 0.69 0.825 0.57 "
-                    + "C 20.565 22.092 24 17.592 24 12.297 "
-                    + "c 0 -6.627 -5.373 -12 -12 -12 Z";
+    static final String GITHUB_PATH_DATA = "M 12 0.297 "
+            + "c -6.63 0 -12 5.373 -12 12 "
+            + "c 0 5.303 3.438 9.8 8.205 11.385 "
+            + "c 0.6 0.113 0.82 -0.258 0.82 -0.577 "
+            + "c 0 -0.285 -0.01 -1.04 -0.015 -2.04 "
+            + "c -3.338 0.724 -4.042 -1.61 -4.042 -1.61 "
+            + "C 4.422 18.07 3.633 17.7 3.633 17.7 "
+            + "c -1.087 -0.744 0.084 -0.729 0.084 -0.729 "
+            + "c 1.205 0.084 1.838 1.236 1.838 1.236 "
+            + "c 1.07 1.835 2.809 1.305 3.495 0.998 "
+            + "c 0.108 -0.776 0.417 -1.305 0.76 -1.605 "
+            + "c -2.665 -0.3 -5.466 -1.332 -5.466 -5.93 "
+            + "c 0 -1.31 0.465 -2.38 1.235 -3.22 "
+            + "c -0.135 -0.303 -0.54 -1.523 0.105 -3.176 "
+            + "c 0 0 1.005 -0.322 3.3 1.23 "
+            + "c 0.96 -0.267 1.98 -0.399 3 -0.405 "
+            + "c 1.02 0.006 2.04 0.138 3 0.405 "
+            + "c 2.28 -1.552 3.285 -1.23 3.285 -1.23 "
+            + "c 0.645 1.653 0.24 2.873 0.12 3.176 "
+            + "c 0.765 0.84 1.23 1.91 1.23 3.22 "
+            + "c 0 4.61 -2.805 5.625 -5.475 5.92 "
+            + "c 0.42 0.36 0.81 1.096 0.81 2.22 "
+            + "c 0 1.606 -0.015 2.896 -0.015 3.286 "
+            + "c 0 0.315 0.21 0.69 0.825 0.57 "
+            + "C 20.565 22.092 24 17.592 24 12.297 "
+            + "c 0 -6.627 -5.373 -12 -12 -12 Z";
 
     /** Official Discord Clyde 24x24 silhouette with eye cutouts (EVEN_ODD fill). */
-    static final String DISCORD_PATH_DATA =
-            "M 20.317 4.3698 "
-                    + "a 19.7913 19.7913 0 0 0 -4.8851 -1.5152 "
-                    + "a 0.0741 0.0741 0 0 0 -0.0785 0.0371 "
-                    + "c -0.211 0.3753 -0.4447 0.8648 -0.6083 1.2495 "
-                    + "c -1.8447 -0.2762 -3.68 -0.2762 -5.4868 0 "
-                    + "c -0.1636 -0.3933 -0.4058 -0.8742 -0.6177 -1.2495 "
-                    + "a 0.077 0.077 0 0 0 -0.0785 -0.037 "
-                    + "a 19.7363 19.7363 0 0 0 -4.8852 1.515 "
-                    + "a 0.0699 0.0699 0 0 0 -0.0321 0.0277 "
-                    + "C 0.5334 9.0458 -0.319 13.5799 0.0992 18.0578 "
-                    + "a 0.0824 0.0824 0 0 0 0.0312 0.0561 "
-                    + "c 2.0528 1.5076 4.0413 2.4228 5.9929 3.0294 "
-                    + "a 0.0777 0.0777 0 0 0 0.0842 -0.0276 "
-                    + "c 0.4616 -0.6304 0.8731 -1.2952 1.226 -1.9942 "
-                    + "a 0.076 0.076 0 0 0 -0.0416 -0.1057 "
-                    + "c -0.6528 -0.2476 -1.2743 -0.5495 -1.8722 -0.8923 "
-                    + "a 0.077 0.077 0 0 1 -0.0076 -0.1277 "
-                    + "c 0.1258 -0.0943 0.2517 -0.1923 0.3718 -0.2914 "
-                    + "a 0.0743 0.0743 0 0 1 0.0776 -0.0105 "
-                    + "c 3.9278 1.7933 8.18 1.7933 12.0614 0 "
-                    + "a 0.0739 0.0739 0 0 1 0.0785 0.0095 "
-                    + "c 0.1202 0.099 0.246 0.1981 0.3728 0.2924 "
-                    + "a 0.077 0.077 0 0 1 -0.0066 0.1276 "
-                    + "a 12.2986 12.2986 0 0 1 -1.873 0.8914 "
-                    + "a 0.0766 0.0766 0 0 0 -0.0407 0.1067 "
-                    + "c 0.3604 0.698 0.7719 1.3628 1.225 1.9932 "
-                    + "a 0.076 0.076 0 0 0 0.0842 0.0286 "
-                    + "c 1.961 -0.6067 3.9495 -1.5219 6.0023 -3.0294 "
-                    + "a 0.077 0.077 0 0 0 0.0313 -0.0552 "
-                    + "c 0.5004 -5.177 -0.8382 -9.6739 -3.5485 -13.6604 "
-                    + "a 0.061 0.061 0 0 0 -0.0312 -0.0286 Z "
-                    + "M 8.02 15.3312 "
-                    + "c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 "
-                    + "c 0 -1.3332 0.9555 -2.4189 2.157 -2.4189 "
-                    + "c 1.2108 0 2.1757 1.0952 2.1568 2.419 "
-                    + "c 0 1.3332 -0.9555 2.4189 -2.1569 2.4189 Z "
-                    + "M 15.9948 15.3312 "
-                    + "c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 "
-                    + "c 0 -1.3332 0.9554 -2.4189 2.1569 -2.4189 "
-                    + "c 1.2108 0 2.1757 1.0952 2.1568 2.419 "
-                    + "c 0 1.3332 -0.946 2.4189 -2.1568 2.4189 Z";
+    static final String DISCORD_PATH_DATA = "M 20.317 4.3698 "
+            + "a 19.7913 19.7913 0 0 0 -4.8851 -1.5152 "
+            + "a 0.0741 0.0741 0 0 0 -0.0785 0.0371 "
+            + "c -0.211 0.3753 -0.4447 0.8648 -0.6083 1.2495 "
+            + "c -1.8447 -0.2762 -3.68 -0.2762 -5.4868 0 "
+            + "c -0.1636 -0.3933 -0.4058 -0.8742 -0.6177 -1.2495 "
+            + "a 0.077 0.077 0 0 0 -0.0785 -0.037 "
+            + "a 19.7363 19.7363 0 0 0 -4.8852 1.515 "
+            + "a 0.0699 0.0699 0 0 0 -0.0321 0.0277 "
+            + "C 0.5334 9.0458 -0.319 13.5799 0.0992 18.0578 "
+            + "a 0.0824 0.0824 0 0 0 0.0312 0.0561 "
+            + "c 2.0528 1.5076 4.0413 2.4228 5.9929 3.0294 "
+            + "a 0.0777 0.0777 0 0 0 0.0842 -0.0276 "
+            + "c 0.4616 -0.6304 0.8731 -1.2952 1.226 -1.9942 "
+            + "a 0.076 0.076 0 0 0 -0.0416 -0.1057 "
+            + "c -0.6528 -0.2476 -1.2743 -0.5495 -1.8722 -0.8923 "
+            + "a 0.077 0.077 0 0 1 -0.0076 -0.1277 "
+            + "c 0.1258 -0.0943 0.2517 -0.1923 0.3718 -0.2914 "
+            + "a 0.0743 0.0743 0 0 1 0.0776 -0.0105 "
+            + "c 3.9278 1.7933 8.18 1.7933 12.0614 0 "
+            + "a 0.0739 0.0739 0 0 1 0.0785 0.0095 "
+            + "c 0.1202 0.099 0.246 0.1981 0.3728 0.2924 "
+            + "a 0.077 0.077 0 0 1 -0.0066 0.1276 "
+            + "a 12.2986 12.2986 0 0 1 -1.873 0.8914 "
+            + "a 0.0766 0.0766 0 0 0 -0.0407 0.1067 "
+            + "c 0.3604 0.698 0.7719 1.3628 1.225 1.9932 "
+            + "a 0.076 0.076 0 0 0 0.0842 0.0286 "
+            + "c 1.961 -0.6067 3.9495 -1.5219 6.0023 -3.0294 "
+            + "a 0.077 0.077 0 0 0 0.0313 -0.0552 "
+            + "c 0.5004 -5.177 -0.8382 -9.6739 -3.5485 -13.6604 "
+            + "a 0.061 0.061 0 0 0 -0.0312 -0.0286 Z "
+            + "M 8.02 15.3312 "
+            + "c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 "
+            + "c 0 -1.3332 0.9555 -2.4189 2.157 -2.4189 "
+            + "c 1.2108 0 2.1757 1.0952 2.1568 2.419 "
+            + "c 0 1.3332 -0.9555 2.4189 -2.1569 2.4189 Z "
+            + "M 15.9948 15.3312 "
+            + "c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 "
+            + "c 0 -1.3332 0.9554 -2.4189 2.1569 -2.4189 "
+            + "c 1.2108 0 2.1757 1.0952 2.1568 2.419 "
+            + "c 0 1.3332 -0.946 2.4189 -2.1568 2.4189 Z";
 
     /** Ko-fi coffee mug with heart cutout (EVEN_ODD fill). */
     static final String KOFI_PATH_DATA =
@@ -140,60 +137,18 @@ public final class LocketIcons {
      * Verified {@code ic_*} drawable resource names shipped inside stock Locket {@code 2.5.2}
      * ({@code versionCode 682}).
      */
-    private static final Set<String> VERIFIED_NATIVE_252_DRAWABLES = Collections.unmodifiableSet(
-            new LinkedHashSet<>(Arrays.asList(
-                    "ic_arrow_back_24",
-                    "ic_arrow_down",
-                    "ic_call_answer",
-                    "ic_call_answer_video",
-                    "ic_call_decline",
-                    "ic_camera_download_saved",
-                    "ic_camera_flip",
-                    "ic_camera_roll",
-                    "ic_captions",
-                    "ic_close",
-                    "ic_close_v2",
-                    "ic_collapse_content",
-                    "ic_dialog_check",
-                    "ic_download",
-                    "ic_expand_content",
-                    "ic_filter_right",
-                    "ic_flash_big_off",
-                    "ic_flash_big_on",
-                    "ic_flash_small",
-                    "ic_flip_24",
-                    "ic_gold_heart",
-                    "ic_history_chevron",
-                    "ic_history_empty",
-                    "ic_launcher_background",
-                    "ic_launcher_foreground",
-                    "ic_lock_open_right",
-                    "ic_nav_calendar",
-                    "ic_nav_conversation",
-                    "ic_nav_gallery",
-                    "ic_nav_home",
-                    "ic_nav_share",
-                    "ic_nimbus_logo",
-                    "ic_nimbus_settings",
-                    "ic_nimbus_volume",
-                    "ic_nimbus_volume_off",
-                    "ic_nimbus_volume_on",
-                    "ic_no_photography",
-                    "ic_people",
-                    "ic_person",
-                    "ic_photo_camera",
-                    "ic_retake",
-                    "ic_retry",
-                    "ic_rollcall",
-                    "ic_rotate_left_24",
-                    "ic_rotate_right_24",
-                    "ic_send",
-                    "ic_stat_locket",
-                    "ic_videocam",
-                    "ic_viewed_sparkles",
-                    "ic_year_of_the_horse_monochrome"
-            ))
-    );
+    private static final Set<String> VERIFIED_NATIVE_252_DRAWABLES =
+            Collections.unmodifiableSet(new LinkedHashSet<>(Arrays.asList("ic_arrow_back_24", "ic_arrow_down",
+                    "ic_call_answer", "ic_call_answer_video", "ic_call_decline", "ic_camera_download_saved",
+                    "ic_camera_flip", "ic_camera_roll", "ic_captions", "ic_close", "ic_close_v2", "ic_collapse_content",
+                    "ic_dialog_check", "ic_download", "ic_expand_content", "ic_filter_right", "ic_flash_big_off",
+                    "ic_flash_big_on", "ic_flash_small", "ic_flip_24", "ic_gold_heart", "ic_history_chevron",
+                    "ic_history_empty", "ic_launcher_background", "ic_launcher_foreground", "ic_lock_open_right",
+                    "ic_nav_calendar", "ic_nav_conversation", "ic_nav_gallery", "ic_nav_home", "ic_nav_share",
+                    "ic_nimbus_logo", "ic_nimbus_settings", "ic_nimbus_volume", "ic_nimbus_volume_off",
+                    "ic_nimbus_volume_on", "ic_no_photography", "ic_people", "ic_person", "ic_photo_camera",
+                    "ic_retake", "ic_retry", "ic_rollcall", "ic_rotate_left_24", "ic_rotate_right_24", "ic_send",
+                    "ic_stat_locket", "ic_videocam", "ic_viewed_sparkles", "ic_year_of_the_horse_monochrome")));
 
     /** Immutable pure-Java specification of a 24x24 vector icon. */
     static final class IconSpec {
@@ -273,21 +228,18 @@ public final class LocketIcons {
 
     private static final Map<String, IconSpec> REGISTRY = buildRegistry();
 
-    private LocketIcons() {
-    }
+    private LocketIcons() {}
 
     private static Map<String, IconSpec> buildRegistry() {
         Map<String, IconSpec> map = new LinkedHashMap<>();
 
         // ── Brand & Logo ───────────────────────────────────────────────
-        IconSpec locketLogo = IconSpec.filled(
-                "M 6.5 2.5 H 17.5 C 19.71 2.5 21.5 4.29 21.5 6.5 V 17.5 "
-                        + "C 21.5 19.71 19.71 21.5 17.5 21.5 H 6.5 C 4.29 21.5 2.5 19.71 2.5 17.5 "
-                        + "V 6.5 C 2.5 4.29 4.29 2.5 6.5 2.5 Z "
-                        + "M 12 17.2 C 12 17.2 6.8 13.7 6.8 10.2 C 6.8 8.4 8.2 7.1 9.9 7.1 "
-                        + "C 10.9 7.1 11.6 7.6 12 8.4 C 12.4 7.6 13.1 7.1 14.1 7.1 "
-                        + "C 15.8 7.1 17.2 8.4 17.2 10.2 C 17.2 13.7 12 17.2 12 17.2 Z"
-        );
+        IconSpec locketLogo = IconSpec.filled("M 6.5 2.5 H 17.5 C 19.71 2.5 21.5 4.29 21.5 6.5 V 17.5 "
+                + "C 21.5 19.71 19.71 21.5 17.5 21.5 H 6.5 C 4.29 21.5 2.5 19.71 2.5 17.5 "
+                + "V 6.5 C 2.5 4.29 4.29 2.5 6.5 2.5 Z "
+                + "M 12 17.2 C 12 17.2 6.8 13.7 6.8 10.2 C 6.8 8.4 8.2 7.1 9.9 7.1 "
+                + "C 10.9 7.1 11.6 7.6 12 8.4 C 12.4 7.6 13.1 7.1 14.1 7.1 "
+                + "C 15.8 7.1 17.2 8.4 17.2 10.2 C 17.2 13.7 12 17.2 12 17.2 Z");
         register(map, locketLogo, "ic_locket_logomark", "ic_stat_locket");
 
         IconSpec github = IconSpec.filled(GITHUB_PATH_DATA);
@@ -300,34 +252,24 @@ public final class LocketIcons {
         register(map, kofi, "ic_kofi", "kofi", "ic_coffee");
 
         // ── Core Chrome & Navigation ───────────────────────────────────
-        IconSpec close = IconSpec.stroked(
-                "M 6 6 L 18 18 M 18 6 L 6 18", 2.2f
-        );
+        IconSpec close = IconSpec.stroked("M 6 6 L 18 18 M 18 6 L 6 18", 2.2f);
         register(map, close, "ic_close_v2", "ic_close");
 
-        IconSpec check = IconSpec.stroked(
-                "M 4.5 12.5 L 9.5 17.5 L 19.5 6.5", 2.3f
-        );
+        IconSpec check = IconSpec.stroked("M 4.5 12.5 L 9.5 17.5 L 19.5 6.5", 2.3f);
         register(map, check, "ic_checkmark", "ic_dialog_check");
 
-        IconSpec chevronRight = IconSpec.stroked(
-                "M 9 5.5 L 15.5 12 L 9 18.5", 2.2f
-        );
+        IconSpec chevronRight = IconSpec.stroked("M 9 5.5 L 15.5 12 L 9 18.5", 2.2f);
         register(map, chevronRight, "ic_chevron_right");
 
-        IconSpec chevronDown = IconSpec.stroked(
-                "M 5.5 9 L 12 15.5 L 18.5 9", 2.2f
-        );
+        IconSpec chevronDown = IconSpec.stroked("M 5.5 9 L 12 15.5 L 18.5 9", 2.2f);
         register(map, chevronDown, "ic_chevron_down", "ic_expand_more_22px");
 
         IconSpec search = IconSpec.stroked(
-                "M 10.5 4 A 6.5 6.5 0 1 0 10.5 17 A 6.5 6.5 0 1 0 10.5 4 Z "
-                        + "M 15.3 15.3 L 20.5 20.5", 2.1f
-        );
+                "M 10.5 4 A 6.5 6.5 0 1 0 10.5 17 A 6.5 6.5 0 1 0 10.5 4 Z " + "M 15.3 15.3 L 20.5 20.5", 2.1f);
         register(map, search, "ic_search");
 
-        IconSpec settings = IconSpec.filled(
-                "M 19.43 12.98 C 19.47 12.66 19.5 12.34 19.5 12 C 19.5 11.66 19.47 11.34 19.43 11.02 "
+        IconSpec settings =
+                IconSpec.filled("M 19.43 12.98 C 19.47 12.66 19.5 12.34 19.5 12 C 19.5 11.66 19.47 11.34 19.43 11.02 "
                         + "L 21.54 9.37 C 21.73 9.22 21.78 8.95 21.66 8.73 L 19.66 5.27 "
                         + "C 19.54 5.05 19.27 4.97 19.05 5.05 L 16.56 6.05 "
                         + "C 16.04 5.65 15.48 5.32 14.87 5.07 L 14.49 2.42 "
@@ -344,25 +286,17 @@ public final class LocketIcons {
                         + "C 19.28 19.04 19.54 18.95 19.66 18.73 L 21.66 15.27 "
                         + "C 21.78 15.05 21.73 14.78 21.54 14.63 L 19.43 12.98 Z "
                         + "M 12 15.5 C 10.07 15.5 8.5 13.93 8.5 12 C 8.5 10.07 10.07 8.5 12 8.5 "
-                        + "C 13.93 8.5 15.5 10.07 15.5 12 C 15.5 13.93 13.93 15.5 12 15.5 Z"
-        );
+                        + "C 13.93 8.5 15.5 10.07 15.5 12 C 15.5 13.93 13.93 15.5 12 15.5 Z");
         register(map, settings, "ic_settings", "ic_admin_panel_settings");
 
-        IconSpec refresh = IconSpec.stroked(
-                "M 20 12 A 8 8 0 1 1 17.66 6.34 L 20 8.5 M 20 4 V 8.5 H 15.5", 2.0f
-        );
+        IconSpec refresh = IconSpec.stroked("M 20 12 A 8 8 0 1 1 17.66 6.34 L 20 8.5 M 20 4 V 8.5 H 15.5", 2.0f);
         register(map, refresh, "ic_refresh", "ic_retry");
 
-        IconSpec reset = IconSpec.stroked(
-                "M 4 12 A 8 8 0 1 0 6.34 6.34 L 4 8.5 M 4 4 V 8.5 H 8.5", 2.0f
-        );
+        IconSpec reset = IconSpec.stroked("M 4 12 A 8 8 0 1 0 6.34 6.34 L 4 8.5 M 4 4 V 8.5 H 8.5", 2.0f);
         register(map, reset, "ic_reset");
 
-        IconSpec info = IconSpec.mixed(
-                "M 12 7.2 A 1.15 1.15 0 1 0 12 9.5 A 1.15 1.15 0 1 0 12 7.2 Z",
-                "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 12 11.5 V 16.5",
-                2.0f
-        );
+        IconSpec info = IconSpec.mixed("M 12 7.2 A 1.15 1.15 0 1 0 12 9.5 A 1.15 1.15 0 1 0 12 7.2 Z",
+                "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 12 11.5 V 16.5", 2.0f);
         register(map, info, "ic_info");
 
         IconSpec bug = IconSpec.stroked(
@@ -372,31 +306,27 @@ public final class LocketIcons {
                         + "M 4 14 H 8 M 20 14 H 16 "
                         + "M 5 18 L 8.3 16.5 M 19 18 L 15.7 16.5 "
                         + "M 9.5 4 L 10.6 5.8 M 14.5 4 L 13.4 5.8",
-                1.85f
-        );
+                1.85f);
         register(map, bug, "ic_bug");
 
         IconSpec copy = IconSpec.stroked(
                 "M 9 9 H 19 V 19 H 9 Z M 5 15 H 4.5 C 3.7 15 3 14.3 3 13.5 V 5.5 "
                         + "C 3 4.7 3.7 4 4.5 4 H 13.5 C 14.3 4 15 4.7 15 5.5 V 6",
-                1.9f
-        );
+                1.9f);
         register(map, copy, "ic_copy", "ic_copy_link");
 
         // ── Privacy, Ghost, Shield, Pause, Mute ────────────────────────
         IconSpec eye = IconSpec.stroked(
                 "M 2.5 12 Q 12 4.2 21.5 12 Q 12 19.8 2.5 12 Z "
                         + "M 12 9.1 A 2.9 2.9 0 1 0 12 14.9 A 2.9 2.9 0 1 0 12 9.1 Z",
-                1.95f
-        );
+                1.95f);
         register(map, eye, "ic_eye");
 
         IconSpec eyeSlash = IconSpec.stroked(
                 "M 2.5 12 Q 12 4.2 21.5 12 Q 12 19.8 2.5 12 Z "
                         + "M 12 9.2 A 2.8 2.8 0 1 0 12 14.8 A 2.8 2.8 0 1 0 12 9.2 Z "
                         + "M 4 4 L 20 20",
-                1.95f
-        );
+                1.95f);
         register(map, eyeSlash, "ic_eye_slash");
 
         IconSpec shieldLocked = IconSpec.filled(
@@ -404,77 +334,59 @@ public final class LocketIcons {
                         + "M 12 8.2 C 13.1 8.2 14 9.1 14 10.2 V 11.2 H 14.8 C 15.2 11.2 15.5 11.5 15.5 11.9 "
                         + "V 15.4 C 15.5 15.8 15.2 16.1 14.8 16.1 H 9.2 C 8.8 16.1 8.5 15.8 8.5 15.4 "
                         + "V 11.9 C 8.5 11.5 8.8 11.2 9.2 11.2 H 10 V 10.2 C 10 9.1 10.9 8.2 12 8.2 Z "
-                        + "M 11.1 11.2 H 12.9 V 10.2 C 12.9 9.7 12.5 9.3 12 9.3 C 11.5 9.3 11.1 9.7 11.1 10.2 Z"
-        );
+                        + "M 11.1 11.2 H 12.9 V 10.2 C 12.9 9.7 12.5 9.3 12 9.3 C 11.5 9.3 11.1 9.7 11.1 10.2 Z");
         register(map, shieldLocked, "ic_shield_locked");
 
         IconSpec shieldVerified = IconSpec.filled(
                 "M 12 2 L 4 5.5 V 11.2 C 4 16.3 7.4 20.9 12 22 C 16.6 20.9 20 16.3 20 11.2 V 5.5 L 12 2 Z "
-                        + "M 10.6 15.6 L 7.4 12.4 L 8.6 11.2 L 10.6 13.2 L 15.4 8.4 L 16.6 9.6 L 10.6 15.6 Z"
-        );
+                        + "M 10.6 15.6 L 7.4 12.4 L 8.6 11.2 L 10.6 13.2 L 15.4 8.4 L 16.6 9.6 L 10.6 15.6 Z");
         register(map, shieldVerified, "ic_shield_verified");
 
-        IconSpec block = IconSpec.stroked(
-                "M 12 3.2 A 8.8 8.8 0 1 0 12 20.8 A 8.8 8.8 0 1 0 12 3.2 Z M 6 6 L 18 18",
-                2.0f
-        );
+        IconSpec block =
+                IconSpec.stroked("M 12 3.2 A 8.8 8.8 0 1 0 12 20.8 A 8.8 8.8 0 1 0 12 3.2 Z M 6 6 L 18 18", 2.0f);
         register(map, block, "ic_block");
 
-        IconSpec pause = IconSpec.filled(
-                "M 6.5 4.5 H 10 C 10.55 4.5 11 4.95 11 5.5 V 18.5 C 11 19.05 10.55 19.5 10 19.5 "
+        IconSpec pause =
+                IconSpec.filled("M 6.5 4.5 H 10 C 10.55 4.5 11 4.95 11 5.5 V 18.5 C 11 19.05 10.55 19.5 10 19.5 "
                         + "H 6.5 C 5.95 19.5 5.5 19.05 5.5 18.5 V 5.5 C 5.5 4.95 5.95 4.5 6.5 4.5 Z "
                         + "M 14 4.5 H 17.5 C 18.05 4.5 18.5 4.95 18.5 5.5 V 18.5 C 18.5 19.05 18.05 19.5 17.5 19.5 "
-                        + "H 14 C 13.45 19.5 13 19.05 13 18.5 V 5.5 C 13 4.95 13.45 4.5 14 4.5 Z"
-        );
+                        + "H 14 C 13.45 19.5 13 19.05 13 18.5 V 5.5 C 13 4.95 13.45 4.5 14 4.5 Z");
         register(map, pause, "ic_pause");
 
         IconSpec mute = IconSpec.stroked(
                 "M 6.5 16.5 H 17.5 L 16 14.2 V 10.2 C 16 7.9 14.3 6 12 6 C 9.7 6 8 7.9 8 10.2 V 14.2 Z "
                         + "M 10 19.2 C 10.5 20.1 11.2 20.5 12 20.5 C 12.8 20.5 13.5 20.1 14 19.2 "
                         + "M 12 3.5 V 5.5 M 4 4 L 20 20",
-                1.9f
-        );
+                1.9f);
         register(map, mute, "ic_mute", "ic_notifications");
 
         // ── Bookmarks, VIP, Favorites, Crown, Sparkles ─────────────────
         IconSpec bookmarkOutline = IconSpec.stroked(
-                "M 6.5 4.5 C 6.5 3.7 7.2 3 8 3 H 16 C 16.8 3 17.5 3.7 17.5 4.5 "
-                        + "V 20.5 L 12 16.6 L 6.5 20.5 Z",
-                2.0f
-        );
+                "M 6.5 4.5 C 6.5 3.7 7.2 3 8 3 H 16 C 16.8 3 17.5 3.7 17.5 4.5 " + "V 20.5 L 12 16.6 L 6.5 20.5 Z",
+                2.0f);
         register(map, bookmarkOutline, "ic_bookmark", "media3_icon_bookmark_unfilled", "bookmark-outline");
 
         IconSpec bookmarkFilled = IconSpec.filled(
-                "M 6.5 4.5 C 6.5 3.67 7.17 3 8 3 H 16 C 16.83 3 17.5 3.67 17.5 4.5 "
-                        + "V 21 L 12 17 L 6.5 21 Z"
-        );
+                "M 6.5 4.5 C 6.5 3.67 7.17 3 8 3 H 16 C 16.83 3 17.5 3.67 17.5 4.5 " + "V 21 L 12 17 L 6.5 21 Z");
         register(map, bookmarkFilled, "ic_bookmark_filled", "media3_icon_bookmark_filled", "bookmark-filled");
 
-        IconSpec star = IconSpec.filled(
-                "M 12 2.6 L 14.85 8.38 L 21.22 9.31 L 16.61 13.8 L 17.7 20.15 "
-                        + "L 12 17.15 L 6.3 20.15 L 7.39 13.8 L 2.78 9.31 L 9.15 8.38 Z"
-        );
+        IconSpec star = IconSpec.filled("M 12 2.6 L 14.85 8.38 L 21.22 9.31 L 16.61 13.8 L 17.7 20.15 "
+                + "L 12 17.15 L 6.3 20.15 L 7.39 13.8 L 2.78 9.31 L 9.15 8.38 Z");
         register(map, star, "ic_star");
 
-        IconSpec heart = IconSpec.filled(
-                "M 12 20.5 C 12 20.5 3.5 14.9 3.5 9.2 C 3.5 6.3 5.8 4 8.6 4 "
-                        + "C 10.3 4 11.4 4.9 12 6.1 C 12.6 4.9 13.7 4 15.4 4 "
-                        + "C 18.2 4 20.5 6.3 20.5 9.2 C 20.5 14.9 12 20.5 12 20.5 Z"
-        );
+        IconSpec heart = IconSpec.filled("M 12 20.5 C 12 20.5 3.5 14.9 3.5 9.2 C 3.5 6.3 5.8 4 8.6 4 "
+                + "C 10.3 4 11.4 4.9 12 6.1 C 12.6 4.9 13.7 4 15.4 4 "
+                + "C 18.2 4 20.5 6.3 20.5 9.2 C 20.5 14.9 12 20.5 12 20.5 Z");
         register(map, heart, "ic_heart", "ic_gold_heart");
 
-        IconSpec crown = IconSpec.filled(
-                "M 3 18.5 V 7.5 L 7.8 11.5 L 12 5 L 16.2 11.5 L 21 7.5 V 18.5 "
-                        + "C 21 19.33 20.33 20 19.5 20 H 4.5 C 3.67 20 3 19.33 3 18.5 Z"
-        );
+        IconSpec crown = IconSpec.filled("M 3 18.5 V 7.5 L 7.8 11.5 L 12 5 L 16.2 11.5 L 21 7.5 V 18.5 "
+                + "C 21 19.33 20.33 20 19.5 20 H 4.5 C 3.67 20 3 19.33 3 18.5 Z");
         register(map, crown, "ic_crown");
 
-        IconSpec sparkle = IconSpec.filled(
-                "M 10.5 2.5 L 12.4 8.1 L 18 10 L 12.4 11.9 L 10.5 17.5 "
-                        + "L 8.6 11.9 L 3 10 L 8.6 8.1 Z "
-                        + "M 18 14 L 18.9 16.6 L 21.5 17.5 L 18.9 18.4 L 18 21 "
-                        + "L 17.1 18.4 L 14.5 17.5 L 17.1 16.6 Z"
-        );
+        IconSpec sparkle = IconSpec.filled("M 10.5 2.5 L 12.4 8.1 L 18 10 L 12.4 11.9 L 10.5 17.5 "
+                + "L 8.6 11.9 L 3 10 L 8.6 8.1 Z "
+                + "M 18 14 L 18.9 16.6 L 21.5 17.5 L 18.9 18.4 L 18 21 "
+                + "L 17.1 18.4 L 14.5 17.5 L 17.1 16.6 Z");
         register(map, sparkle, "ic_sparkle", "ic_activity_sparkles", "ic_viewed_sparkles");
 
         // ── Camera, Viewfinder, Media ──────────────────────────────────
@@ -483,8 +395,7 @@ public final class LocketIcons {
                         + "V 18.5 C 21.5 19.3 20.8 20 20 20 H 4 C 3.2 20 2.5 19.3 2.5 18.5 V 9 "
                         + "C 2.5 8.2 3.2 7.5 4 7.5 Z "
                         + "M 12 10.2 A 3.4 3.4 0 1 0 12 17 A 3.4 3.4 0 1 0 12 10.2 Z",
-                1.9f
-        );
+                1.9f);
         register(map, camera, "ic_photo_camera");
 
         IconSpec photoLibrary = IconSpec.stroked(
@@ -492,42 +403,33 @@ public final class LocketIcons {
                         + "H 4 C 3.2 20 2.5 19.3 2.5 18.5 V 7 C 2.5 6.2 3.2 5.5 4 5.5 Z "
                         + "M 3 17 L 8.2 12 L 12.2 15.8 L 15.2 12.8 L 19.5 17.2 "
                         + "M 8.5 9.2 A 1.2 1.2 0 1 0 8.5 11.6 A 1.2 1.2 0 1 0 8.5 9.2 Z",
-                1.9f
-        );
+                1.9f);
         register(map, photoLibrary, "ic_photo_library");
 
         IconSpec videocam = IconSpec.stroked(
                 "M 3.5 7 H 14.5 C 15.3 7 16 7.7 16 8.5 V 15.5 C 16 16.3 15.3 17 14.5 17 "
                         + "H 3.5 C 2.7 17 2 16.3 2 15.5 V 8.5 C 2 7.7 2.7 7 3.5 7 Z "
                         + "M 16 10.5 L 21.5 7.5 V 16.5 L 16 13.5",
-                1.95f
-        );
+                1.95f);
         register(map, videocam, "ic_videocam");
 
-        IconSpec flash = IconSpec.filled(
-                "M 13.5 2 L 4.5 13.5 H 11.2 L 10.2 22 L 19.5 10.5 H 12.8 Z"
-        );
+        IconSpec flash = IconSpec.filled("M 13.5 2 L 4.5 13.5 H 11.2 L 10.2 22 L 19.5 10.5 H 12.8 Z");
         register(map, flash, "ic_flash_small");
 
         IconSpec expandContent = IconSpec.stroked(
-                "M 14.5 4.5 H 19.5 V 9.5 M 19.5 4.5 L 13.5 10.5 "
-                        + "M 9.5 19.5 H 4.5 V 14.5 M 4.5 19.5 L 10.5 13.5",
-                2.0f
-        );
+                "M 14.5 4.5 H 19.5 V 9.5 M 19.5 4.5 L 13.5 10.5 " + "M 9.5 19.5 H 4.5 V 14.5 M 4.5 19.5 L 10.5 13.5",
+                2.0f);
         register(map, expandContent, "ic_expand_content");
 
         IconSpec grid = IconSpec.stroked(
-                "M 4 4 H 20 V 20 H 4 Z M 9.33 4 V 20 M 14.67 4 V 20 M 4 9.33 H 20 M 4 14.67 H 20",
-                1.85f
-        );
+                "M 4 4 H 20 V 20 H 4 Z M 9.33 4 V 20 M 14.67 4 V 20 M 4 9.33 H 20 M 4 14.67 H 20", 1.85f);
         register(map, grid, "ic_grid", "ic_add_box");
 
         IconSpec timer = IconSpec.stroked(
                 "M 9.5 3 H 14.5 M 12 3 V 5.5 "
                         + "M 12 6 A 7.5 7.5 0 1 0 12 21 A 7.5 7.5 0 1 0 12 6 Z "
                         + "M 12 13.5 L 15.8 9.8",
-                1.95f
-        );
+                1.95f);
         register(map, timer, "ic_timer");
 
         IconSpec mic = IconSpec.stroked(
@@ -535,51 +437,42 @@ public final class LocketIcons {
                         + "C 15 13.2 13.7 14.5 12 14.5 C 10.3 14.5 9 13.2 9 11.5 Z "
                         + "M 6 11.2 C 6 14.6 8.7 17.4 12 17.4 C 15.3 17.4 18 14.6 18 11.2 "
                         + "M 12 17.4 V 21 M 8.8 21 H 15.2",
-                1.95f
-        );
+                1.95f);
         register(map, mic, "ic_mic", "abc_ic_voice_search_api_material");
 
         IconSpec draft = IconSpec.stroked(
                 "M 6 3.5 H 14 L 18.5 8 V 19.5 C 18.5 20.1 18 20.5 17.4 20.5 H 6.6 "
                         + "C 6 20.5 5.5 20.1 5.5 19.5 V 4.5 C 5.5 3.9 6 3.5 6 3.5 Z "
                         + "M 13.5 3.5 V 8.5 H 18.5 M 8.5 12.5 H 15.5 M 8.5 16 H 13.5",
-                1.9f
-        );
+                1.9f);
         register(map, draft, "ic_draft", "ic_logs");
 
         IconSpec cameraFlip = IconSpec.stroked(
                 "M 4.5 11 A 7.5 7.5 0 0 1 17.2 6.5 L 19.5 8.5 M 19.5 4.5 V 8.5 H 15.5 "
                         + "M 19.5 13 A 7.5 7.5 0 0 1 6.8 17.5 L 4.5 15.5 M 4.5 19.5 V 15.5 H 8.5",
-                1.9f
-        );
+                1.9f);
         register(map, cameraFlip, "ic_camera_flip");
 
-        IconSpec flipHorizontal = IconSpec.stroked(
-                "M 12 3.5 V 20.5 M 8.5 7 L 3.5 17.5 H 8.5 Z M 15.5 7 L 20.5 17.5 H 15.5 Z",
-                1.9f
-        );
+        IconSpec flipHorizontal =
+                IconSpec.stroked("M 12 3.5 V 20.5 M 8.5 7 L 3.5 17.5 H 8.5 Z M 15.5 7 L 20.5 17.5 H 15.5 Z", 1.9f);
         register(map, flipHorizontal, "ic_flip_24");
 
         IconSpec noPhoto = IconSpec.stroked(
                 "M 4 7.5 H 7.2 L 8.8 5 H 15.2 L 16.8 7.5 H 20 C 20.8 7.5 21.5 8.2 21.5 9 "
                         + "V 18.5 C 21.5 19.3 20.8 20 20 20 H 4 C 3.2 20 2.5 19.3 2.5 18.5 V 9 "
                         + "C 2.5 8.2 3.2 7.5 4 7.5 Z M 3.5 3.5 L 20.5 20.5",
-                1.9f
-        );
+                1.9f);
         register(map, noPhoto, "ic_no_photography");
 
-        IconSpec watermark = IconSpec.stroked(
-                "M 4 5.5 H 20 V 18.5 H 4 Z M 7.5 14.5 H 13.5 M 3.5 3.5 L 20.5 20.5",
-                1.9f
-        );
+        IconSpec watermark =
+                IconSpec.stroked("M 4 5.5 H 20 V 18.5 H 4 Z M 7.5 14.5 H 13.5 M 3.5 3.5 L 20.5 20.5", 1.9f);
         register(map, watermark, "ic_locket_watermark");
 
         IconSpec qrCode = IconSpec.stroked(
                 "M 4 4 H 9.5 V 9.5 H 4 Z M 14.5 4 H 20 V 9.5 H 14.5 Z "
                         + "M 4 14.5 H 9.5 V 20 H 4 Z "
                         + "M 14.5 14.5 H 16.5 V 16.5 M 19.5 14.5 V 19.5 H 14.5",
-                1.9f
-        );
+                1.9f);
         register(map, qrCode, "ic_qr_code");
 
         IconSpec brightness = IconSpec.stroked(
@@ -587,42 +480,35 @@ public final class LocketIcons {
                         + "M 12 2.5 V 4.8 M 12 19.2 V 21.5 M 2.5 12 H 4.8 M 19.2 12 H 21.5 "
                         + "M 5.3 5.3 L 6.9 6.9 M 17.1 17.1 L 18.7 18.7 "
                         + "M 18.7 5.3 L 17.1 6.9 M 6.9 17.1 L 5.3 18.7",
-                1.95f
-        );
+                1.95f);
         register(map, brightness, "ic_brightness");
 
-        IconSpec palette = IconSpec.filled(
-                "M 12 3 C 7.03 3 3 6.8 3 11.5 C 3 16.2 7.03 20 12 20 C 12.95 20 13.7 19.25 13.7 18.3 "
+        IconSpec palette =
+                IconSpec.filled("M 12 3 C 7.03 3 3 6.8 3 11.5 C 3 16.2 7.03 20 12 20 C 12.95 20 13.7 19.25 13.7 18.3 "
                         + "C 13.7 17.85 13.52 17.45 13.24 17.15 C 12.98 16.88 12.82 16.52 12.82 16.1 "
                         + "C 12.82 15.2 13.55 14.5 14.45 14.5 H 16.5 C 19.0 14.5 21 12.5 21 10 "
                         + "C 21 6.13 16.97 3 12 3 Z "
                         + "M 7 11.2 A 1.35 1.35 0 1 1 7 8.5 A 1.35 1.35 0 1 1 7 11.2 Z "
                         + "M 10.5 7.7 A 1.35 1.35 0 1 1 10.5 5 A 1.35 1.35 0 1 1 10.5 7.7 Z "
                         + "M 15 7.7 A 1.35 1.35 0 1 1 15 5 A 1.35 1.35 0 1 1 15 7.7 Z "
-                        + "M 17.5 11.2 A 1.35 1.35 0 1 1 17.5 8.5 A 1.35 1.35 0 1 1 17.5 11.2 Z"
-        );
+                        + "M 17.5 11.2 A 1.35 1.35 0 1 1 17.5 8.5 A 1.35 1.35 0 1 1 17.5 11.2 Z");
         register(map, palette, "ic_palette");
 
         IconSpec battery = IconSpec.stroked(
                 "M 3 7.5 H 18.5 C 19.1 7.5 19.5 7.9 19.5 8.5 V 15.5 C 19.5 16.1 19.1 16.5 18.5 16.5 "
                         + "H 3 C 2.4 16.5 2 16.1 2 15.5 V 8.5 C 2 7.9 2.4 7.5 3 7.5 Z "
                         + "M 22 10.2 V 13.8 M 5.8 10.2 V 13.8",
-                1.95f
-        );
+                1.95f);
         register(map, battery, "ic_battery");
 
         IconSpec widget = IconSpec.stroked(
                 "M 4 4 H 10.5 V 10.5 H 4 Z M 13.5 4 H 20 V 10.5 H 13.5 Z "
                         + "M 4 13.5 H 10.5 V 20 H 4 Z M 13.5 13.5 H 20 V 20 H 13.5 Z",
-                1.9f
-        );
+                1.9f);
         register(map, widget, "ic_widget", "ic_widget_preview_static");
 
         // ── Captions, Font, Spoofers, Actions, People ──────────────────
-        IconSpec text = IconSpec.stroked(
-                "M 4.5 6.5 H 19.5 M 12 6.5 V 19 M 8.5 19 H 15.5",
-                2.2f
-        );
+        IconSpec text = IconSpec.stroked("M 4.5 6.5 H 19.5 M 12 6.5 V 19 M 8.5 19 H 15.5", 2.2f);
         register(map, text, "ic_text", "ic_captions");
 
         IconSpec font = IconSpec.stroked(
@@ -630,57 +516,45 @@ public final class LocketIcons {
                         + "M 15.2 12.2 C 15.8 11.3 16.8 10.8 18 10.8 C 19.6 10.8 20.6 11.8 20.6 13.4 V 18.5 "
                         + "M 20.6 14.8 H 17.5 C 16 14.8 15 15.6 15 16.8 C 15 17.9 16 18.6 17.4 18.6 "
                         + "C 19 18.6 20 17.8 20.6 16.9",
-                1.9f
-        );
+                1.9f);
         register(map, font, "ic_font");
 
         IconSpec musicNote = IconSpec.stroked(
                 "M 9.5 17.5 V 6 L 19.5 4 V 15.5 "
                         + "M 7 15.2 A 2.5 2.5 0 1 0 7 20.2 A 2.5 2.5 0 1 0 7 15.2 Z "
                         + "M 17 13.2 A 2.5 2.5 0 1 0 17 18.2 A 2.5 2.5 0 1 0 17 13.2 Z",
-                1.95f
-        );
+                1.95f);
         register(map, musicNote, "ic_music_note");
 
-        IconSpec moonStars = IconSpec.filled(
-                "M 19.8 14.6 C 18.4 15.2 16.8 15.3 15.1 14.9 C 11.5 14 9.2 10.4 10.1 6.8 "
-                        + "C 10.4 5.5 11.1 4.4 12.0 3.5 C 7.7 3.6 4.1 7.1 4 11.5 "
-                        + "C 3.9 16.1 7.6 20 12.2 20 C 15.6 20 18.5 17.8 19.8 14.6 Z "
-                        + "M 17.5 4 L 18.1 5.9 L 20 6.5 L 18.1 7.1 L 17.5 9 "
-                        + "L 16.9 7.1 L 15 6.5 L 16.9 5.9 Z"
-        );
+        IconSpec moonStars = IconSpec.filled("M 19.8 14.6 C 18.4 15.2 16.8 15.3 15.1 14.9 C 11.5 14 9.2 10.4 10.1 6.8 "
+                + "C 10.4 5.5 11.1 4.4 12.0 3.5 C 7.7 3.6 4.1 7.1 4 11.5 "
+                + "C 3.9 16.1 7.6 20 12.2 20 C 15.6 20 18.5 17.8 19.8 14.6 Z "
+                + "M 17.5 4 L 18.1 5.9 L 20 6.5 L 18.1 7.1 L 17.5 9 "
+                + "L 16.9 7.1 L 15 6.5 L 16.9 5.9 Z");
         register(map, moonStars, "ic_moon_stars");
 
         IconSpec clock = IconSpec.stroked(
-                "M 12 3.2 A 8.8 8.8 0 1 0 12 20.8 A 8.8 8.8 0 1 0 12 3.2 Z "
-                        + "M 12 7.2 V 12.2 L 15.8 14.4",
-                2.0f
-        );
+                "M 12 3.2 A 8.8 8.8 0 1 0 12 20.8 A 8.8 8.8 0 1 0 12 3.2 Z " + "M 12 7.2 V 12.2 L 15.8 14.4", 2.0f);
         register(map, clock, "ic_clock", "ic_clock_black_24dp");
 
-        IconSpec location = IconSpec.filled(
-                "M 12 2.5 C 8.13 2.5 5 5.63 5 9.5 C 5 14.75 12 21.5 12 21.5 "
-                        + "C 12 21.5 19 14.75 19 9.5 C 19 5.63 15.87 2.5 12 2.5 Z "
-                        + "M 12 12.2 C 10.51 12.2 9.3 10.99 9.3 9.5 C 9.3 8.01 10.51 6.8 12 6.8 "
-                        + "C 13.49 6.8 14.7 8.01 14.7 9.5 C 14.7 10.99 13.49 12.2 12 12.2 Z"
-        );
+        IconSpec location = IconSpec.filled("M 12 2.5 C 8.13 2.5 5 5.63 5 9.5 C 5 14.75 12 21.5 12 21.5 "
+                + "C 12 21.5 19 14.75 19 9.5 C 19 5.63 15.87 2.5 12 2.5 Z "
+                + "M 12 12.2 C 10.51 12.2 9.3 10.99 9.3 9.5 C 9.3 8.01 10.51 6.8 12 6.8 "
+                + "C 13.49 6.8 14.7 8.01 14.7 9.5 C 14.7 10.99 13.49 12.2 12 12.2 Z");
         register(map, location, "ic_location");
 
-        IconSpec flame = IconSpec.filled(
-                "M 12.4 2.2 C 12.4 2.2 18.5 6.5 18.5 12.7 C 18.5 16.9 15.6 20.5 12 20.5 "
-                        + "C 8.4 20.5 5.5 17.1 5.5 13 C 5.5 10.4 6.8 8.2 8.2 6.9 "
-                        + "C 8.2 8.5 9.0 9.6 10.0 10.1 C 9.6 7.5 10.7 4.4 12.4 2.2 Z "
-                        + "M 12.1 18.2 C 13.8 18.2 15 16.9 15 15.2 C 15 13.6 13.6 12.4 12.3 11.4 "
-                        + "C 11.3 12.8 9.7 13.8 9.7 15.5 C 9.7 17 10.7 18.2 12.1 18.2 Z"
-        );
+        IconSpec flame = IconSpec.filled("M 12.4 2.2 C 12.4 2.2 18.5 6.5 18.5 12.7 C 18.5 16.9 15.6 20.5 12 20.5 "
+                + "C 8.4 20.5 5.5 17.1 5.5 13 C 5.5 10.4 6.8 8.2 8.2 6.9 "
+                + "C 8.2 8.5 9.0 9.6 10.0 10.1 C 9.6 7.5 10.7 4.4 12.4 2.2 Z "
+                + "M 12.1 18.2 C 13.8 18.2 15 16.9 15 15.2 C 15 13.6 13.6 12.4 12.3 11.4 "
+                + "C 11.3 12.8 9.7 13.8 9.7 15.5 C 9.7 17 10.7 18.2 12.1 18.2 Z");
         register(map, flame, "ic_flame");
 
         IconSpec save = IconSpec.stroked(
                 "M 12 3.5 V 15.2 M 7.5 11 L 12 15.5 L 16.5 11 "
                         + "M 4.5 16.5 V 18.8 C 4.5 19.6 5.2 20.2 6 20.2 H 18 "
                         + "C 18.8 20.2 19.5 19.6 19.5 18.8 V 16.5",
-                2.0f
-        );
+                2.0f);
         register(map, save, "ic_save", "ic_download");
 
         IconSpec delete = IconSpec.stroked(
@@ -689,15 +563,13 @@ public final class LocketIcons {
                         + "M 6.5 6.5 L 7.4 19.2 C 7.5 20 8.1 20.5 8.9 20.5 H 15.1 "
                         + "C 15.9 20.5 16.5 20 16.6 19.2 L 17.5 6.5 "
                         + "M 10 10.5 V 16.5 M 14 10.5 V 16.5",
-                1.9f
-        );
+                1.9f);
         register(map, delete, "ic_delete");
 
         IconSpec share = IconSpec.stroked(
                 "M 12 15.5 V 4 M 7.8 8.2 L 12 4 L 16.2 8.2 "
                         + "M 5 13.5 V 18.5 C 5 19.3 5.7 20 6.5 20 H 17.5 C 18.3 20 19 19.3 19 18.5 V 13.5",
-                2.0f
-        );
+                2.0f);
         register(map, share, "ic_nav_share");
 
         IconSpec people = IconSpec.stroked(
@@ -705,15 +577,13 @@ public final class LocketIcons {
                         + "M 3.5 19.5 C 3.5 16.2 6 14.5 9 14.5 C 12 14.5 14.5 16.2 14.5 19.5 "
                         + "M 16 7.5 A 2.5 2.5 0 1 1 16 12.5 "
                         + "M 16.8 14.8 C 19 15.2 20.5 16.7 20.5 19.5",
-                1.9f
-        );
+                1.9f);
         register(map, people, "ic_people");
 
         IconSpec person = IconSpec.stroked(
                 "M 12 5 A 3.6 3.6 0 1 0 12 12.2 A 3.6 3.6 0 1 0 12 5 Z "
                         + "M 4.5 20 C 4.5 16.2 7.8 14.5 12 14.5 C 16.2 14.5 19.5 16.2 19.5 20",
-                2.0f
-        );
+                2.0f);
         register(map, person, "ic_person");
 
         return Collections.unmodifiableMap(map);
@@ -765,9 +635,7 @@ public final class LocketIcons {
         if (spec == null) {
             return null;
         }
-        float safeDensity = (Float.isNaN(density) || Float.isInfinite(density) || density <= 0f)
-                ? 1f
-                : density;
+        float safeDensity = (Float.isNaN(density) || Float.isInfinite(density) || density <= 0f) ? 1f : density;
         return new VectorPathDrawable(spec, safeDensity, 0xFFFFFFFF, false);
     }
 
@@ -783,9 +651,7 @@ public final class LocketIcons {
         if (spec == null) {
             return null;
         }
-        float safeDensity = (Float.isNaN(density) || Float.isInfinite(density) || density <= 0f)
-                ? 1f
-                : density;
+        float safeDensity = (Float.isNaN(density) || Float.isInfinite(density) || density <= 0f) ? 1f : density;
         return new VectorPathDrawable(spec, safeDensity, tintColor, true);
     }
 
@@ -996,18 +862,8 @@ public final class LocketIcons {
     }
 
     /** Converts an SVG endpoint-parameterized arc into cubic Bezier segments per W3C SVG 1.1 F.6.5. */
-    private static void appendSvgArc(
-            List<PathOp> out,
-            float x0,
-            float y0,
-            float x1,
-            float y1,
-            float rxIn,
-            float ryIn,
-            float angleDeg,
-            boolean largeArcFlag,
-            boolean sweepFlag
-    ) {
+    private static void appendSvgArc(List<PathOp> out, float x0, float y0, float x1, float y1, float rxIn, float ryIn,
+            float angleDeg, boolean largeArcFlag, boolean sweepFlag) {
         if (x0 == x1 && y0 == y1) {
             return;
         }
@@ -1042,8 +898,7 @@ public final class LocketIcons {
         }
 
         double sign = (largeArcFlag == sweepFlag) ? -1.0 : 1.0;
-        double sq = ((rxSq * rySq) - (rxSq * y1pSq) - (rySq * x1pSq))
-                / ((rxSq * y1pSq) + (rySq * x1pSq));
+        double sq = ((rxSq * rySq) - (rxSq * y1pSq) - (rySq * x1pSq)) / ((rxSq * y1pSq) + (rySq * x1pSq));
         double coef = sign * Math.sqrt(Math.max(0.0, sq));
         double cxp = coef * ((rx * y1p) / ry);
         double cyp = coef * (-(ry * x1p) / rx);

@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
@@ -88,6 +89,23 @@ final class RawAudioFiles {
         if (muxed != null) metadata.put("muxed", muxed);
         if (individual) metadata.put(INDIVIDUAL, true);
         return new Prepared(videoId, temporary, itag, metadata);
+    }
+
+    synchronized void replace(Prepared copy, MediaReplacement.Publish response, File offline) throws Exception {
+        String id = copy.videoId();
+        Entry old = committed(id);
+        if (old == null || old.tiedToNativeTrack()) throw new IOException("Saved copy is no longer available");
+        JSONObject previous = metadataOf(id);
+        if (previous == null) throw new IOException("Missing stream metadata");
+        if (previous.has(ALIASES)) copy.metadata().put(ALIASES, previous.get(ALIASES));
+        if (previous.optBoolean(INDIVIDUAL)) copy.metadata().put(INDIVIDUAL, true);
+        File next = new File(directory, id + "." + copy.itag());
+        MediaReplacement.publish(() -> {
+            retain(copy);
+            response.run();
+        }, next, new File(directory, id + ".json"), new File(offline, id + ".resp"),
+                new File(offline, id + ".thumb"), new File(offline, id + ".json"));
+        if (!next.equals(old.file())) old.file().delete();
     }
 
     /** Returns false when preparation rejected the copy. */

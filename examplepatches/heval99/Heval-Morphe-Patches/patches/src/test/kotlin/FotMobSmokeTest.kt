@@ -84,7 +84,6 @@ import app.template.patches.fotmob.spoiler.SPOILER_FREE_MODE
 import app.template.patches.fotmob.spoiler.isLeagueTableReader
 import app.template.patches.fotmob.spoiler.leagueTableHelper
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
@@ -750,7 +749,7 @@ class FotMobSmokeTest {
         val registry = byType.getValue("${HEVAL_EXTENSION}Registry;").methods.single { it.name == "encoded" }.instructions()
         assertTrue(registry[0].opcode == Opcode.CONST_STRING_JUMBO && registry[1].opcode == Opcode.RETURN_OBJECT, "Registry.encoded() was not rewritten")
         val encoded = registry[0].stringOrNull()!!.split('\n')
-        val wanted = HevalRegistryCodec.encode(
+        val wanted = encodeRegistry(
             listOf(
                 HIDE_BETTING_CONTENT, DISABLE_RATING_PROMPTS, DISABLE_PLUS_PROMO_POPUP, USE_SYSTEM_FONT, AMOLED_BLACK,
                 DISABLE_ANIMATIONS, FASTER_ANIMATIONS, SLOWER_LIVE_REFRESH, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS,

@@ -29,23 +29,70 @@ import java.util.List;
  */
 public final class RifBottomToolbarHelper {
     private static final String MAIN_ACTIVITY_CLASS = "com.reddit.launch.main.MainActivity";
-    // Built-in Reddit 2026.49.0 string resources:
-    private static final int STR_ACTION_REFRESH = 0x7f1301d3;
-    private static final int STR_INCOGNITO_OFF = 0x7f1312af; // "Incognito"
-    private static final int STR_INCOGNITO_ON = 0x7f131146;  // "Turn Off Incognito"
-    private static final int STR_INCOGNITO_DESC = 0x7f13113e;
+    // Reddit's own string resources, looked up by name because their IDs change in every Reddit version.
+    private static final String STR_ACTION_REFRESH = "action_refresh";
+    private static final String STR_INCOGNITO_OFF = "label_incognito"; // "Incognito"
+    private static final String STR_INCOGNITO_ON = "incognito_mature_access_exit_cta"; // "Turn Off Incognito"
+    private static final String STR_INCOGNITO_DESC = "incognito_accessibility_label";
 
     private static volatile boolean registered = false;
+    private static volatile Context appContext = null;
+    private static volatile WeakReference<Object> homePagerRef = new WeakReference<>(null);
     private static volatile WeakReference<Activity> mainActivityRef = new WeakReference<>(null);
     private static volatile Object nativeRefreshTab = null;
     private static volatile Object nativeAnonTab = null;
 
     private RifBottomToolbarHelper() {}
 
+    /**
+     * HomePagerScreen's getter for the feed it is showing (L5 in 2649050). The Hide navigation clutter patch
+     * replaces this body with the name it found in the APK.
+     */
+    static String currentFeedMethodName() {
+        return "L5";
+    }
+
+    /**
+     * The feed screens' scroll-to-top-and-refresh method (u1 in 2649050), the one Reddit uses for its own
+     * back-to-top refresh. The Hide navigation clutter patch replaces this body with the name it found in the APK.
+     */
+    static String feedRefreshMethodName() {
+        return "u1";
+    }
+
+    /** Hooked at the start of HomePagerScreen.onAttach, so Refresh can reach the Home feed. */
+    public static void onHomePagerAttached(Object homePagerScreen) {
+        if (homePagerScreen != null) homePagerRef = new WeakReference<>(homePagerScreen);
+    }
+
+    /** Scrolls the current Home feed to the top and refreshes it. Returns false when that isn't possible. */
+    static boolean refreshCurrentFeed() {
+        Object pager = homePagerRef.get();
+        if (pager == null) return false;
+        try {
+            Object feed = pager.getClass().getMethod(currentFeedMethodName()).invoke(pager);
+            if (feed == null) return false;
+            feed.getClass().getMethod(feedRefreshMethodName()).invoke(feed);
+            return true;
+        } catch (Throwable t) {
+            CrashLogHelper.logException("RifBottomToolbarHelper", t);
+            return false;
+        }
+    }
+
+    /** The ID of one of Reddit's string resources, or 0 when it can't be found. */
+    static int stringId(Context context, String name) {
+        if (context == null) return 0;
+        int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
+        if (id == 0) id = context.getResources().getIdentifier(name, "string", "com.reddit.frontpage");
+        return id;
+    }
+
     public static void init(Context context) {
         if (context == null || registered) return;
         Context app = context.getApplicationContext();
         if (!(app instanceof Application)) return;
+        appContext = app;
         registered = true;
 
         ((Application) app).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -92,20 +139,26 @@ public final class RifBottomToolbarHelper {
             Object answersEnum = tabEnum.getField("Answers").get(null);
             Object gamesEnum = tabEnum.getField("Games").get(null);
 
-            if (answersTemplate != null) {
+            Context context = appContext;
+            int refreshLabel = stringId(context, STR_ACTION_REFRESH);
+            int anonOffLabel = stringId(context, STR_INCOGNITO_OFF);
+            int anonOnLabel = stringId(context, STR_INCOGNITO_ON);
+            int anonDesc = stringId(context, STR_INCOGNITO_DESC);
+
+            if (answersTemplate != null && refreshLabel != 0) {
                 Object refreshIconLambda = dField.get(answersTemplate);
                 nativeRefreshTab = ctor.newInstance(
-                    answersEnum, STR_ACTION_REFRESH, STR_ACTION_REFRESH, refreshIconLambda
+                    answersEnum, refreshLabel, refreshLabel, refreshIconLambda
                 );
             }
-            if (incognitoTemplate != null) {
+            if (incognitoTemplate != null && anonOffLabel != 0 && anonOnLabel != 0 && anonDesc != 0) {
                 Object sessionMode = tabFactory.getClass().getField("d").get(tabFactory);
                 boolean isIncognito = sessionMode != null && "INCOGNITO".equals(sessionMode.toString());
                 IncognitoQuickToggleHelper.setIncognitoActive(isIncognito);
                 Object anonIconLambda = dField.get(incognitoTemplate);
-                int anonLabel = isIncognito ? STR_INCOGNITO_ON : STR_INCOGNITO_OFF;
+                int anonLabel = isIncognito ? anonOnLabel : anonOffLabel;
                 nativeAnonTab = ctor.newInstance(
-                    gamesEnum, anonLabel, STR_INCOGNITO_DESC, anonIconLambda
+                    gamesEnum, anonLabel, anonDesc, anonIconLambda
                 );
             }
         } catch (Throwable t) {
@@ -171,7 +224,9 @@ public final class RifBottomToolbarHelper {
             Object tabEnum = hl6Tab.getClass().getField("a").get(hl6Tab);
             if (tabEnum == null) return false;
             String name = tabEnum.toString();
+            RAllFeedHelper.onBottomTabClicked(name);
             if ("Answers".equals(name)) {
+                if (refreshCurrentFeed()) return true;
                 Activity activity = mainActivityRef.get();
                 if (activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
                     triggerPullToRefresh(activity);

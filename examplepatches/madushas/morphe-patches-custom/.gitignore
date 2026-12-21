@@ -141,3 +141,11 @@ docs/*.local.md
 .idea/
 local.properties
 .superpowers/
+
+# Local-only working files (never part of the public bundle; see check_public_hygiene.py)
+/SESSION-LOG.md
+/task.md
+/patches-options.json
+/docs/DEVLOG.md
+/docs/NEWAPKS-DEVLOG.md
+/tools/

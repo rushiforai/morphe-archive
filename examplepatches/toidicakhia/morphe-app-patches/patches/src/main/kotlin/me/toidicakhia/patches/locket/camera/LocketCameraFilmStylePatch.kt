@@ -48,7 +48,7 @@ val locketCameraFilmStylePatch = bytecodePatch(
         "live Fisheye preview warp), picked from the small button in the preview's " +
         "bottom-left corner or Locket Extra. Preview framing on front/rear cameras " +
         "still needs on-device verification.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -61,19 +61,15 @@ val locketCameraFilmStylePatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16).
             addInstruction(1, "invoke-static/range {p0 .. p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
         }
 
-        gradeScaledBitmapResult(
-            LocketUploadBitmapWriteFingerprint.matchSingle().method, "upload writer"
-        )
-        gradeScaledBitmapResult(
-            LocketDraftMediaWriteFingerprint.matchSingle().method, "draft media writer"
-        )
+        gradeScaledBitmapResult(LocketUploadBitmapWriteFingerprint.matchSingle().method, "upload writer")
+        gradeScaledBitmapResult(LocketDraftMediaWriteFingerprint.matchSingle().method, "draft media writer")
 
         wrapPreviewSurfaceProvider(
-            LocketPreviewProviderFetchFingerprint.matchSingle().method
+            LocketPreviewProviderFetchFingerprint.matchSingle().method,
         )
     }
 }
@@ -98,7 +94,7 @@ internal fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
                 invoke-static/range {v$previewRegister .. v$providerRegister}, $PREVIEW_WARP->wrapPreviewSurfaceProvider(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v$providerRegister
                 check-cast v$providerRegister, $providerType
-            """.trimIndent()
+            """.trimIndent(),
         )
     } else if (previewRegister < 16 && providerRegister < 16) {
         val impl = mutable.implementation
@@ -108,7 +104,7 @@ internal fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
             """
                 move-result-object v$providerRegister
                 check-cast v$providerRegister, $providerType
-            """.trimIndent()
+            """.trimIndent(),
         )
         impl.addInstruction(
             moveIndex + 1,
@@ -124,21 +120,18 @@ internal fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
                     PREVIEW_WARP,
                     "wrapPreviewSurfaceProvider",
                     listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-                    "Ljava/lang/Object;"
-                )
-            )
+                    "Ljava/lang/Object;",
+                ),
+            ),
         )
     } else {
         throw PatchException(
-            "Cannot encode non-contiguous high registers v$previewRegister, v$providerRegister for preview provider wrap."
+            "Cannot encode non-contiguous high registers v$previewRegister, v$providerRegister for preview provider wrap.",
         )
     }
 }
 
-private fun gradeScaledBitmapResult(
-    mutable: MutableMethod,
-    writerName: String,
-) {
+private fun gradeScaledBitmapResult(mutable: MutableMethod, writerName: String) {
     val body = mutable.instructions.toList()
     val scaleIndex = body.indices.firstOrNull { index ->
         (body[index] as? ReferenceInstruction)?.reference?.toString()
@@ -153,6 +146,6 @@ private fun gradeScaledBitmapResult(
         """
             invoke-static/range {v$register .. v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$register
-        """.trimIndent()
+        """.trimIndent(),
     )
 }

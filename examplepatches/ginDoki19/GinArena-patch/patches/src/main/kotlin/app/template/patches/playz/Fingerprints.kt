@@ -1,10 +1,7 @@
 package app.template.patches.playz
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.methodCall
-import com.android.tools.smali.dexlib2.Opcode
-import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 
 internal const val PLAYZ_DATA_HELPER_CLASS = "Led/f;"
@@ -51,25 +48,49 @@ internal object PlayZPxAppFingerprint : Fingerprint(
     ),
 )
 
+// PlayZ 2.6 nativised `ed.f.v` (the app.txt parser this file used to fingerprint) and
+// `SplashActivity.onCreate` into `libmvprotect.so`, so PlayZParseAppConfigFingerprint and
+// PlayZSplashOnCreateFingerprint were retired. The sanitising work now anchors on the two
+// Java call sites of the parser instead — see the config-response fingerprints below.
+
 /**
- * Matches `ed.f.v(Context, ProApplication, JSONObject)yc.a`, the central `app.txt` JSON parser
- * that populates the remote-config fields used for banner/start/support/external ads.
+ * Matches `nc/n.b(String, Z)V`, PlayerActivity's config-response handler: it parses the
+ * fetched `app.txt` array and calls the central parser `ed.f.v` exactly once. The parser
+ * body is native in 2.6, so the patch edits this Java call site instead.
  */
-internal object PlayZParseAppConfigFingerprint : Fingerprint(
-    definingClass = PLAYZ_DATA_HELPER_CLASS,
-    name = "v",
-    returnType = PLAYZ_CONFIG_CLASS,
+internal object PlayZNcConfigResponseFingerprint : Fingerprint(
+    definingClass = "Lnc/n;",
+    name = "b",
+    returnType = "V",
     parameters = listOf(
-        "Landroid/content/Context;",
-        PLAYZ_APPLICATION_CLASS,
-        "Lorg/json/JSONObject;",
+        "Ljava/lang/String;",
+        "Z",
     ),
     filters = listOf(
-        string("start_ad"),
-        string("banner_ad"),
-        string("supportAd"),
-        string("external_ad_enbled"),
-        string("external_ad_repeat_after"),
+        methodCall(
+            definingClass = PLAYZ_DATA_HELPER_CLASS,
+            name = "v",
+        ),
+    ),
+)
+
+/**
+ * Matches `ac/g.b(String, Z)V`, SplashActivity's config-response handler: same shape as
+ * [PlayZNcConfigResponseFingerprint], one `ed.f.v` call, stored on `SplashActivity.h0`.
+ */
+internal object PlayZSplashConfigResponseFingerprint : Fingerprint(
+    definingClass = "Lac/g;",
+    name = "b",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Z",
+    ),
+    filters = listOf(
+        methodCall(
+            definingClass = PLAYZ_DATA_HELPER_CLASS,
+            name = "v",
+        ),
     ),
 )
 
@@ -121,7 +142,7 @@ internal object PlayZTelegramDialogFingerprint : Fingerprint(
  *
  * Anchored on the two payload keys it reads out of `RemoteMessage.getData()` (`title`/`body`)
  * and the management call that posts the result. The parameter type is deliberately not fixed:
- * the library's `RemoteMessage` lives in an obfuscated package (`Lub/n;` in 2.5) that moves
+ * the library's `RemoteMessage` lives in an obfuscated package (`Lub/n;` in the old build) that moves
  * whenever Firebase is upgraded, and the keys do not. Exactly one method in the APK carries all
  * four filters, which is the FirebaseMessagingService override, so this cannot drift onto a
  * different handler.
@@ -142,22 +163,6 @@ internal object PlayZPushMessageFingerprint : Fingerprint(
 )
 
 /**
- * Matches `SplashActivity.onCreate`, which carries the Android 13+ `POST_NOTIFICATIONS` request.
- * Used only to silence that prompt once push delivery is gone.
- */
-internal object PlayZSplashOnCreateFingerprint : Fingerprint(
-    definingClass = "Lcom/playz/tv/activities/SplashActivity;",
-    name = "onCreate",
-    returnType = "V",
-    parameters = listOf("Landroid/os/Bundle;"),
-    filters = listOf(
-        string("player_called"),
-        opcode(Opcode.IF_LT),
-        string("android.permission.POST_NOTIFICATIONS", location = MatchAfterImmediately()),
-    ),
-)
-
-/**
  * Matches `PushService.d()V`, the `onNewToken` override that registers the device with Firebase.
  *
  * Nothing starts this service once the manifest half removes it, so in a patched build the body
@@ -168,4 +173,21 @@ internal object PlayZPushTokenFingerprint : Fingerprint(
     name = "d",
     returnType = "V",
     parameters = emptyList(),
+)
+
+/**
+ * Matches `za/q.uncaughtException(Thread, Throwable)V` — Crashlytics' process-wide
+ * uncaught-exception handler and the only such handler the patched build installs.
+ *
+ * On a failed launch the handler runs silently (its own logging is gated behind
+ * `Log.isLoggable` and always passes a null throwable), so logcat shows only
+ * "exited cleanly (173)" with no FATAL line. The patch inserts an unconditional
+ * `Log.e("PlayZCrash", "uncaught", throwable)` as the first instructions so the next
+ * capture names the real startup failure.
+ */
+internal object PlayZCrashHandlerFingerprint : Fingerprint(
+    definingClass = "Lza/q;",
+    name = "uncaughtException",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Thread;", "Ljava/lang/Throwable;"),
 )

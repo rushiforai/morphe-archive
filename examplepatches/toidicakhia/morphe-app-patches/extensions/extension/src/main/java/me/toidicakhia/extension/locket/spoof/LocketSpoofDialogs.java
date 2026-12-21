@@ -47,7 +47,6 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -55,7 +54,6 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -111,24 +109,23 @@ public final class LocketSpoofDialogs {
     }
 
     private static final CityPreset[] WORLD_CITIES = {
-            new CityPreset("\uD83C\uDDEF\uD83C\uDDF5 Tokyo", 35.6762, 139.6503),
-            new CityPreset("\uD83C\uDDF0\uD83C\uDDF7 Seoul", 37.5665, 126.9780),
-            new CityPreset("\uD83C\uDDFA\uD83C\uDDF8 New York", 40.7128, -74.0060),
-            new CityPreset("\uD83C\uDDEB\uD83C\uDDF7 Paris", 48.8566, 2.3522),
-            new CityPreset("\uD83C\uDDEC\uD83C\uDDE7 London", 51.5074, -0.1278),
-            new CityPreset("\uD83C\uDDFB\uD83C\uDDF3 Ho Chi Minh", 10.8231, 106.6297),
-            new CityPreset("\uD83C\uDDFB\uD83C\uDDF3 Hanoi", 21.0278, 105.8342),
-            new CityPreset("\uD83C\uDDE6\uD83C\uDDFA Sydney", -33.8688, 151.2093),
-            new CityPreset("\uD83C\uDDF8\uD83C\uDDEC Singapore", 1.3521, 103.8198),
-            new CityPreset("\uD83C\uDDFA\uD83C\uDDF8 Los Angeles", 34.0522, -118.2437),
+        new CityPreset("\uD83C\uDDEF\uD83C\uDDF5 Tokyo", 35.6762, 139.6503),
+        new CityPreset("\uD83C\uDDF0\uD83C\uDDF7 Seoul", 37.5665, 126.9780),
+        new CityPreset("\uD83C\uDDFA\uD83C\uDDF8 New York", 40.7128, -74.0060),
+        new CityPreset("\uD83C\uDDEB\uD83C\uDDF7 Paris", 48.8566, 2.3522),
+        new CityPreset("\uD83C\uDDEC\uD83C\uDDE7 London", 51.5074, -0.1278),
+        new CityPreset("\uD83C\uDDFB\uD83C\uDDF3 Ho Chi Minh", 10.8231, 106.6297),
+        new CityPreset("\uD83C\uDDFB\uD83C\uDDF3 Hanoi", 21.0278, 105.8342),
+        new CityPreset("\uD83C\uDDE6\uD83C\uDDFA Sydney", -33.8688, 151.2093),
+        new CityPreset("\uD83C\uDDF8\uD83C\uDDEC Singapore", 1.3521, 103.8198),
+        new CityPreset("\uD83C\uDDFA\uD83C\uDDF8 Los Angeles", 34.0522, -118.2437),
     };
 
     private static final int[] STREAK_PRESETS = {7, 30, 100, 365, 500, 999, 1000, 3650};
 
     private static WeakReference<Dialog> activeDialogRef = new WeakReference<>(null);
 
-    private LocketSpoofDialogs() {
-    }
+    private LocketSpoofDialogs() {}
 
     /**
      * Opens the Location Spoofer dark bottom sheet with live toggle, world city presets,
@@ -157,6 +154,13 @@ public final class LocketSpoofDialogs {
     // ------------------------------------------------------------------
     // Pure-Java validation & formatting helpers (unit-testable)
     // ------------------------------------------------------------------
+
+    static long applyDatePickerSelection(long currentMillis, int year, int month, int dayOfMonth) {
+        Calendar updated = Calendar.getInstance();
+        updated.setTimeInMillis(currentMillis);
+        updated.set(year, month, dayOfMonth);
+        return updated.getTimeInMillis();
+    }
 
     static double parseCoordinate(String raw, double min, double max) {
         if (raw == null) {
@@ -374,8 +378,7 @@ public final class LocketSpoofDialogs {
         @Override
         protected void onStart() {
             super.onStart();
-            LocketBottomSheetChrome.configureWindow(
-                    getWindow(), backdropView, sheetContainer, dp(32), dp(14), true);
+            LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetContainer, dp(32), dp(14), true);
             LocketBottomSheetChrome.animateEntrance(sheetContainer, density);
         }
 
@@ -391,22 +394,18 @@ public final class LocketSpoofDialogs {
         private View buildShell() {
             FrameLayout backdrop = new FrameLayout(getContext());
             backdrop.setBackgroundColor(COLOR_SCRIM);
-            backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            backdrop.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             backdrop.setOnClickListener(v -> dismiss());
             this.backdropView = backdrop;
 
             LinearLayout sheet = new LinearLayout(getContext());
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setClickable(true);
-            sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(
-                    density, COLOR_SHEET_BG, COLOR_WHITE_12));
+            sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(density, COLOR_SHEET_BG, COLOR_WHITE_12));
             sheet.setPadding(0, dp(10), 0, dp(14));
-            FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM
-            );
+            FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
             sheetLp.topMargin = dp(32);
             sheet.setLayoutParams(sheetLp);
             this.sheetContainer = sheet;
@@ -423,23 +422,18 @@ public final class LocketSpoofDialogs {
                     if (incomingMode != MeasureSpec.UNSPECIFIED) {
                         maxHeight = Math.max(0, Math.min(maxHeight, MeasureSpec.getSize(heightMeasureSpec)));
                     }
-                    super.onMeasure(
-                            widthMeasureSpec,
-                            MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST)
-                    );
+                    super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
                 }
             };
             scroll.setVerticalScrollBarEnabled(false);
-            scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    1f));
+            scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             LinearLayout content = new LinearLayout(getContext());
             content.setOrientation(LinearLayout.VERTICAL);
             content.setPadding(dp(16), dp(4), dp(16), dp(8));
-            content.setLayoutParams(new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            content.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
 
             buildBody(content);
             scroll.addView(content);
@@ -474,24 +468,22 @@ public final class LocketSpoofDialogs {
             title.setTypeface(fontBold);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams titleLp =
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             titleLp.rightMargin = dp(8);
             title.setLayoutParams(titleLp);
             header.addView(title);
 
-            header.addView(LocketBottomSheetChrome.buildCloseButton(
-                    getContext(), density, COLOR_WHITE_70, COLOR_WHITE_08,
-                    "Close " + sheetTitle(), this::dismiss));
+            header.addView(LocketBottomSheetChrome.buildCloseButton(getContext(), density, COLOR_WHITE_70,
+                    COLOR_WHITE_08, "Close " + sheetTitle(), this::dismiss));
             return header;
         }
 
         LinearLayout buildCard(int topMarginDp) {
-            LinearLayout card = LocketBottomSheetChrome.buildCard(
-                    getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
+            LinearLayout card = LocketBottomSheetChrome.buildCard(getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(topMarginDp);
             card.setLayoutParams(lp);
             return card;
@@ -504,8 +496,8 @@ public final class LocketSpoofDialogs {
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             label.setTypeface(fontBold);
             label.setLetterSpacing(0.06f);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dp(topMarginDp);
             lp.bottomMargin = dp(6);
             lp.leftMargin = dp(2);
@@ -563,21 +555,15 @@ public final class LocketSpoofDialogs {
             chip.setBackground(bg);
         }
 
-        LinearLayout buildToggleCard(
-                String titleText,
-                FeatureBoolSetting setting,
-                TextView[] subtitleOut,
-                Switch[] switchOut,
-                Runnable onToggled
-        ) {
+        LinearLayout buildToggleCard(String titleText, FeatureBoolSetting setting, TextView[] subtitleOut,
+                Switch[] switchOut, Runnable onToggled) {
             LinearLayout card = buildCard(0);
             card.setOrientation(LinearLayout.HORIZONTAL);
             card.setGravity(Gravity.CENTER_VERTICAL);
 
             LinearLayout textCol = new LinearLayout(getContext());
             textCol.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             colLp.rightMargin = dp(12);
             textCol.setLayoutParams(colLp);
 
@@ -592,8 +578,8 @@ public final class LocketSpoofDialogs {
             subtitle.setTextColor(COLOR_WHITE_70);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             subtitle.setTypeface(fontMedium);
-            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             subLp.topMargin = dp(2);
             subtitle.setLayoutParams(subLp);
             textCol.addView(subtitle);
@@ -602,19 +588,11 @@ public final class LocketSpoofDialogs {
             Switch toggle = new Switch(getContext());
             toggle.setChecked(setting.get());
             ColorStateList thumbTint = new ColorStateList(
-                    new int[][]{
-                            new int[]{android.R.attr.state_checked},
-                            new int[]{}
-                    },
-                    new int[]{COLOR_GOLD, 0xFFB0B0B6}
-            );
+                    new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
+                    new int[] {COLOR_GOLD, 0xFFB0B0B6});
             ColorStateList trackTint = new ColorStateList(
-                    new int[][]{
-                            new int[]{android.R.attr.state_checked},
-                            new int[]{}
-                    },
-                    new int[]{0x55E8B84B, 0x44FFFFFF}
-            );
+                    new int[][] {new int[] {android.R.attr.state_checked}, new int[] {}},
+                    new int[] {0x55E8B84B, 0x44FFFFFF});
             toggle.setThumbTintList(thumbTint);
             toggle.setTrackTintList(trackTint);
             toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -639,17 +617,12 @@ public final class LocketSpoofDialogs {
             return card;
         }
 
-        LinearLayout buildActionRow(
-                String resetLabel,
-                Runnable onReset,
-                String saveLabel,
-                Runnable onSave
-        ) {
+        LinearLayout buildActionRow(String resetLabel, Runnable onReset, String saveLabel, Runnable onSave) {
             LinearLayout row = new LinearLayout(getContext());
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             rowLp.topMargin = dp(14);
             row.setLayoutParams(rowLp);
 
@@ -666,8 +639,8 @@ public final class LocketSpoofDialogs {
             resetBg.setCornerRadius(dp(14));
             resetBg.setStroke(dp(1), COLOR_DANGER_STROKE);
             resetBtn.setBackground(resetBg);
-            LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams resetLp =
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             resetLp.rightMargin = dp(8);
             resetBtn.setLayoutParams(resetLp);
             resetBtn.setOnClickListener(v -> onReset.run());
@@ -682,13 +655,11 @@ public final class LocketSpoofDialogs {
             saveBtn.setMinimumHeight(dp(44));
             saveBtn.setPadding(dp(16), dp(10), dp(16), dp(10));
             GradientDrawable saveBg = new GradientDrawable(
-                    GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{COLOR_GOLD_LIGHT, COLOR_GOLD}
-            );
+                    GradientDrawable.Orientation.LEFT_RIGHT, new int[] {COLOR_GOLD_LIGHT, COLOR_GOLD});
             saveBg.setCornerRadius(dp(14));
             saveBtn.setBackground(saveBg);
-            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f);
+            LinearLayout.LayoutParams saveLp =
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f);
             saveBtn.setLayoutParams(saveLp);
             saveBtn.setOnClickListener(v -> onSave.run());
             row.addView(saveBtn);
@@ -727,13 +698,8 @@ public final class LocketSpoofDialogs {
         void buildBody(LinearLayout content) {
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard(
-                    "Spoof Location",
-                    LocketSettings.LOCATION_SPOOF_ENABLED,
-                    subHolder,
-                    switchHolder,
-                    this::refreshStatus
-            ));
+            content.addView(buildToggleCard("Spoof Location", LocketSettings.LOCATION_SPOOF_ENABLED, subHolder,
+                    switchHolder, this::refreshStatus));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
@@ -743,8 +709,8 @@ public final class LocketSpoofDialogs {
             for (int i = 0; i < WORLD_CITIES.length; i += 2) {
                 LinearLayout row = new LinearLayout(getContext());
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
                 if (i > 0) {
                     rowLp.topMargin = dp(8);
                 }
@@ -760,8 +726,8 @@ public final class LocketSpoofDialogs {
                     }
                     final CityPreset city = WORLD_CITIES[idx];
                     TextView chip = buildChip(city.label, isSelectedCity(city));
-                    LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    LinearLayout.LayoutParams chipLp =
+                            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     if (col == 0) {
                         chipLp.rightMargin = dp(8);
                     }
@@ -796,26 +762,19 @@ public final class LocketSpoofDialogs {
                     : "";
 
             latInput = buildDarkInput("Latitude (-90..90)", initLat, coordInputType);
-            LinearLayout.LayoutParams latLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams latLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             latLp.rightMargin = dp(8);
             latInput.setLayoutParams(latLp);
 
             lonInput = buildDarkInput("Longitude (-180..180)", initLon, coordInputType);
-            lonInput.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            lonInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             inputRow.addView(latInput);
             inputRow.addView(lonInput);
             coordCard.addView(inputRow);
             content.addView(coordCard);
 
-            content.addView(buildActionRow(
-                    "Reset to Real",
-                    this::resetLocation,
-                    "Save Location",
-                    this::saveLocation
-            ));
+            content.addView(buildActionRow("Reset to Real", this::resetLocation, "Save Location", this::saveLocation));
             refreshStatus();
         }
 
@@ -884,11 +843,9 @@ public final class LocketSpoofDialogs {
             LocketSettings.LOCATION_SPOOF_ENABLED.set(hostActivity, enabledSwitch.isChecked());
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(
-                    hostActivity,
-                    String.format(Locale.US, "Spoof location saved (%.4f, %.4f)", lat, lon),
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(hostActivity,
+                            String.format(Locale.US, "Spoof location saved (%.4f, %.4f)", lat, lon), Toast.LENGTH_SHORT)
+                    .show();
             dismiss();
         }
     }
@@ -922,13 +879,8 @@ public final class LocketSpoofDialogs {
         void buildBody(LinearLayout content) {
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard(
-                    "Spoof Streak",
-                    LocketSettings.STREAK_SPOOF_ENABLED,
-                    subHolder,
-                    switchHolder,
-                    this::refreshStatus
-            ));
+            content.addView(buildToggleCard("Spoof Streak", LocketSettings.STREAK_SPOOF_ENABLED, subHolder,
+                    switchHolder, this::refreshStatus));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
@@ -940,8 +892,8 @@ public final class LocketSpoofDialogs {
             for (int i = 0; i < STREAK_PRESETS.length; i += 4) {
                 LinearLayout row = new LinearLayout(getContext());
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
                 if (i > 0) {
                     rowLp.topMargin = dp(8);
                 }
@@ -957,8 +909,8 @@ public final class LocketSpoofDialogs {
                     }
                     final int days = STREAK_PRESETS[idx];
                     TextView chip = buildChip(days + "d", days == currentDays);
-                    LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    LinearLayout.LayoutParams chipLp =
+                            new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     if (col < 3) {
                         chipLp.rightMargin = dp(6);
                     }
@@ -979,21 +931,13 @@ public final class LocketSpoofDialogs {
             content.addView(buildSectionLabel("CUSTOM DAYS (0 - 36500)", 12));
             LinearLayout inputCard = buildCard(0);
             daysInput = buildDarkInput(
-                    "0 = real streak",
-                    currentDays > 0 ? String.valueOf(currentDays) : "",
-                    InputType.TYPE_CLASS_NUMBER
-            );
-            daysInput.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    "0 = real streak", currentDays > 0 ? String.valueOf(currentDays) : "", InputType.TYPE_CLASS_NUMBER);
+            daysInput.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
             inputCard.addView(daysInput);
             content.addView(inputCard);
 
-            content.addView(buildActionRow(
-                    "Reset",
-                    this::resetStreak,
-                    "Save Streak",
-                    this::saveStreak
-            ));
+            content.addView(buildActionRow("Reset", this::resetStreak, "Save Streak", this::saveStreak));
             refreshStatus();
         }
 
@@ -1099,13 +1043,8 @@ public final class LocketSpoofDialogs {
 
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard(
-                    "Spoof Time",
-                    LocketSettings.TIME_SPOOF_ENABLED,
-                    subHolder,
-                    switchHolder,
-                    this::refreshDisplay
-            ));
+            content.addView(buildToggleCard("Spoof Time", LocketSettings.TIME_SPOOF_ENABLED, subHolder,
+                    switchHolder, this::refreshDisplay));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
@@ -1127,22 +1066,21 @@ public final class LocketSpoofDialogs {
 
             LinearLayout pickerButtons = new LinearLayout(getContext());
             pickerButtons.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             pbLp.topMargin = dp(10);
             pickerButtons.setLayoutParams(pbLp);
 
             TextView dateBtn = buildChip("\uD83D\uDCC5 Pick Date", false);
-            LinearLayout.LayoutParams dateLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams dateLp =
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             dateLp.rightMargin = dp(8);
             dateBtn.setLayoutParams(dateLp);
             dateBtn.setOnClickListener(v -> openDatePicker());
             pickerButtons.addView(dateBtn);
 
             TextView timeBtn = buildChip("\uD83D\uDD52 Pick Time", false);
-            timeBtn.setLayoutParams(new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            timeBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             timeBtn.setOnClickListener(v -> openTimePicker());
             pickerButtons.addView(timeBtn);
             pickerCard.addView(pickerButtons);
@@ -1150,8 +1088,8 @@ public final class LocketSpoofDialogs {
             // Quick shift row
             LinearLayout quickRow = new LinearLayout(getContext());
             quickRow.setOrientation(LinearLayout.HORIZONTAL);
-            LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams qrLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             qrLp.topMargin = dp(8);
             quickRow.setLayoutParams(qrLp);
 
@@ -1160,8 +1098,8 @@ public final class LocketSpoofDialogs {
             for (int i = 0; i < quickLabels.length; i++) {
                 final long offset = quickOffsetsMs[i];
                 TextView chip = buildChip(quickLabels[i], false);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                LinearLayout.LayoutParams lp =
+                        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 if (i < quickLabels.length - 1) {
                     lp.rightMargin = dp(6);
                 }
@@ -1175,25 +1113,17 @@ public final class LocketSpoofDialogs {
             }
             pickerCard.addView(quickRow);
 
-            manualInput = buildDarkInput(
-                    "yyyy-MM-dd HH:mm",
-                    formatSpoofTime(selectedMillis.get()),
-                    InputType.TYPE_CLASS_TEXT
-            );
-            LinearLayout.LayoutParams manLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            manualInput = buildDarkInput("yyyy-MM-dd HH:mm",
+                    formatSpoofTime(selectedMillis.get()), InputType.TYPE_CLASS_TEXT);
+            LinearLayout.LayoutParams manLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             manLp.topMargin = dp(10);
             manualInput.setLayoutParams(manLp);
             pickerCard.addView(manualInput);
 
             content.addView(pickerCard);
 
-            content.addView(buildActionRow(
-                    "Reset to Real",
-                    this::resetTime,
-                    "Save Time",
-                    this::saveTime
-            ));
+            content.addView(buildActionRow("Reset to Real", this::resetTime, "Save Time", this::saveTime));
             refreshDisplay();
         }
 
@@ -1209,19 +1139,13 @@ public final class LocketSpoofDialogs {
                         hostActivity,
                         android.R.style.Theme_Material_Dialog_Alert,
                         (view, year, month, dayOfMonth) -> {
-                            Calendar updated = Calendar.getInstance();
-                            updated.setTimeInMillis(selectedMillis.get());
-                            updated.set(Calendar.YEAR, year);
-                            updated.set(Calendar.MONTH, month);
-                            updated.set(Calendar.DAY_OF_MONTH, dayOfMonth);
-                            selectedMillis.set(updated.getTimeInMillis());
+                            selectedMillis.set(applyDatePickerSelection(selectedMillis.get(), year, month, dayOfMonth));
                             setSwitchCheckedProgrammatically(enabledSwitch, true);
                             refreshDisplay();
                         },
                         cal.get(Calendar.YEAR),
                         cal.get(Calendar.MONTH),
-                        cal.get(Calendar.DAY_OF_MONTH)
-                );
+                        cal.get(Calendar.DAY_OF_MONTH));
                 activePickerDialog = picker;
                 picker.setOnDismissListener(ignored -> {
                     if (activePickerDialog == picker) {
@@ -1258,8 +1182,7 @@ public final class LocketSpoofDialogs {
                         },
                         cal.get(Calendar.HOUR_OF_DAY),
                         cal.get(Calendar.MINUTE),
-                        true
-                );
+                        true);
                 activePickerDialog = picker;
                 picker.setOnDismissListener(ignored -> {
                     if (activePickerDialog == picker) {
@@ -1283,9 +1206,7 @@ public final class LocketSpoofDialogs {
             }
             if (statusSubtitle != null) {
                 boolean on = enabledSwitch != null && enabledSwitch.isChecked();
-                statusSubtitle.setText(on
-                        ? "Active \u00B7 " + formatted
-                        : "Off \u00B7 Real device clock");
+                statusSubtitle.setText(on ? "Active \u00B7 " + formatted : "Off \u00B7 Real device clock");
             }
         }
 
@@ -1308,11 +1229,9 @@ public final class LocketSpoofDialogs {
                 }
                 long parsed = parseSpoofTime(raw);
                 if (parsed <= 0L) {
-                    Toast.makeText(
-                            hostActivity,
-                            "Use format yyyy-MM-dd HH:mm (e.g. 2026-12-25 09:30)",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    Toast.makeText(hostActivity,
+                                    "Use format yyyy-MM-dd HH:mm (e.g. 2026-12-25 09:30)", Toast.LENGTH_SHORT)
+                            .show();
                     return;
                 }
                 millis = parsed;
@@ -1322,11 +1241,8 @@ public final class LocketSpoofDialogs {
             LocketSettings.TIME_SPOOF_ENABLED.set(hostActivity, enabledSwitch.isChecked());
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(
-                    hostActivity,
-                    "Spoofed time saved (" + formatSpoofTime(millis) + ")",
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(hostActivity, "Spoofed time saved (" + formatSpoofTime(millis) + ")", Toast.LENGTH_SHORT)
+                    .show();
             dismiss();
         }
     }

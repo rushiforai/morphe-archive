@@ -21,7 +21,7 @@ public final class RamblerOfflineInferenceService extends Service implements Ram
         String translate(Context ctx, String packId, String text, String sourceLang, String targetLang) throws Exception;
     }
 
-    private static final int MAX_AUDIO_BYTES_PER_SESSION = 120 * 16_000 * 2, MAX_CONCURRENT_AUDIO_SESSIONS = 16;
+    private static final int MAX_AUDIO_BYTES_PER_SESSION = 600 * 16_000 * 2, MAX_CONCURRENT_AUDIO_SESSIONS = 16;
     private static final long STALE_AUDIO_SESSION_MS = 180_000L, IDLE_UNLOAD_DELAY_MS = 90_000L;
 
     private static final class AudioSessionBuffer {

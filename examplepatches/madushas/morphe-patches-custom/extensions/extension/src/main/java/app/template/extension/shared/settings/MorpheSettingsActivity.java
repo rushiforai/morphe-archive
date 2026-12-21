@@ -19,6 +19,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.template.extension.BuildConfig;
+import app.template.extension.shared.MorpheLinks;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -52,6 +53,11 @@ public abstract class MorpheSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            android.app.ActionBar actionBar = getActionBar();
+            if (actionBar != null) actionBar.hide();
+        } catch (Throwable ignored) {
+        }
         setTitle(appTitle());
         palette = theme();
         // The app's own theme carries its splash artwork as the window background.
@@ -66,13 +72,17 @@ public abstract class MorpheSettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         palette = theme();
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(palette.background);
-        // The app is edge-to-edge (the platform enforces it for modern target
-        // SDKs), so the surface has to inset itself below the system bars.
-        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(palette.background);
+        // The host app is edge-to-edge on modern target SDKs. Inset the whole page
+        // below the status bar and above the navigation bar so the app bar and the
+        // last row are never tucked under the system bars.
+        page.setOnApplyWindowInsetsListener((view, insets) -> {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                                | android.view.WindowInsets.Type.displayCutout());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             } else {
                 view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
@@ -80,14 +90,52 @@ public abstract class MorpheSettingsActivity extends Activity {
             }
             return insets;
         });
+
+        page.addView(buildAppBar(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(palette.background);
+        scroll.setClipToPadding(false);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         int padding = dp(16);
-        content.setPadding(padding, dp(8), padding, dp(24));
+        content.setPadding(padding, dp(10), padding, dp(28));
         scroll.addView(content);
-        setContentView(scroll);
-        addHeader();
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(page);
         buildContent(content);
+    }
+
+    /** Native-style top app bar: host palette, back affordance and bold title. */
+    private View buildAppBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(palette.surface);
+        bar.setElevation(dp(3));
+        bar.setPadding(dp(4), 0, dp(12), 0);
+
+        TextView back = new TextView(this);
+        back.setText("\u2190");
+        back.setTextColor(palette.accent);
+        back.setTextSize(24);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("Back");
+        back.setOnClickListener(v -> finish());
+        bar.addView(back, new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView title = new TextView(this);
+        title.setText(appTitle());
+        title.setTextColor(palette.textPrimary);
+        title.setTextSize(19);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return bar;
     }
 
     /** Title row with a back affordance, styled like the app's own header. */
@@ -337,7 +385,7 @@ public abstract class MorpheSettingsActivity extends Activity {
         note(aboutText());
         primaryButton("Telegram updates & discussions", () -> {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/+jbEWbaDZjNhmYzJl")));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(MorpheLinks.TELEGRAM_URL)));
             } catch (Throwable failure) {
                 toast("Could not open Telegram");
             }

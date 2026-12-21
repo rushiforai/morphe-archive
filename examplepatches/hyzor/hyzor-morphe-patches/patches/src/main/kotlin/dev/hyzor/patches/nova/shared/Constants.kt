@@ -22,7 +22,7 @@ object Constants {
             // 8.9.5 is deliberately not a target: its settings switches change the persisted
             // preference but do not repaint until the screen is recreated. 8.9.6 fixed that,
             // and every later release keeps the fix.
-            AppTarget(version = "90700 (9.0.7)", versionCode = 90700),
+            AppTarget(version = "90800 (9.0.8)", versionCode = 90800),
         ),
     )
 }

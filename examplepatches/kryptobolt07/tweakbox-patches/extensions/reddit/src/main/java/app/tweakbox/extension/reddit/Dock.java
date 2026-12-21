@@ -14,6 +14,7 @@ import java.util.Map;
 @SuppressWarnings("unused")
 public final class Dock {
     private static final String TAG = "Tweakbox";
+    private static final String BOTTOM_NAV_SCREEN = "com.reddit.launch.bottomnav.BottomNavScreen";
     private static volatile WeakReference<Object> builder = new WeakReference<>(null);
 
     private Dock() {}
@@ -23,23 +24,64 @@ public final class Dock {
         builder = new WeakReference<>(owner);
     }
 
+    /** Handles a bottom bar tab tap, returning true when a Tweakbox shortcut consumed the click. */
+    public static boolean handleTap(Object clickLambda) {
+        if (!DockTabs.hasShortcuts() || clickLambda == null) return false;
+        boolean matchedShortcut = false;
+        try {
+            String shortcut = null;
+            Object bottomNavScreen = null;
+            for (Field field : clickLambda.getClass().getDeclaredFields()) {
+                field.setAccessible(true);
+                Object value = field.get(clickLambda);
+                if (value == null) continue;
+                if (shortcut == null) {
+                    String name = DockTabs.shortcutName(value);
+                    if (name != null) {
+                        shortcut = name;
+                        matchedShortcut = true;
+                    }
+                }
+                if (bottomNavScreen == null && BOTTOM_NAV_SCREEN.equals(value.getClass().getName())) {
+                    bottomNavScreen = value;
+                }
+                if (shortcut != null && bottomNavScreen != null) break;
+            }
+            if (shortcut == null) return false;
+            if (bottomNavScreen == null) {
+                Log.w(TAG, "Missing BottomNavScreen for navigation shortcut " + shortcut);
+                return true;
+            }
+            DockShortcuts.open(bottomNavScreen, shortcut);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            Log.w(TAG, "Could not open navigation shortcut", failure);
+            return matchedShortcut;
+        }
+    }
+
     /** Reddit's list, just before Reddit freezes it. */
     public static void arrange(List<Object> tabs) {
         try {
             if (tabs.isEmpty()) return;
             List<String> reddit = new ArrayList<>();
-            for (Object model : tabs) reddit.add(DockTabs.tab(model).name());
+            for (Object model : tabs) reddit.add(nameOf(model));
             DockSettings.reddit = reddit;
             Context context = AppContext.get();
             if (context == null || !ExtraFeatures.enabled(context, ExtraFeatures.DOCK)
                     || !DockSettings.customized(context)) return;
-            Map<String, Object> models = models(tabs, context);
+            List<String> wanted = DockSettings.shown(context);
+            Map<String, Object> models = models(tabs, wanted, context);
             List<Object> arranged = new ArrayList<>();
-            for (String name : DockSettings.shown(context)) {
+            boolean reachable = false;
+            for (String name : wanted) {
                 Object model = models.get(name);
-                if (model != null && arranged.size() < DockSettings.MAX_SHOWN) arranged.add(model);
+                if (model != null && arranged.size() < DockSettings.MAX_SHOWN) {
+                    arranged.add(model);
+                    reachable |= DockSettings.route(name);
+                }
             }
-            if (arranged.isEmpty()) return;
+            if (!reachable) return;
             tabs.clear();
             tabs.addAll(arranged);
             if (Diagnostics.RECORDING) Diagnostics.event("navigation delegated tabs=" + arranged.size());
@@ -48,11 +90,18 @@ public final class Dock {
         }
     }
 
-    /** Reddit's chosen models first, then the builder's other models, then Chat. */
-    private static Map<String, Object> models(List<Object> tabs, Context context) throws ReflectiveOperationException {
+    private static String nameOf(Object model) throws IllegalAccessException {
+        String shortcut = DockTabs.shortcutName(model);
+        return shortcut != null ? shortcut : DockTabs.tab(model).name();
+    }
+
+    /** Reddit's chosen models first, then the builder's other models, then Chat and requested shortcuts. */
+    private static Map<String, Object> models(List<Object> tabs, List<String> wanted,
+                                              Context context) throws ReflectiveOperationException {
         Map<String, Object> models = new LinkedHashMap<>();
-        Class<?> type = tabs.get(0).getClass();
-        for (Object model : tabs) models.put(DockTabs.tab(model).name(), model);
+        Object sample = tabs.get(0);
+        Class<?> type = sample.getClass();
+        for (Object model : tabs) models.put(nameOf(model), model);
         Object owner = builder.get();
         if (owner != null) {
             for (Field field : owner.getClass().getDeclaredFields()) {
@@ -60,11 +109,17 @@ public final class Dock {
                 field.setAccessible(true);
                 Object model = field.get(owner);
                 if (model == null) continue;
-                String name = DockTabs.tab(model).name();
+                String name = nameOf(model);
                 if (!models.containsKey(name)) models.put(name, model);
             }
         }
-        if (!models.containsKey("Chat")) models.put("Chat", DockTabs.chat(context, tabs.get(0)));
+        if (wanted.contains("Chat") && !models.containsKey("Chat")) {
+            models.put("Chat", DockTabs.chat(context, sample));
+        }
+        for (String name : wanted) {
+            if (models.containsKey(name) || DockShortcuts.shortcut(name) == null) continue;
+            models.put(name, DockTabs.shortcut(context, sample, name));
+        }
         return models;
     }
 }

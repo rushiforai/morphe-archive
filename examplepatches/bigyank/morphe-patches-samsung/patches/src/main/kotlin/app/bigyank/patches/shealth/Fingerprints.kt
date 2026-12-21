@@ -110,14 +110,6 @@ object SakCheckerIsSupportedFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-object SamsungSakCheckerC6rFingerprint : Fingerprint(
-    definingClass = "Lc6r;",
-    name = "isSakSupported",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Z",
-    parameters = emptyList(),
-)
-
 object KnoxAdapterCheckKnoxInitMigConditionFingerprint : Fingerprint(
     definingClass = "Lcom/samsung/android/service/health/security/KnoxAdapter;",
     name = "checkKnoxInitMigCondition",
@@ -173,6 +165,7 @@ object AccountCountryLookupIsAccountProviderSupportedFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;"),
 )
 
+/** Health 6.x — fetches the account id from Samsung Account's provider; stubbed to null. */
 object SamsungAccountUtilsGetSamsungAccountIdFingerprint : Fingerprint(
     definingClass = "Lcom/samsung/android/sdk/healthdata/privileged/samsungaccount/SamsungAccountUtils;",
     name = "getSamsungAccountId",

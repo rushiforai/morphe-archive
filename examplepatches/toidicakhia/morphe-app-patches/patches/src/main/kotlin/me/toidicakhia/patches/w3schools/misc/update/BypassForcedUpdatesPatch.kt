@@ -16,20 +16,13 @@ private val IN_APP_REVIEW_PREPARE_REGEX = Regex(
     """(async function $IDENT\($IDENT,$IDENT\)\{if\()((?:$IDENT|\(0,$IDENT\.$IDENT\))\(\)&&!$IDENT\)try\{let $IDENT=await $IDENT\()""",
 )
 
-internal val BYPASS_FORCED_UPDATES_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_BYPASS_FORCED_UPDATES,
-    title = "Bypass forced updates",
-    description = "Skip remote minimumClientBuild lockouts and review prompts",
-    category = CATEGORY_SYSTEM,
-    defaultEnabled = true,
-    requiresReload = true,
-)
+internal val BYPASS_FORCED_UPDATES_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_BYPASS_FORCED_UPDATES,
+    title = "Bypass forced updates", description = "Skip remote minimumClientBuild lockouts and review prompts",
+    category = CATEGORY_SYSTEM, defaultEnabled = true, requiresReload = true)
 
 internal fun bypassForcedUpdatesRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        BYPASS_FORCED_UPDATES_TOGGLE.key,
-        BYPASS_FORCED_UPDATES_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(BYPASS_FORCED_UPDATES_TOGGLE.key,
+        BYPASS_FORCED_UPDATES_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "BypassForcedUpdates.minClientBuildGate",

@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.youtube.settings;
 
 import app.morphe.extension.youtube.cast.CastCodecs;
@@ -392,6 +393,8 @@ public class Settings extends SharedYouTubeSettings {
             true, new SliderConfig(0, 1_000, 1, "dpi"));
     public static final BooleanSetting OPEN_CHANNEL_OF_LIVE_AVATAR = new BooleanSetting("morphe_open_channel_of_live_avatar", FALSE);
     public static final BooleanSetting LOCAL_QUEUE = new BooleanSetting("morphe_local_queue", FALSE);
+    public static final BooleanSetting LOCAL_QUEUE_AUTOPLAY =
+            new BooleanSetting("morphe_local_queue_autoplay", TRUE, parent(LOCAL_QUEUE));
     public static final StringSetting LOCAL_QUEUE_ITEMS =
             new StringSetting("morphe_local_queue_items", "", false, false);
     public static final BooleanSetting QUEUE_OVERRIDE_FLYOUT_MENU =
@@ -737,6 +740,8 @@ public class Settings extends SharedYouTubeSettings {
             "revanced_offline_show_format_ids", FALSE, parent(IN_APP_DOWNLOADER));
     public static final BooleanSetting OFFLINE_SHOW_OPTION_ICONS = new BooleanSetting(
             "revanced_offline_show_option_icons", FALSE, parent(IN_APP_DOWNLOADER));
+    public static final IntegerSetting OFFLINE_SPEED_LIMIT = new IntegerSetting(
+            "revanced_offline_speed_limit", 0, parent(IN_APP_DOWNLOADER));
     public static final IntegerSetting OFFLINE_MIN_HEIGHT = new IntegerSetting(
             "revanced_offline_min_height", 144, parent(IN_APP_DOWNLOADER));
     public static final IntegerSetting OFFLINE_MAX_HEIGHT = new IntegerSetting(
@@ -1429,6 +1434,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting VIDEO_DELAY_OVERLAY_BUTTON = new BooleanSetting("morphe_video_delay_button_overlay", FALSE);
     public static final BooleanSetting VIDEO_DELAY_FLYOUT_BUTTON = new BooleanSetting("morphe_video_delay_button_flyout", FALSE);
     public static final BooleanSetting VIDEO_EFFECT_FLYOUT_BUTTON = new BooleanSetting("morphe_video_effect_button_flyout", TRUE);
+    public static final BooleanSetting VIDEO_CODEC_FLYOUT_BUTTON = new BooleanSetting("morphe_video_codec_button_flyout", TRUE);
 
     // Playlists
     public static final BooleanSetting PLAYLIST_WIDE_DRAG_HANDLES =

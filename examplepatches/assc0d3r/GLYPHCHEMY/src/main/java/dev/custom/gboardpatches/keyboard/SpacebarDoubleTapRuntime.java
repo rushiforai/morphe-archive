@@ -24,6 +24,12 @@ public final class SpacebarDoubleTapRuntime {
     private static final long MAX_TAP_GAP_MS = 400L;
     private static final long MIN_TAP_GAP_MS = 30L;
 
+    private static final Object NO_FIELD = new Object();
+    private static final java.util.Map<Class<?>, Object> SOFT_KEY_DEF_FIELDS =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<View, Boolean> SPACE_KEY_CACHE =
+        new java.util.WeakHashMap<>();
+
     private static long lastSpaceTapTime;
     private static boolean lastSpaceTapLeft;
     private static boolean swallowing;
@@ -180,32 +186,56 @@ public final class SpacebarDoubleTapRuntime {
 
     private static Object softKeyDefOf(View view) {
         try {
-            for (Class<?> type = view.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-                for (Field field : type.getDeclaredFields()) {
-                    if ("com.google.android.libraries.inputmethod.metadata.SoftKeyDef"
-                        .equals(field.getType().getName())) {
-                        field.setAccessible(true);
-                        return field.get(view);
-                    }
-                }
+            Class<?> viewClass = view.getClass();
+            Object cached = SOFT_KEY_DEF_FIELDS.get(viewClass);
+            Field field;
+            if (cached == null) {
+                field = findSoftKeyDefField(viewClass);
+                SOFT_KEY_DEF_FIELDS.put(viewClass, field != null ? field : NO_FIELD);
+            } else if (cached == NO_FIELD) {
+                return null;
+            } else {
+                field = (Field) cached;
             }
+            return field.get(view);
         } catch (Throwable ignored) {
             // fall through
         }
         return null;
     }
 
-    /** A key whose payload is a single space commits text, so it is the spacebar. */
-    private static boolean isSpaceKey(View view) {
-        Object softKeyDef = softKeyDefOf(view);
-        if (softKeyDef == null) {
-            return false;
+    private static Field findSoftKeyDefField(Class<?> viewClass) {
+        for (Class<?> type = viewClass; type != null && type != Object.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if ("com.google.android.libraries.inputmethod.metadata.SoftKeyDef"
+                    .equals(field.getType().getName())) {
+                    field.setAccessible(true);
+                    return field;
+                }
+            }
         }
-        return containsSpaceString(softKeyDef, 0);
+        return null;
     }
 
-    private static boolean containsSpaceString(Object value, int depth) {
-        if (value == null || depth > 3) {
+    /** A key whose payload is a single space commits text, so it is the spacebar. */
+    private static boolean isSpaceKey(View view) {
+        Boolean cached = SPACE_KEY_CACHE.get(view);
+        if (cached != null) {
+            return cached;
+        }
+        boolean result;
+        Object softKeyDef = softKeyDefOf(view);
+        if (softKeyDef == null) {
+            result = false;
+        } else {
+            result = containsSpaceString(softKeyDef, 0, new int[] { 256 });
+        }
+        SPACE_KEY_CACHE.put(view, result);
+        return result;
+    }
+
+    private static boolean containsSpaceString(Object value, int depth, int[] budget) {
+        if (value == null || depth > 3 || budget[0] <= 0) {
             return false;
         }
         if (value instanceof CharSequence) {
@@ -213,7 +243,10 @@ public final class SpacebarDoubleTapRuntime {
         }
         if (value instanceof Iterable) {
             for (Object element : (Iterable<?>) value) {
-                if (containsSpaceString(element, depth + 1)) {
+                if (budget[0]-- <= 0) {
+                    return false;
+                }
+                if (containsSpaceString(element, depth + 1, budget)) {
                     return true;
                 }
             }
@@ -222,7 +255,10 @@ public final class SpacebarDoubleTapRuntime {
         if (value.getClass().isArray()) {
             int length = java.lang.reflect.Array.getLength(value);
             for (int i = 0; i < length; i++) {
-                if (containsSpaceString(java.lang.reflect.Array.get(value, i), depth + 1)) {
+                if (budget[0]-- <= 0) {
+                    return false;
+                }
+                if (containsSpaceString(java.lang.reflect.Array.get(value, i), depth + 1, budget)) {
                     return true;
                 }
             }
@@ -232,9 +268,12 @@ public final class SpacebarDoubleTapRuntime {
         if (name.startsWith("com.google.android.libraries.inputmethod.metadata.")) {
             for (Class<?> type = value.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
                 for (Field field : type.getDeclaredFields()) {
+                    if (budget[0]-- <= 0) {
+                        return false;
+                    }
                     try {
                         field.setAccessible(true);
-                        if (containsSpaceString(field.get(value), depth + 1)) {
+                        if (containsSpaceString(field.get(value), depth + 1, budget)) {
                             return true;
                         }
                     } catch (Throwable ignored) {

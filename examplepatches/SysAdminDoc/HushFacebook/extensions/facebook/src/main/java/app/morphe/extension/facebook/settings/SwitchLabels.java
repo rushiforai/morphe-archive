@@ -30,6 +30,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_PROFILE_MENU_VERIFIED) return L10n.t("Hide Meta Verified in your profile menu");
         if (setting == Settings.HIDE_PROFILE_MENU_PROFESSIONAL) return L10n.t("Hide professional mode in your profile menu");
         if (setting == Settings.LOCAL_PROFILE_COUNTS) return L10n.t("Local profile counts");
+        if (setting == Settings.LOCAL_PROFILE_BADGE) return L10n.t("Local profile badge");
         if (setting == Settings.FRIEND_LIST_WATCH) return L10n.t("Keep track of your friends list");
         if (setting == Settings.DELETE_OWN_POSTS) return L10n.t("Delete your posts in bulk");
         if (setting == Settings.POST_SAVE_BUTTON) return L10n.t("Save button under posts");
@@ -249,6 +250,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_MENU_TAB_BADGE) return L10n.t("Hide the Menu tab badge");
         if (setting == Settings.HIDE_GROUPS_TAB_BADGE) return L10n.t("Hide the Groups tab badge");
         if (setting == Settings.HIDE_OTHER_TAB_BADGES) return L10n.t("Hide other tabs' badges");
+        if (setting == Settings.HIDE_TAB_SPARKLES) return L10n.t("Hide tab sparkles");
         if (setting == Settings.HIDE_APP_ICON_COUNT) return L10n.t("Hide the app icon count");
         if (setting == Settings.APP_ICON_IN_RECENTS) return L10n.t("App icon in recent apps");
         if (setting == Settings.HIDE_FEEDS_TAB) return L10n.t("Hide the Feeds tab");

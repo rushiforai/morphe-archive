@@ -122,6 +122,7 @@ public final class TapToSeek {
     private static boolean holdsPress(SeekBar bar, MotionEvent event) {
         finishLift();
         release();
+        ProgressBar.barPressed(bar);
         if (!Utils.settingsReady() || !Settings.TAP_TO_SEEK.get()) return false;
         if (!bar.isEnabled() || bar.getMax() <= 0) return false;
         Rect thumb = thumbBounds(bar);
@@ -278,11 +279,19 @@ public final class TapToSeek {
      * up over the bottom of the reel's three dots, and with the bar holding every press off its
      * thumb, a tap on the dots seeked. The reel's own press area spans the bar's width, so a press
      * over it still seeks. Facebook's own handler turns such a press away, so the button gets it.
+     *
+     * <p>The speaker's touch area can end just above or across the kept line (#759). Reserve
+     * the track for seeking. A tap farther up the same overlap still goes to the speaker.
      */
     private static boolean onButtonUnder(SeekBar bar, MotionEvent event) {
         int[] at = new int[2];
         bar.getLocationOnScreen(at);
-        return buttonAt(bar.getRootView(), bar, at[0] + event.getX(), at[1] + event.getY(), at);
+        float y = at[1] + event.getY();
+        float line = at[1] + (bar.getHeight() + bar.getPaddingTop() - bar.getPaddingBottom()) / 2f;
+        if (Settings.KEEP_PROGRESS_BAR.get() && Math.abs(y - line) <= Math.min(slop(bar), bar.getHeight() / 4f)) {
+            return false;
+        }
+        return buttonAt(bar.getRootView(), bar, at[0] + event.getX(), y, at);
     }
 
     /** {@link #onButtonUnder} for [view] and what it holds, with [x], [y] on the screen. */

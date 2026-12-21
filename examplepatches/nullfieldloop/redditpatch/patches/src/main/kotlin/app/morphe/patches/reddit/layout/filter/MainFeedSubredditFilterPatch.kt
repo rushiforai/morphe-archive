@@ -54,6 +54,7 @@ val mainFeedSubredditFilterPatch = patch(
         "subreddit. Can be switched off in redditpatch settings.",
     default = true,
 ) {
+    category("Feed")
     compatibleWith(AppCompatibility.Reddit)
     // The settings patch loads the saved filter list at startup and holds the list editor.
     dependsOn(redditExtensionPatch, morpheSettingsPatch)

@@ -1,6 +1,5 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS_ENTRY
 import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
@@ -504,7 +503,7 @@ class SofascoreSmokeTest {
             "Registry.encoded() was not rewritten"
         }
         val encoded = registry[0].stringOrNull()!!.split('\n')
-        val wanted = HevalRegistryCodec.encode(HEVAL_FEATURES).split('\n')
+        val wanted = encodeRegistry(HEVAL_FEATURES).split('\n')
         check(encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet()) {
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any record order)\n${wanted.joinToString("\n")}"
         }
@@ -566,7 +565,7 @@ class SofascoreSmokeTest {
      * at the added custom font resource with the weight the resource stands for. [variable] is the variable font
      * file (wght 300-800, wdth 80-100), [staticBold] the static bold file.
      */
-    private fun assertCustomFont(stock: File, patched: File, variable: File, staticBold: File) {
+    private fun assertCustomFont(stock: File, patched: File, variable: File, staticBold: File, replaceDigits: Boolean = false) {
         fun table(apk: File) = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
         val stockTable = table(stock)
         val patchedTable = table(patched)
@@ -610,6 +609,18 @@ class SofascoreSmokeTest {
                 check(zip.getInputStream(entry).use { it.readBytes() }.contentEquals(bytes)) { "$path is not the custom font file" }
             }
             for (font in SOFASCORE_FONTS) {
+                if (font.tabular && !replaceDigits) {
+                    // "Replace score digits" is off by default: the fixed-width digit fonts stay the stock files.
+                    val entry = font(patchedTable, font.name)
+                    check(entry.stringValues.asSequence().toList() == listOf(font.path)) {
+                        "font/${font.name} should stay stock, points at ${entry.stringValues.asSequence().toList()}"
+                    }
+                    val kept = zip.getEntry(font.path) ?: error("${font.path} missing: the digit font must stay")
+                    val stockBytes = ZipFile(stock).use { s -> s.getInputStream(s.getEntry(font.path)).use { it.readBytes() } }
+                    check(zip.getInputStream(kept).use { it.readBytes() }.contentEquals(stockBytes)) { "${font.path} changed" }
+                    check(zip.getEntry(font.xmlPath) == null) { "${font.xmlPath} added although digits stay stock" }
+                    continue
+                }
                 val (target, weight, variation) = expected.getValue(font.name)
                 check(zip.getEntry(font.path) == null) { "${font.path} is still in the patched APK" }
                 // Same name and id as stock; the entry now names the XML.
@@ -658,6 +669,44 @@ class SofascoreSmokeTest {
     }
 
     @Test
+    fun `custom font with replaced digits also turns the tabular fonts into XMLs`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/sofascore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val dir = File(workDir, "digits").apply { mkdirs() }
+        val customFont = File(dir, "custom-font.ttf")
+        val customBoldFont = File(dir, "custom-font-bold.otf")
+        ZipFile(apk).use { zip ->
+            for ((path, copy) in listOf("res/font/optimistic_vf.ttf" to customFont, "res/font/sofascore_sans_bold.otf" to customBoldFont)) {
+                zip.getInputStream(zip.getEntry(path) ?: error("stock font $path not found")).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            }
+        }
+        var patched: File? = null
+        val allPatches = loadAllPatches(newestPatchBundle(root))
+        try {
+            applyPatches(
+                apk = apk,
+                workDir = dir,
+                pkg = PKG,
+                version = "26.12.07",
+                patchNames = setOf("Use custom font"),
+                expectDex = false,
+                allPatches = allPatches,
+                onPatchedApk = { patched = File(dir, "kept-digits.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+                options = mapOf(
+                    "Use custom font" to mapOf(
+                        "fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath, "replaceDigits" to true,
+                    ),
+                ),
+            )
+        } finally {
+            // Patch objects are shared by the tests in this JVM: leave the font options at their defaults.
+            allPatches.filter { it.name == "Use custom font" }.forEach { patch -> patch.options.values.forEach { it.reset() } }
+        }
+        assertCustomFont(apk, patched ?: error("patched APK missing"), customFont, customBoldFont, replaceDigits = true)
+    }
+
+    @Test
     fun `all Sofascore patches apply and mutate the expected bytecode`() {
         val root = repoRoot()
         val apk = File(root, "apks/sofascore/base.apk")
@@ -688,7 +737,9 @@ class SofascoreSmokeTest {
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
             options = mapOf(
                 "Accent colours" to mapOf("scheme" to "Chelsea"),
-                "Use custom font" to mapOf("fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath),
+                "Use custom font" to mapOf(
+                    "fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath, "replaceDigits" to false,
+                ),
             ),
         )
         assertCustomFont(apk, patchedApkFile ?: error("patched APK missing"), customFont, customBoldFont)

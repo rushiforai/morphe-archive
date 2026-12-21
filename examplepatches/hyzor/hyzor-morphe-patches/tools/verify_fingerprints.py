@@ -228,45 +228,45 @@ TARGETS = {
             ("Ljava/lang/String;", True, "Disable tracking", "AppsFlyer device ID read by CrosswordApplication"),
     },
     # Nova Launcher:
-    #   tz.l1.b()                    the static "is Prime or Prime APK" gate; the patch
+    #   ve0.l1.b()                   the static "is Prime or Prime APK" gate; the patch
     #                                replaces its body with return true
-    #   g40.h2.a(SharedPreferences)  derives Prime (g40.h2.h) from the persisted "1" value;
+    #   jj0.g2.a(SharedPreferences)  derives Prime (jj0.g2.h) from the persisted "1" value;
     #                                the patch overwrites the getInt() result with 0x200
-    #   x00.v0.x(Context)            subscription-on-record check, which also gates the
+    #   ag0.g1.w(Context)            subscription-on-record check, which also gates the
     #                                licence revocation path; the patch returns true. 9.0.1
     #                                split 8.9.7's xx.b0.w() in two and every later release
-    #                                keeps that split (9.0.7: x() is the subscription check,
-    #                                y() additionally requires the Plus tier).
-    #   g40.x2.k0(Context)           "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
+    #                                keeps that split (9.0.8: w() is the subscription check,
+    #                                x() additionally requires the Plus tier).
+    #   le0.e.V(Context)             "consent NOT granted": 9.0.5 inverted the 9.0.2 consent
     #                                predicate and 9.0.7 factored the positive form into
-    #                                g40.x2.l() (optIn && !k0), so Disable telemetry forces
-    #                                k0 to true and g40.x2.m() applies the declined state
+    #                                le0.e.C() (optIn && !V), so Disable telemetry forces
+    #                                V to true and le0.e.E() applies the declined state
     #                                (GA4, Crashlytics, Amplitude, the reporting flag).
-    #   u00.c.b(Context, Z, Lu00/b;, Z)
+    #   wf0.b.c(Context, Z, Lwf0/a;, Z)
     #                                the Amplitude initialiser; forced to return early.
-    #   o40.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
+    #   rj0.b.a(...)Object           the Novalytics raw-data upload (a Kotlin suspend
     #                                function, in classes5.dex); returns Boolean.TRUE so the
     #                                worker deletes the local batch instead of retrying.
-    #   zz.c.a()Lzz/m;               the ad-mediation config fetch (classes3.dex); returns null.
+    #   bf0.d.a()Lbf0/n;             the ad-mediation config fetch (classes5.dex); returns null.
     # The class and method names are obfuscated and change with every release. They are pinned
     # here only as a fast exact-name pre-check; the fingerprints themselves match instruction
     # shapes (field access, literal sequence, string + opcode) or a unique string literal, so
     # re-resolve these anchors when bumping the supported version.
     "Nova Launcher": {
-        ("Ltz/l1;", "b"):
+        ("Lve0/l1;", "b"):
             ("Z", True, "Enable Prime", "static isPrime gate"),
-        ("Lg40/h2;", "a"):
+        ("Ljj0/g2;", "a"):
             ("V", True, "Enable Prime", "prime state initialiser"),
-        ("Lx00/v0;", "x"):
+        ("Lag0/g1;", "w"):
             ("Z", True, "Enable Prime", "subscription-on-record check"),
-        ("Lg40/x2;", "k0"):
+        ("Lle0/e;", "V"):
             ("Z", True, "Disable telemetry", "consent-not-granted predicate, forced true"),
-        ("Lu00/c;", "b"):
+        ("Lwf0/b;", "c"):
             ("V", True, "Disable telemetry", "Amplitude initialiser, early return"),
-        ("Lo40/b;", "a"):
+        ("Lrj0/b;", "a"):
             ("Ljava/lang/Object;", True, "Disable telemetry", "Novalytics raw upload, returns TRUE"),
-        ("Lzz/c;", "a"):
-            ("Lzz/m;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
+        ("Lbf0/d;", "a"):
+            ("Lbf0/n;", True, "Disable telemetry", "ad-mediation config fetch, returns null"),
     },
     # Duolingo:
     #   Most Duolingo fingerprints are structural (toString literals, field-usage shapes,
@@ -739,13 +739,13 @@ REQUIRED_PARAMS = {
         ],
     },
     "Nova Launcher": {
-        ("Ltz/l1;", "b"): [[]],
-        ("Lg40/h2;", "a"): [["Landroid/content/SharedPreferences;"]],
-        ("Lx00/v0;", "x"): [["Landroid/content/Context;"]],
-        ("Lg40/x2;", "k0"): [["Landroid/content/Context;"]],
-        ("Lu00/c;", "b"): [["Landroid/content/Context;", "Z", "L", "Z"]],
-        ("Lo40/b;", "a"): [["J", "J", "[B", "L"]],
-        ("Lzz/c;", "a"): [[]],
+        ("Lve0/l1;", "b"): [[]],
+        ("Ljj0/g2;", "a"): [["Landroid/content/SharedPreferences;"]],
+        ("Lag0/g1;", "w"): [["Landroid/content/Context;"]],
+        ("Lle0/e;", "V"): [["Landroid/content/Context;"]],
+        ("Lwf0/b;", "c"): [["Landroid/content/Context;", "Z", "L", "Z"]],
+        ("Lrj0/b;", "a"): [["J", "J", "[B", "L"]],
+        ("Lbf0/d;", "a"): [[]],
     },
     "Duolingo": {
         ("Lcom/duolingo/data/signuplogin/LoginRequest$EmailLoginRequest;", "<init>"): [

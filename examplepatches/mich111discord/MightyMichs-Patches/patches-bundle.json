@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T12:39:07",
-  "description": "## [1.21.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.21.0...v1.21.1) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **universal:** declare Bypass in-app purchase with default = false ([f7bdb2a](https://github.com/mich111discord/MightyMichs-Patches/commit/f7bdb2a99d2f62533514499d3a608f6af30f28d5))",
-  "download_url": "https://github.com/mich111discord/MightyMichs-Patches/releases/download/v1.21.1/patches-1.21.1.mpp",
+  "created_at": "2026-12-20T21:06:24",
+  "description": "## [1.24.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.23.0...v1.24.0) (2026-12-20)\n\n### ✨ New Features\n\n* AddModsSettingsEntry.kt (com.whatsapp) ([c706931](https://github.com/mich111discord/MightyMichs-Patches/commit/c706931cc088c583226ea5feb70731dc6d3ea1ef))\n* com.captha.didymoi/RemoveRestrictions.kt ([84ccac9](https://github.com/mich111discord/MightyMichs-Patches/commit/84ccac9bae2207973eb62e93048003af51ed7c16))\n* com.captha.didymoi/UnlockVip.kt ([ee5ff8b](https://github.com/mich111discord/MightyMichs-Patches/commit/ee5ff8b3645abe5ca25b923faaee62b3f1616c02))\n* com.wakeup.howear/UnlockVip.kt ([6315657](https://github.com/mich111discord/MightyMichs-Patches/commit/6315657a7b73474d583d9f69ce7c886c4584d422))\n* com.whatsapp/HideTyping.kt ([7ee7aae](https://github.com/mich111discord/MightyMichs-Patches/commit/7ee7aae6965e3cdd96f2a76db75f38cb523b9089))",
+  "download_url": "https://github.com/mich111discord/MightyMichs-Patches/releases/download/v1.24.0/patches-1.24.0.mpp",
   "signature_download_url": "",
-  "version": "1.21.1"
+  "version": "1.24.0"
 }

@@ -1,10 +1,7 @@
 package me.toidicakhia.patches.gnav
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -30,54 +27,10 @@ internal const val GNAV_DEBUG_SIGNATURE_SHA256 =
     "aa3789b31095b7b602352fa8bf64bce3813cc7eb69f14ea4a1c00692cdb4d46d"
 internal const val LIFETIME_PRODUCT_ID = "nav_premium_lifetime"
 
-internal fun MutableMethod.stubVoid(): Boolean {
-    addInstructions(0, "return-void")
-    return true
-}
-
-internal fun MutableMethod.stubReturnBoolean(value: Boolean): Boolean {
-    val lit = if (value) "0x1" else "0x0"
-    addInstructions(
-        0,
-        """
-            const/4 v0, $lit
-            return v0
-        """,
-    )
-    return true
-}
-
-internal fun MutableMethod.stubReturnNull(): Boolean {
-    addInstructions(
-        0,
-        """
-            const/4 v0, 0x0
-            return-object v0
-        """,
-    )
-    return true
-}
-
-internal fun BytecodePatchContext.stubVoid(fingerprint: Fingerprint): Boolean {
-    val target = fingerprint.methodOrNull ?: return false
-    return target.stubVoid()
-}
-
-internal fun BytecodePatchContext.stubReturnBoolean(fingerprint: Fingerprint, value: Boolean): Boolean {
-    val target = fingerprint.methodOrNull ?: return false
-    return target.stubReturnBoolean(value)
-}
-
-internal fun BytecodePatchContext.stubReturnNull(fingerprint: Fingerprint): Boolean {
-    val target = fingerprint.methodOrNull ?: return false
-    return target.stubReturnNull()
-}
-
-internal fun Method.referencesString(value: String): Boolean =
-    implementation?.instructions?.any { insn ->
-        val ref = (insn as? ReferenceInstruction)?.reference
-        (ref as? StringReference)?.string == value
-    } == true
+internal fun Method.referencesString(value: String): Boolean = implementation?.instructions?.any { insn ->
+    val ref = (insn as? ReferenceInstruction)?.reference
+    (ref as? StringReference)?.string == value
+} == true
 
 internal fun Method.referencesDescriptorSubstring(fragment: String): Boolean =
     implementation?.instructions?.any { insn ->

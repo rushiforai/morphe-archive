@@ -53,6 +53,36 @@ tasks {
         mainClass.set("util.UltrasurfE2ETestKt")
     }
 
+    // Development helper: apply the Kai VPN patches to a local .apks.
+    register<JavaExec>("testPatchKaiVpn") {
+        description = "Apply the Kai VPN patches to a local Kai VPN .apks and verify the patched dex"
+
+        dependsOn(build)
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("util.KaiVPNE2ETestKt")
+    }
+
+    // Development helper: apply the Lj Video Downloader patches to a local .apks.
+    register<JavaExec>("testPatchLjDownloader") {
+        description = "Apply the Lj Video Downloader patches to a local Lj Video Downloader .apks and verify the patched dex"
+
+        dependsOn(build)
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("util.LjDownloaderE2ETestKt")
+    }
+
+    // Development helper: apply the atvTools patches to a local APK.
+    register<JavaExec>("testPatchAtvTools") {
+        description = "Apply the atvTools patches to a local APK and verify the patched dex"
+
+        dependsOn(build)
+
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass.set("util.AtvToolsE2ETestKt")
+    }
+
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")

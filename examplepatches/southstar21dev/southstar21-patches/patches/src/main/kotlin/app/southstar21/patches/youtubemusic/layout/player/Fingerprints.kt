@@ -2,6 +2,8 @@ package app.southstar21.patches.youtubemusic.layout.player
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -89,17 +91,34 @@ internal object LayoutStyleFingerprint : Fingerprint(
 )
 
 /**
- * Media3's audio sink setting its track's volume (setVolumeInternal): the one method with no
- * parameters that calls AudioTrack.setVolume.
+ * A call setting a track's volume: AudioTrack.setVolume, or the static (AudioTrack, float) call
+ * Morphe Patches' Sonos Cast puts in its place.
+ */
+internal fun isTrackVolumeCall(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return when (instruction.opcode) {
+        Opcode.INVOKE_VIRTUAL ->
+            reference.definingClass == "Landroid/media/AudioTrack;" && reference.name == "setVolume"
+
+        Opcode.INVOKE_STATIC ->
+            reference.name == "setVolume" &&
+                reference.parameterTypes.map { it.toString() } == listOf("Landroid/media/AudioTrack;", "F")
+
+        else -> false
+    }
+}
+
+/**
+ * Media3's audio sink setting its track's volume (setVolumeInternal): the one method of the app
+ * with no parameters that sets an AudioTrack's volume. Extension classes (ours and Morphe
+ * Patches') are left out: some set a track's volume too.
  */
 internal object AudioSinkVolumeFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            reference?.definingClass == "Landroid/media/AudioTrack;" && reference.name == "setVolume"
-        } == true
+    custom = { method, classDef ->
+        !classDef.type.startsWith("Lapp/") &&
+            method.implementation?.instructions?.any(::isTrackVolumeCall) == true
     },
 )
 

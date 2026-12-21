@@ -1,0 +1,460 @@
+package dev.electroundead.gboardvoice.yandexdict;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.inputmethodservice.InputMethodService;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.io.File;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Runtime suggestion strip overlay powered by an external YDIC v1 dictionary
+ * (converted from Yandex Max / FUTO AOSP v403).
+ *
+ * Non-invasive: never blocks Gboard input events or interferes with swipe/autocorrect.
+ * Shows up to 3 clickable pill suggestions in the top candidates area when typing Cyrillic.
+ */
+public final class GboardYandexDictRuntime {
+    private static final String STRIP_TAG = "gboard_yandex_dict_strip_overlay";
+    private static final int MAX_SUGGESTIONS = 3;
+    private static final long REFRESH_DEBOUNCE_MS = 28L;
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "yandex-dict-loader");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static volatile WeakReference<InputMethodService> activeServiceRef = new WeakReference<>(null);
+    private static volatile WeakReference<ViewGroup> candidatesHostRef = new WeakReference<>(null);
+    private static volatile YandexDictEngine engine;
+    private static volatile String lastLoadError;
+    private static volatile boolean passwordFieldActive;
+    private static volatile String dismissedForText;
+    private static volatile String lastRenderedText;
+    private static final AtomicBoolean LOADING = new AtomicBoolean(false);
+
+    private static final Runnable REFRESH_RUNNABLE = GboardYandexDictRuntime::refreshSuggestions;
+
+    private GboardYandexDictRuntime() {
+    }
+
+    public static YandexDictEngine getLoadedEngine() {
+        return engine;
+    }
+
+    public static String getLastLoadError() {
+        return lastLoadError;
+    }
+
+    public static void onSettingChanged(Context context, boolean enabled) {
+        if (!enabled) {
+            hideStrip();
+            return;
+        }
+        reloadAsync(context);
+        scheduleRefresh();
+    }
+
+    public static void reloadAsync(Context context) {
+        if (context == null) return;
+        final Context appCtx = context.getApplicationContext();
+        if (!LOADING.compareAndSet(false, true)) {
+            return;
+        }
+        LOADER.execute(() -> {
+            try {
+                File f = GboardYandexDictSettings.resolveActiveDictFile(appCtx);
+                if (f == null) {
+                    engine = null;
+                    lastLoadError = "Файл yandex_max_ru.ydic не найден";
+                    return;
+                }
+                engine = YandexDictEngine.openFile(f);
+                lastLoadError = null;
+            } catch (Throwable t) {
+                engine = null;
+                lastLoadError = t.getMessage();
+            } finally {
+                LOADING.set(false);
+                MAIN_HANDLER.post(GboardYandexDictRuntime::refreshSuggestions);
+            }
+        });
+    }
+
+    public static void onInputSessionStarted(Object inputMethodService, EditorInfo editorInfo) {
+        if (inputMethodService instanceof InputMethodService ims) {
+            activeServiceRef = new WeakReference<>(ims);
+            if (engine == null && GboardYandexDictSettings.isEnabled(ims)) {
+                reloadAsync(ims);
+            }
+        }
+        passwordFieldActive = isPasswordEditor(editorInfo);
+        if (passwordFieldActive) {
+            hideStrip();
+        } else {
+            scheduleRefresh();
+        }
+    }
+
+    public static void onSoftKeyBound(View softKeyView) {
+        if (softKeyView == null) return;
+        ViewGroup host = findCandidatesAreaHost(softKeyView);
+        if (host != null) {
+            candidatesHostRef = new WeakReference<>(host);
+        }
+    }
+
+    public static void onInputEvent(Object service) {
+        if (service instanceof InputMethodService ims) {
+            activeServiceRef = new WeakReference<>(ims);
+            if (engine == null && GboardYandexDictSettings.isEnabled(ims)) {
+                reloadAsync(ims);
+            }
+        }
+        scheduleRefresh();
+    }
+
+    private static void scheduleRefresh() {
+        MAIN_HANDLER.removeCallbacks(REFRESH_RUNNABLE);
+        MAIN_HANDLER.postDelayed(REFRESH_RUNNABLE, REFRESH_DEBOUNCE_MS);
+    }
+
+    public static void refreshSuggestions() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            MAIN_HANDLER.post(GboardYandexDictRuntime::refreshSuggestions);
+            return;
+        }
+        InputMethodService service = activeServiceRef.get();
+        ViewGroup host = candidatesHostRef.get();
+        if (service == null || host == null || !host.isAttachedToWindow() || passwordFieldActive) {
+            hideStrip();
+            return;
+        }
+        if (!GboardYandexDictSettings.isEnabled(service)) {
+            hideStrip();
+            return;
+        }
+        YandexDictEngine eng = engine;
+        if (eng == null) {
+            reloadAsync(service);
+            hideStrip();
+            return;
+        }
+        InputConnection ic = service.getCurrentInputConnection();
+        if (ic == null) {
+            hideStrip();
+            return;
+        }
+        CharSequence before;
+        try {
+            before = ic.getTextBeforeCursor(48, 0);
+        } catch (Throwable ignored) {
+            hideStrip();
+            return;
+        }
+        if (before == null || before.length() == 0) {
+            hideStrip();
+            return;
+        }
+        String text = before.toString();
+        if (text.equals(dismissedForText)) {
+            hideStrip();
+            return;
+        }
+        dismissedForText = null;
+        lastRenderedText = text;
+        String trailingWord = extractTrailingCyrillicWord(text);
+        if (trailingWord != null && trailingWord.length() >= 2) {
+            List<String> completions = eng.lookupPrefix(trailingWord, MAX_SUGGESTIONS);
+            if (!completions.isEmpty()) {
+                showStrip(service, host, trailingWord, completions, false);
+                return;
+            }
+            hideStrip();
+            return;
+        }
+        // If user just typed a space after a Cyrillic word, offer trigram + bigram next-word predictions
+        if (Character.isWhitespace(text.charAt(text.length() - 1)) && eng.getBigramContextCount() > 0) {
+            String trimmed = text.trim();
+            String prev1 = extractTrailingCyrillicWord(trimmed);
+            if (prev1 != null && !prev1.isEmpty()) {
+                List<String> next = new ArrayList<>(MAX_SUGGESTIONS);
+                int prev1Start = trimmed.length() - prev1.length();
+                if (prev1Start > 0) {
+                    String beforePrev1 = trimmed.substring(0, prev1Start).trim();
+                    String prev2 = extractTrailingCyrillicWord(beforePrev1);
+                    if (prev2 != null && !prev2.isEmpty()) {
+                        next.addAll(eng.lookupNext(prev2 + " " + prev1, MAX_SUGGESTIONS));
+                    }
+                }
+                if (next.size() < MAX_SUGGESTIONS) {
+                    for (String cand : eng.lookupNext(prev1, MAX_SUGGESTIONS)) {
+                        if (!next.contains(cand)) {
+                            next.add(cand);
+                            if (next.size() >= MAX_SUGGESTIONS) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!next.isEmpty()) {
+                    showStrip(service, host, prev1, next, true);
+                    return;
+                }
+            }
+        }
+        hideStrip();
+    }
+
+    private static void showStrip(
+            InputMethodService service,
+            ViewGroup host,
+            String triggerWord,
+            List<String> words,
+            boolean isNextWord) {
+        ViewGroup parent = (host instanceof FrameLayout)
+                ? host
+                : (host.getParent() instanceof ViewGroup p ? p : null);
+        if (parent == null) return;
+
+        LinearLayout strip = findStrip(parent);
+        if (strip == null) {
+            strip = new LinearLayout(service);
+            strip.setTag(STRIP_TAG);
+            strip.setOrientation(LinearLayout.HORIZONTAL);
+            strip.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+            int padH = dp(service, 6);
+            int padV = dp(service, 3);
+            strip.setPadding(padH, padV, padH, padV);
+            if (parent instanceof FrameLayout) {
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        Gravity.CENTER);
+                parent.addView(strip, lp);
+            } else {
+                parent.addView(strip, new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+        }
+
+        boolean dark = isDarkTheme(service, host);
+        strip.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        strip.removeAllViews();
+
+        List<String> renderWords = new ArrayList<>(words);
+        for (int i = 0; i < renderWords.size(); i++) {
+            final String candidate = renderWords.get(i);
+            final String display = isNextWord ? candidate : matchFirstCharCase(triggerWord, candidate);
+            TextView pill = new TextView(service);
+            pill.setText(display);
+            pill.setMaxLines(1);
+            pill.setEllipsize(TextUtils.TruncateAt.END);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                pill.setAutoSizeTextTypeUniformWithConfiguration(
+                        9, 15, 1, TypedValue.COMPLEX_UNIT_SP);
+            }
+            pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            pill.setGravity(Gravity.CENTER);
+            pill.setTextColor(dark ? 0xFFE8EAED : 0xFF1F2329);
+            pill.setPadding(dp(service, 6), dp(service, 3), dp(service, 6), dp(service, 3));
+
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(dp(service, 14));
+            bg.setColor(dark ? 0xFF2D3139 : 0xFFFFFFFF);
+            bg.setStroke(dp(service, 1), dark ? 0x33FFFFFF : 0x22000000);
+            pill.setBackground(bg);
+
+            float weight = Math.max(1f, Math.min(2.2f, display.length() / 6f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
+            lp.leftMargin = dp(service, 2);
+            lp.rightMargin = dp(service, 2);
+            pill.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                commitCandidate(service, triggerWord, display, isNextWord);
+            });
+            strip.addView(pill, lp);
+        }
+
+        TextView closeBtn = new TextView(service);
+        closeBtn.setText("\u00D7");
+        closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        closeBtn.setGravity(Gravity.CENTER);
+        closeBtn.setTextColor(dark ? 0xAAFFFFFF : 0x99000000);
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
+                dp(service, 28), ViewGroup.LayoutParams.MATCH_PARENT);
+        closeLp.leftMargin = dp(service, 2);
+        closeBtn.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            dismissedForText = lastRenderedText;
+            hideStrip();
+        });
+        strip.addView(closeBtn, closeLp);
+
+        setSiblingsAlpha(parent, strip, 0f);
+        strip.setVisibility(View.VISIBLE);
+        strip.bringToFront();
+    }
+
+    private static void commitCandidate(
+            InputMethodService service, String triggerWord, String word, boolean isNextWord) {
+        InputConnection ic = service.getCurrentInputConnection();
+        if (ic == null) return;
+        try {
+            ic.beginBatchEdit();
+            try {
+                ic.finishComposingText();
+                if (!isNextWord && triggerWord != null && !triggerWord.isEmpty()) {
+                    ic.deleteSurroundingText(triggerWord.length(), 0);
+                }
+                ic.commitText(word + " ", 1);
+            } finally {
+                ic.endBatchEdit();
+            }
+        } catch (Throwable ignored) {
+        }
+        hideStrip();
+    }
+
+    private static void hideStrip() {
+        ViewGroup host = candidatesHostRef.get();
+        if (host == null) return;
+        ViewGroup parent = (host instanceof FrameLayout)
+                ? host
+                : (host.getParent() instanceof ViewGroup p ? p : null);
+        if (parent == null) return;
+        LinearLayout strip = findStrip(parent);
+        if (strip != null) {
+            strip.setVisibility(View.GONE);
+        }
+        setSiblingsAlpha(parent, strip, 1f);
+    }
+
+    private static void setSiblingsAlpha(ViewGroup parent, View exclude, float alpha) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child != exclude) {
+                child.setAlpha(alpha);
+            }
+        }
+    }
+
+    private static LinearLayout findStrip(ViewGroup parent) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (child instanceof LinearLayout ll && STRIP_TAG.equals(ll.getTag())) {
+                return ll;
+            }
+        }
+        return null;
+    }
+
+    static String extractTrailingCyrillicWord(String text) {
+        if (text == null || text.isEmpty()) return null;
+        int end = text.length();
+        int start = end;
+        while (start > 0 && isCyrillicWordChar(text.charAt(start - 1))) {
+            start--;
+        }
+        if (start == end) return null;
+        return text.substring(start, end);
+    }
+
+    private static boolean isCyrillicWordChar(char c) {
+        return (c >= 'а' && c <= 'я')
+                || (c >= 'А' && c <= 'Я')
+                || c == 'ё' || c == 'Ё' || c == '-';
+    }
+
+    private static String matchFirstCharCase(String trigger, String word) {
+        if (trigger != null && !trigger.isEmpty() && Character.isUpperCase(trigger.charAt(0))
+                && !word.isEmpty()) {
+            return Character.toUpperCase(word.charAt(0)) + word.substring(1);
+        }
+        return word;
+    }
+
+    private static ViewGroup findCandidatesAreaHost(View softKeyView) {
+        boolean isCandidate = hasTagContaining(softKeyView, ".for-candidate-key")
+                || hasTagContaining(softKeyView, ".candidates-area");
+        View current = softKeyView;
+        ViewGroup candidateContainer = null;
+        for (int depth = 0; depth < 6 && current != null; depth++) {
+            if (current.getParent() instanceof ViewGroup parent) {
+                if (hasTagContaining(parent, ".for-candidate-key")) {
+                    isCandidate = true;
+                }
+                String cls = parent.getClass().getSimpleName();
+                if (cls != null && cls.contains("Candidate")) {
+                    isCandidate = true;
+                }
+                if (hasTagContaining(parent, ".candidates-area")) {
+                    isCandidate = true;
+                    candidateContainer = parent;
+                }
+                if (isCandidate && parent instanceof FrameLayout) {
+                    return parent;
+                }
+                current = parent;
+            } else {
+                break;
+            }
+        }
+        return isCandidate ? candidateContainer : null;
+    }
+
+    private static boolean hasTagContaining(View view, String fragment) {
+        Object tag = view == null ? null : view.getTag();
+        return tag instanceof String s && s.contains(fragment);
+    }
+
+    private static boolean isPasswordEditor(EditorInfo editorInfo) {
+        if (editorInfo == null) return false;
+        int variation = editorInfo.inputType & InputType.TYPE_MASK_VARIATION;
+        int klass = editorInfo.inputType & InputType.TYPE_MASK_CLASS;
+        if (klass == InputType.TYPE_CLASS_TEXT) {
+            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+        }
+        return klass == InputType.TYPE_CLASS_NUMBER
+                && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
+    private static boolean isDarkTheme(Context context, View anchor) {
+        int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
+    }
+}

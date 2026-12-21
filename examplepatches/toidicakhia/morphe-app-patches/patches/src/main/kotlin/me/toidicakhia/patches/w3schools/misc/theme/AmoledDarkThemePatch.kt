@@ -3,33 +3,23 @@ package me.toidicakhia.patches.w3schools.misc.theme
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
+import java.util.*
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
-import java.util.*
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private const val PATCH_NAME = "AMOLED dark theme"
 private const val AMOLED_SELECTOR = "html.dark.akira-amoled"
 private const val MIN_EXPECTED_AMOLED_VARS = 20
 
-internal data class DarkThemePalette(
-    val id: String,
-    val label: String,
-    val className: String,
-    val baseHex: String,
-    val backgroundHsl: String,
-    val tintHueDeg: Double?,
-    val tintSatPct: Double?,
-    val baseL: Double,
-    val minL: Double,
-    val maxL: Double,
-    val elevationScale: Double,
-) {
+internal data class DarkThemePalette(val id: String, val label: String, val className: String, val baseHex: String,
+    val backgroundHsl: String, val tintHueDeg: Double?, val tintSatPct: Double?, val baseL: Double, val minL: Double,
+    val maxL: Double, val elevationScale: Double) {
     val selector: String get() = "html.dark.$className"
 }
 
@@ -103,8 +93,7 @@ internal val DARK_THEME_PALETTES = listOf(
 
 internal val VALID_DARK_PALETTES: Set<String> = DARK_THEME_PALETTES.map { it.id }.toSet()
 
-internal fun isValidDarkPalette(value: String?): Boolean =
-    value?.trim() in VALID_DARK_PALETTES
+internal fun isValidDarkPalette(value: String?): Boolean = value?.trim() in VALID_DARK_PALETTES
 
 private fun resolvePalette(id: String): DarkThemePalette =
     DARK_THEME_PALETTES.firstOrNull { it.id == id } ?: DARK_THEME_PALETTES.first()
@@ -119,9 +108,9 @@ internal fun amoledBootstrapSnippet(defaultPalette: String = "amoled"): String {
     val paletteMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
         "${it.id}:[\"${it.className}\",\"${it.baseHex}\"]"
     }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!1),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${
         AkiraRuntime.domReadyCall(
-            "o"
+            "o",
         )
     },a?.sub(f)"""
 }
@@ -135,7 +124,7 @@ internal fun amoledDarkThemeToggle(defaultPalette: String = "amoled"): AkiraTogg
         title = "AMOLED dark theme",
         description = "Replace dark charcoal surfaces with true AMOLED black or curated dark palettes",
         category = CATEGORY_INTERFACE,
-        defaultEnabled = true,
+        defaultEnabled = false,
         subOptions = listOf(
             AkiraSubOptionSpec(
                 key = AkiraRuntime.SUBKEY_AMOLED_PALETTE,
@@ -154,33 +143,17 @@ private object AmoledCssGenerator {
     val hexColorRegex = Regex("""^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$""")
     val hslTripletRegex = Regex("""^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$""")
 
-    val preservedNameTokens = listOf(
-        "-text",
-        "-ink",
-        "-foreground",
-        "-icon",
-        "-shadow",
-        "-border",
-        "-outline",
-        "-ring",
-        "-thumb",
-    )
+    val preservedNameTokens = listOf("-text", "-ink", "-foreground", "-icon", "-shadow", "-border", "-outline", "-ring",
+        "-thumb", "-code-viewer-")
 
     fun remapNeutralHexIfEligible(raw: String, palette: DarkThemePalette): String? {
         val hexMatch = hexColorRegex.matchEntire(raw) ?: return null
         val digits = hexMatch.groupValues[1]
         val (r, g, b) = if (digits.length == 3) {
-            Triple(
-                digits.substring(0, 1).repeat(2).toInt(16),
-                digits.substring(1, 2).repeat(2).toInt(16),
-                digits.substring(2, 3).repeat(2).toInt(16),
-            )
+            Triple(digits.substring(0, 1).repeat(2).toInt(16),
+                digits.substring(1, 2).repeat(2).toInt(16), digits.substring(2, 3).repeat(2).toInt(16))
         } else {
-            Triple(
-                digits.substring(0, 2).toInt(16),
-                digits.substring(2, 4).toInt(16),
-                digits.substring(4, 6).toInt(16),
-            )
+            Triple(digits.substring(0, 2).toInt(16), digits.substring(2, 4).toInt(16), digits.substring(4, 6).toInt(16))
         }
 
         val rf = r / 255.0
@@ -236,8 +209,7 @@ private object AmoledCssGenerator {
         }
     }
 
-    private fun formatPercent(value: Double): String =
-        String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+    private fun formatPercent(value: Double): String = String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
 
     private fun hslToRgb(h: Double, s: Double, l: Double): Triple<Int, Int, Int> {
         if (s == 0.0) {
@@ -265,10 +237,7 @@ private object AmoledCssGenerator {
     }
 }
 
-internal fun generatePaletteCssOverride(
-    cssTexts: Iterable<String>,
-    palette: DarkThemePalette,
-): String {
+internal fun generatePaletteCssOverride(cssTexts: Iterable<String>, palette: DarkThemePalette): String {
     val overrides = LinkedHashMap<String, String>()
     overrides["--background"] = palette.backgroundHsl
     overrides["--base-background"] = palette.baseHex
@@ -309,14 +278,8 @@ internal fun generateDarkThemeCssOverrides(cssTexts: Iterable<String>): String =
 
 internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<ChunkRule> {
     val resolved = resolvePalette(defaultPalette)
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_AMOLED_DARK_THEME,
-        defaultEnabled = true,
-    )
-    val paletteExpr = AkiraRuntime.stringExpr(
-        AkiraRuntime.SUBKEY_AMOLED_PALETTE,
-        resolved.id,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_AMOLED_DARK_THEME, defaultEnabled = false)
+    val paletteExpr = AkiraRuntime.stringExpr(AkiraRuntime.SUBKEY_AMOLED_PALETTE, resolved.id)
     val colorMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
         "${it.id}:\"${it.baseHex}\""
     }
@@ -342,8 +305,8 @@ internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<Chunk
 @Suppress("unused")
 val amoledDarkThemePatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.",
-    default = false,
+    description = "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

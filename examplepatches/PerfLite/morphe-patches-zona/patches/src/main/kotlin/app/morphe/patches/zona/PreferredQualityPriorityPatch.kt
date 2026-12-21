@@ -62,6 +62,12 @@ private object StreamSelectionFingerprint : Fingerprint(
                 parameters = listOf("Ljava/lang/String;"),
                 returnType = "Lrqb;",
             ),
+            methodCall(
+                definingClass = "Lkwb\$a;",
+                name = "a",
+                parameters = listOf("Ljava/lang/String;"),
+                returnType = "Lkwb;",
+            ),
         ),
         // The constructor that receives the quality from the app settings (3.0.75: Hg.o.<init>, 3.0.76: Bg.r.<init>, 3.0.77: LEg/r.<init>, 3.0.78: Lv5e.<init>).
         anyInstruction(
@@ -99,6 +105,12 @@ private object StreamSelectionFingerprint : Fingerprint(
                 definingClass = "Lxpd;",
                 name = "<init>",
                 parameters = listOf("Lodb;", "Lj97\$c;"),
+                returnType = "V",
+            ),
+            methodCall(
+                definingClass = "Lcud;",
+                name = "<init>",
+                parameters = listOf("Lsib;", "Lkb7\$c;"),
                 returnType = "V",
             ),
         ),
@@ -144,9 +156,11 @@ val preferredQualityPriorityPatch = bytecodePatch(
             val qualityRegister = qualityArgument.getInstruction<FiveRegisterInstruction>().registerD
 
             val qualityMethodRef = qualityArgument.getInstruction<ReferenceInstruction>().reference as MethodReference
-            val qualityType = qualityMethodRef.parameterTypes[0]
+            val qualityType = qualityMethodRef.parameterTypes[0].toString()
+            val qualityFieldType = classDefBy(qualityType).fields.first { it.name == "c" }.type
+            val igetOp = if (qualityFieldType == "S") "iget-short" else "iget"
 
-            addInstruction(parseResolution.index, "iget v$register, v$qualityRegister, $qualityType->c:I")
+            addInstruction(parseResolution.index, "$igetOp v$register, v$qualityRegister, $qualityType->c:$qualityFieldType")
             addInstruction(
                 parseResolution.index + 1,
                 "invoke-static {v$register}, Ljava/lang/String;->valueOf(I)Ljava/lang/String;",

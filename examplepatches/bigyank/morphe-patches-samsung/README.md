@@ -43,7 +43,7 @@ https://github.com/bigyank/morphe-patches-samsung
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.4.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.5.0](https://github.com/bigyank/morphe-patches-samsung/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Samsung Health&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -55,7 +55,7 @@ https://github.com/bigyank/morphe-patches-samsung
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Bypass Samsung Account provider checks](#bypass-samsung-account-provider-checks) | Replaces com.osp.app.signin with com.notsamsung.dummy in dex and routes account lookups through Android AccountManager instead of Samsung Account's provider. |  |
+| [Bypass Samsung Account provider checks](#bypass-samsung-account-provider-checks) | Replaces com.osp.app.signin with com.notsamsung.dummy in dex and disables Samsung Account's signature-checked provider lookups, so login works on a re-signed build. |  |
 | [Disable Knox integrity checks](#disable-knox-integrity-checks) | Bypass Knox, root, warranty bit, and SAK checks so Samsung Health runs on Knox-tripped devices (0x1) without root. |  |
 | [Hide home promotion panel](#hide-home-promotion-panel) | Removes the Discover+ advertising card from the home screen by replicating the app's own offline early-exit in the promotion load path. No-ops on builds without the promotion package. |  |
 
@@ -63,7 +63,7 @@ https://github.com/bigyank/morphe-patches-samsung
 
 <!-- PATCHES_END -->
 
-Both patches default **on**. Target a [supported Health version](#patches); latest is **7.00.0.107** (also 6.32.0.001).
+All patches default **on**. Target a [supported Health version](#patches); latest is **7.00.6.011** (also 7.00.0.107, 6.32.0.001).
 
 ---
 
@@ -73,7 +73,7 @@ Both patches default **on**. Target a [supported Health version](#patches); late
 2. [Add this patch source](#add-to-morphe).
 3. Morphe Manager → **Settings** → **Advanced** → **Process runtime** → enable, set **1280 MB**.
 4. Get a Samsung Health APK ([APKMirror](https://www.apkmirror.com/apk/samsung-electronics-co-ltd/s-health/) or extract from your phone).
-5. Enable **both patches** and run patch.
+5. Enable all three patches and run patch.
 6. Uninstall stock Samsung Health (signature mismatch), then install the patched APK.
 
 Morphe's default keystore is enough; no custom JKS. Login and sync work on Knox 0x1 with that key.
@@ -97,7 +97,7 @@ If your version is missing from the patch table, open an issue with the version 
 
 | Layer | What it does |
 | :--- | :--- |
-| **SDK fingerprints** | Stubs 17 stable Knox/SAK methods (`KnoxAdapter`, `IcccAdapter`, `KnoxControl`, `SakChecker`, etc.) to return safe values |
+| **SDK fingerprints** | Stubs 16 stable Knox/SAK methods (`KnoxAdapter`, `IcccAdapter`, `KnoxControl`, `SakChecker`, etc.) to return safe values |
 | **OOBE dex scan** | Finds Knox popup launchers, `HomeAppCloseActivity` warranty-bit checks, and `KnoxHandlerViewModel` flags by string/type patterns (obfuscated class names change every release) |
 | **Root file scan** | Stubs static `(File)Z` methods containing the Kotlin synthetic string `$this$isRooted` |
 
@@ -114,8 +114,9 @@ Samsung Health calls Samsung Account's `AccountManagerProvider`, which checks th
 
 | Layer | What it does |
 | :--- | :--- |
+| **Provider gates** | Stubs the `isAccountProviderSupported` / `getSupportAccountManagerProvider` methods so the provider path reports as unsupported |
+| **Fetch stub** | Null-stubs the account-ID fetches (6.x `getSamsungAccountId`, 7.x `SamsungAccountDataSourceImpl`), so the app gets no account ID from Samsung Account's provider |
 | **String replacement** | Every `com.osp.app.signin` const-string and static field default → `com.notsamsung.dummy` |
-| **Provider stubs** | Disable the provider path; redirect `getSamsungAccountId` to `AccountManager.getAccountsByType("com.osp.app.signin")` |
 
 Sync-adapter XML may still reference `com.osp.app.signin`; runtime provider calls are what block login.
 
@@ -134,7 +135,7 @@ Sync-adapter XML may still reference `com.osp.app.signin`; runtime provider call
 
 ### Login still fails
 
-- Both patches must be enabled.
+- All patches must be enabled.
 - Logcat: search `AccountManagerProvider` / `SignatureInfoDbHelper`. Those lines mean the account patch did not apply; update to the [latest release](https://github.com/bigyank/morphe-patches-samsung/releases/latest).
 - Uninstall stock Health before installing the patched APK.
 
@@ -173,10 +174,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Building
 
-Java 21 and a GitHub token with `read:packages` for Morphe Maven packages.
+Java 21 only — the Morphe patcher (2.9.0) comes from Maven Central, no token needed.
 
 ```bash
-export GITHUB_TOKEN="$(gh auth token)"
 ./gradlew :patches:buildAndroid generatePatchesList
 ```
 

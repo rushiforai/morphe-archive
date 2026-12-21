@@ -28,14 +28,12 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -66,8 +64,7 @@ public final class LocketVideoCrop {
 
     private static volatile BitratePlan pendingPlan;
 
-    private LocketVideoCrop() {
-    }
+    private LocketVideoCrop() {}
 
     private static final class BitratePlan {
         final int bitrateBps;
@@ -76,11 +73,7 @@ public final class LocketVideoCrop {
         final AtomicBoolean videoConsumed = new AtomicBoolean();
         final AtomicBoolean audioConsumed = new AtomicBoolean();
 
-        BitratePlan(
-                int bitrateBps,
-                int audioBitrateBps,
-                long stagedAtMs
-        ) {
+        BitratePlan(int bitrateBps, int audioBitrateBps, long stagedAtMs) {
             this.bitrateBps = bitrateBps;
             this.audioBitrateBps = audioBitrateBps;
             this.stagedAtMs = stagedAtMs;
@@ -103,14 +96,11 @@ public final class LocketVideoCrop {
         BitrateRates rates = computeAdaptiveBitrates(durationMs, audioBitrateBps);
         int bitrateBps = rates.videoBps;
 
-        pendingPlan = new BitratePlan(
-                bitrateBps,
-                rates.audioBps,
-                elapsedRealtimeMs()
-        );
-        LocketLogger.i(TAG, "Video plan: " + (bitrateBps / 1000)
-                + " kbps video, " + (rates.audioBps / 1000)
-                + " kbps audio for " + durationMs + " ms");
+        pendingPlan = new BitratePlan(bitrateBps, rates.audioBps, elapsedRealtimeMs());
+        LocketLogger.i(
+                TAG,
+                "Video plan: " + (bitrateBps / 1000) + " kbps video, " + (rates.audioBps / 1000) + " kbps audio for "
+                        + durationMs + " ms");
     }
 
     // Media3 Presentation layouts: 0 = SCALE_TO_FIT (fit uncropped), 1 = SCALE_TO_FIT_WITH_CROPPING.
@@ -123,8 +113,11 @@ public final class LocketVideoCrop {
             return false;
         }
         try {
-            if (source == null || output == null || size <= 0
-                    || !source.isFile() || !source.canRead()
+            if (source == null
+                    || output == null
+                    || size <= 0
+                    || !source.isFile()
+                    || !source.canRead()
                     || source.length() > PASSTHROUGH_MAX_BYTES) {
                 return false;
             }
@@ -135,14 +128,10 @@ public final class LocketVideoCrop {
             MediaMetadataRetriever metadata = new MediaMetadataRetriever();
             try {
                 metadata.setDataSource(source.getAbsolutePath());
-                width = parseDimension(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
-                height = parseDimension(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
-                rotation = parseDimension(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
-                durationMs = parseDuration(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+                width = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                height = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                rotation = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                durationMs = parseDuration(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             } finally {
                 releaseQuietly(metadata);
             }
@@ -179,8 +168,7 @@ public final class LocketVideoCrop {
             return forced;
         }
         try {
-            BitrateRates rates = computeAdaptiveBitrates(
-                    durationMs, DEFAULT_AUDIO_BITRATE_BPS);
+            BitrateRates rates = computeAdaptiveBitrates(durationMs, DEFAULT_AUDIO_BITRATE_BPS);
             int maxEdge = resolveMaxEdgeForBitrate(rates.videoBps);
             return maxEdge > 0 ? maxEdge : 720;
         } catch (Throwable ignored) {
@@ -189,8 +177,7 @@ public final class LocketVideoCrop {
     }
 
     public static void stagePlanFile(File source, int size) {
-        if (source == null || size <= 0
-                || !LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
+        if (source == null || size <= 0 || !LocketSettings.VIDEO_NO_CROP.isApplied() || LocketSettings.isPaused()) {
             return;
         }
         try {
@@ -201,8 +188,7 @@ public final class LocketVideoCrop {
         }
     }
 
-    static boolean writePoster(
-            File source, File poster, int maxSize, int rotation, long durationMs) {
+    static boolean writePoster(File source, File poster, int maxSize, int rotation, long durationMs) {
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         Bitmap frame = null;
         Bitmap oriented = null;
@@ -211,22 +197,17 @@ public final class LocketVideoCrop {
         try {
             metadata.setDataSource(source.getAbsolutePath());
             if (rotation < 0) {
-                rotation = parseDimension(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                rotation = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
             }
             rotation = ((rotation % 360) + 360) % 360;
             if (durationMs <= 0L) {
-                durationMs = parseDuration(metadata.extractMetadata(
-                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+                durationMs = parseDuration(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             }
-            int metaWidth = parseDimension(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
-            int metaHeight = parseDimension(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            int metaWidth = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int metaHeight = parseDimension(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             if (frame == null && durationMs > 0L) {
-                frame = metadata.getFrameAtTime(
-                        durationMs * 500L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                frame = metadata.getFrameAtTime(durationMs * 500L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             }
             if (frame == null) {
                 return false;
@@ -237,8 +218,7 @@ public final class LocketVideoCrop {
                 if (metaWidth > 0 && metaHeight > 0 && metaWidth != metaHeight) {
                     // Rotated display dimensions swap width and height; rotate only when
                     // the returned frame aspect disagrees with the rotated metadata dimensions.
-                    shouldRotate = (frame.getWidth() > frame.getHeight())
-                            != (metaHeight > metaWidth);
+                    shouldRotate = (frame.getWidth() > frame.getHeight()) != (metaHeight > metaWidth);
                 } else if (metaWidth <= 0 || metaHeight <= 0) {
                     shouldRotate = frame.getWidth() > frame.getHeight();
                 }
@@ -250,8 +230,7 @@ public final class LocketVideoCrop {
             if (shouldRotate) {
                 Matrix matrix = new Matrix();
                 matrix.postRotate(rotation);
-                oriented = Bitmap.createBitmap(frame, 0, 0,
-                        frame.getWidth(), frame.getHeight(), matrix, true);
+                oriented = Bitmap.createBitmap(frame, 0, 0, frame.getWidth(), frame.getHeight(), matrix, true);
             }
             square = oriented;
             int side = Math.min(square.getWidth(), square.getHeight());
@@ -260,15 +239,18 @@ public final class LocketVideoCrop {
                 int top = (square.getHeight() - side) / 2;
                 square = Bitmap.createBitmap(square, left, top, side, side);
             }
-            scaled = maxSize > 0
-                    && (square.getWidth() > maxSize || square.getHeight() > maxSize)
+            scaled = maxSize > 0 && (square.getWidth() > maxSize || square.getHeight() > maxSize)
                     ? Bitmap.createScaledBitmap(square, maxSize, maxSize, true)
                     : square;
+            boolean ok;
             try (OutputStream out = new FileOutputStream(poster)) {
-                boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
                 out.flush();
-                return ok;
             }
+            if (!ok) {
+                poster.delete();
+            }
+            return ok;
         } catch (Throwable ignored) {
             return false;
         } finally {
@@ -302,8 +284,7 @@ public final class LocketVideoCrop {
             java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
 
-                if (!field.isSynthetic()
-                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                if (!field.isSynthetic() && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     field.setAccessible(true);
                     fields.add(field);
                 }
@@ -419,8 +400,7 @@ public final class LocketVideoCrop {
             java.lang.reflect.Field bitrateField = builder.getClass().getField("h");
             bitrateField.setAccessible(true);
             bitrateField.setInt(builder, bitrate);
-            java.lang.reflect.Constructor<?> constructor =
-                    type.getConstructor(builder.getClass());
+            java.lang.reflect.Constructor<?> constructor = type.getConstructor(builder.getClass());
             constructor.setAccessible(true);
             Object applied = constructor.newInstance(builder);
             LocketLogger.i(TAG, "Applied audio bitrate " + bitrate);
@@ -454,8 +434,7 @@ public final class LocketVideoCrop {
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         try {
             metadata.setDataSource(source.getAbsolutePath());
-            long durationMs = parseDuration(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION));
+            long durationMs = parseDuration(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             if (durationMs > 0L) {
                 return durationMs;
             }
@@ -504,10 +483,7 @@ public final class LocketVideoCrop {
                 }
                 hasAudio = true;
                 if (format.containsKey(MediaFormat.KEY_BIT_RATE)) {
-                    detectedAudioBps = Math.max(
-                            detectedAudioBps,
-                            format.getInteger(MediaFormat.KEY_BIT_RATE)
-                    );
+                    detectedAudioBps = Math.max(detectedAudioBps, format.getInteger(MediaFormat.KEY_BIT_RATE));
                 }
             }
         } catch (Throwable ignored) {
@@ -535,9 +511,7 @@ public final class LocketVideoCrop {
     }
 
     private static long estimatedAudioBytes(long audioBps, long durationMs) {
-        return ((audioBps * durationMs) / 8_000L)
-                * AUDIO_OVERHEAD_NUMERATOR
-                / AUDIO_OVERHEAD_DENOMINATOR;
+        return ((audioBps * durationMs) / 8_000L) * AUDIO_OVERHEAD_NUMERATOR / AUDIO_OVERHEAD_DENOMINATOR;
     }
 
     static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
@@ -549,16 +523,14 @@ public final class LocketVideoCrop {
         }
         long budgetBytes = ADAPTIVE_TOTAL_BUDGET_BYTES - CONTAINER_OVERHEAD_BYTES;
         long minVideoBytes = (MIN_VIDEO_BITRATE_BPS * safeMs) / 8_000L;
-        if (safeAudioBps > 0L
-                && budgetBytes - estimatedAudioBytes(safeAudioBps, safeMs) < minVideoBytes) {
+        if (safeAudioBps > 0L && budgetBytes - estimatedAudioBytes(safeAudioBps, safeMs) < minVideoBytes) {
             long audioBudgetBytes = budgetBytes - minVideoBytes;
             if (audioBudgetBytes <= 0L) {
                 safeAudioBps = MIN_AUDIO_BITRATE_BPS;
             } else {
-                long reducedBps = (audioBudgetBytes * 8_000L * AUDIO_OVERHEAD_DENOMINATOR)
-                        / (safeMs * AUDIO_OVERHEAD_NUMERATOR);
-                safeAudioBps = Math.max(MIN_AUDIO_BITRATE_BPS,
-                        Math.min(reducedBps, safeAudioBps));
+                long reducedBps =
+                        (audioBudgetBytes * 8_000L * AUDIO_OVERHEAD_DENOMINATOR) / (safeMs * AUDIO_OVERHEAD_NUMERATOR);
+                safeAudioBps = Math.max(MIN_AUDIO_BITRATE_BPS, Math.min(reducedBps, safeAudioBps));
             }
         }
         long videoBudgetBytes = budgetBytes - estimatedAudioBytes(safeAudioBps, safeMs);
@@ -567,8 +539,7 @@ public final class LocketVideoCrop {
             videoBps = ABSOLUTE_MIN_VIDEO_BITRATE_BPS;
         } else {
             long rawBps = (videoBudgetBytes * 8_000L) / safeMs;
-            videoBps = (int) Math.max(ABSOLUTE_MIN_VIDEO_BITRATE_BPS,
-                    Math.min(rawBps, (long) MAX_VIDEO_BITRATE_BPS));
+            videoBps = (int) Math.max(ABSOLUTE_MIN_VIDEO_BITRATE_BPS, Math.min(rawBps, (long) MAX_VIDEO_BITRATE_BPS));
         }
         return new BitrateRates(videoBps, (int) safeAudioBps);
     }
@@ -627,7 +598,7 @@ public final class LocketVideoCrop {
 
     private static void copy(File source, File output) throws Exception {
         try (InputStream input = new FileInputStream(source);
-             OutputStream destination = new FileOutputStream(output)) {
+                OutputStream destination = new FileOutputStream(output)) {
             byte[] buffer = new byte[BUFFER_SIZE];
             int length;
             while ((length = input.read(buffer)) != -1) {

@@ -38,9 +38,9 @@ private const val UPLOAD_DEBUG =
 val locketUploadSizePatch = bytecodePatch(
     name = "Upload size debug",
     description = "Shows the size of the file being uploaded as a toast and in logcat. " +
-            "Useful for checking photo/video compression before sending. Off by default; " +
-            "enable it in Locket Extra.",
-    default = false
+        "Useful for checking photo/video compression before sending. Off by default; " +
+        "enable it in Locket Extra.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.DEBUG)
@@ -54,10 +54,8 @@ val locketUploadSizePatch = bytecodePatch(
         }
 
         LocketStoragePutFileFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static/range {p0 .. p1}, $UPLOAD_DEBUG->onPutFile(Ljava/lang/Object;Landroid/net/Uri;)V"
-            )
+            addInstruction(0,
+                "invoke-static/range {p0 .. p1}, $UPLOAD_DEBUG->onPutFile(Ljava/lang/Object;Landroid/net/Uri;)V")
         }
     }
 }

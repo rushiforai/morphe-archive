@@ -62,6 +62,8 @@ internal val gboardEmojiSearchFallbackBytecodePatch = bytecodePatch(
     compatibleWith(gboardCompatibility18_8Release())
 
     execute {
+        if (listOf(EMOJI_SEARCH_DELEGATE, EMOJI_SEARCH_VIEW_MODEL, EMOJI_RECENT_ADAPTER)
+                .any { mutableClassDefByOrNull(it) == null }) return@execute
         // Hook 1: EmojiSearchDelegate.onQueryTextChange - intercept search queries
         val searchDelegate = mutableClass(EMOJI_SEARCH_DELEGATE)
         val onQueryTextChange = searchDelegate.methods.firstOrNull { method ->

@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketUnlockAllOverlaysPatch = locketConfigTogglePatch(
     name = "Unlock all caption overlays",
     description = "Enables every caption overlay kind (polls, weather, location, " +
-            "review, streak, star sign and more). Applies after restart.",
+        "review, streak, star sign and more). Applies after restart.",
     category = LocketCategories.CAPTIONS,
     markMethod = "markUnlockAllOverlaysPatchApplied",
 )

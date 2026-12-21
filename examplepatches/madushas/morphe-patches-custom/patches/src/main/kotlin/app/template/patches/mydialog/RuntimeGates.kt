@@ -1,5 +1,7 @@
 package app.template.patches.mydialog
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefByOrNull
@@ -28,7 +30,7 @@ internal fun MutableMethod.insertBooleanGate(hook: String, returnBlock: String) 
     val resultRegister = runCatching {
         findFreeRegister(0)
     }.getOrElse {
-        println("[MyDialog] no provably-free register for gate $hook in $this — leaving body stock")
+        patchLog("[MyDialog] no provably-free register for gate $hook in $this — leaving body stock")
         return
     }
     addInstructions(

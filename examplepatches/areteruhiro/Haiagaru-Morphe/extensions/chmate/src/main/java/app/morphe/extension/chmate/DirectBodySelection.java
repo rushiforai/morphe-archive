@@ -58,7 +58,7 @@ public final class DirectBodySelection {
         final ActionMode.Callback selectionCallback;
         final Method nativeDispatch;
         MotionEvent down;
-        boolean moved, selectedAtDown, nativeAnchor, preparing, dispatching;
+        boolean moved, selectedAtDown, nativeAnchor, preparing, dispatching, nativeFallback;
         WeakReference<ActionMode> fallbackMode;
         WeakReference<Spannable> fallbackText;
         int rangeAnchor = -1;
@@ -87,6 +87,8 @@ public final class DirectBodySelection {
         if (!isBody(object)) return false;
         TextView view = (TextView) object;
         if (!Haiagaru.directBodySelectionEnabled()) {
+            State active = STATES.get(view);
+            if (active != null && active.nativeFallback) return true;
             State previous = STATES.remove(view);
             if (previous != null) {
                 previous.cancel();
@@ -139,6 +141,11 @@ public final class DirectBodySelection {
         if (fallback != null && (state.fallbackText == null || state.fallbackText.get() != view.getText())) {
             fallback.finish();
             fallback = null;
+        }
+        if (state.nativeFallback && fallback == null) {
+            STATES.remove(view);
+            try { return Boolean.TRUE.equals(state.nativeDispatch.invoke(view, event)); }
+            catch (ReflectiveOperationException error) { return false; }
         }
         if (fallback != null && view.getText() instanceof Spannable) {
             Spannable text = (Spannable) view.getText();
@@ -238,6 +245,39 @@ public final class DirectBodySelection {
         int start = words.isBoundary(offset) ? offset : words.preceding(offset);
         int end = words.following(offset);
         if (start < 0 || end <= start) return;
+        startFallbackRange(view, state, text, start, end);
+    }
+
+    /** ChMate 242 starts its experimental selection with ACTION_SET_SELECTION. */
+    public static boolean nativeSuperLongSelection(TextView view, int action, android.os.Bundle arguments) {
+        boolean handled = view.performAccessibilityAction(action, arguments);
+        if (android.os.Build.VERSION.SDK_INT < 37 || view.hasSelection()
+                || Haiagaru.directBodySelectionEnabled() || !view.isAttachedToWindow()
+                || !(view.getText() instanceof Spannable) || arguments == null) return handled;
+        final int start = arguments.getInt("ACTION_ARGUMENT_SELECTION_START_INT", -1);
+        final int end = arguments.getInt("ACTION_ARGUMENT_SELECTION_END_INT", -1);
+        if (start < 0 || end <= start || end > view.length()) return handled;
+        try {
+            State state = new State(view);
+            // End ChMate's pending ultra-long touch without its UP branch disabling selection.
+            long now = android.os.SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+            try { state.nativeDispatch.invoke(view, cancel); }
+            finally { cancel.recycle(); }
+            if (!(view.getText() instanceof Spannable) || end > view.length()) return handled;
+            state.nativeFallback = true;
+            STATES.put(view, state);
+            startFallbackRange(view, state, (Spannable) view.getText(), start, end);
+            if (state.fallbackMode != null) return true;
+            STATES.remove(view);
+            view.setTextIsSelectable(false);
+        } catch (ReflectiveOperationException error) {
+            android.util.Log.w("Haiagaru", "Cannot start native ultra-long selection fallback", error);
+        }
+        return handled;
+    }
+
+    private static void startFallbackRange(TextView view, State state, Spannable text, int start, int end) {
         CardTextSelection.beginDirect(view);
         Selection.setSelection(text, start, end);
         WeakReference<TextView> target = new WeakReference<>(view);
@@ -272,6 +312,12 @@ public final class DirectBodySelection {
                 state.rangeAnchor = -1;
                 Spannable original = selectedText.get();
                 if (original != null) Selection.removeSelection(original);
+                TextView body = target.get();
+                if (state.nativeFallback && body != null && STATES.get(body) == state) {
+                    STATES.remove(body);
+                    if (original == body.getText()) body.setTextIsSelectable(false);
+                    CardTextSelection.end(body);
+                }
             }
         }, ActionMode.TYPE_FLOATING);
         if (mode != null) {

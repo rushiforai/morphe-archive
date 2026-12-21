@@ -11,6 +11,8 @@ import app.template.patches.hutch.JailMonkeyIsDebuggedMode
 import app.template.patches.hutch.JailMonkeyIsJailBroken
 import app.template.patches.hutch.JailMonkeyOnExternalStorage
 import app.template.patches.hutch.JailMonkeyRootedDetectionMethods
+import app.template.patches.hutch.hutchAnchor
+import app.template.patches.hutch.resolveHutchMethod
 import app.template.patches.shared.Constants.HUTCH_COMPATIBILITY
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.returnEarly
@@ -35,9 +37,11 @@ import app.template.patches.shared.returnEarly
  * come back clean. Step 6 is the synchronous `isEmulatorSync()` that backs the
  * async `isEmulator()`.
  *
- * Note on honesty: Hutch performs **no Play Integrity / SafetyNet token request**
- * and no client-side APK-signature verification, so there is nothing to "spoof"
- * here — the whole decision lives in these probes.
+ * Note on honesty: 4.4.1 had no Play Integrity / SafetyNet token request and no
+ * client-side APK-signature verification. 5.0.0 added a separate Firebase App
+ * Check / Play Integrity startup gate (`verifyAppCheck`); it is handled by
+ * `DisableAppCheckPatch` (the JS `DISABLE_APP_CHECK` kill switch), not by these
+ * device-integrity probes.
  */
 @Suppress("unused")
 val hutchDisableSecurityChecksPatch = bytecodePatch(
@@ -51,28 +55,34 @@ val hutchDisableSecurityChecksPatch = bytecodePatch(
 
     execute {
         // Synchronous probes folded into JailMonkey's constant map.
-        JailMonkeyIsJailBroken.method.returnEarly(false)
-        JailMonkeyHookDetected.method.returnEarly(false)
-        JailMonkeyAdbEnabled.method.returnEarly(false)
-        JailMonkeyCanMockLocation.method.returnEarly(false)
-        JailMonkeyOnExternalStorage.method.returnEarly(false)
+        JailMonkeyIsJailBroken.resolveHutchMethod(hutchAnchor("isJailBroken probe")).returnEarly(false)
+        JailMonkeyHookDetected.resolveHutchMethod(hutchAnchor("hookDetected probe")).returnEarly(false)
+        JailMonkeyAdbEnabled.resolveHutchMethod(hutchAnchor("AdbEnabled probe")).returnEarly(false)
+        JailMonkeyCanMockLocation.resolveHutchMethod(hutchAnchor("canMockLocation probe")).returnEarly(false)
+        JailMonkeyOnExternalStorage.resolveHutchMethod(hutchAnchor("isOnExternalStorage probe")).returnEarly(false)
 
         // Per-probe map: hand back an empty (nothing-detected) map.
-        JailMonkeyRootedDetectionMethods.method.apply {
-            clearBody()
-            addInstructions(
-                0,
-                """
-                    new-instance v0, Ljava/util/HashMap;
-                    invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
-                    return-object v0
-                """.trimIndent(),
-            )
-        }
+        JailMonkeyRootedDetectionMethods
+            .resolveHutchMethod(hutchAnchor("rootedDetectionMethods"))
+            .apply {
+                clearBody()
+                addInstructions(
+                    0,
+                    """
+                        new-instance v0, Ljava/util/HashMap;
+                        invoke-direct {v0}, Ljava/util/HashMap;-><init>()V
+                        return-object v0
+                    """.trimIndent(),
+                )
+            }
 
         // Async probes: resolve(false) so the awaiting JS keeps moving.
-        for (fingerprint in listOf(JailMonkeyIsDebuggedMode, JailMonkeyIsDevelopmentSettingsMode)) {
-            fingerprint.method.apply {
+        val asyncProbes = listOf(
+            JailMonkeyIsDebuggedMode to hutchAnchor("async isDebuggedMode probe"),
+            JailMonkeyIsDevelopmentSettingsMode to hutchAnchor("async isDevelopmentSettingsMode probe"),
+        )
+        for ((fingerprint, anchor) in asyncProbes) {
+            fingerprint.resolveHutchMethod(anchor).apply {
                 clearBody()
                 addInstructions(
                     0,
@@ -86,6 +96,6 @@ val hutchDisableSecurityChecksPatch = bytecodePatch(
         }
 
         // Emulator heuristic (react-native-device-info).
-        DeviceInfoIsEmulatorSync.method.returnEarly(false)
+        DeviceInfoIsEmulatorSync.resolveHutchMethod(hutchAnchor("isEmulatorSync probe")).returnEarly(false)
     }
 }

@@ -1,0 +1,19 @@
+from pathlib import Path
+import re,sys
+root=Path(sys.argv[1])
+def method(name,signature):
+ p=next(root.glob('smali*/'+name+'.smali'))
+ return next(m for m in re.findall(r'\.method .*?\.end method',p.read_text(),re.S) if signature in m.splitlines()[0])
+native=method('o90','l(IILn94;)')
+assert ':goto_2\n    const/4 v3, 0x4' in native
+assert 'if-ne p2, p3,' in native and 'Ljava/util/HashSet;->contains' in native
+for signature in ('g(Ljava/lang/String;','e(Ljava/lang/String;IJ'):
+ code=method('gk7',signature)
+ assert code.count('Lhaodh/TtsBuffer;->ahead(I)I')==1
+ assert 'Lgk7;->I(' in code
+code=method('gk7','e(Ljava/lang/String;IJ')
+assert 'iget v1, p5, Lrfk;->a:I\n    invoke-static {v1}, Lhaodh/TtsBuffer;->ahead(I)I\n    move-result v1\n    iput v1, p0, Lgk7;->r:I' in code
+source=method('lnl','i(II)')
+assert '# 0.2' in source
+for guard in ('Lmol;->V:Z','Ljava/util/List;->size()I','Lvge;-><init>(Lmol;ILkotlin/coroutines/Continuation;)V'):assert guard in source
+print('PASS native TTS lookahead, reordered plugin ABI, metadata buffer count and bounded next-chapter warmup')

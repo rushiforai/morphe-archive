@@ -24,3 +24,4 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+

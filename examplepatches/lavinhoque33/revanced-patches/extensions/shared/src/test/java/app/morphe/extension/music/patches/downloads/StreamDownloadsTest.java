@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -110,13 +111,13 @@ public class StreamDownloadsTest {
     }
 
     @Test public void theSummaryRowCountsSongsAndVideosInTheirOwnNumber() {
-        assertEquals("1 song saved for local playback, 3.0 MB. Tap to delete them",
+        assertEquals("1 song saved for local playback, 3.0 MB. Tap to manage downloads",
                 StreamDownloads.summaryText(new StreamDownloads.Summary(1, 3 * MB, 0, 0), DeleteAll.DELETE, WORDS,
                         Locale.ROOT));
-        assertEquals("10 songs and 1 video saved for local playback, 58.0 MB. Tap to delete them",
+        assertEquals("10 songs and 1 video saved for local playback, 58.0 MB. Tap to manage downloads",
                 StreamDownloads.summaryText(new StreamDownloads.Summary(10, 40 * MB, 1, 18 * MB), DeleteAll.DELETE,
                         WORDS, Locale.ROOT));
-        assertEquals("1 song and 2 videos saved for local playback, 5.0 MB. Tap to delete them",
+        assertEquals("1 song and 2 videos saved for local playback, 5.0 MB. Tap to manage downloads",
                 StreamDownloads.summaryText(new StreamDownloads.Summary(1, 3 * MB, 2, 2 * MB), DeleteAll.DELETE,
                         WORDS, Locale.ROOT));
     }

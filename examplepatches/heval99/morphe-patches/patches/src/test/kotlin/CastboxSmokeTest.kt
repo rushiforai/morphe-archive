@@ -23,7 +23,7 @@ class CastboxSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads neuters SDK inits and loads, Disable telemetry silences the event sinks and SDK switches`() {
+    fun `Disable ads neuters SDK inits and loads, Disable telemetry silences the event sinks and SDK switches, Disable rating prompts stops the rater`() {
         val root = repoRoot()
         val apk = File(root, "apks/castbox/base.apk")
 
@@ -36,7 +36,7 @@ class CastboxSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "11.27.0-261014339",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -134,7 +134,40 @@ class CastboxSmokeTest {
             expected = false,
             label = "FacebookSdk.getAutoLogAppEventsEnabled",
         )
+
+        // ---- Disable rating prompts ----
+        // The rater gate answers false and the rater dialog returns at once (found the way the
+        // patch finds them); both keep their stock bodies behind the early return.
+        assertRaterDisabled(classes)
     }
+}
+
+private val RATER_KEYS = listOf("rater_show_time", "rater_last_rate", "rater_remind_times")
+
+/** [method] is its stock body with exactly [added] instructions in front. */
+private fun assertStockBehind(method: Method, added: Int, label: String) {
+    val stock = StockMethods.find(method) ?: error("$label has no stock counterpart")
+    assertEquals(
+        stock.instructions().map { it.opcode },
+        method.instructions().drop(added).map { it.opcode },
+        "$label must keep its stock body behind the $added inserted instruction(s)",
+    )
+}
+
+private fun assertRaterDisabled(classes: List<ClassDef>) {
+    val gates = classes.flatMap { c ->
+        c.methods.filter { m -> m.returnType == "Z" && m.parameterTypes.size == 1 && m.strings().containsAll(RATER_KEYS) }
+    }
+    assertEquals(1, gates.size, "expected one rater gate, found ${gates.map { "${it.definingClass}->${it.name}" }}")
+    val gate = gates.single()
+    assertEquals("Landroid/content/Context;", gate.parameterTypes.single().toString(), "Castbox's rater gate takes a Context")
+    assertForcedBoolean(gate, expected = false, label = "rater gate")
+    assertStockBehind(gate, 2, "rater gate")
+
+    val show = classes.singleMethod(listOf("Landroid/app/Activity;"), listOf("app.rater", "rate_imp", "rater_show_time"))
+    assertEquals(gate.definingClass, show.definingClass, "the rater dialog lives in the gate's class")
+    assertReturnsEarlyVoid(show, "rater dialog")
+    assertStockBehind(show, 1, "rater dialog")
 }
 
 private fun Method.strings(): List<String> =

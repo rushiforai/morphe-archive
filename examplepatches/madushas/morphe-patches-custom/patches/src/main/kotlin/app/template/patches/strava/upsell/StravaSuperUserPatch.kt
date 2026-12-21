@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
@@ -46,5 +48,5 @@ internal fun BytecodePatchContext.applyStravaSuperUserUnlock() {
         throw PatchException("SuperUserTools finish() gate not found.")
     }
 
-    println("Morphe settings: SuperUserTools console unlocked")
+    patchLog("Morphe settings: SuperUserTools console unlocked")
 }

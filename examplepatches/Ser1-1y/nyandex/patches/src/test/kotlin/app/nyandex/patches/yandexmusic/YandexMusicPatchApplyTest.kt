@@ -23,6 +23,9 @@ import app.nyandex.patches.yandexmusic.misc.fcensor.TAB_LISTENER
 import app.nyandex.patches.yandexmusic.misc.fcensor.TAB_QUERY
 import app.nyandex.patches.yandexmusic.misc.fcensor.fcensorPatch
 import app.nyandex.patches.yandexmusic.misc.haptics.HAPTICS_HOOK
+import app.nyandex.patches.yandexmusic.misc.discord.DISCORD_HOOK
+import app.nyandex.patches.yandexmusic.misc.discord.MEDIA_SESSION
+import app.nyandex.patches.yandexmusic.misc.discord.discordRpcPatch
 import app.nyandex.patches.yandexmusic.misc.haptics.hapticFeedbackPatch
 import app.nyandex.patches.yandexmusic.misc.lyrics.LRCLIB_EXTENSION
 import app.nyandex.patches.yandexmusic.misc.lyrics.lyricsFallbackPatch
@@ -235,6 +238,7 @@ class YandexMusicPatchApplyTest {
                 cleanShareLinksPatch,
                 hapticFeedbackPatch,
                 hidePromoPatch,
+                discordRpcPatch,
             )
 
             val results = runBlocking { patcher().toList() }
@@ -292,6 +296,7 @@ class YandexMusicPatchApplyTest {
         verifyShareLinks(dexFiles)
         verifySettingsAndTabs(dexFiles, output)
         verifyHaptics(dexFiles)
+        verifyDiscord(dexFiles)
         verifyFcensorTab(dexFiles)
         verifyHidePromo(dexFiles)
         verifyMonetTheme(output)
@@ -455,6 +460,10 @@ class YandexMusicPatchApplyTest {
         val classes = dexFiles.flatMap { it.classes }
         val settings = classes.single { it.type == NYANDEX_SETTINGS }
         assertTrue(classes.any { it.type == SETTINGS_ACTIVITY_TYPE }, "Settings activity class was not merged")
+        assertTrue(
+            classes.any { it.type == "Lapp/nyandex/extension/yandexmusic/settings/SettingsSearch;" },
+            "The settings search class was not merged",
+        )
 
         // hideBottomBarTabsPatch turns the tab section on.
         val available = settings.methods.single { it.name == "bottomTabsAvailable" }
@@ -606,6 +615,34 @@ class YandexMusicPatchApplyTest {
             callers(BOTTOM_TABS_HOOK, "filterTabs").single().first.type,
             "The touch override and the tab filter are in different classes",
         )
+    }
+
+    private fun verifyDiscord(dexFiles: List<DexFile>) {
+        val classes = dexFiles.flatMap { it.classes }
+        assertTrue(classes.any { it.type == DISCORD_HOOK }, "Discord extension class was not merged")
+        fun callers(owner: String, name: String) = classes
+            .filter { !it.type.startsWith("Lapp/nyandex/") }
+            .flatMap { classDef -> classDef.methods.filter { method -> calls(method).any { it.isCall(owner, name) } } }
+
+        // Every MediaSession.setMetadata/setPlaybackState call of the app goes through the
+        // extension, which makes the original call itself.
+        for (name in listOf("setMetadata", "setPlaybackState")) {
+            assertEquals(emptyList(), callers(MEDIA_SESSION, name).map { "${it.definingClass}.${it.name}" },
+                "The app still calls MediaSession.$name directly")
+            assertTrue(callers(DISCORD_HOOK, name).isNotEmpty(), "No call of MediaSession.$name was redirected")
+            val hook = classes.single { it.type == DISCORD_HOOK }.methods.single { it.name == name }
+            assertTrue(calls(hook).any { it.isCall(MEDIA_SESSION, name) }, "DiscordRpc.$name does not call the original")
+        }
+        // The user-token login is gone: no localStorage reading, no posing as the Discord Android app.
+        val extensionStrings = classes.filter { it.type.startsWith("Lapp/nyandex/extension/yandexmusic/discord/") }
+            .flatMap { classDef -> classDef.methods.mapNotNull { it.implementation } }
+            .flatMap { it.instructions }
+            .mapNotNull { (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference }
+            .filterIsInstance<com.android.tools.smali.dexlib2.iface.reference.StringReference>()
+            .map { it.string }
+        assertTrue(extensionStrings.none { "localStorage" in it || "Discord-Android" in it || "Discord Android" in it },
+            "The old user-token login is still in the extension")
+        assertTrue(extensionStrings.any { "sdk.social_layer_presence" in it }, "The OAuth scope is missing")
     }
 
     @Test

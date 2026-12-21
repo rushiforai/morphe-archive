@@ -25,6 +25,11 @@ import app.template.patches.shared.pairIPManifestPatch
  *    background checks; the extra no-op below also kills the retained
  *    `checkLicense(Context)` entry point itself (belt-and-suspenders, in case any other
  *    component invokes it). Missing methods are skipped gracefully.
+ *
+ * 20.5 added PairIP's own trial API (`TrialClient` / `checkTrialStatus` /
+ * `handleTrialEnd` / `stopTrial`), but it is only reachable from the licensing-service
+ * callbacks the no-ops above already kill — verified by a dex-wide grep: no caller
+ * outside `com.pairip.**` (docs/materialcapsule.md, 20.5 audit).
  */
 @Suppress("unused")
 val materialCapsuleBypassPairIpPatch = bytecodePatch(

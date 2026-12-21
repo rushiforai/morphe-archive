@@ -10,11 +10,9 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
-val locketExifScrubberPatch = bytecodePatch(
-    name = "Strip upload metadata",
+val locketExifScrubberPatch = bytecodePatch(name = "Strip upload metadata",
     description = "Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads.",
-    default = true
-) {
+    default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketExtraMenuPatch)
@@ -22,14 +20,12 @@ val locketExifScrubberPatch = bytecodePatch(
 
     execute {
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markExifScrubberPatchApplied()V"
-            )
+            addInstruction(1,
+                "invoke-static {}, Lme/toidicakhia/extension/locket/LocketSettings;->markExifScrubberPatchApplied()V")
         }
         LocketStoragePutFileFingerprint.matchSingle().method.addInstruction(
             0,
-            "invoke-static/range {p1 .. p1}, Lme/toidicakhia/extension/locket/privacy/LocketExifScrubber;->scrubBeforeUpload(Landroid/net/Uri;)V"
+            "invoke-static/range {p1 .. p1}, Lme/toidicakhia/extension/locket/privacy/LocketExifScrubber;->scrubBeforeUpload(Landroid/net/Uri;)V",
         )
     }
 }

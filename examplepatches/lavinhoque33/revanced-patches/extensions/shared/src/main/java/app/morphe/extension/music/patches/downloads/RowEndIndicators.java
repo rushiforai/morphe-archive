@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-15.
@@ -52,7 +53,8 @@ public final class RowEndIndicators {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
         params.setMarginStart(Math.round(4 * row.getResources().getDisplayMetrics().density));
         params.setMarginEnd(params.getMarginStart());
-        group.addView(indicator, params);
+        // A recycled playlist row can already have its check. Keep it after the Songs menu in either bind order.
+        group.addView(indicator, indicator instanceof DownloadedCheck ? -1 : 0, params);
         update(group, slot);
         return true;
     }

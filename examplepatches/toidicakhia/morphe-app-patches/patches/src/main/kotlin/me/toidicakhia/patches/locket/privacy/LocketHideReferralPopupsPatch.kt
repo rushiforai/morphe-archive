@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketHideReferralPopupsPatch = locketConfigTogglePatch(
-    name = "Hide rewarded referral popups",
+val locketHideReferralPopupsPatch = locketConfigTogglePatch(name = "Hide rewarded referral popups",
     description = "Stops rewarded-referral popups from appearing. Applies after restart.",
-    category = LocketCategories.PRIVACY,
-    markMethod = "markHideReferralPopupsPatchApplied",
-)
+    category = LocketCategories.PRIVACY, markMethod = "markHideReferralPopupsPatchApplied")

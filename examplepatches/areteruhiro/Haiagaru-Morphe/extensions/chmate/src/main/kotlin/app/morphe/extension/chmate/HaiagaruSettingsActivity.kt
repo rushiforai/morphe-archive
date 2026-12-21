@@ -155,7 +155,7 @@ internal class SettingsScreenController(
         }
         val english = SettingsLanguage.text(activity.getSharedPreferences(WacchoiSearchOptions.PREFS, 0)
             .getString("settingsLanguage", "ja"), java.util.Locale.getDefault(), "ja", "en") == "en"
-        val groups = remember { settingsGroups() }
+        val groups = remember { settingsGroups(activity) }
         val selected = groups.indexOfFirst { selectedSource == it.source }
         val searchQuery = if (selected >= 0) categoryQuery else query
         // Lazy content can be measured after Back has changed the mutable index.
@@ -211,7 +211,7 @@ internal class SettingsScreenController(
         // asynchronous search index is being rebuilt. Keep the same controls/listeners.
         val visibleMatches = remember(matches, indexedScope, selected, indexedQuery, searchQuery, invalidation) {
             if (indexedScope == selected && indexedQuery == searchQuery) matches.filter { (_, option) ->
-                option.control.visibility == android.view.View.VISIBLE && option.available()
+                option.control.visibility == android.view.View.VISIBLE
             }.map { (group, option) -> group to option.refreshed() } else emptyList()
         }
         val homeSearchActions = if (searchQuery.isBlank()) emptyList() else
@@ -291,7 +291,7 @@ internal class SettingsScreenController(
             for ((index, group) in searchGroups.withIndex()) {
                 // Search the entire category tree, including settings under
                 // collapsed subsection headers.
-                flattenedSettingsRows(body(group.source), includeHidden = true).forEach {
+                searchableSettingsRows(body(group.source)).forEach {
                     it.searchRank(terms, searchTexts)?.let { rank -> results[rank].add(group to it) }
                 }
                 if (index == searchGroups.lastIndex) break
@@ -424,13 +424,17 @@ internal class SettingsScreenController(
                             val focusManager = LocalFocusManager.current
                             val openSetting = {
                                 focusManager.clearFocus()
-                                focusLabel = option.label
-                                selectedSource = group.source
-                                categoryQuery = ""
+                                val destination = option.control.getTag(SettingsSection.SEARCH_OPEN_TAG) as? Runnable
+                                if (destination != null) destination.run()
+                                else {
+                                    focusLabel = option.label
+                                    selectedSource = group.source
+                                    categoryQuery = ""
+                                }
                             }
                             Box(Modifier.combinedClickable(onClick = {}, onLongClick = openSetting)) {
                                 SettingsFrame(padded = false) {
-                                    Text(group.title(english), style = MaterialTheme.typography.titleSmall,
+                                    Text(listOf(group.title(english), option.searchTrail).filter { it.isNotBlank() }.joinToString(" > "), style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, top = 10.dp))
                                     TextButton(onClick = openSetting, modifier = Modifier.padding(start = 4.dp)) {
                                         Text(if (english) "Go to setting" else "設定項目へ移動")
@@ -518,7 +522,12 @@ internal fun List<SettingsGroup>.prioritizedForSearch(
     group to query.match("${group.title(english)} $description", cache)
 }.sortedByDescending { it.second }.map { it.first }
 
-internal fun settingsGroups() = settingsGroupList
+internal fun settingsGroups(context: android.content.Context? = Haiagaru.applicationContextForExtension()): List<SettingsGroup> =
+    if (context == null || LegacyAutoReload.supported(context)) settingsGroupList
+    else settingsGroupList.map {
+        if (it.source == "DISPLAY") it.copy(summary = "表示、ツールバー、フィルター",
+            enSummary = "Display, toolbar and filters") else it
+    }
 
 private val settingsGroupList = listOf(
     SettingsGroup("スレッド・HOME", "Threads and HOME", "表示、ツールバー、フィルター、自動リロード", "Display, toolbar, filters and auto-reload", SettingsArea.THREADS, "DISPLAY"),

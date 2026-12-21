@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	ระงับการประมวลผลม้วนฟิล์ม
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	หยุดการประมวลผลม้วนฟิล์มเบื้องหลังการแนะนำการแชร์ ซึ่งจะตรวจสอบรูปภาพและวิดีโอของคุณ พร้อมทั้งอัปโหลดรูปภาพและรายละเอียดเกี่ยวกับสิ่งเหล่านั้น รวมถึงหยุดการรายงานจำนวนรูปภาพและวิดีโอที่คุณมี เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	ป้องกันการสแกนและอัปโหลดสำหรับการตั้งค่า “รับไอเดียสร้างสรรค์สำหรับคุณโดยอนุญาตให้ประมวลผลรูปภาพในม้วนฟิล์มบนคลาวด์” ของ Facebook และป้องกันไม่ให้ Facebook รายงานจำนวนรูปภาพและวิดีโอของคุณ เปิด Facebook ใหม่เพื่อใช้การเปลี่ยนแปลง
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	ระงับเซ็นเซอร์การเคลื่อนไหว
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	ซ่อนโพสต์ตัวละคร AI
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	ซ่อนโพสต์ที่มีตัวละคร AI ของ Meta ซึ่งเป็นแชทบอทที่ผู้คนสร้างขึ้นด้วย Meta AI Studio ปิดไว้โดยค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบบนฟีดจริง
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	ซ่อนโพสต์ที่ครีเอเตอร์ระบุว่าสร้างด้วย AI ด้วยเช่นกัน ไม่ใช่เฉพาะโพสต์ที่ Facebook ตรวจพบเอง ปิดไว้โดยค่าเริ่มต้นเนื่องจากยังไม่ได้รับการทดสอบบนฟีดจริง
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	ซ่อนโพสต์ที่ Facebook หรือผู้สร้างระบุว่าสร้างด้วย AI รวมทั้งโพสต์จากเพจที่ Facebook ติดป้ายว่าสร้างด้วย AI แม้จะมีคนแชร์โพสต์นั้น ปิดไว้โดยค่าเริ่มต้น
 Return to regular Facebook	กลับสู่ Facebook ตามปกติ
 Restore the normal tabs at the next restart. Your other settings stay saved.	คืนค่าแท็บปกติเมื่อรีสตาร์ทครั้งถัดไป การตั้งค่าอื่นๆ ของคุณจะยังคงได้รับการบันทึกไว้
 Marketplace and Events only are off. Restart Facebook.	ปิดโหมดเฉพาะ Marketplace และงานกิจกรรมแล้ว รีสตาร์ท Facebook
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	ซ่อนป้ายสัญลักษณ์แ�
 Hide the Groups tab badge	ซ่อนป้ายสัญลักษณ์แท็บกลุ่ม
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	ซ่อนป้ายสัญลักษณ์ของแท็บอื่นๆ
+Hide tab sparkles	ซ่อนประกายบนแท็บ
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	ซ่อนประกายสีน้ำเงินรอบ Marketplace และแท็บอื่นๆ การตั้งค่าจุดและตัวเลขยังคงเดิม
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	ซ่อนจำนวนแจ้งเตือนบนไอคอนแอป
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	ลบโพสต์ของคุณทีละห
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	เก็บรายการโพสต์ของคุณที่โปรไฟล์ของคุณแสดงขณะเลื่อนดู เพื่อให้คุณเลือกบางโพสต์แล้วลบได้ จะไม่มีอะไรถูกลบจนกว่าคุณจะแตะ ลบ ใต้รายการ
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	จำนวนที่ลบต่อวัน
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	จำนวนโพสต์สูงสุดที่ลบได้ในหนึ่งวัน ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	สูงสุด %1$s โพสต์ต่อวัน ทีละโพสต์ทุก 3 วินาที
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	โพสต์และการตรวจสอบความคิดเห็นใช้ขีดจำกัดร่วมกันที่ %1$s ถึง %2$s ครั้งต่อวัน เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	สูงสุด %1$s ครั้งต่อวัน ห่างกัน 3 วินาที หากเกิดข้อผิดพลาดจะจำกัดที่ 25 ครั้งต่อวัน ห่างกัน 5 วินาที
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	ความคิดเห็นของคุณ
+Review archived stories	ตรวจสอบสตอรี่ที่เก็บไว้
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	เปิดเมนูของสตอรี่แต่ละเรื่องในคลังเพื่อเพิ่มไว้ที่นี่ ยืนยันการลบทีละเรื่องใน Facebook
+Story archive	คลังสตอรี่
+Review next	ตรวจสอบรายการถัดไป
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	กดความคิดเห็นของคุณค้างไว้ หาก Facebook มีตัวเลือกลบ ความคิดเห็นนั้นจะปรากฏที่นี่ ยืนยันการลบทีละรายการใน Facebook
+Couldn't open the story archive.	เปิดคลังสตอรี่ไม่ได้
+Daily limit reached.	ถึงขีดจำกัดรายวันแล้ว
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	โพสต์ของคุณที่จะลบ
 # context: summary of the Your posts to delete row (#635)
@@ -3846,3 +3857,5 @@ Daily cancellation limit reached.	ยกเลิกครบจำนวนท�
 The list changed. Review sent requests again.	รายการเปลี่ยนไป โปรดตรวจสอบคำขอที่ส่งแล้วอีกครั้ง
 Keep story order	คงลำดับสตอรี่
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	สตอรี่ใหม่จะอยู่ท้ายแถวจนกว่าคุณจะดึงหน้าหลักลงเพื่อรีเฟรชหรือเปิด Facebook ใหม่ ลำดับความสำคัญของสตอรี่ที่ตั้งไว้ยังคงใช้ได้
+Local profile badge	เครื่องหมายโปรไฟล์เฉพาะเครื่อง
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	เมื่อเปิดโปรไฟล์ของคุณครั้งถัดไป จะมีเครื่องหมายถูกสีฟ้าข้างชื่อคุณ มีแค่คุณที่เห็นบนโทรศัพท์เครื่องนี้ เครื่องหมายนี้ไม่ได้ยืนยันบัญชีของคุณ

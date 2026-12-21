@@ -36,18 +36,8 @@ public final class LocketHistoryMoment {
     public final boolean isOwn;
     public final boolean isVideo;
 
-    public LocketHistoryMoment(
-            String uid,
-            String authorUid,
-            String senderName,
-            String thumbnailUrl,
-            String videoUrl,
-            String caption,
-            String overlayText,
-            long dateSeconds,
-            boolean isOwn,
-            boolean isVideo
-    ) {
+    public LocketHistoryMoment(String uid, String authorUid, String senderName, String thumbnailUrl, String videoUrl,
+            String caption, String overlayText, long dateSeconds, boolean isOwn, boolean isVideo) {
         this.uid = safeTrim(uid);
         this.authorUid = safeTrim(authorUid);
         this.senderName = safeTrim(senderName);

@@ -1,91 +1,132 @@
 package app.bigyank.patches.shealth
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import com.android.tools.smali.dexlib2.AccessFlags
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.findMutableMethodOf
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-internal fun BytecodePatchContext.stubReturnFalse(fingerprint: Fingerprint) {
-    stubZeroReturn(fingerprint, returnObject = false)
+/**
+ * Shared scan and stub helpers for the shealth patches.
+ *
+ * Stubs are written with the patcher's `returnEarly`, which inserts the return
+ * at index 0 of the method: the original body stays as dead code and every try
+ * block keeps covering its original range, so there is no stale try/catch
+ * handling to do (the v1.0.4 VerifyError class of bug is impossible here).
+ */
+
+/** What a content-scanned stub returns. */
+internal enum class StubReturn { ZERO, NULL, VOID }
+
+// ── Fingerprint stubs ────────────────────────────────────────────────────────
+
+/**
+ * Return the zero of the method's own type: `false` for `Z`, `0` for `I`
+ * (`checkWarrantyBit` and friends are int-valued). `returnEarly` type-checks,
+ * so a boolean cannot stand in for an int.
+ */
+internal fun Fingerprint.returnZero() = method.returnZero()
+
+/** For methods returning an object (or a String code) — always return null. */
+internal fun Fingerprint.returnNull() = method.returnEarly(null)
+
+/**
+ * Stub when the fingerprint resolves. The *lookup* may miss (per-version
+ * layouts) and that is tolerated; a stub failure on a resolved method is not —
+ * it would silently skip a gate.
+ */
+internal fun Fingerprint.returnZeroIfPresent() {
+    methodOrNull?.returnZero()
 }
 
-/** Stub when present; skip silently when the target APK uses a different Health version layout. */
-internal fun BytecodePatchContext.stubReturnFalseIfPresent(fingerprint: Fingerprint) {
-    runCatching { stubReturnFalse(fingerprint) }
+internal fun Fingerprint.returnNullIfPresent() {
+    methodOrNull?.returnEarly(null)
 }
 
-internal fun BytecodePatchContext.replaceMethodBodyIfPresent(fingerprint: Fingerprint, stubBody: String) {
-    runCatching { replaceMethodBody(fingerprint, stubBody) }
+private fun MutableMethod.returnZero() {
+    when (returnType) {
+        "Z" -> returnEarly(false)
+        "I" -> returnEarly(0)
+        else -> throw PatchException("$definingClass->$name returns $returnType; only Z and I can be zeroed")
+    }
 }
 
-internal fun BytecodePatchContext.stubZeroReturnIfPresent(fingerprint: Fingerprint, returnObject: Boolean) {
-    runCatching { stubZeroReturn(fingerprint, returnObject) }
-}
+// ── Content-scan stubs ───────────────────────────────────────────────────────
 
-internal fun BytecodePatchContext.stubReturnVoid(fingerprint: Fingerprint) {
-    replaceMethodBody(fingerprint, "return-void")
-}
+/**
+ * Scan every class passing [classGate] with [match] (class-level gate, cheap —
+ * runs before any body is touched) and stub each method for which [match]
+ * returns a [StubReturn]. Classes without hits are never made mutable.
+ */
+internal fun stubMatches(
+    classGate: (ClassDef) -> Boolean,
+    match: (ClassDef, Method) -> StubReturn?,
+) {
+    classDefForEach { classDef ->
+        if (!classGate(classDef)) return@classDefForEach
+        val stubs = classDef.methods.mapNotNull { method -> match(classDef, method)?.let { method to it } }
+        if (stubs.isEmpty()) return@classDefForEach
 
-internal fun BytecodePatchContext.stubZeroReturn(fingerprint: Fingerprint, returnObject: Boolean) {
-    fingerprint.method.apply {
-        fun replaceBodyInPlace(body: String) {
-            val impl = implementation as? MutableMethodImplementation
-                ?: throw PatchException("Failed to replace $name: no method implementation")
-            impl.clearExceptionHandlers()
-            removeInstructions(0, impl.instructions.count())
-            addInstructions(0, body)
-        }
-
-        val registerCount = if (AccessFlags.STATIC.isSet(accessFlags)) {
-            maxOf(1, parameters.size)
-        } else {
-            maxOf(1, parameters.size + 1)
-        }
-        val returnInsn = if (returnObject) "return-object v0" else "return v0"
-        val stubBody = "const/4 v0, 0x0\n$returnInsn"
-        val freshImpl = MutableMethodImplementation(registerCount).apply {
-            addInstruction(BuilderInstruction11n(Opcode.CONST_4, 0, 0))
-            addInstruction(
-                BuilderInstruction11x(
-                    if (returnObject) Opcode.RETURN_OBJECT else Opcode.RETURN,
-                    0,
-                ),
-            )
-        }
-
-        val replaced = runCatching {
-            val field = javaClass.getDeclaredField("implementation")
-            field.isAccessible = true
-            field.set(this@apply, freshImpl)
-            true
-        }.getOrDefault(false)
-
-        if (!replaced) {
-            replaceBodyInPlace(stubBody)
+        val mutableClass = mutableClassDefBy(classDef)
+        stubs.forEach { (method, value) ->
+            val mutableMethod = mutableClass.findMutableMethodOf(method)
+            when (value) {
+                StubReturn.ZERO -> mutableMethod.returnZero()
+                StubReturn.NULL -> mutableMethod.returnEarly(null)
+                StubReturn.VOID -> mutableMethod.returnEarly()
+            }
         }
     }
 }
 
-internal fun BytecodePatchContext.replaceMethodBody(fingerprint: Fingerprint, stubBody: String) {
-    fingerprint.method.apply {
-        val impl = implementation as? MutableMethodImplementation
-            ?: throw PatchException("Failed to replace $name: no method implementation")
-        impl.clearExceptionHandlers()
-        removeInstructions(0, impl.instructions.count())
-        addInstructions(0, stubBody)
+// ── Instruction inspection (shared by the scan heuristics) ───────────────────
+
+internal fun Method.stringConstants(): Set<String> {
+    val impl = implementation ?: return emptySet()
+    return impl.instructions.mapNotNull { instruction ->
+        when (instruction.opcode) {
+            Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO ->
+                (instruction as ReferenceInstruction).reference as? StringReference
+            else -> null
+        }?.string
+    }.toSet()
+}
+
+internal fun Method.referencesType(typeSuffix: String): Boolean {
+    val impl = implementation ?: return false
+    return impl.instructions.any { instruction ->
+        if (instruction.opcode != Opcode.CONST_CLASS) return@any false
+        val ref = (instruction as ReferenceInstruction).reference as? TypeReference ?: return@any false
+        ref.type.contains(typeSuffix)
     }
 }
 
-private fun MutableMethodImplementation.clearExceptionHandlers() {
-    val tryBlocksField = MutableMethodImplementation::class.java.getDeclaredField("tryBlocks")
-    tryBlocksField.isAccessible = true
-    @Suppress("UNCHECKED_CAST")
-    (tryBlocksField.get(this) as java.util.ArrayList<*>).clear()
+internal fun Method.referencesMethod(definingClassSuffix: String, name: String): Boolean {
+    val impl = implementation ?: return false
+    return impl.instructions.any { instruction ->
+        val opcode = instruction.opcode
+        if (opcode != Opcode.INVOKE_STATIC &&
+            opcode != Opcode.INVOKE_VIRTUAL &&
+            opcode != Opcode.INVOKE_DIRECT &&
+            opcode != Opcode.INVOKE_INTERFACE
+        ) {
+            return@any false
+        }
+        val ref = (instruction as ReferenceInstruction).reference as? MethodReference ?: return@any false
+        ref.name == name && ref.definingClass.contains(definingClassSuffix)
+    }
+}
+
+internal fun Method.usesOpcode(opcode: Opcode): Boolean {
+    val impl = implementation ?: return false
+    return impl.instructions.any { it.opcode == opcode }
 }

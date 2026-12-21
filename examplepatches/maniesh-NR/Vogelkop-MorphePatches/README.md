@@ -4,6 +4,11 @@
 
 # Vogelkop-MorphePatches
 
+> **Startup warning for v1.3.0** · Users have reported force closes, including
+> [Opera 103.3.5234.91185 on Android 16](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/4).
+> A listed patch target does not guarantee a successful launch. See the
+> [compatibility results and open issues](docs/compatibility-status.md) before installing.
+
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
 and whose mating call is able to mimic complex sounds (including car alarms,
@@ -243,30 +248,20 @@ your bundle declares its app targets.
 
 ## If a patched build crashes on launch (v1.2.4+)
 
-Since v1.2.4 the *Startup diagnostics* patch (default on) makes every patched
-build report its own crashes — no `adb logcat`, no root, no PC needed:
+You can report a crash **without a log**. Please include the Opera variant
+and exact version, Android version, patch bundle version, selected patches
+and the last screen you saw. If you already know a combination that works,
+tell us what changed. You do not need to wipe app data or repeat a crash.
 
-1. Install the patched APK and open it (it may crash — that is fine).
-2. Open any file manager and go to
-   `Android/data/<package>/files/vogelkop-diag.log`
-   (e.g. `Android/data/com.opera.browser/files/vogelkop-diag.log` for Opera,
-   `com.opera.browser.beta` for Beta, `com.opera.gx` for GX). On some devices
-   the path is under the internal storage root's `Android/data/…` folder.
-3. Share the file. It contains:
-   - a **breadcrumb trail** of how far startup got
-     (`attach-base-context` → `app-onCreate entered` → `app-onCreate completed`);
-   - the **full stack trace of every uncaught crash**, with thread, process
-     and timestamp;
-   - device model, Android version, app version;
-   - `apk-signature-sha256` (the certificate the APK actually carries), the
-     `signature-spoof state` (`ok(creator-proxy)` / `ok(no-creator-proxy)` /
-     `failed:<throwable>` / `absent`) and the certificate the spoof presents —
-     together these prove whether *Spoof app signature* engaged at runtime.
+With *Startup diagnostics* enabled, a log may be available at
+`Android/data/<package>/files/vogelkop-diag.log`. An early crash can happen
+before the handler starts, and your file manager may not show the directory.
+A missing file is useful information too.
 
-The diagnostics never alter app behavior and never throw; the crash handler
-chains to Opera's own breakpad handler, so Opera's crash reporting keeps
-working. On the next successful launch the log simply shows the breadcrumb
-trail.
+Please keep full device logs and diagnostic files private. If you choose to
+include an excerpt, share only the relevant exception type and a few stack
+frames after removing personal information, URLs, account identifiers and
+tokens. [See current reports](docs/compatibility-status.md#startup-reports).
 
 ## Limitations & honest notes
 

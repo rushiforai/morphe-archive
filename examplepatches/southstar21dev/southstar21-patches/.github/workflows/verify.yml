@@ -1,12 +1,14 @@
 name: Verify patches
 
 # Patches every supported version of every app (Instagram, YouTube Music) with the same Morphe Patcher
-# that Morphe Manager uses, and fails if any of that app's patches doesn't apply. Runs before each
-# release, and can be started by hand.
+# that Morphe Manager uses, and fails if any of that app's patches doesn't apply, if an optional
+# hook that a patch leaves out when it doesn't match went missing on a build where it's expected
+# (.github/hooks, checked by .github/scripts/check_hooks.sh), or if a unit test fails. Runs before
+# each release, and can be started by hand.
 #
 # The APKMs can't live in this public repo, so they're release assets of a private repo:
 #   repo:  vars.TEST_APKS_REPO (default southstar21dev/test-apks)
-#   tag:   <app>-<version> (instagram-457.0.0.55.73, youtubemusic-9.46.51),
+#   tag:   <app>-<version> (instagram-459.0.0.47.68, youtubemusic-9.46.51),
 #          holding each build of
 #          that version (one .apkm per version code, as builds of one version are obfuscated
 #          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm
@@ -29,23 +31,28 @@ env:
   # Morphe CLI v2.6.3 runs morphe-patcher 2.8.2, the patcher in Morphe Manager 2.10.2.
   # Keep this in step with the patcher Morphe Manager ships.
   MORPHE_CLI_VERSION: v2.6.3
+  # SHA-256 of the downloads below, the release publishes no checksums. Update with the version.
+  MORPHE_CLI_SHA256: 21f8c7a3f92a809d1d0f1927e6cd132eb3c0b5cc044341f55a3892ae90254628
   TEST_APKS_REPO: ${{ vars.TEST_APKS_REPO || 'southstar21dev/test-apks' }}
   # Morphe Patches, for apps whose patches only build together with some of them (see APPS).
   # Pinned, so a Morphe release can't break ours unnoticed; it needs the patcher above.
   MORPHE_PATCHES_VERSION: v2.3.0
+  MORPHE_PATCHES_SHA256: 1c37549274a2b6cf7f2e3e099d9b8cb641880b8a7dac323a95638a06bb4509a9
   # Each app: <folder under patches/.../patches/>:<package name>:<display name>[:<Morphe Patches>],
-  # with _ for spaces. Its supported versions are read from that folder's shared/Constants.kt.
-  # The optional last part lists Morphe Patches (comma separated) applied along with ours, for
-  # apps whose patches stop the build without them: YouTube Music needs GmsCore support.
+  # with _ for spaces. Its supported versions are the ones patches-list.json names for the package.
+  # The optional last part says which Morphe Patches are applied along with ours, for apps whose
+  # patches stop the build without them, as runs separated by +: a comma separated list of patch
+  # names applies only those (YouTube Music needs GmsCore support), and default applies Morphe
+  # Patches' default set, as most people patch it, so clashes with their hooks show up too.
   APPS: >-
     instagram:com.instagram.android:Instagram
-    youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:GmsCore_support
+    youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:GmsCore_support+default
 
 jobs:
   verify:
     name: Patch supported versions
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check for test APKs
         id: apks
@@ -66,33 +73,30 @@ jobs:
         if: steps.apks.outputs.available == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # The CLI below has to run the patcher these patches are built for.
-      - name: Check the patcher version
+      # Only dev and main write the Gradle cache; other branches read the one main wrote.
+      - name: Set up the build
         if: steps.apks.outputs.available == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: .github/scripts/check_patcher_version.sh "$MORPHE_CLI_VERSION"
-
-      - name: Setup Java
-        if: steps.apks.outputs.available == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: ./.github/actions/setup
         with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      # Only dev and main write the cache; other branches read the one main wrote.
-      - name: Setup Gradle
-        if: steps.apks.outputs.available == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
+          check-patcher-version: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
       - name: Build patches
         if: steps.apks.outputs.available == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        # Also writes patches-list.json, which names every patch.
+        # Also writes patches-list.json, which names every patch and the app versions it supports.
         run: ./gradlew generatePatchesList --no-daemon
+
+      # The same tests ci.yml runs on other branches: dev and main are only checked here.
+      - name: Run the unit tests
+        if: steps.apks.outputs.available == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew :buildSrc:test test --no-daemon
+          node --test .github/scripts/*.test.mjs
 
       - name: Download Morphe CLI
         if: steps.apks.outputs.available == 'true'
@@ -101,6 +105,7 @@ jobs:
         run: |
           gh release download "$MORPHE_CLI_VERSION" -R MorpheApp/morphe-cli -p '*-all.jar' -D "$RUNNER_TEMP/cli"
           mv "$RUNNER_TEMP"/cli/*-all.jar "$RUNNER_TEMP/morphe-cli.jar"
+          echo "$MORPHE_CLI_SHA256  $RUNNER_TEMP/morphe-cli.jar" | sha256sum -c -
 
       - name: Download Morphe Patches
         if: steps.apks.outputs.available == 'true'
@@ -109,30 +114,65 @@ jobs:
         run: |
           gh release download "$MORPHE_PATCHES_VERSION" -R MorpheApp/morphe-patches -p 'patches-*.mpp' -D "$RUNNER_TEMP/morphe"
           mv "$RUNNER_TEMP"/morphe/patches-*.mpp "$RUNNER_TEMP/morphe-patches.mpp"
+          echo "$MORPHE_PATCHES_SHA256  $RUNNER_TEMP/morphe-patches.mpp" | sha256sum -c -
 
-      - name: Download supported APKMs
+      # The tag and the name and size of each asset of every supported version, hashed into the
+      # key of the cache below: a replaced or added APKM changes it.
+      - name: List supported APKMs
+        id: apk-list
         if: steps.apks.outputs.available == 'true'
         env:
           GH_TOKEN: ${{ secrets.TEST_APKS_TOKEN }}
         run: |
+          : > "$RUNNER_TEMP/apk-tags.txt"
+          : > "$RUNNER_TEMP/apk-assets.txt"
           for app in $APPS; do
-            IFS=: read -r folder _ label <<< "$app"
+            IFS=: read -r folder package label _ <<< "$app"
             label=${label//_/ }
-            constants="patches/src/main/kotlin/app/southstar21/patches/$folder/shared/Constants.kt"
-            versions=$(grep -oE 'version = "[^"]+"' "$constants" | sed -E 's/version = "(.*)"/\1/')
+            # The versions the patches name for this app (any version, offered as experimental, has none).
+            versions=$(jq -r --arg p "$package" \
+              '[.patches[].compatiblePackages[] | select(.packageName == $p) | .targets[]? | .version // empty] | unique | .[]' \
+              patches-list.json)
             if [ -z "$versions" ]; then
-              echo "::error::No supported $label versions found in $constants"
+              echo "::error::No supported $label versions found in patches-list.json"
               exit 1
             fi
-            mkdir -p "$RUNNER_TEMP/apks/$folder"
             for version in $versions; do
-              if ! gh release download "$folder-$version" -R "$TEST_APKS_REPO" -p '*.apkm' -D "$RUNNER_TEMP/apks/$folder"; then
+              if ! assets=$(gh release view "$folder-$version" -R "$TEST_APKS_REPO" --json assets \
+                --jq '.assets[] | select(.name | endswith(".apkm")) | "\(.name) \(.size)"'); then
                 echo "::error title=Missing APKM::Add $label $version as a release tagged $folder-$version in $TEST_APKS_REPO"
                 exit 1
               fi
+              echo "$folder $version $label" >> "$RUNNER_TEMP/apk-tags.txt"
+              printf '%s-%s\n%s\n' "$folder" "$version" "$assets" | sort >> "$RUNNER_TEMP/apk-assets.txt"
             done
           done
-          ls -laR "$RUNNER_TEMP/apks"
+          echo "key=apkms-$(sha256sum "$RUNNER_TEMP/apk-assets.txt" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the APKMs
+        id: apk-cache
+        if: steps.apks.outputs.available == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/apks
+          key: ${{ steps.apk-list.outputs.key }}
+
+      - name: Download supported APKMs
+        if: steps.apks.outputs.available == 'true' && steps.apk-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.TEST_APKS_TOKEN }}
+        run: |
+          while read -r folder version label; do
+            mkdir -p "$RUNNER_TEMP/apks/$folder"
+            if ! gh release download "$folder-$version" -R "$TEST_APKS_REPO" -p '*.apkm' -D "$RUNNER_TEMP/apks/$folder"; then
+              echo "::error title=Missing APKM::Add $label $version as a release tagged $folder-$version in $TEST_APKS_REPO"
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/apk-tags.txt"
+
+      - name: Show the APKMs
+        if: steps.apks.outputs.available == 'true'
+        run: ls -laR "$RUNNER_TEMP/apks"
 
       - name: Patch
         if: steps.apks.outputs.available == 'true'
@@ -145,7 +185,7 @@ jobs:
           {
             echo "## Patch verification"
             echo
-            echo "Morphe CLI $MORPHE_CLI_VERSION, $(basename "$patches")"
+            echo "Morphe CLI $MORPHE_CLI_VERSION, $(basename "$patches"), Morphe Patches $MORPHE_PATCHES_VERSION"
           } >> "$GITHUB_STEP_SUMMARY"
 
           for app in $APPS; do
@@ -156,70 +196,101 @@ jobs:
             # the app it's patching.)
             names=$(jq -r --arg p "$package" \
               '[.patches[] | select(any(.compatiblePackages[]; .packageName == $p)) | .name] | unique | .[]' patches-list.json)
-            enable=()
-            while IFS= read -r name; do [ -n "$name" ] && enable+=(-e "$name"); done <<< "$names"
-            # Plus only the named Morphe Patches, for apps that need them.
-            if [ -n "$morphe" ]; then
-              enable+=(-p "$RUNNER_TEMP/morphe-patches.mpp" --exclusive)
-              IFS=, read -ra extra <<< "${morphe//_/ }"
-              for name in "${extra[@]}"; do enable+=(-e "$name"); done
-            fi
+            ours=()
+            while IFS= read -r name; do [ -n "$name" ] && ours+=(-e "$name"); done <<< "$names"
             expected=$(printf '%s\n' "$names" | jq -R . | jq -s 'map(select(length > 0))')
             total=$(echo "$expected" | jq 'length')
+            # One run with ours alone, or one per set of Morphe Patches named in APPS.
+            runs=("")
+            [ -n "$morphe" ] && IFS=+ read -ra runs <<< "$morphe"
 
             for apkm in "$RUNNER_TEMP/apks/$folder"/*.apkm; do
               # APKMirror names: <package>_<version>-<version code>_..., shown as "<version> (<code>)".
               name=$(basename "$apkm" .apkm)
               code=$(echo "$name" | sed -E 's/^[^_]+_[^-]+-([0-9]+).*/\1/')
-              version="$(echo "$name" | sed -E 's/^[^_]+_([^-]+)-.*/\1/') ($code)"
-              result="$RUNNER_TEMP/result-$folder-$code.json"
-              echo "::group::$label $version"
-              java -jar "$RUNNER_TEMP/morphe-cli.jar" patch \
-                -p "$patches" \
-                "${enable[@]}" \
-                --continue-on-error \
-                -r "$result" \
-                -o "$RUNNER_TEMP/patched-$folder-$code.apk" \
-                -t "$RUNNER_TEMP/tmp-$folder-$code" \
-                "$apkm" || true
-              echo "::endgroup::"
+              version_name=$(echo "$name" | sed -E 's/^[^_]+_([^-]+)-.*/\1/')
+              version="$version_name ($code)"
 
-              {
-                echo
-                echo "### $label $version"
-                echo
-                echo "| Patch | Result |"
-                echo "|---|---|"
-              } >> "$GITHUB_STEP_SUMMARY"
+              for n in "${!runs[@]}"; do
+                run=${runs[$n]}
+                enable=("${ours[@]}")
+                case "$run" in
+                  "") with= ;;
+                  # Morphe Patches' default set next to ours.
+                  default)
+                    enable+=(-p "$RUNNER_TEMP/morphe-patches.mpp")
+                    with=", with Morphe Patches' default patches"
+                    ;;
+                  # Only the named Morphe Patches, for apps that need them.
+                  *)
+                    enable+=(-p "$RUNNER_TEMP/morphe-patches.mpp" --exclusive)
+                    IFS=, read -ra extra <<< "${run//_/ }"
+                    for extra_name in "${extra[@]}"; do enable+=(-e "$extra_name"); done
+                    with=", with Morphe Patches' ${run//_/ }"
+                    ;;
+                esac
+                title="$label $version$with"
+                result="$RUNNER_TEMP/result-$folder-$code-$n.json"
+                log="$RUNNER_TEMP/log-$folder-$code-$n.txt"
+                echo "::group::$title"
+                java -jar "$RUNNER_TEMP/morphe-cli.jar" patch \
+                  -p "$patches" \
+                  "${enable[@]}" \
+                  --continue-on-error \
+                  -r "$result" \
+                  -o "$RUNNER_TEMP/patched-$folder-$code-$n.apk" \
+                  -t "$RUNNER_TEMP/tmp-$folder-$code-$n" \
+                  "$apkm" 2>&1 | tee "$log" || true
+                echo "::endgroup::"
 
-              if [ ! -f "$result" ]; then
-                echo "::error title=$label $version::The CLI wrote no result, see the log above"
-                echo "| | No result, see the log |" >> "$GITHUB_STEP_SUMMARY"
-                failed=1
-                continue
-              fi
+                {
+                  echo
+                  echo "### $title"
+                  echo
+                  echo "| Patch | Result |"
+                  echo "|---|---|"
+                } >> "$GITHUB_STEP_SUMMARY"
 
-              jq -r '.appliedPatches[] | "| \(.) | ✅ Applied |"' "$result" >> "$GITHUB_STEP_SUMMARY"
-              jq -r '.failedPatches[] | "| \(.name) | ❌ \(.error | split("\n")[0] | gsub("\\|"; "\\\\|")) |"' "$result" >> "$GITHUB_STEP_SUMMARY"
+                if [ ! -f "$result" ]; then
+                  echo "::error title=$title::The CLI wrote no result, see the log above"
+                  echo "| | No result, see the log |" >> "$GITHUB_STEP_SUMMARY"
+                  failed=1
+                  continue
+                fi
 
-              jq -r '.failedPatches[] | "::error title=\(.name) failed on '"$label $version"'::\(.error | split("\n")[0])"' "$result"
-              if [ "$(jq -r '.success' "$result")" != "true" ] || [ "$(jq '.failedPatches | length' "$result")" != "0" ]; then
-                reason=$(jq -r '.failureReason // empty' "$result")
-                [ -n "$reason" ] && echo "::error title=$label $version::$reason"
-                failed=1
-              fi
+                # Next to Morphe Patches, theirs are only counted, unless one fails.
+                if [ -z "$run" ]; then
+                  jq -r '.appliedPatches[] | "| \(.) | ✅ Applied |"' "$result" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  jq -r --argjson expected "$expected" \
+                    '.appliedPatches[] | select(IN($expected[])) | "| \(.) | ✅ Applied |"' "$result" >> "$GITHUB_STEP_SUMMARY"
+                  others=$(jq --argjson expected "$expected" '.appliedPatches - $expected | length' "$result")
+                  echo "| $others of Morphe Patches | ✅ Applied |" >> "$GITHUB_STEP_SUMMARY"
+                fi
+                jq -r '.failedPatches[] | "| \(.name) | ❌ \(.error | split("\n")[0] | gsub("\\|"; "\\\\|")) |"' "$result" >> "$GITHUB_STEP_SUMMARY"
 
-              # A patch of this app that was skipped is neither applied nor failed.
-              missing=$(jq -r --argjson expected "$expected" \
-                '$expected - .appliedPatches - [.failedPatches[].name] | .[]' "$result")
-              if [ -n "$missing" ]; then
-                while IFS= read -r name; do
-                  echo "| $name | ⚠️ Not applied |" >> "$GITHUB_STEP_SUMMARY"
-                  echo "::error title=$name skipped on $label $version::The patch was not applied"
-                done <<< "$missing"
-                failed=1
-              fi
-              echo "Applied $(jq '.appliedPatches | length' "$result") of $total patches on $label $version"
+                jq -r '.failedPatches[] | "::error title=\(.name) failed on '"$title"'::\(.error | split("\n")[0])"' "$result"
+                if [ "$(jq -r '.success' "$result")" != "true" ] || [ "$(jq '.failedPatches | length' "$result")" != "0" ]; then
+                  reason=$(jq -r '.failureReason // empty' "$result")
+                  [ -n "$reason" ] && echo "::error title=$title::$reason"
+                  failed=1
+                fi
+
+                # A patch of this app that was skipped is neither applied nor failed.
+                missing=$(jq -r --argjson expected "$expected" \
+                  '$expected - .appliedPatches - [.failedPatches[].name] | .[]' "$result")
+                if [ -n "$missing" ]; then
+                  while IFS= read -r name; do
+                    echo "| $name | ⚠️ Not applied |" >> "$GITHUB_STEP_SUMMARY"
+                    echo "::error title=$name skipped on $title::The patch was not applied"
+                  done <<< "$missing"
+                  failed=1
+                fi
+                echo "Applied $(jq --argjson expected "$expected" '.appliedPatches - (.appliedPatches - $expected) | length' "$result") of $total patches on $title"
+
+                # The optional hooks, against the ones this build is expected to have.
+                .github/scripts/check_hooks.sh ".github/hooks/$folder-$version_name-$code.txt" "$log" "$title" || failed=1
+              done
             done
           done
 

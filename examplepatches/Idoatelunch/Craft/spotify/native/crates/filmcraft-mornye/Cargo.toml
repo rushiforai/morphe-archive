@@ -1,0 +1,29 @@
+[package]
+name = "filmcraft-mornye"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "GPL-3.0-only"
+publish.workspace = true
+
+[lib]
+name = "filmcraft_mornye"
+crate-type = ["cdylib"]
+
+[dependencies]
+aes.workspace = true
+base64.workspace = true
+claxon.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+jni = { version = "0.21.1", default-features = false }
+mornye-core.workspace = true
+mornye-extensions.workspace = true
+num-bigint = "0.4"
+serde_json.workspace = true
+sha1.workspace = true
+shannon = "=0.2.0"
+zeroize.workspace = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"

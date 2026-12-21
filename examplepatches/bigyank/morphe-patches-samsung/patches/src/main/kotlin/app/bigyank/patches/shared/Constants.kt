@@ -17,7 +17,9 @@ object Constants {
             AppTarget(version = "7.00.0.107"),
             // Previous 6.3x stable
             AppTarget(version = "6.32.0.001"),
-            AppTarget(version = "6.31.3.013"),
+            // minSdk read from the APK manifest; the patcher's validator rejects
+            // a target without it. Not checked for the versions above.
+            AppTarget(version = "6.31.3.013", minSdk = 29),
         ),
     )
 }

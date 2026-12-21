@@ -5,6 +5,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Handler;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
@@ -33,6 +38,13 @@ public final class NiagaraWeatherBridge {
 
     private static final String TAG = "WeatherBridge";
     private static final long BIND_TIMEOUT_MS = 15_000L;
+    /** WeatherMaster is asked to refresh when its data is older than this (its own web limit). */
+    private static final long REFRESH_AFTER_MS = 15L * 60L * 1000L;
+    /** How often the watcher looks for stale data, and the first look after startup. */
+    private static final long CHECK_INTERVAL_MS = 5L * 60L * 1000L;
+    private static final long FIRST_CHECK_DELAY_MS = 20_000L;
+    /** After an automatic request that did not bring fresh data, wait this long to try again. */
+    private static final long RETRY_AFTER_NO_PROGRESS_MS = 15L * 60L * 1000L;
     /** A reused payload is dropped after this long, so a removed WeatherMaster stops showing old data. */
     private static final long REUSE_MAX_AGE_MS = 3L * 60L * 60L * 1000L;
 
@@ -47,6 +59,9 @@ public final class NiagaraWeatherBridge {
     // Strong on purpose: a weak reference had been cleared by the time the broadcast arrived.
     // Niagara keeps one weather repository for the life of the process, so nothing is leaked.
     private static volatile Object repository;
+    private static volatile boolean watching;
+    private static volatile long nextAutoPullAt;
+    private static final AtomicBoolean autoPulling = new AtomicBoolean();
     private static volatile String lastGood;
     private static volatile long lastGoodAt;
 
@@ -59,6 +74,116 @@ public final class NiagaraWeatherBridge {
             return;
         }
         repository = repo;
+    }
+
+    /** Same, with a context, which also starts the stale data watcher. */
+    public static void onRepositoryCreated(Object repo, Context context) {
+        onRepositoryCreated(repo);
+        startWatching(context);
+    }
+
+    // ---- Stale data watcher -----------------------------------------------------------------
+
+    /**
+     * Niagara asks WeatherMaster for fresh weather by itself when what it has is older than 15
+     * minutes and the internet is reachable: every few minutes, when a network becomes usable
+     * and when the phone is unlocked. WeatherMaster still applies its own limit on web requests.
+     */
+    private static synchronized void startWatching(Context context) {
+        if (watching || context == null) {
+            return;
+        }
+        watching = true;
+        final Context app = context.getApplicationContext() != null
+            ? context.getApplicationContext() : context;
+        final Handler main = new Handler(Looper.getMainLooper());
+        main.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                checkStale(app);
+                main.postDelayed(this, CHECK_INTERVAL_MS);
+            }
+        }, FIRST_CHECK_DELAY_MS);
+
+        try {
+            ConnectivityManager manager =
+                (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            manager.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                    if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                        checkStale(app);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "could not watch the network", t);
+        }
+        try {
+            app.registerReceiver(new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent intent) {
+                    checkStale(app);
+                }
+            }, new IntentFilter(Intent.ACTION_USER_PRESENT));
+        } catch (Throwable t) {
+            Log.w(TAG, "could not watch unlocks", t);
+        }
+    }
+
+    /** Cheap when nothing is due: a few comparisons on the calling thread. */
+    private static void checkStale(final Context app) {
+        long now = System.currentTimeMillis();
+        if (now < nextAutoPullAt) {
+            return;
+        }
+        String cached = lastGood;
+        if (cached != null && now - payloadTimeMillis(cached) < REFRESH_AFTER_MS) {
+            return;
+        }
+        if (!isOnline(app) || !autoPulling.compareAndSet(false, true)) {
+            return;
+        }
+        BACKGROUND.execute(() -> {
+            try {
+                String before = lastGood;
+                String after = pullBlocking(app, true);
+                boolean fresh = after != null
+                    && System.currentTimeMillis() - payloadTimeMillis(after) < REFRESH_AFTER_MS;
+                nextAutoPullAt = fresh
+                    ? 0L : System.currentTimeMillis() + RETRY_AFTER_NO_PROGRESS_MS;
+                if (after != null && !after.equals(before)) {
+                    final String json = after;
+                    new Handler(Looper.getMainLooper()).post(() -> applyWeather(json));
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "automatic refresh failed", t);
+            } finally {
+                autoPulling.set(false);
+            }
+        });
+    }
+
+    private static boolean isOnline(Context app) {
+        try {
+            ConnectivityManager manager =
+                (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            NetworkCapabilities caps = manager.getNetworkCapabilities(manager.getActiveNetwork());
+            return caps != null
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Throwable t) {
+            return true; // Cannot tell: let WeatherMaster try.
+        }
+    }
+
+    /** The time WeatherMaster last fetched this data, from the payload's own timestamp. */
+    private static long payloadTimeMillis(String payload) {
+        try {
+            return new org.json.JSONObject(payload).optLong("timestamp", 0L) * 1000L;
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 
     /**
@@ -81,7 +206,7 @@ public final class NiagaraWeatherBridge {
                 pullInBackground(app);
                 return reuse();
             }
-            String json = pullBlocking(app);
+            String json = pullBlocking(app, true);
             if (json != null) {
                 return json;
             }
@@ -91,9 +216,14 @@ public final class NiagaraWeatherBridge {
         return reuse();
     }
 
-    private static String pullBlocking(Context app) {
+    /**
+     * @param refresh ask WeatherMaster to refresh stale data first. Only for pulls that Niagara
+     *     itself starts (agenda tap, its own refresh), never for pulls caused by WeatherMaster's
+     *     broadcast, or each publish would trigger another refresh.
+     */
+    private static String pullBlocking(Context app, boolean refresh) {
         for (String packageName : BridgeConstants.WEATHERMASTER_PACKAGES) {
-            String json = pullFrom(app, packageName);
+            String json = pullFrom(app, packageName, refresh);
             if (json != null && !json.isEmpty()) {
                 lastGood = json;
                 lastGoodAt = System.currentTimeMillis();
@@ -110,7 +240,7 @@ public final class NiagaraWeatherBridge {
         BACKGROUND.execute(() -> {
             try {
                 String before = lastGood;
-                String after = pullBlocking(app);
+                String after = pullBlocking(app, true);
                 if (after != null && !after.equals(before)) {
                     // Give the refresh that is running now time to finish, it blocks another one.
                     new Handler(Looper.getMainLooper())
@@ -132,7 +262,7 @@ public final class NiagaraWeatherBridge {
         return null;
     }
 
-    private static String pullFrom(Context context, String packageName) {
+    private static String pullFrom(Context context, String packageName, boolean refresh) {
         final CountDownLatch connected = new CountDownLatch(1);
         final IWeatherBridge[] holder = new IWeatherBridge[1];
         ServiceConnection connection = new ServiceConnection() {
@@ -169,7 +299,18 @@ public final class NiagaraWeatherBridge {
                 return null;
             }
             IWeatherBridge bridge = holder[0];
-            return bridge == null ? null : bridge.getWeatherJson();
+            if (bridge == null) {
+                return null;
+            }
+            if (refresh) {
+                try {
+                    return bridge.refreshAndGetWeatherJson(REFRESH_AFTER_MS);
+                } catch (Exception e) {
+                    // A WeatherMaster patched before protocol version 2: plain pull instead.
+                    Log.w(TAG, "refresh request not supported, pulling without it", e);
+                }
+            }
+            return bridge.getWeatherJson();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
@@ -197,7 +338,7 @@ public final class NiagaraWeatherBridge {
             final String json;
             String pulled = null;
             try {
-                pulled = pullBlocking(app);
+                pulled = pullBlocking(app, false);
             } catch (Throwable t) {
                 Log.e(TAG, "pull after broadcast failed", t);
             }

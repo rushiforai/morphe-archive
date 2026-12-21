@@ -1,10 +1,10 @@
 import app.template.patches.shared.hevalcontrols.HevalFeature
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -50,6 +50,7 @@ private val ALL_PATCHES = setOf(
     "Show GIFs in every region",
     "Always use GIPHY",
     "Bigger clipboard history",
+    "Bigger emoji history",
     "Clipboard columns",
     "Swipe cursor control",
     "One-handed keyboard",
@@ -143,7 +144,8 @@ class SamsungKeyboardSmokeTest {
         assertMountHost(classes, "com.samsung.android.honeyboard.settings.aboutsamsungkeyboard.OpenSourceLicensesActivity")
         val byType = classes.associateBy { it.type }
         // The app's own classes: those the stock APK already had (the extension and its stand-ins are new).
-        val stock = patchedApkClasses(apk).mapTo(HashSet()) { it.type }
+        val stockByType = patchedApkClasses(apk).associateBy { it.type }
+        val stock = stockByType.keys
         val app = classes.filter { it.type in stock }
 
         // --- The extension is merged: its ten logic classes and the One UI stand-ins ---
@@ -309,7 +311,7 @@ class SamsungKeyboardSmokeTest {
             HevalFeature(
                 id = "samsungkeyboard.gifs_every_region", name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
-                category = "Appearance", default = true, restartRequired = true,
+                category = "GIFs", default = true, restartRequired = true,
             ),
         ) + choice(
             "samsungkeyboard.clipboard_size_", "Clipboard history size", "Clipboard", "list", listOf(100, 200, 500, 1000), 200, true,
@@ -317,6 +319,9 @@ class SamsungKeyboardSmokeTest {
         ) + choice(
             "samsungkeyboard.clipboard_columns_", "Clipboard columns", "Clipboard", "list", (1..6).toList(), 3, false,
             { if (it == 1) "1 column" else "$it columns" }, { "Shows the clipboard panel in $it ${if (it == 1) "column" else "columns"}." },
+        ) + choice(
+            "samsungkeyboard.emoji_history_", "Recent emojis", "Typing & gestures", "list", listOf(80, 120, 200), 120, false,
+            { "$it emojis" }, { "Keeps up to $it emojis in the Recent tab." },
         ) + choice(
             "samsungkeyboard.toolbar_items_", "Toolbar items in the top row", "Toolbar", "sliders", (8..12).toList(), 8, true,
             { "$it items" }, { "Lets the toolbar's top row hold $it items." },
@@ -327,7 +332,7 @@ class SamsungKeyboardSmokeTest {
             "Registry.encoded() was not rewritten",
         )
         val encodedRegistry = registryCode[0].str()!!.split('\n')
-        val wantedRegistry = HevalRegistryCodec.encode(expectedFeatures).split('\n')
+        val wantedRegistry = encodeRegistry(expectedFeatures).split('\n')
         assertTrue(
             encodedRegistry.first() == wantedRegistry.first() && encodedRegistry.size == wantedRegistry.size &&
                 encodedRegistry.toSet() == wantedRegistry.toSet(),
@@ -485,6 +490,42 @@ class SamsungKeyboardSmokeTest {
             (enforcerCode[getAt - 3] as? RegisterRangeInstruction)?.startRegister,
             "the guard tests another list than ArrayList.get reads",
         )
+
+        // --- Bigger emoji history: the store's cap of 40 goes through Choices.emojiHistory before the size check ---
+        run {
+            val label = "emoji history"
+            val savers = app.filter { c -> c.methods.any { m -> m.implementation != null && "LatestEmoticonList" in m.strings() } }
+            val adders = savers.flatMap { c ->
+                c.methods.filter { m ->
+                    m.implementation != null && m.returnType == "V" && m.params() == listOf("Ljava/lang/String;") &&
+                        m.instructions().any { it.call()?.let { c2 -> c2.definingClass == "Ljava/util/List;" && c2.name == "indexOf" } == true }
+                }
+            }
+            assertEquals(1, adders.size, "$label: recent emoji adders ${adders.map { "${it.definingClass}->${it.name}" }}")
+            val adder = adders.single()
+            val code = adder.instructions()
+            val caps = code.indices.filter { (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == 40 && code[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) }
+            assertEquals(1, caps.size, "$label: constants 40 in the adder")
+            val cap = caps.single()
+            val capRegister = (code[cap] as OneRegisterInstruction).registerA
+            val filtered = assertFilterCall(code, cap + 1, adder.definingClass, "morpheHevalEmojiHistory", "(I)I", label)
+            assertEquals(capRegister, filtered, "$label: the helper filters another register than the cap")
+            // The filtered cap is what the size check and the removal use (stock: if-le size, cap; List.remove(cap)).
+            val check = code[cap + 3]
+            assertEquals(Opcode.IF_LE, check.opcode, "$label: no size check after the filter")
+            assertEquals(capRegister, (check as TwoRegisterInstruction).registerB, "$label: the size check compares another register")
+            val remove = code[cap + 4]
+            assertEquals("Ljava/util/List;->remove(I)Ljava/lang/Object;", remove.call()?.key(), "$label: no List.remove(I) after the check")
+            assertEquals(capRegister, (remove as FiveRegisterInstruction).registerD, "$label: List.remove takes another index")
+            val helper = byType.getValue(adder.definingClass).method("morpheHevalEmojiHistory", listOf("I")).instructions()
+            assertEquals(0, (helper[0] as NarrowLiteralInstruction).narrowLiteral, "$label: the preset size must pass extra 0")
+            assertEquals("${CONTROLS}Choices;->emojiHistory(II)I", helper[1].call()!!.key(), "$label: the helper does not call Choices.emojiHistory(II)I")
+            // Everything else in the adder is stock.
+            val stockAdder = stockByType.getValue(adder.definingClass).methods.single { it.name == adder.name && it.params() == adder.params() && it.returnType == "V" }
+            fun Instruction.shape() = "$opcode ${(this as? ReferenceInstruction)?.reference ?: ""} ${(this as? NarrowLiteralInstruction)?.narrowLiteral ?: ""}"
+            val patchedShape = code.map { it.shape() }.toMutableList().also { it.removeAt(cap + 1); it.removeAt(cap + 1) }
+            assertEquals(stockAdder.instructions().map { it.shape() }, patchedShape, "$label: more than the filter changed")
+        }
 
         // --- Clipboard columns (enabled in this test; default 3 is the switch that starts on): the getter asks Choices first, -1 goes on ---
         val colCounts = app.methodsWhere { it.definingClass == CLIPBOARD_VIEW_MODEL && it.name == "getColCount" }

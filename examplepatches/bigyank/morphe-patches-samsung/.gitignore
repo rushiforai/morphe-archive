@@ -1,3 +1,10 @@
+### Morphe
+# Private key that signs the patches file
+morphe-signing.key
+
+### Python
+__pycache__/
+
 ### Java template
 # Compiled class file
 *.class
@@ -124,9 +131,6 @@ gradle-app.setting
 
 # Dependency directories
 node_modules/
-
-# gradle properties, due to Github token
-./gradle.properties
 
 # Ignore IDEA files
 .idea/

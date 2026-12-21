@@ -1,0 +1,4 @@
+hevalcontrols-registry:1
+demo.plain	Plain	Stock.	Look	1	0	0	
+demo.grouped	Grouped	Has a group.	Look and feel	1	0	0							appearance
+demo.words	Words	Keywords only.	Matches	0	0	0							navigation	oled black

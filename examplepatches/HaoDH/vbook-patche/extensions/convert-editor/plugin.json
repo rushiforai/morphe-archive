@@ -2,9 +2,9 @@
   "metadata": {
     "name": "DeepSeek – Biên tập truyện convert",
     "author": "HaoDH",
-    "version": 32,
+    "version": 41,
     "source": "https://api.deepseek.com",
-    "description": "Biên tập nguyên chương Việt convert bằng nhiều nguồn AI; giới hạn lượt/token cục bộ, thống kê sử dụng, khóa nguồn trả phí mặc định và biên tập lại một chương; bộ nhớ tên theo truyện và dùng chung. Chuẩn bị N chương kế tiếp từ vị trí đọc bằng thao tác chủ động. Giữ mạch tên, xưng hô giữa các chương; trả văn bản thuần tiết kiệm token.",
+    "description": "Biên tập/dịch truyện convert hoặc raw tiếng Trung sang văn tiếng Việt tự nhiên bằng DeepSeek. Bộ nhớ tên, giới tính/vai vế, xưng hô theo truyện; văn mẫu; thống kê chi phí và ngân sách tháng.",
     "locale": "vi_VN",
     "regexp": "",
     "type": "translate",

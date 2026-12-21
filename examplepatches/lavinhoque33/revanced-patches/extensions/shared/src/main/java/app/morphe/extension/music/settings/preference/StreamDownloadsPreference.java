@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -19,6 +20,7 @@ import android.view.WindowManager;
 import java.util.Locale;
 
 import app.morphe.extension.music.patches.downloads.StreamDownloads;
+import app.morphe.extension.music.patches.downloads.StreamSheet;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.StringRef;
@@ -91,7 +93,7 @@ public class StreamDownloadsPreference extends Preference {
             final StreamDownloads.Summary summary = StreamDownloads.summary();
             final StreamDownloads.DeleteAll offer = StreamDownloads.deleteAllOf(summary,
                     StreamDownloads.hasStreamWork());
-            Utils.runOnMainThread(() -> confirm(summary, offer));
+            StreamSheet.manage(getContext(), summary, () -> confirm(summary, offer));
         });
     }
 

@@ -1,7 +1,6 @@
 package me.toidicakhia.extension.locket.network;
 
 import java.util.Map;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -10,8 +9,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
  */
 @SuppressWarnings("unused")
 public final class LocketDataSaver {
-    private LocketDataSaver() {
-    }
+    private LocketDataSaver() {}
 
     public static void applyConfigConstants(Map<String, String> values) {
         if (values == null || !LocketSettings.isDataSaverActive()) {

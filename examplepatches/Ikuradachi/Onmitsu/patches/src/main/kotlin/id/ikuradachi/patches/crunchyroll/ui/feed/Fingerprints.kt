@@ -80,8 +80,10 @@ object PromotionalFabProviderConstructorFingerprint : Fingerprint(
 object PromotionalFabRenderFingerprint : Fingerprint(
     classFingerprint = PromotionalFabProviderConstructorFingerprint,
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC),
     parameters = listOf("L", "L", "I"),
+    custom = { method, _ ->
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)
+    },
     filters = listOf(
         string("modifier"),
     ),
@@ -98,8 +100,10 @@ object ArcFabConfigProviderFingerprint : Fingerprint(
 
 fun createArcFabRenderFingerprint(arcConfigProviderType: String) = Fingerprint(
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = listOf("L", "L", "I"),
+    custom = { method, _ ->
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)
+    },
     filters = listOf(
         string("modifier"),
         methodCall(definingClass = arcConfigProviderType, parameters = emptyList()),

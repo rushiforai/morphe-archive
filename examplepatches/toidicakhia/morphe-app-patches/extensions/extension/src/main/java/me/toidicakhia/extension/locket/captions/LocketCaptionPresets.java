@@ -24,10 +24,6 @@
 
 package me.toidicakhia.extension.locket.captions;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -38,9 +34,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Pure-Java payload generator and sanitizer for user-defined {@code ⭐ Custom} gradient caption
@@ -89,22 +87,13 @@ public final class LocketCaptionPresets {
             this(emoji, text, fromHex, "", toHex, DEFAULT_TEXT_COLOR);
         }
 
-        public CustomCard(
-                String emoji,
-                String text,
-                String fromHex,
-                String midHex,
-                String toHex,
-                String textColorHex
-        ) {
+        public CustomCard(String emoji, String text, String fromHex, String midHex, String toHex, String textColorHex) {
             this.emoji = sanitizeCaptionField(emoji, MAX_EMOJI_LENGTH);
             this.text = sanitizeCaptionField(text, MAX_TEXT_LENGTH);
             this.fromHex = isHexColor(fromHex) ? fromHex.trim() : "#232526";
             this.midHex = isHexColor(midHex) ? midHex.trim() : "";
             this.toHex = isHexColor(toHex) ? toHex.trim() : "#414345";
-            this.textColorHex = isHexColor(textColorHex)
-                    ? textColorHex.trim()
-                    : DEFAULT_TEXT_COLOR;
+            this.textColorHex = isHexColor(textColorHex) ? textColorHex.trim() : DEFAULT_TEXT_COLOR;
         }
 
         /**
@@ -122,9 +111,9 @@ public final class LocketCaptionPresets {
             int end = parseCssColorInt(toHex, 0xFF414345);
             if (midHex != null && !midHex.isEmpty()) {
                 int mid = parseCssColorInt(midHex, start);
-                return new int[]{start, mid, end};
+                return new int[] {start, mid, end};
             }
-            return new int[]{start, end};
+            return new int[] {start, end};
         }
 
         /**
@@ -135,8 +124,7 @@ public final class LocketCaptionPresets {
         }
     }
 
-    private LocketCaptionPresets() {
-    }
+    private LocketCaptionPresets() {}
 
     /**
      * Called from {@code LocketApplication.onCreate} when patch-time custom cards are provided.
@@ -193,10 +181,7 @@ public final class LocketCaptionPresets {
      * all stock section order, and appends {@code newCustomSection} at the END when non-null.
      */
     public static <T> List<T> replaceCustomSectionInList(
-            List<T> existing,
-            Function<T, String> titleFn,
-            T newCustomSection
-    ) {
+            List<T> existing, Function<T, String> titleFn, T newCustomSection) {
         int capacity = (existing == null ? 0 : existing.size()) + (newCustomSection != null ? 1 : 0);
         List<T> out = new ArrayList<>(capacity);
         if (existing != null) {
@@ -260,8 +245,7 @@ public final class LocketCaptionPresets {
 
             Object newCustomSection = null;
             if (!LocketSettings.isPaused() && LocketSettings.CUSTOM_CAPTIONS_STUDIO.isActive()) {
-                String effective = resolveEffectiveCustomPresets(
-                        LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
+                String effective = resolveEffectiveCustomPresets(LocketSettings.CUSTOM_CAPTIONS_SPEC.get());
                 List<CustomCard> cards = parseCustomCards(effective);
                 if (!cards.isEmpty()) {
                     newCustomSection = buildNativeCustomSection(cards);
@@ -271,11 +255,8 @@ public final class LocketCaptionPresets {
                 }
             }
 
-            List<Object> updatedSections = replaceCustomSectionInList(
-                    existingSections,
-                    LocketCaptionPresets::readNativeSectionTitle,
-                    newCustomSection
-            );
+            List<Object> updatedSections = replaceCustomSectionInList(existingSections,
+                    LocketCaptionPresets::readNativeSectionTitle, newCustomSection);
 
             Object selectedObj = readField(currentState, "r");
             String currentSelected = selectedObj instanceof String ? (String) selectedObj : null;
@@ -318,11 +299,7 @@ public final class LocketCaptionPresets {
         }
     }
 
-    private static Object buildNativeCustomItem(
-            Method captionFactory,
-            int idx,
-            CustomCard card
-    ) throws Exception {
+    private static Object buildNativeCustomItem(Method captionFactory, int idx, CustomCard card) throws Exception {
         List<String> colors = new ArrayList<>(3);
         colors.add(card.fromHex);
         if (card.midHex != null && !card.midHex.isEmpty()) {
@@ -335,32 +312,12 @@ public final class LocketCaptionPresets {
                 && cachedCaptionItemCtor != null
                 && cachedStyleCtor != null
                 && cachedDecorativeKind != null) {
-            Object style = cachedStyleCtor.newInstance(
-                    card.text,
-                    card.textColorHex,
-                    1.0d,
-                    colors,
-                    null,
-                    null,
-                    null
-            );
-            return cachedCaptionItemCtor.newInstance(
-                    "caption:" + idSuffix,
-                    cachedDecorativeKind,
-                    style,
-                    null
-            );
+            Object style = cachedStyleCtor.newInstance(card.text, card.textColorHex, 1.0d, colors, null, null, null);
+            return cachedCaptionItemCtor.newInstance("caption:" + idSuffix, cachedDecorativeKind, style, null);
         }
         // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
         //        String textColorHex) prefixes "caption:" onto idSuffix.
-        return captionFactory.invoke(
-                null,
-                idSuffix,
-                card.text,
-                card.emoji,
-                colors,
-                card.textColorHex
-        );
+        return captionFactory.invoke(null, idSuffix, card.text, card.emoji, colors, card.textColorHex);
     }
 
     private static String resolveSelectedCaptionId(List<Object> sections, String currentSelected) {
@@ -394,38 +351,35 @@ public final class LocketCaptionPresets {
         return firstId;
     }
 
-    private static Object invokeSendUiCopy(
-            Object currentState,
-            List<Object> updatedSections,
-            String resolvedSelectedId
-    ) throws Exception {
+    private static Object invokeSendUiCopy(Object currentState, List<Object> updatedSections, String resolvedSelectedId)
+            throws Exception {
         Method copyMethod = resolveSendUiCopyMethod(currentState.getClass());
         if (copyMethod == null) {
             return null;
         }
-        Object[] args = new Object[]{
-                currentState,                              // 0: Ln3e
-                null,                                      // 1: List
-                null,                                      // 2: Set
-                Boolean.FALSE,                             // 3: Z
-                Boolean.FALSE,                             // 4: Z
-                Boolean.FALSE,                             // 5: Z
-                Boolean.FALSE,                             // 6: Z
-                Boolean.FALSE,                             // 7: Z
-                Boolean.FALSE,                             // 8: Z
-                null,                                      // 9: String
-                0,                                         // 10: I
-                0,                                         // 11: I
-                0L,                                        // 12: J
-                null,                                      // 13: LocalDate
-                null,                                      // 14: Lt3d
-                null,                                      // 15: Lznb
-                Boolean.FALSE,                             // 16: Z
-                updatedSections,                           // 17: List<Lze2> (q, bit 0x020000)
-                resolvedSelectedId,                        // 18: String (r, bit 0x040000)
-                null,                                      // 19: List
-                null,                                      // 20: String
-                SEND_UI_COPY_MASK_SECTIONS_AND_SELECTED    // 21: I (0x39ffff)
+        Object[] args = new Object[] {
+            currentState, // 0: Ln3e
+            null, // 1: List
+            null, // 2: Set
+            Boolean.FALSE, // 3: Z
+            Boolean.FALSE, // 4: Z
+            Boolean.FALSE, // 5: Z
+            Boolean.FALSE, // 6: Z
+            Boolean.FALSE, // 7: Z
+            Boolean.FALSE, // 8: Z
+            null, // 9: String
+            0, // 10: I
+            0, // 11: I
+            0L, // 12: J
+            null, // 13: LocalDate
+            null, // 14: Lt3d
+            null, // 15: Lznb
+            Boolean.FALSE, // 16: Z
+            updatedSections, // 17: List<Lze2> (q, bit 0x020000)
+            resolvedSelectedId, // 18: String (r, bit 0x040000)
+            null, // 19: List
+            null, // 20: String
+            SEND_UI_COPY_MASK_SECTIONS_AND_SELECTED // 21: I (0x39ffff)
         };
         return copyMethod.invoke(null, args);
     }
@@ -467,8 +421,7 @@ public final class LocketCaptionPresets {
         return getValue.invoke(stateFlow);
     }
 
-    private static boolean emitStateFlowValue(Object stateFlow, Object updatedState)
-            throws Exception {
+    private static boolean emitStateFlowValue(Object stateFlow, Object updatedState) throws Exception {
         Class<?> flowClass = stateFlow.getClass();
         try {
             Method emit = flowClass.getMethod("m", Object.class, Object.class);
@@ -477,7 +430,7 @@ public final class LocketCaptionPresets {
             return true;
         } catch (NoSuchMethodException ignored) {
         }
-        for (String name : new String[]{"l", "setValue"}) {
+        for (String name : new String[] {"l", "setValue"}) {
             try {
                 Method setter = flowClass.getMethod(name, Object.class);
                 setter.setAccessible(true);
@@ -498,8 +451,9 @@ public final class LocketCaptionPresets {
         if (target == null || fieldName == null) {
             return null;
         }
-        for (Class<?> current = target.getClass(); current != null && current != Object.class;
-             current = current.getSuperclass()) {
+        for (Class<?> current = target.getClass();
+                current != null && current != Object.class;
+                current = current.getSuperclass()) {
             try {
                 Field f = current.getDeclaredField(fieldName);
                 f.setAccessible(true);
@@ -522,18 +476,11 @@ public final class LocketCaptionPresets {
             }
             try {
                 Class<?> factoryClass = Class.forName("jo9");
-                Method factoryMethod = factoryClass.getDeclaredMethod(
-                        "Z",
-                        String.class,
-                        String.class,
-                        String.class,
-                        List.class,
-                        String.class
-                );
+                Method factoryMethod = factoryClass.getDeclaredMethod("Z", String.class, String.class, String.class,
+                        List.class, String.class);
                 factoryMethod.setAccessible(true);
                 Class<?> sectionClass = Class.forName("qf2");
-                Constructor<?> sectionCtor = sectionClass.getDeclaredConstructor(
-                        String.class, List.class);
+                Constructor<?> sectionCtor = sectionClass.getDeclaredConstructor(String.class, List.class);
                 sectionCtor.setAccessible(true);
                 cachedCaptionFactoryMethod = factoryMethod;
                 cachedSectionCtor = sectionCtor;
@@ -549,22 +496,11 @@ public final class LocketCaptionPresets {
                 Field decorativeField = qd2Class.getDeclaredField("c");
                 decorativeField.setAccessible(true);
                 Object decorativeKind = decorativeField.get(null);
-                Constructor<?> styleCtor = wz3Class.getDeclaredConstructor(
-                        String.class,
-                        String.class,
-                        double.class,
-                        List.class,
-                        zz3Class,
-                        xz3Class,
-                        String.class
-                );
+                Constructor<?> styleCtor = wz3Class.getDeclaredConstructor(String.class, String.class, double.class,
+                        List.class, zz3Class, xz3Class, String.class);
                 styleCtor.setAccessible(true);
-                Constructor<?> itemCtor = fe2Class.getDeclaredConstructor(
-                        String.class,
-                        qd2Class,
-                        wz3Class,
-                        String.class
-                );
+                Constructor<?> itemCtor =
+                        fe2Class.getDeclaredConstructor(String.class, qd2Class, wz3Class, String.class);
                 itemCtor.setAccessible(true);
                 cachedDecorativeKind = decorativeKind;
                 cachedStyleCtor = styleCtor;
@@ -680,9 +616,7 @@ public final class LocketCaptionPresets {
             String cleanFrom = isHexColor(c.fromHex) ? c.fromHex.trim() : "#232526";
             String cleanTo = isHexColor(c.toHex) ? c.toHex.trim() : "#414345";
             String cleanMid = isHexColor(c.midHex) ? c.midHex.trim() : "";
-            String cleanTextColor = isHexColor(c.textColorHex)
-                    ? c.textColorHex.trim()
-                    : DEFAULT_TEXT_COLOR;
+            String cleanTextColor = isHexColor(c.textColorHex) ? c.textColorHex.trim() : DEFAULT_TEXT_COLOR;
             boolean hasMid = !cleanMid.isEmpty();
             boolean hasCustomTextColor = !DEFAULT_TEXT_COLOR.equalsIgnoreCase(cleanTextColor);
 
@@ -854,9 +788,7 @@ public final class LocketCaptionPresets {
         }
         for (int i = 1; i < t.length(); i++) {
             char ch = t.charAt(i);
-            boolean hex = (ch >= '0' && ch <= '9')
-                    || (ch >= 'a' && ch <= 'f')
-                    || (ch >= 'A' && ch <= 'F');
+            boolean hex = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
             if (!hex) {
                 return false;
             }
@@ -876,8 +808,7 @@ public final class LocketCaptionPresets {
                 continue;
             }
             if (Character.isHighSurrogate(c)) {
-                if (i + 1 < trimmed.length()
-                        && Character.isLowSurrogate(trimmed.charAt(i + 1))) {
+                if (i + 1 < trimmed.length() && Character.isLowSurrogate(trimmed.charAt(i + 1))) {
                     if (sb.length() + 2 > maxLen) {
                         break;
                     }

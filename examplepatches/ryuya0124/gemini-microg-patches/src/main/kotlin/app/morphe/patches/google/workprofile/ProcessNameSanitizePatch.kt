@@ -1,5 +1,6 @@
 package app.morphe.patches.google.workprofile
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -43,7 +44,7 @@ val processNameSanitizePatch = bytecodePatch(
         val mainSpec = VersionHookRegistry.target(HookId.MAIN_PROCESS_CHECK, packageMetadata)
         val targetProcessKey = spec.anchorStrings.single()
         val candidateClasses = classDefByStrings(targetProcessKey)
-        println("[ProcessNameSanitizePatch] Found ${candidateClasses.size} candidate classes with '$targetProcessKey'")
+        patchLogger.info("[ProcessNameSanitizePatch] Found ${candidateClasses.size} candidate classes with '$targetProcessKey'")
 
         val targetMethodsToPatch = mutableSetOf<String>()
 
@@ -65,7 +66,7 @@ val processNameSanitizePatch = bytecodePatch(
                             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
                             if (ref != null && ref.returnType == "Ljava/lang/String;" && ref.parameterTypes.isEmpty() && spec.matches(ref)) {
                                 targetMethodsToPatch.add("${ref.definingClass}->${ref.name}")
-                                println("[ProcessNameSanitizePatch] Identified process name provider: ${ref.definingClass}->${ref.name}")
+                                patchLogger.info("[ProcessNameSanitizePatch] Identified process name provider: ${ref.definingClass}->${ref.name}")
                             }
                         }
                     }
@@ -129,7 +130,7 @@ val processNameSanitizePatch = bytecodePatch(
                                         return-object v$reg
                                     """
                                 )
-                                println("[ProcessNameSanitizePatch] Injected sanitization before return-object in $methodSignature at instruction $idx")
+                                patchLogger.info("[ProcessNameSanitizePatch] Injected sanitization before return-object in $methodSignature at instruction $idx")
                                 patchedProviderCount++
                             }
                         }
@@ -165,7 +166,7 @@ val processNameSanitizePatch = bytecodePatch(
         check(fixedMainProcessChecks == mainSpec.expectedMatches) {
             "Expected exactly one TikTok main-process check; found $fixedMainProcessChecks"
         }
-        println("[ProcessNameSanitizePatch] Restored real process name for TikTok account store selection")
+        patchLogger.info("[ProcessNameSanitizePatch] Restored real process name for TikTok account store selection")
         VersionHookRegistry.logHook(
             HookId.PROCESS_NAME_REDIRECT,
             "Sanitize",

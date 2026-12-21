@@ -4,12 +4,12 @@
  */
 package app.morphe.patches.facebook.coexist
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
 
 /** The manifest half: both shared permissions renamed wherever the manifest names one. */
@@ -53,7 +53,7 @@ val installBesideMetaAppsPatch = patch(
 
     dependsOn(renameSharedPermissionsPatch, facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         routeSharedLiterals()
         enableStatus("installBesideMetaApps")
     }

@@ -22,7 +22,7 @@ class PodcastRepublicSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads neuters SDK inits and loads, Disable telemetry silences the event sinks and SDK switches`() {
+    fun `Disable ads, Disable telemetry, Disable rating prompts and Skip launch splash screen change their hooks`() {
         val root = repoRoot()
         val apk = File(root, "apks/podcastrepublic/base.apk")
 
@@ -35,7 +35,7 @@ class PodcastRepublicSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "9.17.0-260909124",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Skip launch splash screen"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -152,7 +152,76 @@ class PodcastRepublicSmokeTest {
             expected = false,
             label = "FacebookSdk.getAutoLogAppEventsEnabled",
         )
+
+        // ---- Disable rating prompts ----
+        // 1. The rater (Castbox code): the gate answers false and the dialog returns at once,
+        // found the way the patch finds them; both keep their stock bodies behind.
+        val gates = classes.flatMap { c ->
+            c.methods.filter { m -> m.returnType == "Z" && m.parameterTypes.size == 1 && m.strings().containsAll(RATER_KEYS) }
+        }
+        assertEquals(1, gates.size, "expected one rater gate, found ${gates.map { "${it.definingClass}->${it.name}" }}")
+        val gate = gates.single()
+        assertEquals("Landroid/app/Activity;", gate.parameterTypes.single().toString(), "Podcast Republic's rater gate takes an Activity")
+        assertForcedBoolean(gate, expected = false, label = "rater gate")
+        assertStockBehind(gate, 2, "rater gate")
+        val show = classes.singleMethod(listOf("Landroid/app/Activity;"), listOf("app.rater", "rate_imp", "rater_show_time"))
+        assertEquals(gate.definingClass, show.definingClass, "the rater dialog lives in the gate's class")
+        assertReturnsEarlyVoid(show, "rater dialog")
+        assertStockBehind(show, 1, "rater dialog")
+
+        // 2. The automatic share dialog and pop-up of the player and the episode drawer.
+        val player = klass("Lfm/castbox/ui/podcast/player/AudioSubPlayerActivity;")
+        val drawer = klass("Lfm/castbox/ui/views/SlidingDrawer/FeedItemDetailSlidingDrawer;")
+        for ((method, label) in listOf(
+            player.method("showShareDialog", listOf("Z")) to "AudioSubPlayerActivity.showShareDialog",
+            player.method("showSharePopupWindow", listOf()) to "AudioSubPlayerActivity.showSharePopupWindow",
+            drawer.method("showShareDialog", listOf()) to "FeedItemDetailSlidingDrawer.showShareDialog",
+            drawer.method("showSharePopupWindow", listOf()) to "FeedItemDetailSlidingDrawer.showSharePopupWindow",
+        )) {
+            assertReturnsEarlyVoid(method, label)
+            assertStockBehind(method, 1, label)
+        }
+        // The favourite handlers still reach the (now empty) share methods the stock way.
+        val favourite = player.method("onAddToFavorite", listOf())
+        assertEquals(
+            StockMethods.find(favourite)!!.instructions().map { it.opcode },
+            favourite.instructions().map { it.opcode },
+            "AudioSubPlayerActivity.onAddToFavorite must stay stock",
+        )
+
+        // ---- Skip launch splash screen ----
+        // The splash check answers false; MainActivity.onCreate still asks it before starting the
+        // splash activity.
+        val splashCheck = classes.flatMap { c ->
+            c.methods.filter { m ->
+                m.returnType == "Z" && m.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
+                    m.strings().containsAll(listOf("splash_display_interval", "MainActivityPrefs", "prefSplashLastLaunchTime"))
+            }
+        }.single()
+        assertEquals("Lfm/castbox/ui/main/MainPresenter;", splashCheck.definingClass, "the splash check is MainPresenter's")
+        assertForcedBoolean(splashCheck, expected = false, label = "MainPresenter.checkLaunchSplashScreen")
+        assertStockBehind(splashCheck, 2, "MainPresenter.checkLaunchSplashScreen")
+        val onCreate = klass("Lfm/castbox/ui/main/MainActivity;").method("onCreate", listOf("Landroid/os/Bundle;"))
+        assertTrue(
+            onCreate.instructions().any {
+                val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == splashCheck.definingClass && ref.name == splashCheck.name
+            },
+            "MainActivity.onCreate must still call the splash check",
+        )
     }
+}
+
+private val RATER_KEYS = listOf("rater_show_time", "rater_last_rate", "rater_remind_times")
+
+/** [method] is its stock body with exactly [added] instructions in front. */
+private fun assertStockBehind(method: Method, added: Int, label: String) {
+    val stock = StockMethods.find(method) ?: error("$label has no stock counterpart")
+    assertEquals(
+        stock.instructions().map { it.opcode },
+        method.instructions().drop(added).map { it.opcode },
+        "$label must keep its stock body behind the $added inserted instruction(s)",
+    )
 }
 
 private fun Method.strings(): List<String> =

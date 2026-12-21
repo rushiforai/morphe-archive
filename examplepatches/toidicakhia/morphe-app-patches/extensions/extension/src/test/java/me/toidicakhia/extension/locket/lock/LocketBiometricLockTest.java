@@ -266,4 +266,29 @@ class LocketBiometricLockTest {
         state.onActivityStarted(activityA);
         assertTrue(state.shouldLockOnResume(110_000L, 5_000L));
     }
+
+    @Test
+    void multiActivityUnlockAndDisabledLockTriggerStaleWindowCleanup() {
+        LocketBiometricLock.LockState state = new LocketBiometricLock.LockState();
+        // Activity A starts and shows lock window
+        state.onActivityStarted();
+        assertTrue(state.shouldLockOnResume(1_000L, 60_000L));
+        state.onLockShown();
+        assertFalse(LocketBiometricLock.shouldClearLockWindowOnResume(true, true));
+
+        // Activity B completes unlock while A still has a stale lock window
+        state.onActivityStarted();
+        state.onUnlocked(2_000L);
+        state.onActivityStopped(2_100L);
+
+        // Activity A resumes: must NOT re-lock and must clear its stale lock window
+        boolean shouldLock = state.shouldLockOnResume(2_200L, 60_000L);
+        assertFalse(shouldLock);
+        assertTrue(LocketBiometricLock.shouldClearLockWindowOnResume(true, shouldLock));
+
+        // When lock feature is disabled, lock window must be cleared even if state was locked
+        state.onLockShown();
+        assertTrue(LocketBiometricLock.shouldClearLockWindowOnResume(false, true));
+        assertTrue(LocketBiometricLock.shouldClearLockWindowOnResume(false, false));
+    }
 }

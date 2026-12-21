@@ -25,7 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
@@ -390,7 +390,7 @@ internal fun MutableMethod.hideFlagAt(call: Int, insns: List<Instruction>, helpe
         // is asked before the call into a dead local, then clears the flag after it.
         val words = parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
         val locals = implementation!!.registerCount - words
-        val scratch = findFreeRegister(call)
+        val scratch = findFreeRegisterChecked(call)
         if (scratch == matchRegister || scratch !in 0 until locals || scratch > 255) {
             throw PatchException("$where: no dead local register for the started-check hook at $call (got v$scratch)")
         }
@@ -704,7 +704,7 @@ private fun BytecodePatchContext.eventShareTextHook(): () -> Unit {
     val where = "${share.definingClass}->${share.name}"
     val locals = share.implementation!!.registerCount - 2
     val match = locals
-    val scratch = share.findFreeRegister(0, match)
+    val scratch = share.findFreeRegisterChecked(0, match)
     if (scratch !in 0 until locals || scratch > 255) throw PatchException("$where: no free local at entry (got v$scratch)")
     return {
         share.addInstructionsWithLabelsChecked(

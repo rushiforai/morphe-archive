@@ -4,6 +4,7 @@ package me.toidicakhia.patches.w3schools.misc.debug
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -20,9 +21,7 @@ private val MAP_DEBUG_OVERLAY_REGEX = Regex(
     """(debugMap:)("true"===$IDENT)(,isReturningFromCurriculum:)""",
 )
 
-internal fun enableDeveloperToolsToggle(
-    mapDebugDefault: Boolean = false,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun enableDeveloperToolsToggle(mapDebugDefault: Boolean = false): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
     title = "Developer tools",
     description = "Show Billing Debug and Developer Console in Settings, plus optional Phaser map debug",
@@ -33,23 +32,17 @@ internal fun enableDeveloperToolsToggle(
             key = AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
             title = "Phaser map debug overlay (reload)",
             defaultBoolean = mapDebugDefault,
+            requiresReload = true,
         ),
     ),
 )
 
 internal val ENABLE_DEV_TOOLS_TOGGLE: AkiraToggleSpec = enableDeveloperToolsToggle()
 
-internal fun enableDeveloperToolsRules(
-    mapDebugDefault: Boolean = false,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_ENABLE_DEV_TOOLS,
-        defaultEnabled = true,
-    )
-    val mapDebugCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
-        defaultEnabled = mapDebugDefault,
-    )
+internal fun enableDeveloperToolsRules(mapDebugDefault: Boolean = false): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_ENABLE_DEV_TOOLS, defaultEnabled = true)
+    val mapDebugCheck = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG,
+        defaultEnabled = mapDebugDefault)
     return listOf(
         ChunkRule(
             id = "EnableDeveloperTools.debugToolsEnv",
@@ -94,9 +87,9 @@ val enableDeveloperToolsPatch = bytecodePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        if (!CapConfigWebContentsDebuggingFingerprint.stubReturnBoolean(true)) {
-            throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
-        }
+        val webContentsDebugging = CapConfigWebContentsDebuggingFingerprint.methodOrNull
+            ?: throw PatchException("Could not find CapConfig.isWebContentsDebuggingEnabled()Z.")
+        webContentsDebugging.returnEarly(true)
 
         val mapDebug = mapDebugOverlay == true
         JsChunkWorkspace.registerToggle(enableDeveloperToolsToggle(mapDebug))

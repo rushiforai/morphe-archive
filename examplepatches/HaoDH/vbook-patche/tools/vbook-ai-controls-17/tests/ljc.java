@@ -1,0 +1,1 @@
+public interface ljc { Object getValue(); void setValue(Object value); }

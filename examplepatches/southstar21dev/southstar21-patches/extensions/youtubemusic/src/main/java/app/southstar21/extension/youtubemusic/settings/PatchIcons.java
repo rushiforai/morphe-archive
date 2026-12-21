@@ -1,25 +1,13 @@
 package app.southstar21.extension.youtubemusic.settings;
 
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.DashPathEffect;
-import android.graphics.LinearGradient;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 
-import java.util.ArrayList;
+import app.southstar21.extension.shared.settings.Dims;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+
+import app.southstar21.extension.shared.settings.IconArt;
+import app.southstar21.extension.shared.settings.Icons;
 
 /**
  * The menu's icons, drawn from shapes on a 24 unit grid so they stay crisp at any size.
@@ -70,9 +58,9 @@ public final class PatchIcons {
         TILES.put(Icons.Glyph.SHELVES, "<rect x=\"3.2\" y=\"3.2\" width=\"17.6\" height=\"4.6\" rx=\"2.3\" fill=\"W\"/>"
                 + "<rect x=\"3.2\" y=\"9.7\" width=\"17.6\" height=\"4.6\" rx=\"2.3\" fill=\"w\"/>"
                 + "<rect x=\"3.2\" y=\"16.2\" width=\"17.6\" height=\"4.6\" rx=\"2.3\" fill=\"W\"/>");
-        TILES.put(Icons.Glyph.LIBRARY, "<rect x=\"3.4\" y=\"3.6\" width=\"4\" height=\"16.8\" rx=\"1.5\" fill=\"W\"/>"
-                + "<rect x=\"9\" y=\"3.6\" width=\"4\" height=\"16.8\" rx=\"1.5\" fill=\"w\"/>"
-                + "<path d=\"M14.6 5.3l3.4-1a1.3 1.3 0 0 1 1.6.9l3.5 13.2a1.3 1.3 0 0 1-.9 1.6l-3.4 1a1.3 1.3 0 0 1-1.6-.9L13.7 6.9a1.3 1.3 0 0 1 .9-1.6z\" fill=\"W\"/>");
+        TILES.put(Icons.Glyph.LIBRARY, "<rect x=\"2.15\" y=\"3.6\" width=\"4\" height=\"16.8\" rx=\"1.5\" fill=\"W\"/>"
+                + "<rect x=\"7.75\" y=\"3.6\" width=\"4\" height=\"16.8\" rx=\"1.5\" fill=\"w\"/>"
+                + "<path d=\"M13.35 5.3l3.4-1a1.3 1.3 0 0 1 1.6.9l3.5 13.2a1.3 1.3 0 0 1-.9 1.6l-3.4 1a1.3 1.3 0 0 1-1.6-.9L13.7 6.9a1.3 1.3 0 0 1 .9-1.6z\" fill=\"W\"/>");
         TILES.put(Icons.Glyph.LIST_COVERS, "<rect x=\"2.8\" y=\"3\" width=\"8\" height=\"8\" rx=\"2.2\" fill=\"W\"/>"
                 + "<rect x=\"2.8\" y=\"13\" width=\"8\" height=\"8\" rx=\"2.2\" fill=\"W\"/>"
                 + "<rect x=\"13\" y=\"4.6\" width=\"8.2\" height=\"2.4\" rx=\"1.2\" fill=\"w\"/>"
@@ -171,6 +159,8 @@ public final class PatchIcons {
         LINES.put("queue", "<path d=\"M4 6.4h12M4 10.8h12M4 15.2h7\"/><path d=\"M15.4 13.6l4.8 3-4.8 3z\"/>");
         LINES.put("lyrics", "<path d=\"M4.4 6h15.2M4.4 10.4h15.2M4.4 14.8h8\"/><path d=\"M17.6 13v5.4\"/><circle cx=\"15.9\" cy=\"18.6\" r=\"1.7\"/>");
         LINES.put("dislike", "<path d=\"M9.8 14.6l-.9 4.1a1.7 1.7 0 0 0 1.7 2.1h.3l4.2-6.2V4.4H7.7a2 2 0 0 0-2 1.6l-1.3 6.4a1.8 1.8 0 0 0 1.8 2.2z\"/><path d=\"M15.1 4.4h4.1v10.2h-4.1\"/>");
+        LINES.put("rain", "<path d=\"M7.4 14.6a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1 .2 6.8z\"/><path d=\"M8.6 17.4l-.8 2.2M12.2 17.4l-.8 2.2M15.8 17.4l-.8 2.2\"/>");
+        LINES.put("lock", "<rect x=\"5\" y=\"10.4\" width=\"14\" height=\"9.8\" rx=\"2.6\"/><path d=\"M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4\"/>");
         LINES.put("image", "<rect x=\"3.8\" y=\"4.6\" width=\"16.4\" height=\"14.8\" rx=\"3.4\"/><circle cx=\"9\" cy=\"9.8\" r=\"1.7\"/><path d=\"M4.4 17.2l4.8-4.4 3.4 3 2.8-2.4 4.4 3.8\"/>");
         LINES.put("like", "<path d=\"M9.8 9.4l-.9-4.1a1.7 1.7 0 0 1 1.7-2.1h.3l4.2 6.2v10.2H7.7a2 2 0 0 1-2-1.6l-1.3-6.4a1.8 1.8 0 0 1 1.8-2.2z\"/><path d=\"M15.1 19.6h4.1V9.4h-4.1\"/>");
         LINES.put("save", "<path d=\"M4.4 6h12M4.4 10.4h12M4.4 14.8h7\"/><path d=\"M17.2 13.2v6.4M14 16.4h6.4\"/>");
@@ -196,7 +186,7 @@ public final class PatchIcons {
 
     /** A patch's colored icon, {@code sizeDp} square. */
     public static Drawable tile(Icons.Glyph glyph, int color, float density, float sizeDp) {
-        return new Tile(glyph, color, density, Math.round(sizeDp * density));
+        return tileOf(glyph, color, density, Dims.dp(density, sizeDp));
     }
 
     /** A patch's colored icon. */
@@ -210,7 +200,9 @@ public final class PatchIcons {
      */
     public static Drawable line(String kind, int color, float density, float sizeDp, float stroke) {
         if (!LINES.containsKey(kind)) return null;
-        return new Line(kind, color, Math.round(sizeDp * density), stroke);
+        // The icons that point turn around when the menu is laid out right to left.
+        boolean mirrors = "back".equals(kind) || "chev".equals(kind);
+        return IconArt.line("line:" + kind, LINES.get(kind), color, Dims.dp(density, sizeDp), stroke, mirrors);
     }
 
     public static Drawable line(String kind, int color, float density, float sizeDp) {
@@ -226,486 +218,10 @@ public final class PatchIcons {
         return LineIcons.forSetting(setting);
     }
 
-    // endregion
-
-    // region Drawing
-
-    /** One shape of an icon: what it is, and how it's painted. */
-    private static final class Shape {
-        Path path;
-        /** For tiles: 'W', 'w' or 'C'; 0 for none. */
-        char fill, stroke;
-        float strokeWidth = 2f, strokeOpacity = 1f;
-        DashPathEffect dash;
-        /** For line icons: filled with the icon's color rather than stroked. */
-        boolean solid;
-    }
-
-    private static final Pattern ELEMENT = Pattern.compile("<(path|circle|rect)\\s([^>]*?)/>");
-    private static final Pattern ATTR = Pattern.compile("([a-zA-Z-]+)=\"([^\"]*)\"");
-    private static final Map<String, List<Shape>> PARSED = new HashMap<>();
-
-    private static synchronized List<Shape> shapes(String key, String svg) {
-        List<Shape> cached = PARSED.get(key);
-        if (cached != null) return cached;
-        List<Shape> list = new ArrayList<>();
-        Matcher m = ELEMENT.matcher(svg);
-        while (m.find()) {
-            Map<String, String> a = new HashMap<>();
-            Matcher am = ATTR.matcher(m.group(2));
-            while (am.find()) a.put(am.group(1), am.group(2));
-            Shape s = new Shape();
-            switch (m.group(1)) {
-                case "circle":
-                    s.path = new Path();
-                    s.path.addCircle(f(a, "cx"), f(a, "cy"), f(a, "r"), Path.Direction.CW);
-                    break;
-                case "rect": {
-                    s.path = new Path();
-                    float x = f(a, "x"), y = f(a, "y"), rx = f(a, "rx");
-                    s.path.addRoundRect(new RectF(x, y, x + f(a, "width"), y + f(a, "height")), rx, rx, Path.Direction.CW);
-                    break;
-                }
-                default:
-                    s.path = SvgPath.parse(a.get("d"));
-                    break;
-            }
-            String fill = a.get("fill"), stroke = a.get("stroke");
-            s.fill = fill != null && !fill.isEmpty() ? fill.charAt(0) : 0;
-            s.stroke = stroke != null && !stroke.isEmpty() ? stroke.charAt(0) : 0;
-            s.solid = "1".equals(fill);
-            if (a.containsKey("stroke-width")) s.strokeWidth = f(a, "stroke-width");
-            if (a.containsKey("stroke-opacity")) s.strokeOpacity = f(a, "stroke-opacity");
-            if (a.containsKey("stroke-dasharray")) {
-                String[] parts = a.get("stroke-dasharray").trim().split("\\s+");
-                float[] dash = new float[parts.length];
-                for (int i = 0; i < parts.length; i++) dash[i] = Float.parseFloat(parts[i]);
-                s.dash = new DashPathEffect(dash, 0f);
-            }
-            list.add(s);
-        }
-        PARSED.put(key, list);
-        return list;
-    }
-
-    private static float f(Map<String, String> a, String name) {
-        String v = a.get(name);
-        return v == null ? 0f : Float.parseFloat(v);
-    }
-
-    static int lighten(int color, float t) {
-        int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
-        return Color.rgb(Math.round(r + (255 - r) * t), Math.round(g + (255 - g) * t), Math.round(b + (255 - b) * t));
-    }
-
-    /** A patch's icon: the soft squircle with its two-tone white shape. */
-    private static final class Tile extends Drawable {
-        private final Icons.Glyph glyph;
-        private final int color, size;
-        private final float density;
-        private final List<Shape> shapes;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path squircle = new Path(), light = new Path(), shade = new Path();
-        private final RectF rect = new RectF();
-        private int alpha = 255;
-        private int builtFor = -1;
-
-        Tile(Icons.Glyph glyph, int color, float density, int size) {
-            this.glyph = glyph;
-            this.color = color;
-            this.density = density;
-            this.size = size;
-            String svg = TILES.get(glyph);
-            this.shapes = shapes("tile:" + glyph, svg != null ? svg : TILES.get(Icons.Glyph.PATCH));
-            ink.setStrokeCap(Paint.Cap.ROUND);
-            ink.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        private void build(Rect b) {
-            float s = Math.min(b.width(), b.height());
-            if (Math.round(s) == builtFor) return;
-            builtFor = Math.round(s);
-            rect.set(0, 0, s, s);
-            float r = s * 0.3f;
-            squircle.reset();
-            squircle.addRoundRect(rect, r, r, Path.Direction.CW);
-            // Light falls from a soft tint at the top to the color: the CSS 170deg gradient.
-            double a = Math.toRadians(170);
-            float dx = (float) Math.sin(a), dy = (float) -Math.cos(a);
-            float len = s * (Math.abs(dx) + Math.abs(dy)) / 2f;
-            fill.setShader(new LinearGradient(s / 2 - dx * len, s / 2 - dy * len, s / 2 + dx * len, s / 2 + dy * len,
-                    new int[]{lighten(color, 0.28f), color, color}, new float[]{0f, 0.7f, 1f}, Shader.TileMode.CLAMP));
-            // A thin light along the top edge and a faint shade along the bottom, inside the shape.
-            Path moved = new Path();
-            squircle.offset(0, Math.max(1f, density), moved);
-            light.reset();
-            light.op(squircle, moved, Path.Op.DIFFERENCE);
-            squircle.offset(0, -1.2f * density, moved);
-            shade.reset();
-            shade.op(squircle, moved, Path.Op.DIFFERENCE);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) return;
-            build(b);
-            float s = Math.min(b.width(), b.height());
-            int save = canvas.save();
-            canvas.translate(b.left + (b.width() - s) / 2f, b.top + (b.height() - s) / 2f);
-            fill.setAlpha(alpha);
-            canvas.drawPath(squircle, fill);
-            ink.setShader(null);
-            ink.setStyle(Paint.Style.FILL);
-            ink.setColor(Color.WHITE);
-            ink.setAlpha(Math.round(alpha * 0.35f));
-            canvas.drawPath(light, ink);
-            ink.setColor(Color.BLACK);
-            ink.setAlpha(Math.round(alpha * 0.07f));
-            canvas.drawPath(shade, ink);
-
-            float g = s * 0.68f;
-            canvas.translate((s - g) / 2f, (s - g) / 2f);
-            canvas.scale(g / 24f, g / 24f);
-            for (Shape shape : shapes) {
-                if (shape.fill != 0) {
-                    ink.setStyle(Paint.Style.FILL);
-                    setInk(shape.fill, 1f);
-                    canvas.drawPath(shape.path, ink);
-                }
-                if (shape.stroke != 0) {
-                    ink.setStyle(Paint.Style.STROKE);
-                    ink.setStrokeWidth(shape.strokeWidth);
-                    setInk(shape.stroke, shape.strokeOpacity);
-                    canvas.drawPath(shape.path, ink);
-                }
-            }
-            canvas.restoreToCount(save);
-        }
-
-        private void setInk(char kind, float opacity) {
-            int c = kind == 'C' ? color : Color.WHITE;
-            float a = kind == 'w' ? 0.52f : 1f;
-            ink.setColor(c);
-            ink.setAlpha(Math.round(alpha * a * opacity));
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return size;
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return size;
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            this.alpha = alpha;
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter filter) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-
-        @Override
-        public ConstantState getConstantState() {
-            return new ConstantState() {
-                @Override
-                public Drawable newDrawable() {
-                    return new Tile(glyph, color, density, size);
-                }
-
-                @Override
-                public int getChangingConfigurations() {
-                    return 0;
-                }
-            };
-        }
-    }
-
-    /** A thin line icon. */
-    private static final class Line extends Drawable {
-        private final String kind;
-        private final int color, size;
-        private final float stroke;
-        private final List<Shape> shapes;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        Line(String kind, int color, int size, float stroke) {
-            this.kind = kind;
-            this.color = color;
-            this.size = size;
-            this.stroke = stroke;
-            this.shapes = shapes("line:" + kind, LINES.get(kind));
-            paint.setColor(color);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) return;
-            float s = Math.min(b.width(), b.height());
-            int save = canvas.save();
-            canvas.translate(b.left + (b.width() - s) / 2f, b.top + (b.height() - s) / 2f);
-            canvas.scale(s / 24f, s / 24f);
-            for (Shape shape : shapes) {
-                paint.setStyle(shape.solid ? Paint.Style.FILL : Paint.Style.STROKE);
-                paint.setStrokeWidth(stroke);
-                paint.setPathEffect(shape.dash);
-                canvas.drawPath(shape.path, paint);
-            }
-            canvas.restoreToCount(save);
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return size;
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return size;
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(Math.round(Color.alpha(color) * alpha / 255f));
-            invalidateSelf();
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter filter) {
-            paint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-
-        @Override
-        public ConstantState getConstantState() {
-            return new ConstantState() {
-                @Override
-                public Drawable newDrawable() {
-                    return new Line(kind, color, size, stroke);
-                }
-
-                @Override
-                public int getChangingConfigurations() {
-                    return 0;
-                }
-            };
-        }
-    }
-
-    // endregion
-
-    // region SVG path data
-
-    /** Reads SVG path data (M L H V C S Q T A Z, absolute and relative) into a {@link Path}. */
-    static final class SvgPath {
-        private final String d;
-        private int i;
-
-        private SvgPath(String d) {
-            this.d = d;
-        }
-
-        static Path parse(String d) {
-            Path path = new Path();
-            if (d != null) new SvgPath(d).run(path);
-            return path;
-        }
-
-        private void skip() {
-            while (i < d.length()) {
-                char c = d.charAt(i);
-                if (c == ' ' || c == ',' || c == '\n' || c == '\t') i++;
-                else break;
-            }
-        }
-
-        private float num() {
-            skip();
-            int start = i;
-            if (i < d.length() && (d.charAt(i) == '-' || d.charAt(i) == '+')) i++;
-            boolean dot = false, exp = false;
-            while (i < d.length()) {
-                char c = d.charAt(i);
-                if (c >= '0' && c <= '9') {
-                    i++;
-                } else if (c == '.' && !dot && !exp) {
-                    dot = true;
-                    i++;
-                } else if ((c == 'e' || c == 'E') && !exp) {
-                    exp = true;
-                    i++;
-                    if (i < d.length() && (d.charAt(i) == '-' || d.charAt(i) == '+')) i++;
-                } else {
-                    break;
-                }
-            }
-            return Float.parseFloat(d.substring(start, i));
-        }
-
-        private boolean flag() {
-            skip();
-            return d.charAt(i++) == '1';
-        }
-
-        private void run(Path p) {
-            float x = 0, y = 0, sx = 0, sy = 0, cx = 0, cy = 0;
-            char cmd = 0, last = 0;
-            while (true) {
-                skip();
-                if (i >= d.length()) break;
-                char c = d.charAt(i);
-                if (Character.isLetter(c) && c != 'e' && c != 'E') {
-                    cmd = c;
-                    i++;
-                } else if (cmd == 'M') {
-                    cmd = 'L';
-                } else if (cmd == 'm') {
-                    cmd = 'l';
-                }
-                boolean rel = Character.isLowerCase(cmd);
-                float ox = rel ? x : 0, oy = rel ? y : 0;
-                switch (Character.toUpperCase(cmd)) {
-                    case 'M':
-                        x = ox + num();
-                        y = oy + num();
-                        p.moveTo(x, y);
-                        sx = x;
-                        sy = y;
-                        break;
-                    case 'L':
-                        x = ox + num();
-                        y = oy + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'H':
-                        x = ox + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'V':
-                        y = (rel ? y : 0) + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'C': {
-                        float x1 = ox + num(), y1 = oy + num(), x2 = ox + num(), y2 = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.cubicTo(x1, y1, x2, y2, x, y);
-                        cx = x2;
-                        cy = y2;
-                        break;
-                    }
-                    case 'S': {
-                        boolean smooth = last == 'C' || last == 'S';
-                        float x1 = smooth ? 2 * x - cx : x, y1 = smooth ? 2 * y - cy : y;
-                        float x2 = ox + num(), y2 = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.cubicTo(x1, y1, x2, y2, x, y);
-                        cx = x2;
-                        cy = y2;
-                        break;
-                    }
-                    case 'Q': {
-                        float x1 = ox + num(), y1 = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.quadTo(x1, y1, x, y);
-                        cx = x1;
-                        cy = y1;
-                        break;
-                    }
-                    case 'T': {
-                        boolean smooth = last == 'Q' || last == 'T';
-                        float x1 = smooth ? 2 * x - cx : x, y1 = smooth ? 2 * y - cy : y;
-                        x = ox + num();
-                        y = oy + num();
-                        p.quadTo(x1, y1, x, y);
-                        cx = x1;
-                        cy = y1;
-                        break;
-                    }
-                    case 'A': {
-                        float rx = num(), ry = num(), rot = num();
-                        boolean large = flag(), sweep = flag();
-                        float nx = ox + num(), ny = oy + num();
-                        arc(p, x, y, nx, ny, rx, ry, rot, large, sweep);
-                        x = nx;
-                        y = ny;
-                        break;
-                    }
-                    case 'Z':
-                        p.close();
-                        x = sx;
-                        y = sy;
-                        break;
-                    default:
-                        return;
-                }
-                last = Character.toUpperCase(cmd);
-            }
-        }
-
-        /** An SVG elliptical arc as cubic curves (SVG spec, appendix F.6). */
-        private static void arc(Path p, float x0, float y0, float x, float y, float rx, float ry, float angle,
-                                boolean large, boolean sweep) {
-            if (rx == 0 || ry == 0) {
-                p.lineTo(x, y);
-                return;
-            }
-            rx = Math.abs(rx);
-            ry = Math.abs(ry);
-            double phi = Math.toRadians(angle);
-            double cos = Math.cos(phi), sin = Math.sin(phi);
-            double dx = (x0 - x) / 2.0, dy = (y0 - y) / 2.0;
-            double x1 = cos * dx + sin * dy, y1 = -sin * dx + cos * dy;
-            double l = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
-            if (l > 1) {
-                rx *= Math.sqrt(l);
-                ry *= Math.sqrt(l);
-            }
-            double num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
-            double den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
-            double k = Math.sqrt(Math.max(0, num / den)) * (large == sweep ? -1 : 1);
-            double cxp = k * rx * y1 / ry, cyp = -k * ry * x1 / rx;
-            double cx = cos * cxp - sin * cyp + (x0 + x) / 2.0, cy = sin * cxp + cos * cyp + (y0 + y) / 2.0;
-            double t1 = Math.atan2((y1 - cyp) / ry, (x1 - cxp) / rx);
-            double t2 = Math.atan2((-y1 - cyp) / ry, (-x1 - cxp) / rx);
-            double dt = t2 - t1;
-            if (sweep && dt < 0) dt += 2 * Math.PI;
-            else if (!sweep && dt > 0) dt -= 2 * Math.PI;
-            int segments = (int) Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-6);
-            if (segments < 1) segments = 1;
-            double step = dt / segments;
-            double alpha = 4.0 / 3.0 * Math.tan(step / 4);
-            double t = t1;
-            for (int s = 0; s < segments; s++) {
-                double c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(t + step), s2 = Math.sin(t + step);
-                double ex1 = c1 - alpha * s1, ey1 = s1 + alpha * c1;
-                double ex2 = c2 + alpha * s2, ey2 = s2 - alpha * c2;
-                p.cubicTo((float) (cx + rx * (cos * ex1) - ry * (sin * ey1)), (float) (cy + rx * (sin * ex1) + ry * (cos * ey1)),
-                        (float) (cx + rx * (cos * ex2) - ry * (sin * ey2)), (float) (cy + rx * (sin * ex2) + ry * (cos * ey2)),
-                        (float) (cx + rx * (cos * c2) - ry * (sin * s2)), (float) (cy + rx * (sin * c2) + ry * (cos * s2)));
-                t += step;
-            }
-        }
+    /** A patch's tile; a glyph without a shape of its own gets the plain patch shape. */
+    private static Drawable tileOf(Icons.Glyph glyph, int color, float density, int size) {
+        String svg = TILES.get(glyph);
+        return IconArt.tile("tile:" + glyph, svg != null ? svg : TILES.get(Icons.Glyph.PATCH), color, density, size);
     }
 
     // endregion

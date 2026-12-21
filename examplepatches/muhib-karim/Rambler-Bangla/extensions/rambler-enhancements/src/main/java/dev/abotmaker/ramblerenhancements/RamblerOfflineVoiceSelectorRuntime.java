@@ -28,6 +28,7 @@ public final class RamblerOfflineVoiceSelectorRuntime {
             KEY_TRADITIONAL = "dictation_type_traditional", KEY_OFFLINE = "dictation_type_offline";
     public static final int VOICE_KEYCODE_START = -10042, VOICE_KEYCODE_AGENTIC = -10217,
             VOICE_KEYCODE_DOWN = -10224, VOICE_KEYCODE_UP = -10225;
+    static final String RAMBLER_MIC_PRESS_MARKER = "rambler_mic_press";
 
     private static final WeakHashMap<Object, Boolean> WRAPPED_DELEGATES = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> POLISHED_ROOTS = new WeakHashMap<>(),
@@ -43,7 +44,7 @@ public final class RamblerOfflineVoiceSelectorRuntime {
     private static volatile java.util.function.LongSupplier uptimeClockForTesting;
     private static volatile WeakReference<Object> voiceIconModuleRef = new WeakReference<>(null);
     private static volatile Class<?> cachedEventClass, cachedKeyDataClass;
-    private static volatile Field cachedKeyDataArrayField, cachedKeyCodeField;
+    private static volatile Field cachedKeyDataArrayField, cachedKeyCodeField, cachedKeyDataDataField;
 
     private static final class RewrittenDefEntry {
         final int iconResId; final Object rewrittenDef;
@@ -69,16 +70,17 @@ public final class RamblerOfflineVoiceSelectorRuntime {
             int mask = findTypedFieldVal(module, RamblerDynamicConfig.VOICE_ICON_STATE_FIELD, int.class, false) instanceof Integer m ? m : 0;
             if (ctx == null || (mask & 0x01) == 0 || (mask & 0x1E) != 0) return stockDef;
             boolean offline = RamblerEnhancementsSettings.isOfflineVoiceMode(ctx);
-            int iconId = offline ? resolveOfflineVoiceIconResId(ctx) : 0;
-            if (offline && iconId == 0) return stockDef;
+            boolean ramblerPlus = !offline && RamblerEnhancementsSettings.isRamblerPlusVoiceMode(ctx);
+            int cacheIconId = offline ? resolveOfflineVoiceIconResId(ctx) : (ramblerPlus ? -1 : 0);
+            if (offline && cacheIconId == 0) return stockDef;
             synchronized (REWRITTEN_VOICE_DEFS) {
                 RewrittenDefEntry cached = REWRITTEN_VOICE_DEFS.get(stockDef);
-                if (cached != null && cached.iconResId == iconId && cached.rewrittenDef != null) return cached.rewrittenDef;
+                if (cached != null && cached.iconResId == cacheIconId && cached.rewrittenDef != null) return cached.rewrittenDef;
             }
             Object rewritten = offline
-                    ? buildRewrittenVoiceAccessPoint(stockDef, iconId)
-                    : buildClearedDownUpAccessPoint(stockDef);
-            if (rewritten != null) { synchronized (REWRITTEN_VOICE_DEFS) { REWRITTEN_VOICE_DEFS.put(stockDef, new RewrittenDefEntry(iconId, rewritten)); } return rewritten; }
+                    ? buildRewrittenVoiceAccessPoint(stockDef, cacheIconId)
+                    : buildClearedDownUpAccessPoint(stockDef, ramblerPlus);
+            if (rewritten != null) { synchronized (REWRITTEN_VOICE_DEFS) { REWRITTEN_VOICE_DEFS.put(stockDef, new RewrittenDefEntry(cacheIconId, rewritten)); } return rewritten; }
         } catch (Throwable err) { Log.w(TAG, "Failed to rewrite voice icon access point", err); }
         return stockDef;
     }
@@ -159,26 +161,33 @@ public final class RamblerOfflineVoiceSelectorRuntime {
         return build.invoke(builder);
     }
 
-    private static Object buildClearedDownUpAccessPoint(Object stockDef) throws Throwable {
+    private static Object buildClearedDownUpAccessPoint(Object stockDef, boolean tagRamblerMicPress) throws Throwable {
         Method toBuilder = RamblerReflect.findMethod(stockDef.getClass(), RamblerDynamicConfig.AP_TO_BUILDER_METHOD);
         if (toBuilder == null || Modifier.isStatic(toBuilder.getModifiers()) || toBuilder.getReturnType() == void.class || toBuilder.getReturnType().isPrimitive()) return null;
         Object builder = toBuilder.invoke(stockDef); if (builder == null) return null;
         Method build = RamblerReflect.findMethod(builder.getClass(), RamblerDynamicConfig.AP_BUILDER_BUILD_METHOD);
         if (build == null || Modifier.isStatic(build.getModifiers()) || build.getReturnType() == void.class || build.getReturnType().isPrimitive()) return null;
-        clearDownAndUpActions(builder);
+        if (!clearDownAndUpActions(builder)) return null;
+        if (tagRamblerMicPress) {
+            Method setPress = RamblerReflect.findMethod(builder.getClass(), RamblerDynamicConfig.AP_BUILDER_PRESS_KEY_METHOD, int.class, Object.class);
+            if (setPress != null && !Modifier.isStatic(setPress.getModifiers())) {
+                setPress.invoke(builder, VOICE_KEYCODE_AGENTIC, RAMBLER_MIC_PRESS_MARKER);
+            }
+        }
         return build.invoke(builder);
     }
 
-    private static void clearDownAndUpActions(Object builder) {
+    private static boolean clearDownAndUpActions(Object builder) {
         try {
             Field af = RamblerReflect.findField(builder.getClass(), RamblerDynamicConfig.AP_BUILDER_ACTIONS_FIELD);
             Object actions = (af != null && !Modifier.isStatic(af.getModifiers())) ? af.get(builder) : null;
-            if (actions == null) return;
+            if (actions == null) return false;
             if (actions instanceof Map<?, ?> map) {
+                boolean removed = false;
                 for (Iterator<? extends Map.Entry<?, ?>> it = map.entrySet().iterator(); it.hasNext(); ) {
-                    Map.Entry<?, ?> e = it.next(); if (isDownOrUp(e.getKey(), e.getValue())) it.remove();
+                    Map.Entry<?, ?> e = it.next(); if (isDownOrUp(e.getKey(), e.getValue())) { it.remove(); removed = true; }
                 }
-                return;
+                return removed;
             }
             Field[] s = new Field[4];
             findHierarchyField(actions.getClass(), null, f -> {
@@ -190,17 +199,18 @@ public final class RamblerOfflineVoiceSelectorRuntime {
                 return false;
             });
             for (Field f : s) if (f != null) f.setAccessible(true);
-            if (s[0] == null || s[1] == null || !(s[0].get(actions) instanceof Object[] entries)) return;
-            int size = s[1].getInt(actions), kept = 0; if (size <= 0 || entries.length < size * 2) return;
+            if (s[0] == null || s[1] == null || !(s[0].get(actions) instanceof Object[] entries)) return false;
+            int size = s[1].getInt(actions), kept = 0; if (size <= 0 || entries.length < size * 2) return false;
             for (int i = 0; i < size; i++) if (!isDownOrUp(entries[2 * i], entries[2 * i + 1])) {
                 if (kept != i) { entries[2 * kept] = entries[2 * i]; entries[2 * kept + 1] = entries[2 * i + 1]; } kept++;
             }
-            if (kept == size) return;
+            if (kept == size) return false;
             Arrays.fill(entries, kept * 2, size * 2, null);
             s[1].setInt(actions, kept);
             if (s[2] != null) s[2].setBoolean(actions, false);
             if (s[3] != null) s[3].set(actions, null);
-        } catch (Throwable err) { Log.w(TAG, "Failed to clear DOWN/UP actions on access point builder", err); }
+            return true;
+        } catch (Throwable err) { Log.w(TAG, "Failed to clear DOWN/UP actions on access point builder", err); return false; }
     }
 
     private static boolean isDownOrUp(Object k, Object v) {
@@ -222,26 +232,52 @@ public final class RamblerOfflineVoiceSelectorRuntime {
 
     public static boolean maybeInterceptVoiceEvent(Object event) {
         if (event == null) return false;
-        try { Context ctx = resolveRuntimeContext(); return ctx != null && RamblerEnhancementsSettings.isOfflineVoiceMode(ctx) && maybeInterceptVoiceKeyCodeWithContext(ctx, extractFirstKeyCode(event)); }
-        catch (Throwable err) { Log.w(TAG, "Offline voice event intercept failed", err); return false; }
+        try {
+            Context ctx = resolveRuntimeContext();
+            Object firstKeyData = extractFirstKeyData(event);
+            int keyCode = readKeyCode(firstKeyData);
+            if (ctx != null && RamblerEnhancementsSettings.isOfflineVoiceMode(ctx)) {
+                return maybeInterceptVoiceKeyCodeWithContext(ctx, keyCode);
+            }
+            if (keyCode == VOICE_KEYCODE_AGENTIC
+                    && RAMBLER_MIC_PRESS_MARKER.equals(readKeyDataPayload(firstKeyData))
+                    && (ctx == null || RamblerEnhancementsSettings.isRamblerPlusVoiceMode(ctx))) {
+                RamblerVoiceToolbarRuntime.stampAccessPointSourceForMic(event);
+            }
+            return false;
+        } catch (Throwable err) { Log.w(TAG, "Offline voice event intercept failed", err); return false; }
     }
 
-    private static int extractFirstKeyCode(Object event) throws Throwable {
+    private static Object extractFirstKeyData(Object event) throws Throwable {
         Class<?> evCls = event.getClass(); Field arrF = cachedEventClass == evCls ? cachedKeyDataArrayField : null;
         if (arrF == null) {
             arrF = RamblerReflect.findField(evCls, RamblerDynamicConfig.OFFLINE_EVENT_KEYDATA_FIELD);
-            if (arrF == null) return 0;
+            if (arrF == null) return null;
             cachedKeyDataArrayField = arrF; cachedEventClass = evCls;
         }
-        Object arr = arrF.get(event); if (arr == null || !arr.getClass().isArray() || Array.getLength(arr) == 0) return 0;
-        Object first = Array.get(arr, 0); if (first == null) return 0;
-        Class<?> kdCls = first.getClass(); Field codeF = cachedKeyDataClass == kdCls ? cachedKeyCodeField : null;
-        if (codeF == null) {
-            codeF = RamblerReflect.findField(kdCls, RamblerDynamicConfig.OFFLINE_KEYDATA_CODE_FIELD);
-            if (codeF == null) return 0;
-            cachedKeyCodeField = codeF; cachedKeyDataClass = kdCls;
+        Object arr = arrF.get(event); if (arr == null || !arr.getClass().isArray() || Array.getLength(arr) == 0) return null;
+        return Array.get(arr, 0);
+    }
+
+    private static void ensureKeyDataFields(Object first) {
+        Class<?> kdCls = first.getClass();
+        if (cachedKeyDataClass != kdCls) {
+            cachedKeyCodeField = RamblerReflect.findField(kdCls, RamblerDynamicConfig.OFFLINE_KEYDATA_CODE_FIELD);
+            cachedKeyDataDataField = RamblerReflect.findField(kdCls, RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD);
+            cachedKeyDataClass = kdCls;
         }
-        return codeF.getInt(first);
+    }
+
+    private static int readKeyCode(Object first) throws Throwable {
+        if (first == null) return 0;
+        ensureKeyDataFields(first);
+        return cachedKeyCodeField != null ? cachedKeyCodeField.getInt(first) : 0;
+    }
+
+    private static Object readKeyDataPayload(Object first) throws Throwable {
+        if (first == null) return null;
+        ensureKeyDataFields(first);
+        return cachedKeyDataDataField != null ? cachedKeyDataDataField.get(first) : null;
     }
 
     private static long currentUptimeMs() {

@@ -1,0 +1,51 @@
+package app.template.patches.shared
+
+import app.morphe.patcher.patch.PatchException
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+
+internal const val HOST_MORPHE_SETTINGS_ACTIVITY =
+    "app.template.extension.shared.settings.HostMorpheSettingsActivity"
+internal const val MORPHE_MENU_PROVIDER =
+    "app.template.extension.shared.settings.MorpheMenuProvider"
+
+/**
+ * Registers the shared native-themed Morphe settings screen and the startup provider
+ * that publishes the launcher long-press shortcut and attaches the Morphe "M" FAB on
+ * the app's settings screen. Idempotent, so it can be called from resource patches
+ * that also update the manifest.
+ */
+internal fun installMorpheMenuManifest(doc: Document) {
+    val manifest = doc.documentElement ?: throw PatchException("Manifest document has no root")
+    val application = doc.getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("Manifest has no <application> element")
+    val packageName = manifest.getAttribute("package").takeIf { it.isNotBlank() }
+        ?: throw PatchException("Manifest has no package attribute")
+
+    val activities = doc.getElementsByTagName("activity")
+    val activityPresent = (0 until activities.length).any {
+        (activities.item(it) as? Element)
+            ?.getAttribute("android:name") == HOST_MORPHE_SETTINGS_ACTIVITY
+    }
+    if (!activityPresent) {
+        val activity = doc.createElement("activity")
+        activity.setAttribute("android:name", HOST_MORPHE_SETTINGS_ACTIVITY)
+        activity.setAttribute("android:label", "Morphe settings")
+        activity.setAttribute("android:exported", "false")
+        application.appendChild(activity)
+    }
+
+    val providers = doc.getElementsByTagName("provider")
+    val providerPresent = (0 until providers.length).any {
+        (providers.item(it) as? Element)
+            ?.getAttribute("android:name") == MORPHE_MENU_PROVIDER
+    }
+    if (!providerPresent) {
+        val provider = doc.createElement("provider")
+        provider.setAttribute("android:name", MORPHE_MENU_PROVIDER)
+        provider.setAttribute("android:authorities", "$packageName.morphe.menu")
+        provider.setAttribute("android:exported", "false")
+        provider.setAttribute("android:initOrder", "100")
+        application.appendChild(provider)
+    }
+}

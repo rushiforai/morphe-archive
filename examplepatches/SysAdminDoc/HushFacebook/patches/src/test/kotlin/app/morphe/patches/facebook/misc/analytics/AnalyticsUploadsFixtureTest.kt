@@ -5,13 +5,18 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.Fixtures
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
+import app.morphe.util.ControlFlow
 import app.morphe.util.findFreeRegister
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.Opcode
@@ -21,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -48,10 +54,211 @@ class AnalyticsUploadsFixtureTest {
                 checkPapaya(bundle)
                 checkXAnalytics(bundle)
                 checkAnalytics2Retry(bundle)
+                checkUploadObservers(bundle)
+                checkGroupDispatch(bundle)
+                checkGroupQueue(bundle)
+                checkGroupStream(bundle)
+                checkGroupLog(bundle)
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    private fun checkUploadObservers(bundle: File) {
+        val classes = HashMap<String, ClassDef?>()
+        fun read(type: String) = classes.getOrPut(type) { FixtureDex.classes(bundle, setOf(type))[type] }
+        val sites = uploadObservations(::read)
+        val finishes = if ("-589." in bundle.name) 2 else 1
+        assertEquals(bundle.name, mapOf(
+            "observeAnalytics2Success()V" to 1,
+            "observeAnalytics2Failure()V" to 2,
+            "observeAnalytics2Job(Z)V" to 1,
+            "observeFalcoFlush()V" to 2,
+            "observeFalcoJob(Z)V" to finishes,
+        ), sites.groupingBy { it.hook }.eachCount())
+        for ((method, group) in sites.groupBy { it.method }) {
+            val stock = ControlFlow.of(method)
+            val patched = MutableMethod(method)
+            assertFalse("duplicate site", patched.observeUploads(group + group.first()))
+            assertTrue("observer missing in $method", patched.observeUploads(group))
+            assertEquals(method.implementation!!.registerCount, patched.implementation!!.registerCount)
+            val flow = ControlFlow.of(patched)
+            val code = flow.instructions
+            val inserted = group.sortedBy { it.index }.mapIndexed { offset, site ->
+                val host = site.index + offset
+                val observer = code[host + 1]
+                val call = (code[host] as ReferenceInstruction).reference as MethodReference
+                assertEquals("V", call.returnType)
+                assertEquals(site.target, call)
+                val extension = (observer as ReferenceInstruction).reference as MethodReference
+                assertEquals("Lapp/morphe/extension/facebook/misc/AnalyticsUploads;->${site.hook}", extension.toString())
+                if (call.name == "jobFinished") {
+                    assertEquals("Landroid/app/job/JobService;->jobFinished(Landroid/app/job/JobParameters;Z)V", call.toString())
+                    assertEquals(Opcode.INVOKE_STATIC_RANGE, observer.opcode)
+                    assertEquals(listOf(code[host].callRegisters()[2]), observer.callRegisters())
+                } else {
+                    assertEquals(Opcode.INVOKE_STATIC, observer.opcode)
+                    assertTrue(observer.callRegisters().isEmpty())
+                    when (site.hook) {
+                        "observeAnalytics2Success()V" -> assertEquals("onSuccess", call.name)
+                        "observeAnalytics2Failure()V" -> assertEquals(listOf("Ljava/io/IOException;"), call.parameterTypes)
+                        else -> assertEquals("triggerUploadFlushDirectlyForInternalUse", call.name)
+                    }
+                }
+                assertEquals(listOf(host + 1), flow.normal[host])
+                assertEquals(listOf(host + 2), flow.normal[host + 1])
+                host + 1
+            }
+            val original = code.indices.filterNot { it in inserted }
+            assertEquals(stock.instructions.size, original.size)
+            for ((i, at) in original.withIndex()) {
+                val before = stock.instructions[i]
+                assertEquals(before.opcode, code[at].opcode)
+                assertEquals(before.namedRegisters(), code[at].namedRegisters())
+                assertEquals((before as? ReferenceInstruction)?.reference, (code[at] as? ReferenceInstruction)?.reference)
+                assertEquals(stock.exceptional[i].map { original[it] }, flow.exceptional[at])
+                if (at + 1 !in inserted) assertEquals(stock.normal[i].map { original[it] }, flow.normal[at])
+            }
+        }
+
+        // A second response method with the same shape makes the callbacks ambiguous. Keep the job observers.
+        val response = sites.single { it.hook == "observeAnalytics2Success()V" }.method
+        val owner = read(response.definingClass)!!
+        val extra = ImmutableMethod(owner.type, "otherResponse", response.parameters, response.returnType,
+            response.accessFlags, null, null, response.implementation)
+        val ambiguous = ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces,
+            null, null, null, owner.methods.toList() + extra)
+        val remaining = uploadObservations { if (it == owner.type) ambiguous else read(it) }
+        assertEquals(sites.filterNot { it.hook.contains("Success") || it.hook.contains("Failure") }, remaining)
+    }
+
+    private fun checkGroupLog(bundle: File) {
+        val logger = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
+        val delegates = FixtureDex.classesHolding(bundle, "OneFabricDelegate")
+        val applied = mutableListOf<String>()
+        for (method in delegates.flatMap { it.methods }) {
+            val patched = MutableMethod(method)
+            if (!patched.observeGroupLog()) continue
+            val code = ControlFlow.of(patched).instructions
+            val at = code.indices.single { i ->
+                val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+                call?.definingClass == logger && call.name in setOf("logBatched", "logWithPlatformSampling")
+            }
+            val target = ((code[at] as ReferenceInstruction).reference as MethodReference).name
+            applied += target
+            val hook = (code[at + 1] as ReferenceInstruction).reference as MethodReference
+            assertEquals(if (target == "logBatched") "observeGroupBatch" else "observeGroupLog", hook.name)
+            // First String or String[] is the event name. The last two carry other data.
+            assertEquals(listOf(code[at].callRegisters()[2]), code[at + 1].callRegisters())
+            assertEquals(ControlFlow.of(method).instructions.map { it.opcode },
+                code.filterIndexed { i, _ -> i != at + 1 }.map { it.opcode })
+            assertFalse(patched.observeGroupLog())
+        }
+        assertEquals(bundle.name, listOf("logBatched", "logWithPlatformSampling", "logWithPlatformSampling"), applied.sorted())
+    }
+
+    private fun checkGroupStream(bundle: File) {
+        val method = FixtureDex.classesHolding(bundle, START_AMEND).flatMap { it.methods }
+            .single { it.name == "handleMessage" && holdsString(it, START_AMEND) }
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no observer for a native stream attempt", patched.observeGroupStream())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        fun ref(i: Int) = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+        val at = code.indices.single { ref(it).toString() == OBSERVE_GROUP_STREAM }
+        assertEquals("nativeAmendWithAck", ref(at - 2)?.name)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[at - 1].opcode)
+        assertEquals(setOf(at - 1), code.indices.filter { at in flow.normal[it] }.toSet())
+        val sent = code.indices.single { ref(it)?.name == "logAmendmentSent" }
+        val name = code[at].callRegisters().single()
+        // Facebook moves the event name and the separate trace ID into the logger's
+        // second and fourth arguments. Only the former may be observed.
+        fun loggerSource(arg: Int): Int {
+            val write = patched.writersReaching(sent, code[sent].callRegisters()[arg]).single()
+            return (code[write] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB
+        }
+        assertEquals(loggerSource(2), name)
+        assertFalse(loggerSource(4) == name)
+        // The three-unit invoke moves the switch payload off a four-byte boundary.
+        // Dexlib inserts a single alignment nop after the last return.
+        val expected = ControlFlow.of(method).instructions.map { it.opcode }.toMutableList()
+        assertEquals(Opcode.PACKED_SWITCH_PAYLOAD, expected.last())
+        expected.add(expected.lastIndex, Opcode.NOP)
+        assertEquals(expected, code.filterIndexed { i, _ -> i != at }.map { it.opcode })
+        assertFalse(patched.observeGroupStream())
+    }
+
+    private fun checkGroupQueue(bundle: File) {
+        val method = FixtureDex.classesHolding(bundle, GROUP_CAPTURE).flatMap { it.methods }
+            .single { holdsString(it, GROUP_CAPTURE) && holdsString(it, "Expected non null sampling result!") }
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no observer for sampled events reaching the queue", patched.observeGroupQueue())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        val at = code.indices.single { (code[it] as? ReferenceInstruction)?.reference.toString() == OBSERVE_GROUP_QUEUE }
+        val sender = (code[at - 1] as ReferenceInstruction).reference as MethodReference
+        assertEquals(Opcode.INVOKE_VIRTUAL, code[at - 1].opcode)
+        assertEquals(setOf(at - 1), code.indices.filter { at in flow.normal[it] }.toSet())
+        val event = sender.parameterTypes.single().toString()
+        val built = code.indices.single {
+            ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.name == "<init>" && ref.definingClass == event
+            } == true
+        }
+        val arguments = code[built].callRegisters()
+        assertEquals(arguments.first(), code[at - 1].callRegisters().last())
+        assertEquals(listOf(arguments[3]), code[at].callRegisters())
+        assertEquals(patched.writersReaching(built, arguments[3]), patched.writersReaching(at, arguments[3]))
+        assertEquals(ControlFlow.of(method).instructions.map { it.opcode },
+            code.filterIndexed { i, _ -> i != at }.map { it.opcode })
+        assertFalse("the queue must not be counted twice", patched.observeGroupQueue())
+    }
+
+    private fun checkGroupDispatch(bundle: File) {
+        val owner = FixtureDex.classes(bundle, setOf(GRAPHQL_SERVICE_JNI)).getValue(GRAPHQL_SERVICE_JNI)
+        val method = owner.methods.single { groupDispatchSite(it) != null }
+        val stock = ControlFlow.of(method)
+        val spare = method.implementation!!.registerCount - 1
+        assertTrue(stock.instructions.none { spare in it.namedRegisters() })
+        val patched = MutableMethod(method)
+        assertTrue("${bundle.name}: no group query handoff observer", patched.observeGroupDispatch())
+        val flow = ControlFlow.of(patched)
+        val code = flow.instructions
+        val observer = code.indices.single { (code[it] as? ReferenceInstruction)?.reference.toString() == OBSERVE_GROUP_DISPATCH }
+        val save = patched.writersReaching(observer, spare).single()
+        assertEquals(Opcode.MOVE_OBJECT_16, code[save].opcode)
+        assertEquals(Opcode.MOVE_RESULT_OBJECT, code[save - 1].opcode)
+        assertEquals("queryName", ((code[save - 2] as ReferenceInstruction).reference as MethodReference).name)
+        assertEquals(listOf(spare) + code[save - 1].namedRegisters(), code[save].namedRegisters())
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, code[observer].opcode)
+        assertEquals(listOf(spare), code[observer].callRegisters())
+        assertTrue(flow.exceptional[save].isEmpty() && flow.exceptional[observer].isEmpty())
+        assertEquals(Opcode.RETURN_OBJECT, code[observer + 1].opcode)
+        val token = code[observer + 1].namedRegisters().single()
+        val senders = patched.writersReaching(observer, token).map {
+            assertEquals(Opcode.MOVE_RESULT_OBJECT, code[it].opcode)
+            ((code[it - 1] as ReferenceInstruction).reference as MethodReference).name
+        }
+        assertEquals(setOf("handleQueryJNI", "handleQueryPandoJNI"), senders.toSet())
+        assertEquals(method.implementation!!.registerCount, patched.implementation!!.registerCount)
+        val original = code.indices.filter { it != save && it != observer }
+        assertEquals(stock.instructions.size, original.size)
+        for ((i, at) in original.withIndex()) {
+            val before = stock.instructions[i]
+            assertEquals(before.opcode, code[at].opcode)
+            assertEquals(before.namedRegisters(), code[at].namedRegisters())
+            assertEquals((before as? ReferenceInstruction)?.reference?.toString(),
+                (code[at] as? ReferenceInstruction)?.reference?.toString())
+            assertEquals(stock.exceptional[i].map { original[it] }, flow.exceptional[at])
+            if (before is OffsetInstruction) assertEquals(stock.normal[i].map { original[it] }, flow.normal[at])
+        }
+        val busy = MutableMethod(method).apply { addInstructions(0, "move-object/16 v$spare, v$spare") }
+        assertFalse(busy.observeGroupDispatch())
+        val changed = MutableMethod(method).apply {
+            addInstructions(stock.instructions.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }, "const/16 v$token, 0")
+        }
+        assertFalse(changed.observeGroupDispatch())
     }
 
     private fun checkAnalytics2Retry(bundle: File) {
@@ -241,6 +448,22 @@ class AnalyticsUploadsFixtureTest {
             val free = method.findFreeRegister(index, call.callRegisters())
             assertFalse("${bundle.name}: ${method.name} borrows a register its call reads", free in call.callRegisters())
             assertFalse("${bundle.name}: a branch in ${method.definingClass}->${method.name} lands on the call", branchedTo(method, index))
+
+            val target = ((call as ReferenceInstruction).reference as MethodReference).name
+            val patched = MutableMethod(method).apply { skipUploadWhenHeld(index, target) }
+            val flow = ControlFlow.of(patched)
+            val code = flow.instructions
+            val hook = if (target == KICK_OFF_UPLOAD) "holdXAnalyticsUpload" else "holdXAnalyticsResume"
+            assertEquals(hook, ((code[index] as ReferenceInstruction).reference as MethodReference).name)
+            assertEquals(Opcode.MOVE_RESULT, code[index + 1].opcode)
+            assertEquals(Opcode.IF_NEZ, code[index + 2].opcode)
+            assertEquals(setOf(index + 3, index + 4), flow.normal[index + 2].toSet())
+            assertEquals(call.reference, (code[index + 3] as ReferenceInstruction).reference)
+            assertEquals(call.callRegisters(), code[index + 3].callRegisters())
+            if (target == KICK_OFF_UPLOAD) {
+                val flush = "Lcom/facebook/xanalytics/XAnalyticsHolder;->flush()V"
+                assertEquals(1, code.take(index).count { (it as? ReferenceInstruction)?.reference.toString() == flush })
+            }
         }
 
         // The two calls are the only ones in the app: the hooks cover every upload Java starts.

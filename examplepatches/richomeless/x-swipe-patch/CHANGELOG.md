@@ -1,3 +1,114 @@
+## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([b8cb1c0](https://github.com/richomeless/x-swipe-patch/commit/b8cb1c07172ec40fc0bd84a7fe2b1a54a661c795))
+
+## [1.8.5](https://github.com/richomeless/x-swipe-patch/compare/v1.8.4...v1.8.5) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([5327483](https://github.com/richomeless/x-swipe-patch/commit/532748306ebc00d3ce7a0e20859d9b3debc5e0f8))
+
+## [1.8.4](https://github.com/richomeless/x-swipe-patch/compare/v1.8.3...v1.8.4) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([901edf1](https://github.com/richomeless/x-swipe-patch/commit/901edf109dc6241f3dc19bb04d46bbfad0e6f5f0))
+
+## [1.8.3](https://github.com/richomeless/x-swipe-patch/compare/v1.8.2...v1.8.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([826b0c0](https://github.com/richomeless/x-swipe-patch/commit/826b0c0bcb2c025a52e9065cd2fc7988156676fa))
+
+## [1.8.2](https://github.com/richomeless/x-swipe-patch/compare/v1.8.1...v1.8.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([dab4457](https://github.com/richomeless/x-swipe-patch/commit/dab4457da2bbf1f46f04f4d0117cd7c9ea195b01))
+* **Twitter:** remove Keep audio playing (it made X laggy), Duck other audio stays ([5056aae](https://github.com/richomeless/x-swipe-patch/commit/5056aae33d1b0d5e16a7c5d968699c3df1aa223e))
+
+## [1.8.1](https://github.com/richomeless/x-swipe-patch/compare/v1.8.0...v1.8.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** audio switches turn each other off instantly ([bfc0e86](https://github.com/richomeless/x-swipe-patch/commit/bfc0e862468eb09b30fcb94e240e594852c2bd7a))
+
+## [1.8.0](https://github.com/richomeless/x-swipe-patch/compare/v1.7.35...v1.8.0) (2026-12-20)
+
+### ✨ New Features
+
+* **Twitter:** working Keep audio playing switch, new Duck other audio switch (mutually exclusive) ([e6ef75b](https://github.com/richomeless/x-swipe-patch/commit/e6ef75bfe7f553f00f5b30a97c37b39c80280f41))
+
+## [1.7.35](https://github.com/richomeless/x-swipe-patch/compare/v1.7.34...v1.7.35) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio requires Keep audio playing off ([8627162](https://github.com/richomeless/x-swipe-patch/commit/862716217dae81b2f5d8662600cc9c5be9c9dc0e))
+* **Twitter:** Revert Duck merge, back to v1.7.33 behaviour ([131ffa7](https://github.com/richomeless/x-swipe-patch/commit/131ffa7e900b73696ce24d5c1c39744345d02aa7))
+
+## [1.7.34](https://github.com/richomeless/x-swipe-patch/compare/v1.7.33...v1.7.34) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Merge Keep audio playing into Duck other audio with working switch ([4c37ddb](https://github.com/richomeless/x-swipe-patch/commit/4c37ddb0b4c97b808300ab209b1f6203a9334a39))
+
+## [1.7.33](https://github.com/richomeless/x-swipe-patch/compare/v1.7.32...v1.7.33) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio abandon logging ([cc8c725](https://github.com/richomeless/x-swipe-patch/commit/cc8c7251ee5c9a94b0ba0ad2489c6bf64c44362b))
+
+## [1.7.32](https://github.com/richomeless/x-swipe-patch/compare/v1.7.31...v1.7.32) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio request result logging ([191a37c](https://github.com/richomeless/x-swipe-patch/commit/191a37c6568af245df957a38d0a7888a638a0326))
+
+## [1.7.31](https://github.com/richomeless/x-swipe-patch/compare/v1.7.30...v1.7.31) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio diagnostics logging ([99302a4](https://github.com/richomeless/x-swipe-patch/commit/99302a468a4b6a36b16ad84dea1c403c8ac3c3a2))
+
+## [1.7.30](https://github.com/richomeless/x-swipe-patch/compare/v1.7.29...v1.7.30) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Duck other audio patch, background audio lowers while a video plays with sound, Spaces untouched ([26e035c](https://github.com/richomeless/x-swipe-patch/commit/26e035ca15d3014bcc42ecc290560736d0165b0e))
+
+## [1.7.29](https://github.com/richomeless/x-swipe-patch/compare/v1.7.28...v1.7.29) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Mission accomplished - X 12.53 supports swipe to dismiss itself, our swipe patches are retired ([24cd81c](https://github.com/richomeless/x-swipe-patch/commit/24cd81c5b5ac1fb1cbf4e29f7986297f3ade1db9))
+
+## [1.7.28](https://github.com/richomeless/x-swipe-patch/compare/v1.7.27...v1.7.28) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Mission accomplished - X 12.53 supports swipe to dismiss itself, our swipe patches are retired ([ddb25a9](https://github.com/richomeless/x-swipe-patch/commit/ddb25a96c16242a720235bd0bafa1d331e80fc3b))
+
+## [1.7.27](https://github.com/richomeless/x-swipe-patch/compare/v1.7.26...v1.7.27) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Mission accomplished stays on top of the settings description ([906665b](https://github.com/richomeless/x-swipe-patch/commit/906665bc1231f7baf0550837e285308d5b2ad402))
+
+## [1.7.26](https://github.com/richomeless/x-swipe-patch/compare/v1.7.25...v1.7.26) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** settings description matches the remaining patches ([0372ab2](https://github.com/richomeless/x-swipe-patch/commit/0372ab24297a615af1beb582e74df2e10eb6be09))
+
+
+## [1.7.24](https://github.com/richomeless/x-swipe-patch/compare/v1.7.23...v1.7.24) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** retire swipe, ambient, rotation and PiP patches, keep the rest ([d84c010](https://github.com/richomeless/x-swipe-patch/commit/d84c0102698db8f69cb0e5d7c1005684d91ffb12))
+
 ## [1.7.23](https://github.com/richomeless/x-swipe-patch/compare/v1.7.22...v1.7.23) (2026-12-20)
 
 ### 🐛 Bug Fixes

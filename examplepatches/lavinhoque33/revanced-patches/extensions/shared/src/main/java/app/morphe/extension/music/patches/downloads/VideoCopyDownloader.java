@@ -217,7 +217,9 @@ final class VideoCopyDownloader {
             if (!audioCopies.contains(pair.songId())) continue;
 
             VideoCopyStore.Playable existing = VideoCopyStore.playable(pair.videoId());
-            if (existing != null && (pair.videoId().equals(pair.songId())
+            var job = StreamTransfers.current();
+            boolean replace = job != null && job.replaceVideo.contains(pair.songId());
+            if (!replace && existing != null && (pair.videoId().equals(pair.songId())
                     || existing.copy().songId().equals(pair.songId()))) {
                 present++;
                 continue;
@@ -265,6 +267,7 @@ final class VideoCopyDownloader {
             try {
                 if (save(pair, sourceId, title, candidate, videoQuality, refusedUrls)) return Saving.SAVED;
             } catch (NoRoomException ex) {
+                if (!PlaylistDownloads.quietTransfer()) Utils.showToastShort(str("morphe_music_transfer_space"));
                 Logger.printWarn(() -> "VideoCopy: v=" + pair.videoId() + " video=" + candidate.video().rung()
                         + "p not saved: " + ex.getMessage());
             } catch (Exception ex) {

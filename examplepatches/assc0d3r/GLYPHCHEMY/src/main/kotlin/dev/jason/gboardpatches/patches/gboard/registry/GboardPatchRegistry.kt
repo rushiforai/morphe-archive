@@ -13,6 +13,8 @@ import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboar
 import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.advisor.gboardPatchAdvisorPatch
@@ -171,6 +173,7 @@ import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhu
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD_BETA
 import dev.srwi.gintype.patches.gboard.registry.gintypeCustomHoldPopupsPatch
 import dev.srwi.gintype.patches.gboard.registry.gintypeMultiglidePatch
 import dev.srwi.gintype.patches.gboard.registry.gintypeThiccTopBarPatch
@@ -478,6 +481,23 @@ val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
         gboardPatchesExtensionCarrierPatch,
         gboardEmojiKitchenBrowseFeatureMarkerPatch,
         gboardEmojiKitchenBrowseFlagValuePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardEmojiSizePatch = gboardPublicResourcePatch(
+    featureId = "emoji_size",
+    name = "Change Emoji Size",
+    description = "自訂 Gboard Emoji 顯示大小\n" +
+        "Customize Gboard emoji display size.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesExtensionCarrierPatch,
+        gboardEmojiSizeFeatureMarkerPatch,
+        gboardEmojiSizeFlagValuePatch,
     )
 }
 
@@ -843,7 +863,7 @@ val gboardClipboardEnhancementsPublicPatch = gboardDirectResourcePatch(
     description = "Enhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8())
 
     dependsOn(
         gboardAboutPageResourcePatch,
@@ -1142,7 +1162,7 @@ val gboardClipboardHistoryPublicPatch = gboardDirectResourcePatch(
         "Keep clipboard history longer: forever, or a chosen number of hours.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(gboardClipboardHistoryPatch)
 }
@@ -1154,7 +1174,7 @@ val gboardClipboardLinkCleanerPublicPatch = gboardDirectResourcePatch(
         "si value and website utm_ tags. Turn it off in Gboard Patches → Clipboard.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1288,7 +1308,6 @@ object GboardPublishedPatchCatalog {
         gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
         gboardPointerOwnerComposerPatch,
-        gboardFlagFamilyComposerPatch,
         gboardEnglishQwertyPointerPatch,
         gboardLongPressQuickActionsPointerOwnerPatch,
         gboardSwipeLeftDeletePointerPatch,
@@ -1384,6 +1403,7 @@ object GboardPublishedPatchCatalog {
         gboardSuggestedSettingsPatch,
         gboardDictationCleanerPatch,
         gboardEmojiKitchenBrowsePatch,
+        gboardEmojiSizePatch,
         gboardSwipeSelectionPatch,
         gboardFavemojiPatch,
         gboardCustomSettingsPatch,

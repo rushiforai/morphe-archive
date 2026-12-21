@@ -17,6 +17,7 @@ import app.morphe.patches.google.common.versions.google178519Ve
 import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 enum class HookId(val displayName: String) {
@@ -84,6 +85,7 @@ data class AppVersionProfile(
     val packageName: String,
     val versionName: String,
     val versionCode: String,
+    val minSdk: Int,
     val inputSha256: Map<String, String>,
     val validation: List<String>,
     val hooks: Map<HookId, TargetSpec>
@@ -117,7 +119,18 @@ object VersionHookRegistry {
             Compatibility(
                 packageName = packageName,
                 name = APP_NAMES.getValue(packageName),
-                targets = versions.map { AppTarget(version = it.versionName, versionCode = it.versionCode.toInt()) },
+                targets = versions.map { profile ->
+                    val code = profile.versionCode.toInt()
+                    if (packageName == "com.google.android.googlequicksearchbox") {
+                        AppTarget(
+                            version = profile.versionName,
+                            versionCodes = mapOf(SupportedAbi.ARM64_V8A to code),
+                            minSdk = profile.minSdk,
+                        )
+                    } else {
+                        AppTarget(version = profile.versionName, versionCode = code, minSdk = profile.minSdk)
+                    }
+                },
             )
         }.toTypedArray()
 
@@ -155,6 +168,6 @@ object VersionHookRegistry {
 
     fun logHook(hookId: HookId, tier: String, status: String, detail: String = "") {
         val detailPart = if (detail.isNotEmpty()) " - $detail" else ""
-        println("[HookRegistry] [${hookId.displayName}] [$tier] $status$detailPart")
+        patchLogger.info("[HookRegistry] [${hookId.displayName}] [$tier] $status$detailPart")
     }
 }

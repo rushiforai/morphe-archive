@@ -7,6 +7,7 @@ import io.github.sabopura.violatv.appearance.Nocturne;
 import io.github.sabopura.violatv.appearance.ReactNativeColors;
 import io.github.sabopura.violatv.appearance.StreamTint;
 import io.github.sabopura.violatv.chat.Highlights;
+import io.github.sabopura.violatv.fix.PipLinks;
 import io.github.sabopura.violatv.layout.Amoled;
 import io.github.sabopura.violatv.layout.AppShortcuts;
 import io.github.sabopura.violatv.layout.Bits;
@@ -30,10 +31,10 @@ final class AppStart {
     static final int[] FEATURES = {Features.INTERFACE_AMOLED, Features.INTERFACE_HIDE_BITS, Features.INTERFACE_NAV_BAR, Features.PLAYBACK_HIDE_BUTTONS,
         Features.INTERFACE_NOCTURNE, Features.INTERFACE_NOCTURNE_COMPOSE, Features.INTERFACE_NOCTURNE_REACT_NATIVE, Features.INTERFACE_STREAM_TINT,
         Features.INTERFACE_APP_SHORTCUTS, Features.INTERFACE_WATCH, Features.INTERFACE_UPSELLS, Features.INTERFACE_HIDE_PAID_PROMOTION,
-        Features.CHAT_HIDE_HIGHLIGHTS};
+        Features.CHAT_HIDE_HIGHLIGHTS, Features.FIX_PIP_LINKS};
     static final Starter[] STARTERS = {Amoled::start, Bits::start, NavBar::start, PlayerButtons::start, Nocturne::start,
         ComposePalettes::start, ReactNativeColors::start, StreamTint::start, AppShortcuts::start, Watch::start, Upsells::start, PaidPromotion::start,
-        Highlights::start};
+        Highlights::start, PipLinks::start};
 
     private AppStart() {
     }

@@ -48,7 +48,6 @@ Second \"item\" text"</string>
   <string name="morphe_theme_color_dark_entry_14">Темно-помаранчевий</string>
   <string name="morphe_theme_color_dark_entry_15">Темно-червоний</string>
   <string name="morphe_theme_color_dark_custom_title">Власний фон темної теми</string>
-  <string name="morphe_theme_color_dark_custom_summary">Встановити колір фону темної теми</string>
   <string name="morphe_theme_color_entry_1">Типовий для застосунку</string>
   <string name="morphe_theme_color_entry_4">Material You (нейтральний)</string>
   <string name="morphe_theme_color_entry_5">Material You (основний)</string>
@@ -190,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Керується MicroG-RE
 
-Щоб використовувати застарілий процес входу, вимкніть \"Вхід у додатки Google\""</string>
+Щоб використовувати застарілий процес входу, вимкніть \"Вхід у застосунки Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Вхід у \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Вхід у \"Android VR\" може виправити проблеми з відтворенням для деяких користувачів
 
@@ -283,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effect_entry_none">Вимк.</string>
   <string name="morphe_video_effects_custom_title">Редагувати відеоефекти</string>
   <string name="morphe_video_effects_custom_summary">Змінюйте, перейменовуйте, видаляйте або додавайте відеоефекти. Ефекти - це код шейдера, тому нові може написати чат-бот зі ШІ</string>
-  <string name="morphe_video_effects_custom_empty">Відеоефектів немає. Натисніть \"Додати ефект\", щоб створити його.</string>
+  <string name="morphe_video_effects_custom_empty">Відеоефектів немає. Натисніть \"Додати ефект\", щоб створити його</string>
   <string name="morphe_video_effects_custom_add">Додати ефект</string>
   <string name="morphe_video_effects_custom_restore">Відновити типові значення</string>
   <string name="morphe_video_effects_custom_add_title">Новий ефект</string>
@@ -300,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_video_effects_custom_copy_error">Скопіювати помилку</string>
   <string name="morphe_video_effects_custom_save_anyway">Усе одно зберегти</string>
   <string name="morphe_video_effects_custom_delete_title">Видалити ефект?</string>
-  <string name="morphe_video_effects_custom_delete_message">%s буде видалено.</string>
+  <string name="morphe_video_effects_custom_delete_message">%s буде видалено</string>
   <!-- misc.proxy.networkProxyPatch -->
   <string name="morphe_proxy_screen_title">Мережевий проксі</string>
   <string name="morphe_proxy_screen_summary">Спрямовувати підтримувані мережеві запити через проксі</string>
@@ -501,6 +500,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_flyout_menu_screen_title">Спливне меню</string>
   <string name="morphe_miniplayer_screen_title">Міні плеєр</string>
   <string name="morphe_appearance_title">Вигляд</string>
+  <string name="morphe_buttons_category_title">Кнопки</string>
+  <string name="morphe_glass_category_title">Скло</string>
   <string name="morphe_cancel">Скасувати</string>
   <string name="morphe_comments_screen_summary">Виберіть, які компоненти показувати в розділі коментарів</string>
   <string name="morphe_copy_code">Скопіювати код</string>
@@ -536,6 +537,8 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_bar_glass_size_height">Висота</string>
   <string name="morphe_navigation_bar_glass_size_width">Максимальна ширина</string>
   <string name="morphe_navigation_bar_glass_title">Увімкнути скляну панель навігації</string>
+  <string name="morphe_navigation_buttons_order_title">Порядок кнопок панелі навігації</string>
+  <string name="morphe_navigation_buttons_order_summary">Перетягуйте кнопки, щоб змінити їхній порядок на панелі навігації</string>
   <string name="morphe_positive_number_invalid">Значення має бути додатним числом</string>
   <string name="morphe_private_user_id_invalid">Особистий ID користувача повинен мати довжину не менше 30 символів</string>
   <string name="morphe_private_user_id_title">Ваш особистий ID користувача</string>
@@ -569,7 +572,9 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_discord_rpc_account_log_out">Вийти</string>
   <string name="morphe_discord_rpc_account_logged_out_toast">Вихід виконано</string>
   <string name="morphe_discord_rpc_activity_name_title">Назва активності</string>
+  <string name="morphe_discord_rpc_activity_name_entry_custom">Власна</string>
   <string name="morphe_discord_rpc_button_label_title">Підпис кнопки</string>
+  <string name="morphe_discord_rpc_custom_activity_name_title">Власна назва активності</string>
   <string name="morphe_discord_rpc_details_template_title">Перший рядок</string>
   <string name="morphe_discord_rpc_display_category_title">Відображення</string>
   <string name="morphe_discord_rpc_hide_when_paused_title">Приховати під час паузи</string>

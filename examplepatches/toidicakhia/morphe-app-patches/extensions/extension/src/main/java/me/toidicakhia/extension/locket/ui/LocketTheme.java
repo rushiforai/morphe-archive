@@ -28,9 +28,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
-
 import java.util.concurrent.ConcurrentHashMap;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 
 /**
@@ -39,28 +37,28 @@ import me.toidicakhia.extension.locket.LocketFonts;
  */
 public final class LocketTheme {
 
-    public static final int COLOR_BACKDROP = 0x99000000;          // BLACK60
-    public static final int COLOR_SHEET_BG = 0xFF171717;          // BOTTOM_SHEET_SURFACE
-    public static final int COLOR_SUBCARD_BG = 0xFF1B1A1D;        // RECESSED NESTED TRAY SURFACE
-    public static final int COLOR_CARD_BG = 0xFF242326;           // CARD / DARK_GRAY
-    public static final int COLOR_GOLD = 0xFFFFB800;              // YELLOW / GOLD_PRIMARY
-    public static final int COLOR_GOLD_LIGHT = 0xFFFFE399;        // GOLD_HIGHLIGHT_START
-    public static final int COLOR_GOLD_TINT = 0x1AFFB800;         // GOLD_PRIMARY10
-    public static final int COLOR_GOLD_STROKE = 0x4DFFB800;       // GOLD_PRIMARY30
-    public static final int COLOR_GOLD_BANNER = 0xFF1A1200;       // GOLD_BANNER_BACKGROUND
+    public static final int COLOR_BACKDROP = 0x99000000; // BLACK60
+    public static final int COLOR_SHEET_BG = 0xFF171717; // BOTTOM_SHEET_SURFACE
+    public static final int COLOR_SUBCARD_BG = 0xFF1B1A1D; // RECESSED NESTED TRAY SURFACE
+    public static final int COLOR_CARD_BG = 0xFF242326; // CARD / DARK_GRAY
+    public static final int COLOR_GOLD = 0xFFFFB800; // YELLOW / GOLD_PRIMARY
+    public static final int COLOR_GOLD_LIGHT = 0xFFFFE399; // GOLD_HIGHLIGHT_START
+    public static final int COLOR_GOLD_TINT = 0x1AFFB800; // GOLD_PRIMARY10
+    public static final int COLOR_GOLD_STROKE = 0x4DFFB800; // GOLD_PRIMARY30
+    public static final int COLOR_GOLD_BANNER = 0xFF1A1200; // GOLD_BANNER_BACKGROUND
     public static final int COLOR_AUTHOR_HERO_START = 0xFF2B210E; // WARM GOLD-TINTED SPOTLIGHT START
-    public static final int COLOR_AUTHOR_HERO_END = 0xFF1E1C20;   // WARM CHARCOAL SPOTLIGHT END
-    public static final int COLOR_AUTHOR_DISC = 0xFF1B160C;       // AUTHOR EMBLEM INNER DISC
-    public static final int COLOR_WHITE = 0xFFFFFFFF;             // WHITE
-    public static final int COLOR_WHITE_88 = 0xE0FFFFFF;          // WHITE88 (SECONDARY EMPHASIS)
-    public static final int COLOR_WHITE_60 = 0x99FFFFFF;          // WHITE60
-    public static final int COLOR_WHITE_50 = 0x80FFFFFF;          // WHITE50
-    public static final int COLOR_WHITE_20 = 0x33FFFFFF;          // WHITE20
-    public static final int COLOR_WHITE_08 = 0x14FFFFFF;          // WHITE08
-    public static final int COLOR_WHITE_06 = 0x0FFFFFFF;          // WHITE06
+    public static final int COLOR_AUTHOR_HERO_END = 0xFF1E1C20; // WARM CHARCOAL SPOTLIGHT END
+    public static final int COLOR_AUTHOR_DISC = 0xFF1B160C; // AUTHOR EMBLEM INNER DISC
+    public static final int COLOR_WHITE = 0xFFFFFFFF; // WHITE
+    public static final int COLOR_WHITE_88 = 0xE0FFFFFF; // WHITE88 (SECONDARY EMPHASIS)
+    public static final int COLOR_WHITE_60 = 0x99FFFFFF; // WHITE60
+    public static final int COLOR_WHITE_50 = 0x80FFFFFF; // WHITE50
+    public static final int COLOR_WHITE_20 = 0x33FFFFFF; // WHITE20
+    public static final int COLOR_WHITE_08 = 0x14FFFFFF; // WHITE08
+    public static final int COLOR_WHITE_06 = 0x0FFFFFFF; // WHITE06
     public static final int COLOR_LIVE_BG = 0x264ADE80;
     public static final int COLOR_LIVE_TEXT = 0xFF4ADE80;
-    public static final int COLOR_DANGER = 0xFFFF453A;            // RED
+    public static final int COLOR_DANGER = 0xFFFF453A; // RED
     public static final int COLOR_DANGER_TINT = 0x1AFF453A;
 
     public static final String FONT_RES_BOLD = "proxima_soft_bold";
@@ -88,11 +86,8 @@ public final class LocketTheme {
     }
 
     public int dp(int value) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                value,
-                context.getResources().getDisplayMetrics()
-        ));
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
+                value, context.getResources().getDisplayMetrics()));
     }
 
     public float density() {
@@ -103,7 +98,7 @@ public final class LocketTheme {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(COLOR_SHEET_BG);
         float r = dp(28);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+        bg.setCornerRadii(new float[] {r, r, r, r, 0f, 0f, 0f, 0f});
         bg.setStroke(dp(1), COLOR_WHITE_08);
         return bg;
     }
@@ -142,9 +137,7 @@ public final class LocketTheme {
 
     public GradientDrawable buildAuthorHeroBackground() {
         GradientDrawable bg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{COLOR_AUTHOR_HERO_START, COLOR_AUTHOR_HERO_END}
-        );
+                GradientDrawable.Orientation.TL_BR, new int[] {COLOR_AUTHOR_HERO_START, COLOR_AUTHOR_HERO_END});
         bg.setCornerRadius(dp(16));
         bg.setStroke(dp(1), COLOR_GOLD_STROKE);
         return bg;
@@ -166,11 +159,8 @@ public final class LocketTheme {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
         mask.setCornerRadius(dp(12));
-        return new RippleDrawable(
-                ColorStateList.valueOf(primaryGold ? COLOR_GOLD_STROKE : COLOR_WHITE_08),
-                content,
-                mask
-        );
+        return new RippleDrawable(ColorStateList.valueOf(primaryGold ? COLOR_GOLD_STROKE : COLOR_WHITE_08),
+                content, mask);
     }
 
     public Drawable buildRowRipple() {

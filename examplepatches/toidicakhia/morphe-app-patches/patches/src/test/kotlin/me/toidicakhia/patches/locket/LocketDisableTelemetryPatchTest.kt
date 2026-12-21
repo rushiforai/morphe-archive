@@ -12,23 +12,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import kotlin.test.*
 import me.toidicakhia.patches.locket.privacy.BlockedReturn
 import me.toidicakhia.patches.locket.privacy.prependTelemetryGuard
-import kotlin.test.*
 
 class LocketDisableTelemetryPatchTest {
 
-    private fun wrapInClass(method: ImmutableMethod) =
-        ImmutableClassDef(
-            method.definingClass,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptyList(),
-            listOf(method),
-        ).toMutable()
+    private fun wrapInClass(method: ImmutableMethod) = ImmutableClassDef(method.definingClass, AccessFlags.PUBLIC.value,
+        "Ljava/lang/Object;", emptyList(), null, emptySet(), emptyList(), listOf(method)).toMutable()
 
     @Test
     fun `zero-local method allocates a fresh local register so primitive parameter is not clobbered on fallthrough`() {

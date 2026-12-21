@@ -33,7 +33,8 @@ public final class ScreenWatch {
     }
 
     private static final List<Look> LOOKS = new CopyOnWriteArrayList<>();
-    private static Application watched;
+    private static volatile Application watched;
+    private static volatile Screens current;
 
     private ScreenWatch() {
     }
@@ -43,7 +44,23 @@ public final class ScreenWatch {
         LOOKS.add(look);
         if (watched != app) {
             watched = app;
-            app.registerActivityLifecycleCallbacks(new Screens());
+            Screens screens = new Screens();
+            current = screens;
+            app.registerActivityLifecycleCallbacks(screens);
+        }
+    }
+
+    /** Re-runs [target] across all currently alive Twitch activities (e.g., on immediate PiP state transitions). */
+    public static void refresh(Look target) {
+        Screens screens = watched == null ? null : current;
+        if (target == null || screens == null || screens.layouts.isEmpty()) return;
+        for (Activity activity : screens.layouts.keySet().toArray(new Activity[0])) {
+            if (activity.getClass().getName().startsWith("io.github.sabopura.violatv.")) continue;
+            try {
+                target.look(activity, activity.getWindow().getDecorView());
+            } catch (Throwable ignored) {
+                // Target catches its own failures.
+            }
         }
     }
 

@@ -28,6 +28,9 @@ public final class GlassConfig {
     /** Largest WIDTH_STEP, the upstream slider range. */
     public static final int WIDTH_STEPS = 50;
 
+    /** Width steps below the natural fit, down to the compact bar (COMPACT_TAB_DP per labelled tab). */
+    public static final int WIDTH_NARROW_STEPS = 25;
+
     /** Space each button takes, in dp; 0 is auto (upstream BUTTON_SPACING default). */
     public static final int BUTTON_SPACING_DP = 0;
 
@@ -45,6 +48,9 @@ public final class GlassConfig {
 
     /** Fine grain on the glass, in percent; off as shipped. */
     public static final int GRAIN_PERCENT = 0;
+
+    /** The pill behind the selected tab is drawn while the bar is at rest (#252). */
+    public static final boolean SHOW_SELECTION = true;
 
     /** The selection grows into a magnifying lens while pressed (Android 13+). */
     public static final boolean GLASS_LENS = true;
@@ -143,6 +149,30 @@ public final class GlassConfig {
     /** The compact bar width beside the search button: each tab at {@code tabWidth}, plus the insets. */
     static int compactBarWidth(int tabs, int tabWidth, int insets) {
         return Math.max(0, tabs) * Math.max(0, tabWidth) + Math.max(0, insets);
+    }
+
+    /**
+     * The bar width for a Width step: 0 is the natural fit, 1..WIDTH_STEPS grow towards {@code full}
+     * (never below the natural fit), -1..-WIDTH_NARROW_STEPS shrink towards {@code compact}.
+     */
+    static int barWidth(int step, int compact, int natural, int full) {
+        if (step >= 0) {
+            final int widest = Math.max(natural, full);
+            return natural + Math.round((widest - natural) * (Math.min(step, WIDTH_STEPS) / (float) WIDTH_STEPS));
+        }
+        final int narrowest = Math.min(compact, natural);
+        return natural - Math.round((natural - narrowest)
+                * (Math.min(-step, WIDTH_NARROW_STEPS) / (float) WIDTH_NARROW_STEPS));
+    }
+
+    /** Height of the selection pill around an icon (labels off): {@code wanted}, at most the bar's {@code span}. */
+    static float iconPillHeight(float span, float wanted) {
+        return Math.min(span, Math.max(0f, wanted));
+    }
+
+    /** Top of a pill of {@code height} centred on the icon, kept inside {@code top..bottom}. */
+    static float iconPillTop(float top, float bottom, float iconCenterY, float height) {
+        return Math.max(top, Math.min(bottom - height, iconCenterY - height / 2f));
     }
 
     /** The bar width beside a button of {@code buttonSize}: never wider than the room left for it. */

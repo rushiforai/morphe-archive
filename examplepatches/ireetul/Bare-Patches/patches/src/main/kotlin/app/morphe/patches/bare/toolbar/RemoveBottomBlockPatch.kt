@@ -1,11 +1,13 @@
 package app.morphe.patches.bare.toolbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -14,17 +16,102 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val TOOLBAR_PHONE =
     "Lorg/chromium/chrome/browser/toolbar/top/ToolbarPhone;"
+private const val TOOLBAR_CONTROL_CONTAINER =
+    "Lorg/chromium/chrome/browser/toolbar/top/ToolbarControlContainer;"
 private const val COMPOSITOR_VIEW_HOLDER =
     "Lorg/chromium/chrome/browser/compositor/CompositorViewHolder;"
 private const val TAB_WEB_CONTENTS_DELEGATE =
     "Lorg/chromium/chrome/browser/tab/TabWebContentsDelegateAndroidImpl;"
-private const val BROWSER_CONTROLS_MANAGER = "Lce2;"
-private const val TOP_TOOLBAR_VIEW_BINDER = "Lzfh;"
-private const val TOP_TOOLBAR_MEDIATOR = "Lhgh;"
-private const val BOTTOM_CHIN_SCENE_LAYER = "Lpf5;"
+private const val TAB_INTERFACE =
+    "Lorg/chromium/chrome/browser/tab/Tab;"
+private const val PROPERTY_MODEL =
+    "Lorg/chromium/ui/modelutil/PropertyModel;"
+
+private val browserControlsVisibilityFingerprint = fingerprint {
+    returns("I")
+    parameters()
+    custom { method, _ ->
+        val insns = method.implementation?.instructions ?: return@custom false
+        val readsContainer = insns.any { insn ->
+            insn.opcode == Opcode.IGET_OBJECT &&
+                ((insn as ReferenceInstruction).reference as FieldReference).type == TOOLBAR_CONTROL_CONTAINER
+        }
+        val callsGetVisibility = insns.any { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "Landroid/view/View;" &&
+                        ref.name == "getVisibility" &&
+                        ref.parameterTypes.isEmpty()
+                }
+        }
+        readsContainer && callsGetVisibility
+    }
+}
+
+private val topToolbarMediatorUpdateVisibilityFingerprint = fingerprint {
+    returns("V")
+    parameters()
+    custom { method, _ ->
+        val insns = method.implementation?.instructions ?: return@custom false
+        var callsIsNativePage = false
+        var callsIsTwa = false
+        for (insn in insns) {
+            if (insn.opcode == Opcode.INVOKE_INTERFACE) {
+                val ref = (insn as ReferenceInstruction).reference as MethodReference
+                if (ref.definingClass == TAB_INTERFACE) {
+                    if (ref.name == "isNativePage") callsIsNativePage = true
+                    if (ref.name == "isTrustedWebActivity") callsIsTwa = true
+                }
+            }
+        }
+        callsIsNativePage && callsIsTwa
+    }
+}
+
+private val bottomChinSceneLayerFingerprint = fingerprint {
+    parameters(
+        "Landroid/graphics/RectF;",
+        "Lorg/chromium/ui/resources/ResourceManager;",
+    )
+    custom { method, _ ->
+        method.implementation?.instructions?.any { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LJ/N;" && ref.name == "VFIIIIJOZ"
+                }
+        } == true
+    }
+}
+
+private val secondaryBottomChinSceneLayerFingerprint = fingerprint {
+    returns("V")
+    parameters(PROPERTY_MODEL)
+    custom { method, _ ->
+        method.implementation?.instructions?.any { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LJ/N;" && ref.name == "VIIIIIIIIIJOO"
+                }
+        } == true
+    }
+}
+
+private val topToolbarViewBinderFingerprint = fingerprint {
+    returns("V")
+    parameters("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;")
+    custom { method, _ ->
+        method.implementation?.instructions?.any { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LJ/N;" && ref.name == "VFFFIIIIJOOZZZ"
+                }
+        } == true
+    }
+}
 
 private fun forceReturnZero(method: MutableMethod) {
     method.addInstructions(
@@ -37,7 +124,7 @@ private fun forceReturnZero(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val removeBottomBlockPatch = patch(
+val removeBottomBlockPatch = bytecodePatch(
     name = "Remove bottom address bar block",
     description = "Removes the solid bottom address bar backdrop and disables Java/C++ bottom viewport clipping so webpages render edge-to-edge.",
 ) {
@@ -49,6 +136,10 @@ val removeBottomBlockPatch = patch(
     )
 
     execute {
+        // Resolve BrowserControlsManager class and its getAndroidControlsVisibility()I method.
+        val browserControlsVisibilityMethod = browserControlsVisibilityFingerprint.method
+        val browserControlsClass = browserControlsVisibilityMethod.definingClass
+
         // 1. ToolbarPhone: remove opaque Java ColorDrawable (t0).
         val toolbarPhoneClass = mutableClassDefBy(TOOLBAR_PHONE)
 
@@ -65,7 +156,7 @@ val removeBottomBlockPatch = patch(
             ref.definingClass == TOOLBAR_PHONE && ref.type == "Landroid/graphics/drawable/ColorDrawable;"
         }
         if (t0IputIdx < 0) {
-            throw PatchException("Outer toolbar ColorDrawable field (t0) not found in onFinishInflate.")
+            throw PatchException("Outer toolbar ColorDrawable field not found in onFinishInflate.")
         }
         val t0Field = (inflateInsns[t0IputIdx] as ReferenceInstruction).reference as FieldReference
 
@@ -119,92 +210,116 @@ val removeBottomBlockPatch = patch(
         // 2. CompositorViewHolder: stop Java from shrinking WebContents height and bottom margins.
         val holderClass = mutableClassDefBy(COMPOSITOR_VIEW_HOLDER)
 
-        // 2a. L()V: ignore bottom controls when setting V:Z (mControlsResizeView).
+        // 2a. updateContentViewChildrenDimension (formerly O()V): zero bottomMargin float.
+        val updateChildrenMethod = holderClass.methods.firstOrNull { method ->
+            method.parameterTypes.isEmpty() && method.returnType == "V" &&
+                method.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.CONST_STRING &&
+                        ((insn as ReferenceInstruction).reference as StringReference).string ==
+                        "CompositorViewHolder:updateContentViewChildrenDimension"
+                } == true
+        } ?: throw PatchException("updateContentViewChildrenDimension()V not found in $COMPOSITOR_VIEW_HOLDER.")
+
+        val oInsns = updateChildrenMethod.implementation?.instructions
+            ?: throw PatchException("${updateChildrenMethod.name} has no implementation.")
+
+        val intToFloatIdx = oInsns.indexOfFirst { it.opcode == Opcode.INT_TO_FLOAT }
+        if (intToFloatIdx < 0) {
+            throw PatchException("int-to-float for bottomMargin not found in ${updateChildrenMethod.name}.")
+        }
+        val bottomMarginFloatReg = (oInsns[intToFloatIdx] as TwoRegisterInstruction).registerA
+        updateChildrenMethod.replaceInstruction(intToFloatIdx, "const/16 v$bottomMarginFloatReg, 0x0")
+
+        // 2b. updateControlsResizeView (formerly L()V): called by updateContentViewChildrenDimension.
+        val resizeCallRef = oInsns.lastOrNull { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == COMPOSITOR_VIEW_HOLDER &&
+                        ref.parameterTypes.isEmpty() &&
+                        ref.returnType == "V"
+                }
+        }?.let { (it as ReferenceInstruction).reference as MethodReference }
+            ?: throw PatchException("updateControlsResizeView()V call not found in ${updateChildrenMethod.name}.")
+
         val updateControlsResizeMethod = holderClass.methods.firstOrNull {
-            it.name == "L" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("L()V not found in $COMPOSITOR_VIEW_HOLDER.")
+            it.name == resizeCallRef.name && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: throw PatchException("${resizeCallRef.name}()V not found in $COMPOSITOR_VIEW_HOLDER.")
 
         val lInsns = updateControlsResizeMethod.implementation?.instructions
-            ?: throw PatchException("$COMPOSITOR_VIEW_HOLDER.L()V has no implementation.")
+            ?: throw PatchException("${updateControlsResizeMethod.name} has no implementation.")
 
         val vIputIdx = lInsns.indexOfFirst { insn ->
             insn.opcode == Opcode.IPUT_BOOLEAN &&
-                ((insn as ReferenceInstruction).reference as FieldReference).let { ref ->
-                    ref.definingClass == COMPOSITOR_VIEW_HOLDER && ref.name == "V" && ref.type == "Z"
-                }
+                ((insn as ReferenceInstruction).reference as FieldReference).definingClass == COMPOSITOR_VIEW_HOLDER
         }
         if (vIputIdx < 0) {
-            throw PatchException("iput-boolean V:Z not found in $COMPOSITOR_VIEW_HOLDER.L()V.")
+            throw PatchException("iput-boolean mControlsResizeView not found in ${updateControlsResizeMethod.name}.")
         }
 
-        val bottomMinHeightGetIdx = (vIputIdx - 1 downTo 0).firstOrNull { idx ->
+        val branchIdx = (vIputIdx - 1 downTo 0).firstOrNull { idx ->
+            lInsns[idx].opcode == Opcode.IF_GT
+        } ?: throw PatchException("if-gt before mControlsResizeView write not found in ${updateControlsResizeMethod.name}.")
+
+        val bottomMinHeightField = (branchIdx - 1 downTo maxOf(0, branchIdx - 4)).firstNotNullOfOrNull { idx ->
             val insn = lInsns[idx]
-            insn.opcode == Opcode.IGET &&
-                ((insn as ReferenceInstruction).reference as FieldReference).let { ref ->
-                    ref.definingClass == BROWSER_CONTROLS_MANAGER && ref.name == "A" && ref.type == "I"
-                }
-        } ?: throw PatchException("iget Lce2;->A:I before V:Z write not found in L()V.")
+            if (insn.opcode == Opcode.IGET) {
+                val ref = (insn as ReferenceInstruction).reference as FieldReference
+                if (ref.definingClass == browserControlsClass && ref.type == "I") ref else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("bottomControlsMinHeight field read not found before if-gt.")
 
-        val branchIdx = bottomMinHeightGetIdx + 1
-        if (branchIdx > lInsns.lastIndex || lInsns[branchIdx].opcode != Opcode.IF_GT) {
-            throw PatchException("Expected if-gt after Lce2;->A:I in L()V, found ${lInsns.getOrNull(branchIdx)?.opcode}.")
-        }
+        val subIntIdx = (branchIdx - 1 downTo maxOf(0, branchIdx - 8)).firstOrNull { idx ->
+            lInsns[idx].opcode == Opcode.SUB_INT_2ADDR || lInsns[idx].opcode == Opcode.SUB_INT
+        } ?: throw PatchException("sub-int before bottomControlsMinHeight check not found.")
+
+        val bottomHeightField = (subIntIdx - 1 downTo maxOf(0, subIntIdx - 8)).firstNotNullOfOrNull { idx ->
+            val insn = lInsns[idx]
+            if (insn.opcode == Opcode.IGET) {
+                val ref = (insn as ReferenceInstruction).reference as FieldReference
+                if (ref.definingClass == browserControlsClass && ref.type == "I") ref else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("bottomControlsHeight field read not found before sub-int.")
+
         updateControlsResizeMethod.replaceInstruction(branchIdx, "nop")
 
-        // 2b. W(Tab)V: zero bottomControlsMinHeight (A) and bottomControlsHeight (z).
+        // 2c. updateWebContentsSize (formerly W(Tab)V): called by updateControlsResizeView.
+        val updateSizeCallRef = lInsns.firstOrNull { insn ->
+            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == COMPOSITOR_VIEW_HOLDER &&
+                        ref.parameterTypes == listOf(TAB_INTERFACE) &&
+                        ref.returnType == "V"
+                }
+        }?.let { (it as ReferenceInstruction).reference as MethodReference }
+            ?: throw PatchException("updateWebContentsSize(Tab)V call not found in ${updateControlsResizeMethod.name}.")
+
         val updateWebContentsSizeMethod = holderClass.methods.firstOrNull {
-            it.name == "W" &&
-                it.parameterTypes == listOf("Lorg/chromium/chrome/browser/tab/Tab;") &&
+            it.name == updateSizeCallRef.name &&
+                it.parameterTypes == listOf(TAB_INTERFACE) &&
                 it.returnType == "V"
-        } ?: throw PatchException("W(Tab)V not found in $COMPOSITOR_VIEW_HOLDER.")
+        } ?: throw PatchException("${updateSizeCallRef.name}(Tab)V not found in $COMPOSITOR_VIEW_HOLDER.")
 
         val wInsns = updateWebContentsSizeMethod.implementation?.instructions
-            ?: throw PatchException("$COMPOSITOR_VIEW_HOLDER.W(Tab)V has no implementation.")
+            ?: throw PatchException("${updateWebContentsSizeMethod.name} has no implementation.")
 
         val bottomFieldGetIndices = wInsns.indices.filter { idx ->
             val insn = wInsns[idx]
             insn.opcode == Opcode.IGET &&
                 ((insn as ReferenceInstruction).reference as FieldReference).let { ref ->
-                    ref.definingClass == BROWSER_CONTROLS_MANAGER &&
-                        (ref.name == "A" || ref.name == "z") &&
-                        ref.type == "I"
+                    ref == bottomMinHeightField || ref == bottomHeightField
                 }
         }
         if (bottomFieldGetIndices.size < 2) {
-            throw PatchException("Expected Lce2;->A:I and Lce2;->z:I reads in $COMPOSITOR_VIEW_HOLDER.W(Tab)V.")
+            throw PatchException("Expected bottom controls height reads in ${updateWebContentsSizeMethod.name}.")
         }
         for (idx in bottomFieldGetIndices.asReversed()) {
             val destReg = (wInsns[idx] as TwoRegisterInstruction).registerA
             updateWebContentsSizeMethod.replaceInstruction(idx, "const/16 v$destReg, 0x0")
         }
-
-        // 2c. O()V: zero bottomMargin applied to fullscreen ContentView children.
-        val updateChildrenMethod = holderClass.methods.firstOrNull {
-            it.name == "O" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("O()V not found in $COMPOSITOR_VIEW_HOLDER.")
-
-        val oInsns = updateChildrenMethod.implementation?.instructions
-            ?: throw PatchException("$COMPOSITOR_VIEW_HOLDER.O()V has no implementation.")
-
-        val fCallIdx = oInsns.indexOfFirst { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
-                    ref.definingClass == BROWSER_CONTROLS_MANAGER &&
-                        ref.name == "f" &&
-                        ref.parameterTypes.isEmpty() &&
-                        ref.returnType == "I"
-                }
-        }
-        if (fCallIdx < 0) {
-            throw PatchException("Lce2;->f()I call not found in $COMPOSITOR_VIEW_HOLDER.O()V.")
-        }
-
-        val intToFloatIdx = ((fCallIdx + 1)..minOf(oInsns.lastIndex, fCallIdx + 8)).firstOrNull { idx ->
-            oInsns[idx].opcode == Opcode.INT_TO_FLOAT
-        } ?: throw PatchException("int-to-float after Lce2;->f()I not found in O()V.")
-
-        val bottomMarginFloatReg = (oInsns[intToFloatIdx] as TwoRegisterInstruction).registerA
-        updateChildrenMethod.replaceInstruction(intToFloatIdx, "const/16 v$bottomMarginFloatReg, 0x0")
 
         // 3. TabWebContentsDelegateAndroidImpl: stop C++ LayerTreeHostImpl bottom clipping.
         val delegateClass = mutableClassDefBy(TAB_WEB_CONTENTS_DELEGATE)
@@ -218,68 +333,113 @@ val removeBottomBlockPatch = patch(
             it.name == "getBottomControlsMinHeight" && it.parameterTypes.isEmpty() && it.returnType == "I"
         }?.let(::forceReturnZero)
 
-        // 4. TopToolbarOverlayMediator (Lhgh;): hide C++ snapshot while live Android bar is visible.
-        val mediatorClass = mutableClassDefBy(TOP_TOOLBAR_MEDIATOR)
-        val updateVisibilityMethod = mediatorClass.methods.firstOrNull {
-            it.name == "h" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("h()V not found in $TOP_TOOLBAR_MEDIATOR.")
+        // 4. TopToolbarOverlayMediator: hide C++ snapshot while live Android bar is visible.
+        val updateVisibilityMethod = topToolbarMediatorUpdateVisibilityFingerprint.method
+        val mediatorClass = updateVisibilityMethod.definingClass
+        val mediatorInsns = updateVisibilityMethod.implementation?.instructions
+            ?: throw PatchException("$mediatorClass.${updateVisibilityMethod.name} has no implementation.")
 
-        updateVisibilityMethod.addInstructions(
+        val mediatorControlsField = mediatorInsns.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.IGET_OBJECT) {
+                val ref = (insn as ReferenceInstruction).reference as FieldReference
+                if (ref.definingClass == mediatorClass && ref.type == browserControlsClass) ref else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("BrowserControlsManager field not found in $mediatorClass.")
+
+        val mediatorModelField = mediatorInsns.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.IGET_OBJECT) {
+                val ref = (insn as ReferenceInstruction).reference as FieldReference
+                if (ref.definingClass == mediatorClass && ref.type == PROPERTY_MODEL) ref else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("PropertyModel field not found in $mediatorClass.")
+
+        val setBoolMethod = mediatorInsns.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+                val ref = (insn as ReferenceInstruction).reference as MethodReference
+                if (ref.definingClass == PROPERTY_MODEL &&
+                    ref.parameterTypes.size == 2 &&
+                    ref.parameterTypes[1] == "Z" &&
+                    ref.returnType == "V"
+                ) {
+                    ref
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+        } ?: throw PatchException("PropertyModel.set(WritableBooleanPropertyKey, Z)V not found in $mediatorClass.")
+
+        val boolKeyType = setBoolMethod.parameterTypes[0].toString()
+        val visibleKeyField = mediatorInsns.firstNotNullOfOrNull { insn ->
+            if (insn.opcode == Opcode.SGET_OBJECT) {
+                val ref = (insn as ReferenceInstruction).reference as FieldReference
+                if (ref.type == boolKeyType) ref else null
+            } else {
+                null
+            }
+        } ?: throw PatchException("VISIBLE PropertyKey static field not found in $mediatorClass.")
+
+        updateVisibilityMethod.addInstructionsWithLabels(
             0,
             """
-                iget-object v0, p0, Lhgh;->y:Lce2;
+                iget-object v0, p0, ${mediatorControlsField.definingClass}->${mediatorControlsField.name}:${mediatorControlsField.type}
                 if-eqz v0, :morphe_normal_h
-                invoke-virtual { v0 }, Lce2;->r()I
+                invoke-virtual { v0 }, $browserControlsClass->${browserControlsVisibilityMethod.name}()I
                 move-result v0
                 if-nez v0, :morphe_normal_h
-                iget-object v0, p0, Lhgh;->B:Lorg/chromium/ui/modelutil/PropertyModel;
-                sget-object v1, Ligh;->h:Lpjc;
+                iget-object v0, p0, ${mediatorModelField.definingClass}->${mediatorModelField.name}:${mediatorModelField.type}
+                if-eqz v0, :morphe_normal_h
+                sget-object v1, ${visibleKeyField.definingClass}->${visibleKeyField.name}:${visibleKeyField.type}
                 const/4 v2, 0x0
-                invoke-virtual { v0, v1, v2 }, Lorg/chromium/ui/modelutil/PropertyModel;->o(Lpjc;Z)V
+                invoke-virtual { v0, v1, v2 }, $PROPERTY_MODEL->${setBoolMethod.name}($boolKeyType Z)V
                 return-void
                 :morphe_normal_h
                 nop
-            """.trimIndent(),
+            """.trimIndent().replace("($boolKeyType Z)V", "(${boolKeyType}Z)V"),
         )
 
-        // 5. Disable C++ EdgeToEdgeBottomChinSceneLayer (Lpf5;).
-        val bottomChinShowing = mutableClassDefBy(BOTTOM_CHIN_SCENE_LAYER).methods.firstOrNull {
-            it.name == "o1" && it.parameterTypes.isEmpty() && it.returnType == "Z"
-        } ?: throw PatchException("o1()Z not found in $BOTTOM_CHIN_SCENE_LAYER.")
+        // 5. Disable C++ bottom chin SceneLayers dynamically.
+        val bottomChinShowing = bottomChinSceneLayerFingerprint.classDef.methods.firstOrNull {
+            it.parameterTypes.isEmpty() && it.returnType == "Z"
+        } ?: throw PatchException("isSceneOverlayTreeShowing()Z not found in bottom chin SceneLayer.")
         forceReturnZero(bottomChinShowing)
 
+        val secondaryChinClass = secondaryBottomChinSceneLayerFingerprint.classDef
+
+        val secondarySetVisible = secondaryChinClass.methods.firstOrNull {
+            it.parameterTypes == listOf("Z") && it.returnType == "V"
+        } ?: throw PatchException("setIsVisible(Z)V not found in secondary bottom chin SceneLayer.")
+        secondarySetVisible.addInstructions(0, "const/4 p1, 0x0")
+
+        val secondaryIsShowing = secondaryChinClass.methods.firstOrNull {
+            it.parameterTypes.isEmpty() && it.returnType == "Z"
+        } ?: throw PatchException("isSceneOverlayTreeShowing()Z not found in secondary bottom chin SceneLayer.")
+        forceReturnZero(secondaryIsShowing)
+
         // 6. Zero C++ TopToolbarSceneLayer backdrop, URL color, and shadow.
-        val binderClass = mutableClassDefBy(TOP_TOOLBAR_VIEW_BINDER)
-        var binderMethod: MutableMethod? = null
-        var binderJniIdx = -1
-        for (method in binderClass.methods) {
-            if (method.parameterTypes != listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;") ||
-                method.returnType != "V"
-            ) {
-                continue
-            }
-            val insns = method.implementation?.instructions ?: continue
-            val idx = insns.indexOfFirst { insn ->
-                insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
-                    ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
-                        ref.definingClass == "LJ/N;" && ref.name == "VFFFIIIIJOOZZZ"
-                    }
-            }
-            if (idx >= 0) {
-                binderMethod = method
-                binderJniIdx = idx
-                break
-            }
-        }
-        val targetMethod = binderMethod
-            ?: throw PatchException("LJ/N;->VFFFIIIIJOOZZZ caller not found in $TOP_TOOLBAR_VIEW_BINDER.")
+        val targetMethod = topToolbarViewBinderFingerprint.method
         val insns = targetMethod.implementation?.instructions
-            ?: throw PatchException("$TOP_TOOLBAR_VIEW_BINDER.${targetMethod.name} has no implementation.")
+            ?: throw PatchException("${targetMethod.definingClass}.${targetMethod.name} has no implementation.")
+
+        val binderJniIdx = insns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                ((insn as ReferenceInstruction).reference as MethodReference).let { ref ->
+                    ref.definingClass == "LJ/N;" && ref.name == "VFFFIIIIJOOZZZ"
+                }
+        }
+        if (binderJniIdx < 0) {
+            throw PatchException("LJ/N;->VFFFIIIIJOOZZZ not found in ${targetMethod.definingClass}.${targetMethod.name}.")
+        }
         val startReg = (insns[binderJniIdx] as RegisterRangeInstruction).startRegister
 
-        val toolbarBgReg = startReg + 4    // Ligh.e (TOOLBAR_BACKGROUND_COLOR)
-        val urlBarColorReg = startReg + 6  // Ligh.f (URL_BAR_COLOR)
-        val showShadowReg = startReg + 11  // Ligh.d (SHOW_SHADOW)
+        val toolbarBgReg = startReg + 4    // TOOLBAR_BACKGROUND_COLOR
+        val urlBarColorReg = startReg + 6  // URL_BAR_COLOR
+        val showShadowReg = startReg + 11  // SHOW_SHADOW
 
         targetMethod.addInstructions(
             binderJniIdx,

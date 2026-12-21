@@ -36,12 +36,13 @@ final class QuickFilterOptions {
         add(root,activity,"floatingQuickFilterButton","フィルターのフローティングボタンを表示",false);
         TextView help=new TextView(activity);help.setText("件数表示をオンにすると、レスの抽出後に件数を集計します。包括的な最適化は初期OFFです。上部フィルターと下部パネルは個別に表示できます。下部パネルは上部フィルターを隠しません。長押ししてドラッグすると位置を変更できます。必死チェッカーの表示領域は「同じIDの投稿を調べる」設定で上部タイトルを省略して広げられます。");root.addView(help);
     }
-    static void showToolbarSettings(Activity activity){
+    static void showToolbarSettings(Activity activity){showToolbarSettings(activity,"");}
+    static void showToolbarSettings(Activity activity,String highlight){
         LinearLayout panel=new LinearLayout(activity);panel.setOrientation(1);addSettings(panel,activity);
-        new HaiagaruDialog.Builder(activity).setTitle("ツールバーとフィルターの設定").setView(panel).setPositiveButton("閉じる",null).show();
+        new HaiagaruDialog.Builder(activity).setTitle("ツールバーとフィルターの設定").setSettingHighlight(highlight).setView(panel).setPositiveButton("閉じる",null).show();
     }
     static void addToolbarEntry(LinearLayout root,Activity activity){android.widget.Button button=new android.widget.Button(activity);button.setText("ツールバーとフィルターの設定");button.setOnClickListener(v->showToolbarSettings(activity));root.addView(button);
-        button.setTag(SettingsSection.KEYWORDS_TAG,"フィルターに件数を表示 フィルターにAA・自分・返信を追加 AAフィルターを追加 自分フィルターを追加 返信フィルターを追加 下部フィルターパネルを使う 下部フィルターを常に表示 フィルターのフローティングボタンを表示 人気レス リンク 画像 動画 固定 toolbar filter counts own replies bottom panel floating");
+        SettingsSection.searchForm(button,()->{LinearLayout form=new LinearLayout(activity);addSettings(form,activity);return form;},label->showToolbarSettings(activity,label));
         android.widget.TextView help=new android.widget.TextView(activity);help.setText("件数は読み込み済みの全レスです。AA・自分・返信は既存のフィルターに重ねて絞り込みます。画像の長押しで画像一覧を開きます。");root.addView(help);}
     private static Switch add(LinearLayout root,Activity activity,String key,String label,boolean initial){
         Switch toggle=new Switch(activity);toggle.setText(label);

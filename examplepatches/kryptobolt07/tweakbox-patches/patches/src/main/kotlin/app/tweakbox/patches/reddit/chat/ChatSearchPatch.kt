@@ -250,6 +250,7 @@ val chatSearchPatch = patch(
         installHomeSearch(androidView, composerType, navigator.navigatorType, navigator.route)
         installReturnToResults()
         installHighlights(timelineEvent, eventId)
+        installReadActions(timelineEvent.definingClass)
         header.method.addInstruction(
             firstStateRead.index,
             "invoke-static {v$state, v$composer}, $SEARCH->render(Ljava/lang/Object;Ljava/lang/Object;)V",

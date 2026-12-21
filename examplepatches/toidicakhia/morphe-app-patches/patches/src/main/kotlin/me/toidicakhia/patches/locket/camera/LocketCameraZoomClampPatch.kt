@@ -53,7 +53,7 @@ internal fun patchCameraSetZoomRatio(method: MutableMethod) {
                 move/16 p1, v0
                 :skip_clamp
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     } else {
         // localRegisters == 2 => p0 is v2 and p1 is v3 (both < 16).
@@ -69,7 +69,7 @@ internal fun patchCameraSetZoomRatio(method: MutableMethod) {
                 move-result p1
                 :skip_clamp
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }
@@ -89,7 +89,7 @@ internal fun patchZoomControllerInit(method: MutableMethod) {
                 invoke-static/range {v0 .. v2}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
                 :skip_cap
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
         return
     }
@@ -102,7 +102,7 @@ internal fun patchZoomControllerInit(method: MutableMethod) {
     if (base < 1 || base + 2 >= 16) {
         throw PatchException(
             "Expected scratch registers below v16 in zoom controller init (j12.<init>), " +
-                "registerCount=${implementation.registerCount}."
+                "registerCount=${implementation.registerCount}.",
         )
     }
     method.addInstructions(
@@ -116,7 +116,7 @@ internal fun patchZoomControllerInit(method: MutableMethod) {
             invoke-static/range {v$base .. v${base + 2}}, $CAMERA_ZOOM->capture(Ljava/lang/Object;FF)V
             :skip_cap
             nop
-        """.trimIndent()
+        """.trimIndent(),
     )
 }
 
@@ -124,8 +124,8 @@ internal fun patchZoomControllerInit(method: MutableMethod) {
 val locketCameraZoomClampPatch = bytecodePatch(
     name = "Clamp camera zoom to hardware range",
     description = "Clamps every camera zoom request to the active lens's reported " +
-            "minimum and maximum so an out-of-range level cannot freeze the preview.",
-    default = true
+        "minimum and maximum so an out-of-range level cannot freeze the preview.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)

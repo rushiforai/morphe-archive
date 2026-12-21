@@ -185,6 +185,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Translations for YouTube` | Add translations or remove string resources. | 21.49.128 ~ 20.05.46 |
 | `Ungroup notifications` | Adds an option to show each video in grouped uploads as a separate entry in YouTube's Notifications tab. | 21.49.128 ~ 20.05.46 |
 | `Unlock queue` | Adds an option to unlock YouTube’s video queue. | 21.49.128 ~ 20.05.46 |
+| `Video codec menu` | Adds a player menu option to change the video codec (AV1, VP9 or AVC) of the video that plays. | 21.49.128 ~ 20.05.46 |
 | `Video delay` | Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio. | 21.49.128 ~ 20.05.46 |
 | `Video effects` | Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube 20.51 and newer. | 21.49.128 ~ 20.05.46 |
 | `Video playback` | Adds options to customize settings related to video playback, such as default video quality and playback speed. | 21.49.128 ~ 20.05.46 |
@@ -200,6 +201,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 |:--------:|:--------------:|:-----------------:|
 | `Add to queue in tap order` | Adds an opt-in setting to play songs added from the native song menu in tap order, before the rest of a local, unshuffled queue. Leaves Play next unchanged. | 9.50.51 ~ 8.12.54 |
 | `Android Auto` | Bypasses certificate checks and restores YouTube Music Home recommendations, Library collections (including playlists), search and podcasts in Android Auto. Needs YouTube Music 9.15 or newer. | 9.50.51 ~ 8.12.54 |
+| `Animated artwork` | Shows Spotify Canvas, Apple Music artwork or Yandex Music video shots in the player, with an optional full-screen mode. Supports YouTube Music 6.20.51 through 9.50.51 where the player hooks are available. | 9.50.51 ~ 8.12.54 |
 | `App refresh rate` | Adds an option to change the app refresh rate. | 9.50.51 ~ 8.12.54 |
 | `A–B repeat` | Adds optional Now Playing controls to repeat a section of a track. | 9.50.51 ~ 8.12.54 |
 | `Bitrate default value` | Sets the audio quality to 'Always High' when you first install the app. | 9.50.51 ~ 8.12.54 |

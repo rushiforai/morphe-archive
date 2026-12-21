@@ -1010,7 +1010,7 @@ fun MutableMethod.insertLiteralOverride(literalIndexStart: Int, extensionMethodD
         val usageIndices = findAllReachableLiteralEvents(literalIndex + 1, literalRegister)
         if (usageIndices.isEmpty()) {
             if (useLogging) {
-                println("""
+                patchLog("""
                         Ignoring literal with no reachable usage (clobbered or dead)
                         literalValue: $literalValue
                         literalIndex: $literalIndex
@@ -1036,7 +1036,7 @@ fun MutableMethod.insertLiteralOverride(literalIndexStart: Int, extensionMethodD
             val moveResultInstruction = getInstruction(moveResultIndex)
             if (moveResultInstruction.opcode != moveResultOpcode) {
                 // Method return value is not used.
-                if (useLogging) println(
+                if (useLogging) patchLog(
                     """
                         Ignoring literal with ignored return value
                         literalValue: $literalValue
@@ -1739,13 +1739,9 @@ fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
         }
     )
 
-    if (fingerprint.methodOrNull == null) {
-        throw PatchException(
-            "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
-        )
-    }
-
-    fingerprint.method.returnEarly(true)
+    fingerprint
+        .requireMethod("extension $patchExtensionClassType->$methodName()$returnType")
+        .returnEarly(true)
 }
 
 /**

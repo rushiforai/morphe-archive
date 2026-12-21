@@ -25,7 +25,7 @@ internal object SamsungKeyboardControlsCategory {
     const val TYPING = "Typing & gestures"
     const val TOOLBAR = "Toolbar"
     const val PRIVACY = "Privacy"
-    const val APPEARANCE = "Appearance"
+    const val GIFS = "GIFs"
 }
 
 /**
@@ -111,7 +111,7 @@ private val samsungKeyboardControlsEntryPatch = bytecodePatch(
     }
 }
 
-/** The Samsung Keyboard Heval Controls host; its feature patches are in `controls/` and the converted ones in `features/`, `privacy/` and `gifs/`. */
+/** The Samsung Keyboard Heval Controls host; its feature patches are in `controls/` and the converted ones in `features/`, `privacy/`, `gifs/`, `hide/` and `extras/`. */
 internal val samsungKeyboardControls = hevalControlsPatch(
     COMPATIBILITY_SAMSUNG_KEYBOARD,
     dependencies = setOf(samsungKeyboardControlsEntryPatch),

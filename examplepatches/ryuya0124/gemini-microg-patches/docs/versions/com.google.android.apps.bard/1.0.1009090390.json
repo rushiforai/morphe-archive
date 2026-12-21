@@ -3,6 +3,7 @@
   "packageName": "com.google.android.apps.bard",
   "versionName": "1.0.1009090390",
   "versionCode": "353",
+  "minSdk": 32,
   "inputSha256": {
     "gemini-base.apk": "62f3e9bed2b3d96ac1f32955c76161e49cbd317adf5f75534fe4095b3502ab85"
   },

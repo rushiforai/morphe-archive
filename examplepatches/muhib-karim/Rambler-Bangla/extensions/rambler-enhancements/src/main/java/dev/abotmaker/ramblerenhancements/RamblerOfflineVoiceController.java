@@ -23,13 +23,25 @@ import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Coordinates 100% offline voice typing across Keyboard Mic, Floating Orb/Toolbar, and Spacebar. */
 public final class RamblerOfflineVoiceController {
     private static final String TAG = "RamblerOfflineVoice";
-    private static final int SAMPLE_RATE_HZ = 16_000, READ_CHUNK_SAMPLES = 640, MAX_CAPTURE_SECONDS = 120,
-            MIN_PARTIAL_SAMPLE_DELTA = 3_200, INITIAL_CALIBRATION_FRAMES = 5;
-    private static final long MIN_PARTIAL_CAPTURE_ELAPSED_MS = 250L, CORRECTION_WINDOW_MS = 15_000L;
+    private static final int SAMPLE_RATE_HZ = 16_000, READ_CHUNK_SAMPLES = 640,
+            MIN_PARTIAL_SAMPLE_DELTA = 3_200, INITIAL_CALIBRATION_FRAMES = 5,
+            MAX_RECORDER_REOPENS = 2;
+    static final int PRE_SPEECH_KEEP_SAMPLES = SAMPLE_RATE_HZ * 2,
+            SEGMENT_SOFT_MAX_SAMPLES = SAMPLE_RATE_HZ * 25,
+            SEGMENT_HARD_MAX_SAMPLES = SAMPLE_RATE_HZ * 30,
+            MICRO_PAUSE_SILENCE_SAMPLES = 3_840,
+            MIN_SEGMENT_VOICED_SAMPLES = 4_800,
+            SEGMENT_PAUSE_SILENCE_SAMPLES = SAMPLE_RATE_HZ * 2,
+            QUIET_SPLIT_SEARCH_SAMPLES = SAMPLE_RATE_HZ * 2,
+            QUIET_SPLIT_FRAME_SAMPLES = 320;
+    static final long SEGMENT_PAUSE_COMMIT_MS = 2_000L;
+    private static final long MIN_PARTIAL_CAPTURE_ELAPSED_MS = 250L, CORRECTION_WINDOW_MS = 15_000L,
+            RECORDER_REOPEN_DELAY_MS = 120L;
     static final int SILENCED_MIN_ZERO_SAMPLES = 24_000, START_CUE_MUTE_SAMPLES = 960, SPEECH_TRIM_PADDING_MS = 300;
     static final String MIC_MUTED_BANNER = "Mic is muted or in use by another app";
     static final float DEFAULT_AMBIENT_FLOOR = 0.14f, MIN_AMBIENT_FLOOR = 0.12f, MAX_AMBIENT_FLOOR = 0.45f,
@@ -45,7 +57,9 @@ public final class RamblerOfflineVoiceController {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object SESSION_LOCK = new Object(), CORRECTION_TOKEN = new Object();
-    private static final ExecutorService WORKER = newDaemonPool("rambler-offline-voice"), PARTIAL_WORKER = newDaemonPool("rambler-offline-partial");
+    private static final ExecutorService WORKER = newDaemonPool("rambler-offline-voice"),
+            PARTIAL_WORKER = newDaemonPool("rambler-offline-partial"),
+            SEGMENT_WORKER = newDaemonPool("rambler-offline-segment");
     private static final RamblerOfflineHeaderBarHost HEADER_HOST = new RamblerOfflineHeaderBarHost();
     private static WeakReference<InputMethodService> serviceRef = new WeakReference<>(null);
     private static volatile boolean backendExplicitlySetForTesting;
@@ -64,8 +78,13 @@ public final class RamblerOfflineVoiceController {
         final HexOfflineSettings.Snapshot hexCfg; final String effectiveLanguage, effectiveEngine;
         final long startUptimeMs = SystemClock.uptimeMillis();
         final AtomicBoolean stopRequested = new AtomicBoolean(false), cancelled = new AtomicBoolean(false), partialInFlight = new AtomicBoolean(false);
-        volatile boolean startCuePlayed, wrotePartialComposing, processing; volatile String lastPartialText = "", lastAppliedPartialText = "";
-        short[] pcmBuffer = new short[SAMPLE_RATE_HZ * 10]; int sampleCount;
+        final AtomicInteger segmentEpoch = new AtomicInteger(0);
+        volatile boolean startCuePlayed, wrotePartialComposing, processing, enqueuedAnySegment;
+        volatile String lastPartialText = "", lastAppliedPartialText = "";
+        private final List<String> bufferedRawSegments = new ArrayList<>();
+        private long bufferedAsrMs;
+        private int bufferedAudioSamples;
+        short[] pcmBuffer = new short[SAMPLE_RATE_HZ * 10]; int sampleCount; long totalCapturedSamples;
 
         ActiveSession(Context appCtx, InputMethodService service, EditorInfo startInfo, HexOfflineSettings.Snapshot hexCfg) {
             this(appCtx, service, startInfo, hexCfg, hexCfg != null ? hexCfg.language : HexOfflineSettings.LANG_AUTO);
@@ -84,6 +103,39 @@ public final class RamblerOfflineVoiceController {
             System.arraycopy(chunk, 0, pcmBuffer, sampleCount, read); sampleCount += read;
         }
         synchronized short[] snapshotSamples() { return Arrays.copyOf(pcmBuffer, sampleCount); }
+        synchronized int compactPreSpeech(int keepSamples) {
+            if (keepSamples < 0 || sampleCount <= keepSamples) return 0;
+            int dropped = sampleCount - keepSamples;
+            if (keepSamples == 0) sampleCount = 0;
+            else { System.arraycopy(pcmBuffer, dropped, pcmBuffer, 0, keepSamples); sampleCount = keepSamples; }
+            shrinkBufferIfOversizedLocked();
+            return dropped;
+        }
+        synchronized short[] drainSegment(int keepTailSamples) {
+            int safeTail = Math.max(0, Math.min(keepTailSamples, sampleCount));
+            int emitCount = sampleCount - safeTail;
+            short[] out = Arrays.copyOf(pcmBuffer, emitCount);
+            if (safeTail > 0) System.arraycopy(pcmBuffer, emitCount, pcmBuffer, 0, safeTail);
+            sampleCount = safeTail;
+            shrinkBufferIfOversizedLocked();
+            return out;
+        }
+        synchronized void appendBufferedSegment(String rawSegment, long asrMs, int audioSamples) {
+            if (rawSegment == null) return;
+            String trimmed = rawSegment.trim();
+            if (trimmed.isEmpty()) return;
+            bufferedRawSegments.add(trimmed);
+            bufferedAsrMs += Math.max(0L, asrMs);
+            bufferedAudioSamples += Math.max(0, audioSamples);
+        }
+        synchronized List<String> snapshotBufferedSegments() { return new ArrayList<>(bufferedRawSegments); }
+        synchronized long totalBufferedAsrMs() { return bufferedAsrMs; }
+        synchronized int totalBufferedAudioSamples() { return bufferedAudioSamples; }
+        synchronized void clearBufferedSegments() { bufferedRawSegments.clear(); bufferedAsrMs = 0L; bufferedAudioSamples = 0; }
+        private void shrinkBufferIfOversizedLocked() {
+            int baseCap = SAMPLE_RATE_HZ * 10;
+            if (pcmBuffer.length > baseCap * 4 && sampleCount <= baseCap) pcmBuffer = Arrays.copyOf(pcmBuffer, baseCap);
+        }
     }
 
     private static final class PendingCommitObservation {
@@ -278,7 +330,7 @@ public final class RamblerOfflineVoiceController {
 
     public static void cancelActive() {
         ActiveSession s;
-        synchronized (SESSION_LOCK) { if ((s = currentSession) != null) { s.cancelled.set(true); s.stopRequested.set(true); currentSession = null; } }
+        synchronized (SESSION_LOCK) { if ((s = currentSession) != null) { s.cancelled.set(true); s.stopRequested.set(true); s.clearBufferedSegments(); currentSession = null; } }
         if (!backendExplicitlySetForTesting) try { RamblerOfflineVoiceBackendClient.getInstance().abortActiveJob(); } catch (Throwable ignored) {}
         runOnMain(() -> {
             if (s != null) { setKeepScreenOnMain(s.service, false); clearComposingSafely(s); if (RamblerVoiceOrbRuntime.isFloatingModeActive()) RamblerVoiceOrbRuntime.onVoiceStop(); }
@@ -298,31 +350,67 @@ public final class RamblerOfflineVoiceController {
         RamblerDirectAsrEngine.AudioRecorder rec = null; AdaptiveVadTracker vad = new AdaptiveVadTracker();
         SilencedTracker silTracker = new SilencedTracker(); SpeechEdgesTracker edges = new SpeechEdgesTracker();
         AudioRoutingLease lease = null; long lastSpeechMs = SystemClock.uptimeMillis(), lastPartialAtMs = 0L;
-        int lastPartialSamples = 0, muteSamples = (recorderFactoryOverride == null && s.hexCfg.soundsEnabled && s.startCuePlayed) ? START_CUE_MUTE_SAMPLES : 0;
-        boolean sawSpeech = false, silenced = false;
+        int lastPartialSamples = 0, reopenAttempts = 0, segmentVoicedSamples = 0, segmentSilenceSamples = 0,
+                muteSamples = (recorderFactoryOverride == null && s.hexCfg.soundsEnabled && s.startCuePlayed) ? START_CUE_MUTE_SAMPLES : 0;
+        boolean everSawSpeech = false, segmentHasVoicedSpeech = false, tailHasCarrySpeech = false, silenced = false;
         try {
             lease = acquireAudioFocusAndBt(s.appCtx); rec = factory.create();
             if (rec == null || !rec.start(SAMPLE_RATE_HZ)) { finishWithBanner(s, "Unable to open mic", "Retry", () -> startSession(s.appCtx, s.service)); return; }
             short[] chunk = new short[READ_CHUNK_SAMPLES];
-            for (int maxS = SAMPLE_RATE_HZ * MAX_CAPTURE_SECONDS; !s.stopRequested.get() && !s.cancelled.get() && s.sampleCount < maxS; ) {
-                int read = rec.read(chunk, 0, Math.min(chunk.length, maxS - s.sampleCount));
+            while (!s.stopRequested.get() && !s.cancelled.get()) {
+                int read = rec.read(chunk, 0, chunk.length);
+                if (read == AudioRecord.ERROR_DEAD_OBJECT && recorderFactoryOverride == null
+                        && !s.stopRequested.get() && !s.cancelled.get() && reopenAttempts < MAX_RECORDER_REOPENS) {
+                    reopenAttempts++;
+                    try { rec.stopAndRelease(); } catch (Throwable ignored) {}
+                    rec = null;
+                    try { Thread.sleep(RECORDER_REOPEN_DELAY_MS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+                    rec = factory.create();
+                    if (rec == null || !rec.start(SAMPLE_RATE_HZ)) { finishWithBanner(s, "Unable to open mic", "Retry", () -> startSession(s.appCtx, s.service)); return; }
+                    continue;
+                }
                 if (read < 0) break; if (read == 0) continue;
-                int offBefore = s.sampleCount, heardOff = Math.max(0, muteSamples - offBefore);
-                muteStartCueBleed(chunk, 0, read, offBefore, muteSamples);
-                if (heardOff < read && !sawSpeech && silTracker.update(chunk, heardOff, read)) { silenced = true; break; }
+                long streamOffBefore = s.totalCapturedSamples;
+                int offBefore = s.sampleCount, heardOff = (int) Math.max(0L, muteSamples - streamOffBefore);
+                muteStartCueBleed(chunk, 0, read, streamOffBefore >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) streamOffBefore, muteSamples);
+                s.totalCapturedSamples += read;
+                if (heardOff < read && !everSawSpeech && silTracker.update(chunk, heardOff, read)) { silenced = true; break; }
                 s.appendSamples(chunk, read); float rms = RamblerDirectAsrEngine.computeRmsLevel(chunk, read); long now = SystemClock.uptimeMillis();
-                boolean voiced = vad.updateAndDetectSpeech(rms); if (voiced) { sawSpeech = true; lastSpeechMs = now; }
+                boolean voiced = vad.updateAndDetectSpeech(rms);
+                if (voiced) { everSawSpeech = true; segmentHasVoicedSpeech = true; lastSpeechMs = now; segmentVoicedSamples += read; segmentSilenceSamples = 0; }
+                else if (segmentHasVoicedSpeech) segmentSilenceSamples += read;
                 edges.update(offBefore, read, voiced || rms > SpeechEdgesTracker.EDGE_RMS_THRESHOLD);
                 int lvl = Math.max(0, Math.min(100, Math.round(rms * 100f)));
                 postSessionUi(s, () -> RamblerVoiceOrbRuntime.onVoiceSpeechLevel(lvl), () -> HEADER_HOST.setAudioLevel(rms));
-                if (s.hexCfg.vadStreaming && sawSpeech && (now - s.startUptimeMs) >= MIN_PARTIAL_CAPTURE_ELAPSED_MS
+                if (!segmentHasVoicedSpeech && !tailHasCarrySpeech && s.sampleCount > PRE_SPEECH_KEEP_SAMPLES * 2) {
+                    int dropped = s.compactPreSpeech(PRE_SPEECH_KEEP_SAMPLES);
+                    adjustEdgesAfterCompact(edges, dropped);
+                    lastPartialSamples = 0;
+                    continue;
+                }
+                if (s.hexCfg.vadStreaming && segmentHasVoicedSpeech && (now - s.startUptimeMs) >= MIN_PARTIAL_CAPTURE_ELAPSED_MS
                         && !s.stopRequested.get() && !s.cancelled.get() && (now - lastSpeechMs) >= s.hexCfg.vadPauseMs
                         && (now - lastPartialAtMs) >= Math.max(350L, s.hexCfg.vadPauseMs)
                         && s.sampleCount > lastPartialSamples + MIN_PARTIAL_SAMPLE_DELTA && s.partialInFlight.compareAndSet(false, true)) {
-                    lastPartialAtMs = now; lastPartialSamples = s.sampleCount; short[] snap = s.snapshotSamples();
-                    PARTIAL_WORKER.execute(() -> runPartialDecode(s, backend, snap));
+                    lastPartialAtMs = now; lastPartialSamples = s.sampleCount; short[] snap = s.snapshotSamples(); int epoch = s.segmentEpoch.get();
+                    PARTIAL_WORKER.execute(() -> runPartialDecode(s, backend, snap, epoch));
                 }
-                if (sawSpeech && s.hexCfg.silenceAutoStopMs > 0 && (now - lastSpeechMs) >= s.hexCfg.silenceAutoStopMs) break;
+                if (everSawSpeech && s.hexCfg.silenceAutoStopMs > 0 && (now - lastSpeechMs) >= s.hexCfg.silenceAutoStopMs) break;
+                boolean pauseFlush = s.hexCfg.silenceAutoStopMs <= 0 && segmentHasVoicedSpeech
+                        && segmentVoicedSamples >= MIN_SEGMENT_VOICED_SAMPLES
+                        && segmentSilenceSamples >= SEGMENT_PAUSE_SILENCE_SAMPLES
+                        && (now - lastSpeechMs) >= SEGMENT_PAUSE_COMMIT_MS;
+                boolean softMaxFlush = s.sampleCount >= SEGMENT_SOFT_MAX_SAMPLES && segmentSilenceSamples >= MICRO_PAUSE_SILENCE_SAMPLES;
+                if (pauseFlush || softMaxFlush) {
+                    flushSegmentFromCapture(s, backend, edges, 0);
+                    segmentHasVoicedSpeech = false; tailHasCarrySpeech = false;
+                    segmentVoicedSamples = 0; segmentSilenceSamples = 0; lastPartialSamples = 0;
+                } else if (s.sampleCount >= SEGMENT_HARD_MAX_SAMPLES) {
+                    int keepTail = computeQuietTailSamples(s);
+                    flushSegmentFromCapture(s, backend, edges, keepTail);
+                    segmentHasVoicedSpeech = false; tailHasCarrySpeech = keepTail > 0;
+                    segmentVoicedSamples = 0; segmentSilenceSamples = 0; lastPartialSamples = 0;
+                }
             }
         } catch (Throwable err) {
             Log.w(TAG, "Offline microphone capture failed", err);
@@ -331,19 +419,22 @@ public final class RamblerOfflineVoiceController {
             return;
         } finally { if (rec != null) try { rec.stopAndRelease(); } catch (Throwable ignored) {} if (lease != null) lease.release(); }
         if (s.cancelled.get()) return;
-        if (silenced && !sawSpeech) { finishWithBanner(s, MIC_MUTED_BANNER, "Retry", () -> startSession(s.appCtx, s.service)); return; }
+        if (silenced && !everSawSpeech) { finishWithBanner(s, MIC_MUTED_BANNER, "Retry", () -> startSession(s.appCtx, s.service)); return; }
         s.processing = true;
         postSessionUi(s, RamblerVoiceOrbRuntime::onVoiceProcessing, () -> HEADER_HOST.setProcessing(true));
         long capMs = Math.max(1L, SystemClock.uptimeMillis() - s.startUptimeMs); short[] audio = s.snapshotSamples();
+        boolean hasTailSpeech = segmentHasVoicedSpeech || tailHasCarrySpeech || !s.enqueuedAnySegment;
+        if (s.enqueuedAnySegment) {
+            finalizeAfterRollingSegments(s, backend, capMs, audio, edges, hasTailSpeech);
+            return;
+        }
         if (audio.length == 0) { finishCleanNoText(s); return; }
         audio = SpeechEdgesTracker.trimSilenceWithPadding(audio, edges.firstSpeechSample, edges.lastSpeechSample, SAMPLE_RATE_HZ, SPEECH_TRIM_PADDING_MS);
         long asrStart = SystemClock.uptimeMillis(); String raw;
         try { raw = backend.transcribeFinal(s.appCtx, audio, audio.length, s.effectiveEngine, s.effectiveLanguage); }
         catch (Throwable err) {
             Log.w(TAG, "Offline final transcription failed: " + err.getMessage(), err);
-            if (isMissingModelFailure(err)) finishWithBanner(s, compactMissingModelPrompt(err.getMessage()), "Download Model", () -> launchOfflineStudio(s.appCtx, false));
-            else if (isNativeRuntimeFailure(err)) finishWithBanner(s, "Native runtime error", "Retry", () -> startSession(s.appCtx, s.service));
-            else finishWithBanner(s, "Transcription failed", "Retry", () -> startSession(s.appCtx, s.service));
+            handleAsrFailure(s, err);
             return;
         }
         long asrMs = Math.max(1L, SystemClock.uptimeMillis() - asrStart);
@@ -351,12 +442,132 @@ public final class RamblerOfflineVoiceController {
         formatAndCommitOnMain(s, raw, capMs, asrMs, audio.length);
     }
 
-    private static void runPartialDecode(ActiveSession s, OfflineSpeechBackend backend, short[] snap) {
+    private static void handleAsrFailure(ActiveSession s, Throwable err) {
+        if (isMissingModelFailure(err)) finishWithBanner(s, compactMissingModelPrompt(err.getMessage()), "Download Model", () -> launchOfflineStudio(s.appCtx, false));
+        else if (isNativeRuntimeFailure(err)) finishWithBanner(s, "Native runtime error", "Retry", () -> startSession(s.appCtx, s.service));
+        else finishWithBanner(s, "Transcription failed", "Retry", () -> startSession(s.appCtx, s.service));
+    }
+
+    static int findQuietSplitIndex(short[] pcm, int count, int searchWindowSamples) {
+        if (pcm == null || count <= 0) return 0;
+        int safeCount = Math.min(count, pcm.length);
+        int window = Math.max(QUIET_SPLIT_FRAME_SAMPLES, Math.min(searchWindowSamples, safeCount));
+        int start = Math.max(0, safeCount - window);
+        if (safeCount - start <= QUIET_SPLIT_FRAME_SAMPLES) return start;
+        int bestIdx = start; double bestEnergy = Double.MAX_VALUE;
+        for (int off = start; off + QUIET_SPLIT_FRAME_SAMPLES <= safeCount; off += QUIET_SPLIT_FRAME_SAMPLES) {
+            double sumSq = 0.0;
+            for (int i = off, end = off + QUIET_SPLIT_FRAME_SAMPLES; i < end; i++) { double v = pcm[i]; sumSq += v * v; }
+            if (sumSq < bestEnergy) { bestEnergy = sumSq; bestIdx = off; }
+        }
+        return bestIdx;
+    }
+
+    private static int computeQuietTailSamples(ActiveSession s) {
+        short[] snap = s.snapshotSamples();
+        int split = findQuietSplitIndex(snap, snap.length, QUIET_SPLIT_SEARCH_SAMPLES);
+        int keepTail = snap.length - split;
+        return (split > 0 && keepTail > 0 && keepTail < snap.length) ? keepTail : 0;
+    }
+
+    private static void adjustEdgesAfterCompact(SpeechEdgesTracker edges, int dropped) {
+        if (dropped <= 0) return;
+        if (edges.firstSpeechSample >= 0) edges.firstSpeechSample = Math.max(0, edges.firstSpeechSample - dropped);
+        if (edges.lastSpeechSample >= 0) {
+            edges.lastSpeechSample -= dropped;
+            if (edges.lastSpeechSample < 0) edges.firstSpeechSample = edges.lastSpeechSample = -1;
+        }
+    }
+
+    private static void flushSegmentFromCapture(ActiveSession s, OfflineSpeechBackend backend, SpeechEdgesTracker edges, int keepTailSamples) {
+        int segFirst = edges.firstSpeechSample, segLast = edges.lastSpeechSample;
+        short[] segAudio = s.drainSegment(keepTailSamples);
+        if (segFirst >= segAudio.length) { segFirst = -1; segLast = -1; }
+        else if (segLast >= segAudio.length) segLast = segAudio.length - 1;
+        edges.firstSpeechSample = keepTailSamples > 0 ? 0 : -1;
+        edges.lastSpeechSample = keepTailSamples > 0 ? keepTailSamples - 1 : -1;
+        if (segAudio.length > 0) enqueueRollingSegment(s, backend, segAudio, segFirst, segLast);
+    }
+
+    static String joinBufferedSegments(List<String> segments) {
+        if (segments == null || segments.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String seg : segments) {
+            if (seg == null) continue;
+            String t = seg.trim();
+            if (t.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(t);
+        }
+        return sb.toString();
+    }
+
+    private static void enqueueRollingSegment(ActiveSession s, OfflineSpeechBackend backend, short[] segmentAudio, int firstSpeech, int lastSpeech) {
+        s.segmentEpoch.incrementAndGet();
+        s.enqueuedAnySegment = true;
+        final short[] trimmed = SpeechEdgesTracker.trimSilenceWithPadding(segmentAudio, firstSpeech, lastSpeech, SAMPLE_RATE_HZ, SPEECH_TRIM_PADDING_MS);
+        if (trimmed.length == 0) return;
+        SEGMENT_WORKER.execute(() -> {
+            if (s.cancelled.get()) return;
+            long asrStart = SystemClock.uptimeMillis(); String raw;
+            try { raw = backend.transcribeFinal(s.appCtx, trimmed, trimmed.length, s.effectiveEngine, s.effectiveLanguage); }
+            catch (Throwable err) {
+                Log.w(TAG, "Offline rolling segment transcription failed: " + err.getMessage(), err);
+                if (!s.cancelled.get() && (isMissingModelFailure(err) || isNativeRuntimeFailure(err))) {
+                    s.stopRequested.set(true);
+                    handleAsrFailure(s, err);
+                }
+                return;
+            }
+            if (s.cancelled.get() || raw == null || raw.trim().isEmpty()) return;
+            long asrMs = Math.max(1L, SystemClock.uptimeMillis() - asrStart);
+            s.appendBufferedSegment(raw.trim(), asrMs, trimmed.length);
+        });
+    }
+
+    private static void finalizeAfterRollingSegments(ActiveSession s, OfflineSpeechBackend backend,
+            long capMs, short[] tailAudio, SpeechEdgesTracker tailEdges, boolean hasTailSpeech) {
+        final short[] finalAudio = hasTailSpeech && tailAudio.length > 0
+                ? SpeechEdgesTracker.trimSilenceWithPadding(tailAudio, tailEdges.firstSpeechSample, tailEdges.lastSpeechSample, SAMPLE_RATE_HZ, SPEECH_TRIM_PADDING_MS)
+                : new short[0];
+        Future<?> fut = SEGMENT_WORKER.submit(() -> {
+            if (s.cancelled.get()) return;
+            Throwable tailErr = null;
+            if (hasTailSpeech && finalAudio.length > 0) {
+                long asrStart = SystemClock.uptimeMillis();
+                try {
+                    String raw = backend.transcribeFinal(s.appCtx, finalAudio, finalAudio.length, s.effectiveEngine, s.effectiveLanguage);
+                    long tailAsrMs = Math.max(1L, SystemClock.uptimeMillis() - asrStart);
+                    if (s.cancelled.get()) return;
+                    if (raw != null && !raw.trim().isEmpty()) {
+                        s.appendBufferedSegment(raw.trim(), tailAsrMs, finalAudio.length);
+                    }
+                } catch (Throwable err) {
+                    Log.w(TAG, "Offline final tail transcription failed: " + err.getMessage(), err);
+                    tailErr = err;
+                }
+            }
+            if (s.cancelled.get()) return;
+            String combinedRaw = joinBufferedSegments(s.snapshotBufferedSegments());
+            if (!combinedRaw.isEmpty()) {
+                formatAndCommitOnMain(s, combinedRaw, capMs, Math.max(1L, s.totalBufferedAsrMs()), Math.max(1, s.totalBufferedAudioSamples()));
+            } else if (tailErr != null) {
+                handleAsrFailure(s, tailErr);
+            } else {
+                finishCleanNoText(s);
+            }
+        });
+        try { fut.get(); }
+        catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+        catch (ExecutionException ee) { Log.w(TAG, "Offline rolling finalization failed", ee.getCause()); }
+    }
+
+    private static void runPartialDecode(ActiveSession s, OfflineSpeechBackend backend, short[] snap, int epoch) {
         try {
-            if (s.cancelled.get() || s.stopRequested.get()) return;
+            if (s.cancelled.get() || s.stopRequested.get() || s.segmentEpoch.get() != epoch) return;
             String p = backend.transcribePartial(s.appCtx, snap, snap.length, s.effectiveEngine, s.effectiveLanguage);
-            if (p != null && !p.trim().isEmpty() && !s.cancelled.get() && !s.stopRequested.get()) {
-                String tr = p.trim(); MAIN.post(() -> applyStreamingPartialOnMain(s, tr));
+            if (p != null && !p.trim().isEmpty() && !s.cancelled.get() && !s.stopRequested.get() && s.segmentEpoch.get() == epoch) {
+                String tr = p.trim(); MAIN.post(() -> applyStreamingPartialOnMain(s, tr, epoch));
             }
         } catch (Throwable err) { Log.w(TAG, "Partial offline transcription failed", err); }
         finally { s.partialInFlight.set(false); }
@@ -410,7 +621,11 @@ public final class RamblerOfflineVoiceController {
     }
 
     private static void applyStreamingPartialOnMain(ActiveSession s, String partial) {
-        if (s.cancelled.get() || s.stopRequested.get() || currentSession != s) return;
+        applyStreamingPartialOnMain(s, partial, s.segmentEpoch.get());
+    }
+
+    private static void applyStreamingPartialOnMain(ActiveSession s, String partial, int epoch) {
+        if (s.cancelled.get() || s.stopRequested.get() || currentSession != s || s.segmentEpoch.get() != epoch) return;
         s.lastPartialText = partial != null ? partial : "";
         if (!RamblerVoiceOrbRuntime.isFloatingModeActive()) HEADER_HOST.setPartialText(partial);
         EditorInfo live = s.service.getCurrentInputEditorInfo();
@@ -431,6 +646,10 @@ public final class RamblerOfflineVoiceController {
     }
 
     private static void commitFinalOnMain(ActiveSession s, String raw, String postBn, String committed, boolean clearedAll, int delWords, int imeAct) {
+        commitTextInternal(s, raw, postBn, committed, clearedAll, delWords, imeAct);
+    }
+
+    private static void commitTextInternal(ActiveSession s, String raw, String postBn, String committed, boolean clearedAll, int delWords, int imeAct) {
         boolean committedNonEmpty = false, handledCmd = false;
         try {
             if (s.cancelled.get()) return;
@@ -441,7 +660,11 @@ public final class RamblerOfflineVoiceController {
                 if (!verbatim && !clearedAll && delWords == 0 && RamblerEnhancementsSettings.readVoiceControlCommandsEnabled(s.appCtx)) {
                     clearComposingBatch(s, ic);
                     RamblerVoiceCommandRuntime.CommandResult cmd = RamblerVoiceCommandRuntime.tryExecuteStandaloneCommand(s.appCtx, s.service, null, live, raw, postBn);
-                    if (cmd != null && cmd.handled) { handledCmd = true; if (s.hexCfg.soundsEnabled) playOfflineCue(s.appCtx, RamblerDictationSounds.Cue.DONE); return; }
+                    if (cmd != null && cmd.handled) {
+                        handledCmd = true;
+                        if (s.hexCfg.soundsEnabled) playOfflineCue(s.appCtx, RamblerDictationSounds.Cue.DONE);
+                        return;
+                    }
                 }
                 if (ic != null) {
                     String toCommit = null; ic.beginBatchEdit();
@@ -454,7 +677,8 @@ public final class RamblerOfflineVoiceController {
                         }
                     } finally { ic.endBatchEdit(); }
                     if (!clearedAll && toCommit != null && !committed.isEmpty()) {
-                        committedNonEmpty = true; if (s.hexCfg.soundsEnabled) playOfflineCue(s.appCtx, RamblerDictationSounds.Cue.DONE);
+                        committedNonEmpty = true;
+                        if (s.hexCfg.soundsEnabled) playOfflineCue(s.appCtx, RamblerDictationSounds.Cue.DONE);
                         RamblerVoiceCommandRuntime.recordDictationCommit(live, toCommit);
                         if (RamblerEnhancementsSettings.readStatsEnabled(s.appCtx)) RamblerDictationStats.onDictationCommitted(s.appCtx, committed);
                         String trimmed = committed.trim();

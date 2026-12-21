@@ -25,12 +25,10 @@ import android.view.View;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketDisableHaptics {
-    private LocketDisableHaptics() {
-    }
+    private LocketDisableHaptics() {}
 
     public static void apply(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;
         }
         View decor = activity.getWindow().getDecorView();

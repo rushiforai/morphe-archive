@@ -68,7 +68,7 @@ class HevySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.5.0",
+            version = "3.6.0",
             patchNames = HEVY_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -163,60 +163,12 @@ class HevySmokeTest {
         )
         assertResolvesThenReturns(legacy, 2, "AmplitudeReactNativeModule.getLegacyEvents", diagnostics)
 
-        // 5. Branch: every read of the tracking-disabled field (the Z field the Branch constructor stores
-        // the "bnc_tracking_state" preference into) is const/4 <reg>, 0x1: none is left in any class, and
-        // each stock site (onActivityStopped's inlined updateTrackingState, the RN bridge's
-        // isTrackingDisabled, the SDK readers) now holds the constant at the same index.
-        run {
-            fun Method.key() = "${definingClass}->$name(${params().joinToString("")})$returnType"
-            val branchCtor = classes.flatMap { it.methods }.filter { m ->
-                m.name == "<init>" && m.parameterTypes.size == 1 &&
-                    m.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "bnc_tracking_state" }
-            }.singleOrNull() ?: error("expected one Branch constructor loading bnc_tracking_state\n$diagnostics")
-            val ctorInsns = branchCtor.instructions()
-            val keyIndex = ctorInsns.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "bnc_tracking_state" }
-            val resultIndex = (keyIndex + 1 until ctorInsns.size).first { ctorInsns[it].opcode == Opcode.MOVE_RESULT }
-            val resultRegister = (ctorInsns[resultIndex] as OneRegisterInstruction).registerA
-            val putField = ctorInsns.drop(resultIndex + 1).first {
-                it.opcode == Opcode.IPUT_BOOLEAN && (it as TwoRegisterInstruction).registerA == resultRegister
-            }.let { (it as ReferenceInstruction).reference as FieldReference }
-            assertTrue(putField.type == "Z", "Branch tracking field is not a boolean: $putField")
-            fun Instruction.readsTracking() = opcode == Opcode.IGET_BOOLEAN &&
-                ((this as ReferenceInstruction).reference as FieldReference).let {
-                    it.definingClass == putField.definingClass && it.name == putField.name
-                }
-
-            val remaining = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.readsTracking() } } }
-            assertTrue(remaining.isEmpty(), "iget-boolean of ${putField.name} remains in ${remaining.map { it.key() }}\n$diagnostics")
-
-            val stockSites = patchedApkClasses(apk).flatMap { c ->
-                c.methods.flatMap { m -> m.instructions().withIndex().filter { it.value.readsTracking() }.map { (i, insn) ->
-                    Triple(m.key(), i, (insn as TwoRegisterInstruction).registerA)
-                } }
-            }
-            assertTrue(stockSites.size >= 5, "only ${stockSites.size} stock reads of the Branch tracking field\n$diagnostics")
-            val patchedMethods = classes.flatMap { it.methods }.associateBy { it.key() }
-            for ((key, index, register) in stockSites) {
-                val insn = patchedMethods[key]?.instructions()?.getOrNull(index)
-                val ok = insn != null && (insn.opcode == Opcode.CONST_4 || insn.opcode == Opcode.CONST_16) &&
-                    (insn as NarrowLiteralInstruction).narrowLiteral == 1 && (insn as OneRegisterInstruction).registerA == register
-                assertTrue(ok, "$key[$index] does not hold const v$register, 1: ${insn?.opcode}\n$diagnostics")
-            }
-            // onActivityStopped reloads the field from the preference (inlined updateTrackingState), which
-            // writes the stock false back; that store stays, and is harmless because every reader is forced.
-            val reload = classes.flatMap { it.methods }.filter { m ->
-                m.name == "onActivityStopped" && m.instructions().any {
-                    it.opcode == Opcode.IPUT_BOOLEAN &&
-                        ((it as ReferenceInstruction).reference as FieldReference).let { f ->
-                            f.definingClass == putField.definingClass && f.name == putField.name
-                        }
-                }
-            }
-            assertTrue(reload.isNotEmpty(), "no onActivityStopped reloads the Branch tracking field")
-            // The RN bridge getter is among the forced reads.
-            assertTrue(stockSites.any { it.first.startsWith("Lio/branch/rnbranch/RNBranchModule;->isTrackingDisabled(") },
-                "no tracking read in RNBranchModule.isTrackingDisabled; sites: ${stockSites.map { it.first }}")
-        }
+        // 5. Branch: the SDK is gone from the app since 3.6.0 (the patch no longer touches it). Fail if
+        // it comes back, so the tracking-state step is restored instead of silently missing.
+        val branchLeft = classes.filter { c -> c.type.startsWith("Lio/branch/") || c.methods.any { m ->
+            m.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "bnc_tracking_state" }
+        } }.map { it.type }
+        assertTrue(branchLeft.isEmpty(), "the Branch SDK is back in Hevy ($branchLeft): restore the tracking-state step\n$diagnostics")
 
         // Sentry's content providers: onCreate returns true at once, the stock body follows untouched,
         // and the manifest is no longer edited (no resource patch, so the resource table is not re-encoded).

@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.features.addsymbols
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import dev.jason.gboardpatches.patches.gboard.shared.GBOARD_EXPRESSION_CORPUS_18_8_3
@@ -10,6 +11,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
 import dev.jason.gboardpatches.patches.gboard.shared.indexOfFirstMoveResultAfter
 import dev.jason.gboardpatches.patches.gboard.shared.invokeRegisters
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
+import dev.jason.gboardpatches.patches.gboard.shared.isOpcode
 import dev.jason.gboardpatches.patches.gboard.shared.isRegisterOperation
 import dev.jason.gboardpatches.patches.gboard.shared.methodCallIndices
 import dev.jason.gboardpatches.patches.gboard.shared.requireGboardExpressionCorpusPatchState
@@ -124,15 +126,21 @@ private fun MutableMethod.validateCustomSymbolsCorpusDelegate() {
             ) == true &&
             resultRegister == expectedResultRegister &&
             instructions.getOrNull(customIndex + 1)?.isRegisterOperation(
-                "MOVE_RESULT_OBJECT", resultRegister,
+                "MOVE_RESULT_OBJECT", SCRATCH_REGISTER,
             ) == true &&
             instructions.getOrNull(customIndex + 2)?.isRegisterOperation(
-                "CHECK_CAST", resultRegister,
-            ) == true,
+                "CHECK_CAST", SCRATCH_REGISTER,
+            ) == true &&
+            instructions.getOrNull(customIndex + 3)?.isOpcode("MOVE_OBJECT") == true &&
+            (instructions.getOrNull(customIndex + 3) as TwoRegisterInstruction)?.let {
+                it.registerA == expectedResultRegister && it.registerB == SCRATCH_REGISTER
+            } == true,
     ) {
         "Custom Symbols corpus delegate is incomplete or malformed"
     }
 }
+
+private const val SCRATCH_REGISTER = 4
 
 private fun buildCorpusAppendDelegate(register: Int): String = """
     ${RuntimeCallEmitter.invoke(
@@ -140,9 +148,11 @@ private fun buildCorpusAppendDelegate(register: Int): String = """
         "v$register",
     )}
 
-    move-result-object v$register
+    move-result-object v$SCRATCH_REGISTER
 
-    check-cast v$register, Lwyx;
+    check-cast v$SCRATCH_REGISTER, Lwyx;
+
+    move-object v$register, v$SCRATCH_REGISTER
 """.trimIndent()
 
 private val CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR = RuntimeAbiCatalog.abi(

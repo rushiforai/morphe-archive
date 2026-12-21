@@ -48,6 +48,7 @@ public class PlaylistProxyTest {
     @After
     public void stop() {
         if (!proxy.isClosed()) proxy.close();
+        PlaylistProxy.HttpProbe.transport = PlaylistProxy.HttpProbe::open;
         Fields.proxyUnchecked();
         Switches.reset();
     }
@@ -309,12 +310,19 @@ public class PlaylistProxyTest {
     public void aProxyFoundDownIsLeftOutForFiveMinutesThenTriedAgain() {
         proxyAnswers(false);
         assertFalse(PlaylistProxy.reachable("https://p.example/a", 1_000_000));
-        proxyAnswers(true);
-        assertFalse(PlaylistProxy.reachable("https://p.example/a", 1_000_000 + PlaylistProxy.DOWN_MILLIS - 1));
+        // First single miss rests only RETRY_DOWN_MILLIS (15s) before getting a second chance.
+        assertFalse(PlaylistProxy.reachable("https://p.example/a", 1_000_000 + PlaylistProxy.RETRY_DOWN_MILLIS - 1));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(1));
-        assertTrue(PlaylistProxy.reachable("https://p.example/a", 1_000_000 + PlaylistProxy.DOWN_MILLIS));
-        assertTrue("up again, it is no longer counted down", PlaylistProxy.reachable("https://p.example/a", 1_000_000 + PlaylistProxy.DOWN_MILLIS + 1));
+        // Second consecutive miss escalates cooldown to full DOWN_MILLIS (5 minutes).
+        long secondMissAt = 1_000_000 + PlaylistProxy.RETRY_DOWN_MILLIS;
+        assertFalse(PlaylistProxy.reachable("https://p.example/a", secondMissAt));
         proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
+        proxyAnswers(true);
+        assertFalse(PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS - 1));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(2));
+        assertTrue(PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS));
+        assertTrue("up again, consecutive failures reset", PlaylistProxy.reachable("https://p.example/a", secondMissAt + PlaylistProxy.DOWN_MILLIS + 1));
+        proxy.verify(() -> PlaylistProxy.answers(anyString()), times(3));
     }
 
     @Test
@@ -460,13 +468,339 @@ public class PlaylistProxyTest {
                 PlaylistProxy.variantUrl("https://playlist.ttvnw.net/v1/playlist/a.m3u8", master));
         assertEquals("https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8",
                 PlaylistProxy.variantUrl("https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
-        assertNull("preset mode rejects non-Twitch variant hosts",
+        assertNull("preset mode rejects non-Twitch variant hosts and relative paths",
                 PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("//euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertNull(PlaylistProxy.variantUrl("/v1/playlist/a.m3u8", null));
         address("https://proxy.example:8443/{channel}");
         assertEquals("https://proxy.example:8443/v1/playlist/a.m3u8",
                 PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", master));
+        assertEquals("https://proxy.example:8443/v1/playlist/rel.m3u8",
+                PlaylistProxy.variantUrl("/v1/playlist/rel.m3u8", master));
+        assertEquals("relative path with :// inside query resolves cleanly against masterUrl",
+                "https://proxy.example:8443/playlist?src=https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("/playlist?src=https://euc11.playlist.ttvnw.net/v1/playlist/a.m3u8", master));
+        assertEquals("https://proxy.example:8443/live/chunks/1080p.m3u8",
+                PlaylistProxy.variantUrl("chunks/1080p.m3u8", master));
+        assertTrue(PlaylistProxy.allowsHost("https://proxy.example:8443"));
+        assertFalse("preset hosts are disallowed while Custom URL is selected", PlaylistProxy.allowsHost("https://as.luminous.dev"));
+        assertFalse(PlaylistProxy.allowsHost(null));
+        Switches.set(Features.ADS_PLAYLIST_PROXY, false);
+        assertFalse(PlaylistProxy.allowsHost("https://proxy.example:8443"));
+        Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        assertEquals("https://edge1.proxy.example/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("https://edge1.proxy.example/v1/playlist/a.m3u8", master));
+        assertEquals("https://edge1.proxy.example:8443/v1/playlist/a.m3u8",
+                PlaylistProxy.variantUrl("https://edge1.proxy.example:8443/v1/playlist/a.m3u8", master));
+        assertNull("subdomain on unrelated port is rejected",
+                PlaylistProxy.variantUrl("https://edge1.proxy.example:9443/v1/playlist/a.m3u8", master));
+        assertNull("single-label master host never matches subdomains",
+                PlaylistProxy.variantUrl("https://edge.localhost/v1/a.m3u8", "https://localhost/live/ch"));
+        assertNull("non-https masterUrl rejects subdomain fallback",
+                PlaylistProxy.variantUrl("https://edge1.proxy.example/v1/a.m3u8", "http://proxy.example/live/ch"));
+        assertNull("masterUrl without host rejects subdomain fallback",
+                PlaylistProxy.variantUrl("https://edge1.proxy.example/v1/a.m3u8", "https:///live/ch"));
+        assertNull("malformed relative path returns null cleanly",
+                PlaylistProxy.variantUrl("bad path/a.m3u8", master));
         assertNull(PlaylistProxy.variantUrl("https://other.example/v1/playlist/a.m3u8", master));
         assertNull(PlaylistProxy.variantUrl("https://proxy.example:8443/v1/playlist/a.m3u8", null));
+    }
+
+    @Test
+    public void proxyHealthDistinguishesTemporaryOutagesFromLongTermDeprecationAndNeverPersistsSecretCustomUrls() throws Exception {
+        io.github.sabopura.violatv.core.MemoryPreferences healthStore = new io.github.sabopura.violatv.core.MemoryPreferences();
+        android.content.Context ctx = org.mockito.Mockito.mock(android.content.Context.class);
+        android.content.Context appCtx = org.mockito.Mockito.mock(android.content.Context.class);
+        org.mockito.Mockito.when(ctx.getApplicationContext()).thenReturn(appCtx);
+        org.mockito.Mockito.when(ctx.getSharedPreferences(org.mockito.ArgumentMatchers.eq(PlaylistProxy.HEALTH_FILE), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(healthStore);
+        org.mockito.Mockito.when(appCtx.getSharedPreferences(org.mockito.ArgumentMatchers.eq(PlaylistProxy.HEALTH_FILE), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(healthStore);
+
+        // Unconfigured context (getSharedPreferences == null) and null context do not throw.
+        android.content.Context bareCtx = org.mockito.Mockito.mock(android.content.Context.class);
+        assertEquals("Not checked", PlaylistProxy.lastCheckedLabelAt(bareCtx, false, 1_000_000L));
+        assertEquals("未確認", PlaylistProxy.lastCheckedLabel(null, true));
+        PlaylistProxy.noteProbe("https://as.luminous.dev/live/ch", new PlaylistProxy.ProbeResult(true, 404, 120), 100L, 1_000L, bareCtx);
+        Fields.proxyUnchecked();
+
+        // HostHealth decode guards against null, wrong arity, and non-numeric values.
+        assertNull(PlaylistProxy.HostHealth.decode(null));
+        assertNull(PlaylistProxy.HostHealth.decode("1,200,50"));
+        assertNull(PlaylistProxy.HostHealth.decode("1,abc,50,1000,1,1"));
+        PlaylistProxy.HostHealth decoded = PlaylistProxy.HostHealth.decode("0,403,850,9000,2,5");
+        org.junit.Assert.assertNotNull(decoded);
+        assertFalse(decoded.lastOk);
+        assertEquals(403, decoded.lastCode);
+        assertEquals(850, decoded.lastMs);
+        assertEquals(9000L, decoded.wallAt);
+        assertEquals(2, decoded.okCount);
+        assertEquals(5, decoded.totalCount);
+
+        // Initial unchecked state: 4 normal presets and Custom URL are selectable; PerfProd North America is bottom/non-recommended and locked.
+        assertEquals(5, PlaylistProxy.PRESET_COUNT);
+        assertEquals("luminous_asia", PlaylistProxy.presetValue(0));
+        assertEquals("perfprod_north_america", PlaylistProxy.presetValue(4));
+        PlaylistProxy.OptionInfo lumUncheckedJa = PlaylistProxy.optionInfoAt(ctx, "luminous_asia", true, 1_000L, 10_000L);
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, lumUncheckedJa.state);
+        assertTrue(lumUncheckedJa.selectable);
+        assertTrue(lumUncheckedJa.summary.contains("普段は安定稼働"));
+        PlaylistProxy.OptionInfo euOccasionalEn = PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", false, 1_000L, 10_000L);
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, euOccasionalEn.state);
+        assertTrue(euOccasionalEn.selectable);
+        assertTrue(euOccasionalEn.summary.contains("99% yearly"));
+        PlaylistProxy.OptionInfo naInitialJa = PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", true, 1_000L, 10_000L);
+        assertEquals(PlaylistProxy.STATE_DOWN_LONG, naInitialJa.state);
+        assertFalse("long-term dead preset is locked against accidental selection", naInitialJa.selectable);
+        assertTrue(naInitialJa.summary.contains("長期停止中"));
+        PlaylistProxy.OptionInfo naInitialEn = PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", false, 1_000L, 10_000L);
+        assertFalse(naInitialEn.selectable);
+        assertTrue(naInitialEn.summary.contains("Long-term outage"));
+        PlaylistProxy.OptionInfo unknown = PlaylistProxy.optionInfoAt(ctx, "unknown_option", false, 1_000L, 10_000L);
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, unknown.state);
+        assertTrue(unknown.selectable);
+        assertNull(PlaylistProxy.activeFallbackNotice(ctx, true));
+
+        // Saved perfprod_north_america automatically puts healthy leading presets FIRST in addresses() and shows long-term notice.
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_north_america");
+        java.util.List<String> demotedOrder = PlaylistProxy.addresses();
+        assertEquals("https://as.luminous.dev/live/{channel}" + PlaylistProxy.QUERY, demotedOrder.get(0));
+        assertEquals("https://lb-na.cdn-perfprod.com/live/{channel}" + PlaylistProxy.QUERY, demotedOrder.get(demotedOrder.size() - 1));
+        assertTrue(PlaylistProxy.activeFallbackNotice(ctx, true).contains("長期停止中"));
+        assertTrue(PlaylistProxy.activeFallbackNotice(ctx, false).contains("long-term outage"));
+
+        // canProbeCustom accepts only pure channel-placeholder templates (never {url} or bare hosts that need Twitch tokens).
+        assertTrue(PlaylistProxy.canProbeCustom("https://as.luminous.dev/live/{channel}" + PlaylistProxy.QUERY));
+        assertTrue(PlaylistProxy.canProbeCustom("https://eu2.luminous.dev/live/$channel"));
+        assertFalse(PlaylistProxy.canProbeCustom("https://p.example/?u={url}"));
+        assertFalse(PlaylistProxy.canProbeCustom("https://p.example/live/$channel?orig={url}"));
+        assertFalse(PlaylistProxy.canProbeCustom("https://p.example/"));
+
+        // When a built-in preset is selected (!customPicked), saved custom URLs are NEVER contacted by checkAllAsync.
+        java.util.List<String> contacted = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        PlaylistProxy.HttpProbe.transport = u -> {
+            contacted.add(u);
+            return new PlaylistProxy.ProbeResult(true, 404, 200);
+        };
+        address("https://saved-secret.example/{channel}?k=1");
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        java.util.concurrent.CountDownLatch presetOnlyDone = new java.util.concurrent.CountDownLatch(1);
+        Runnable presetOnlyListener = presetOnlyDone::countDown;
+        PlaylistProxy.addListener(presetOnlyListener);
+        assertTrue(PlaylistProxy.checkAllAsync(ctx, Runnable::run));
+        assertTrue(presetOnlyDone.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        PlaylistProxy.removeListener(presetOnlyListener);
+        for (String hit : contacted) {
+            assertFalse("saved custom URL must never be contacted while a preset is selected: " + hit, hit.contains("saved-secret"));
+        }
+        Fields.proxyUnchecked();
+        healthStore.edit().clear().apply();
+
+        // Custom URL optionInfo & customStatus: 4 channel URLs + 1 {url} + 1 bare host -> probes only first 3 channel URLs, never blacklisting {url}/bare host!
+        address("https://secret1.example/{channel}?k=1",
+                "https://urlonly.example/?u={url}",
+                "https://barehost.example",
+                "https://secret2.example/{channel}?k=2",
+                "https://secret3.example/{channel}?k=3",
+                "https://secret4.example/{channel}?k=4");
+        assertNull("custom selection never shows preset fallback banner", PlaylistProxy.activeFallbackNotice(ctx, false));
+        assertTrue(PlaylistProxy.optionInfo(ctx, "custom", true).summary.contains("6 件設定済み"));
+        assertTrue(PlaylistProxy.optionInfo(ctx, "custom", false).summary.contains("6 configured"));
+
+        // Mock HttpProbe.transport across all worker threads: luminous_asia/europe/perfprod_asia answer, perfprod_europe times out, perfprod_na 403, secret1/2 answer.
+        contacted.clear();
+        PlaylistProxy.HttpProbe.transport = u -> {
+            contacted.add(u);
+            if (u.contains("as.luminous.dev")) return new PlaylistProxy.ProbeResult(true, 404, 480);
+            if (u.contains("eu.luminous.dev")) return new PlaylistProxy.ProbeResult(true, 200, 0);
+            if (u.contains("lb-as.cdn-perfprod.com")) return new PlaylistProxy.ProbeResult(true, 404, 620);
+            if (u.contains("lb-eu.cdn-perfprod.com")) return new PlaylistProxy.ProbeResult(false, 0, 3000);
+            if (u.contains("lb-na.cdn-perfprod.com")) return new PlaylistProxy.ProbeResult(false, 403, 820);
+            if (u.contains("secret1.example")) return new PlaylistProxy.ProbeResult(true, 200, 320);
+            if (u.contains("secret2.example")) return new PlaylistProxy.ProbeResult(true, 200, 180);
+            if (u.contains("secret3.example")) return null;
+            return new PlaylistProxy.ProbeResult(false, 502, 500);
+        };
+
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        Runnable doneListener = done::countDown;
+        PlaylistProxy.addListener(doneListener);
+        assertTrue(PlaylistProxy.checkAllAsync(ctx, Runnable::run));
+        assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        PlaylistProxy.removeListener(doneListener);
+        assertFalse(PlaylistProxy.isChecking());
+        for (String hit : contacted) {
+            assertFalse("{url} proxy must not be synthetically probed: " + hit, hit.contains("urlonly.example"));
+            assertFalse("bare-host proxy must not be synthetically probed: " + hit, hit.contains("barehost.example"));
+            assertFalse("4th channel proxy past MAX_CUSTOM_PROBES must not be probed: " + hit, hit.contains("secret4.example"));
+        }
+        assertFalse(PlaylistProxy.down("https://urlonly.example/?u=x", StitchedAds.now()));
+        assertFalse(PlaylistProxy.down("https://barehost.example/api/channel/hls/ch.m3u8", StitchedAds.now()));
+
+        // Custom URL shows fastest 180 ms in both optionInfo and customStatus, AND secret URLs are NEVER persisted to SharedPreferences!
+        assertTrue(PlaylistProxy.optionInfo(ctx, "custom", true).summary.contains("180 ms"));
+        assertTrue(PlaylistProxy.optionInfo(ctx, "custom", false).summary.contains("180 ms"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("応答確認済み（180 ms）"));
+        assertTrue(PlaylistProxy.customStatus(false).contains("Answering (180 ms)"));
+        address("bad line", "https://secret2.example/{channel}?k=2");
+        assertTrue(PlaylistProxy.customStatus(true).contains("応答確認済み（180 ms）"));
+        assertTrue(PlaylistProxy.customStatus(false).contains("Answering (180 ms)"));
+        for (String savedKey : healthStore.getAll().keySet()) {
+            assertFalse("secret custom host must never be written to disk: " + savedKey, savedKey.contains("secret"));
+        }
+
+        // All custom URLs failing reports unreachable in optionInfo and customStatus, while keeping Custom URL selectable.
+        PlaylistProxy.noteProbe("https://failcustom.example/live/ch", new PlaylistProxy.ProbeResult(false, 502, 200),
+                StitchedAds.now(), System.currentTimeMillis(), ctx);
+        address("https://failcustom.example/{channel}");
+        PlaylistProxy.OptionInfo failedCustomJa = PlaylistProxy.optionInfo(ctx, "custom", true);
+        assertEquals(PlaylistProxy.STATE_DOWN_TEMP, failedCustomJa.state);
+        assertTrue(failedCustomJa.selectable);
+        assertTrue(failedCustomJa.summary.contains("応答なし"));
+        assertTrue(PlaylistProxy.optionInfo(ctx, "custom", false).summary.contains("Unreachable"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("応答なし"));
+        assertTrue(PlaylistProxy.customStatus(false).contains("Unreachable"));
+        address();
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, PlaylistProxy.optionInfo(ctx, "custom", true).state);
+        assertEquals(PlaylistProxy.STATE_UNCHECKED, PlaylistProxy.optionInfo(ctx, "custom", false).state);
+
+        // Online presets show latency (when >0) and success tally; temporary outage locks selection while framing usual reliability!
+        long nowMono = StitchedAds.now();
+        long nowWall = System.currentTimeMillis();
+        PlaylistProxy.OptionInfo lumOnlineJa = PlaylistProxy.optionInfoAt(ctx, "luminous_asia", true, nowMono, nowWall);
+        assertEquals(PlaylistProxy.STATE_ONLINE, lumOnlineJa.state);
+        assertTrue(lumOnlineJa.selectable);
+        assertTrue(lumOnlineJa.summary.contains("480 ms"));
+        assertTrue(lumOnlineJa.summary.contains("成功 1/1"));
+        PlaylistProxy.OptionInfo lumEuOnlineEn = PlaylistProxy.optionInfoAt(ctx, "luminous_europe", false, nowMono, nowWall);
+        assertEquals(PlaylistProxy.STATE_ONLINE, lumEuOnlineEn.state);
+        assertFalse("0 ms omits parenthesized latency", lumEuOnlineEn.summary.contains("0 ms"));
+
+        PlaylistProxy.OptionInfo ppEuDownJa = PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", true, nowMono, nowWall);
+        assertEquals(PlaylistProxy.STATE_DOWN_TEMP, ppEuDownJa.state);
+        assertFalse("temporarily unreachable preset is locked while healthy alternatives exist", ppEuDownJa.selectable);
+        assertTrue(ppEuDownJa.summary.contains("一時応答なし"));
+        assertTrue(ppEuDownJa.summary.contains("年間99%"));
+        PlaylistProxy.OptionInfo ppEuDownEn = PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", false, nowMono, nowWall);
+        assertFalse(ppEuDownEn.selectable);
+        assertTrue(ppEuDownEn.summary.contains("Temporarily unreachable"));
+
+        // HTTP error code is shown on both temporary and long-term outages; activeFallbackNotice reassures viewers on perfprod_europe.
+        PlaylistProxy.noteProbe("https://lb-eu.cdn-perfprod.com/live/twitch", new PlaylistProxy.ProbeResult(false, 502, 400),
+                nowMono, nowWall, ctx);
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", true, nowMono, nowWall).summary.contains("HTTP 502"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", false, nowMono, nowWall).summary.contains("HTTP 502"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", true, nowMono, nowWall).summary.contains("HTTP 403"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", false, nowMono, nowWall).summary.contains("HTTP 403"));
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_europe");
+        assertTrue(PlaylistProxy.activeFallbackNotice(ctx, true).contains("一時応答がないため"));
+        assertTrue(PlaylistProxy.activeFallbackNotice(ctx, false).contains("temporarily unreachable"));
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        assertNull(PlaylistProxy.activeFallbackNotice(ctx, true));
+
+        // After TEMP_LOCK_MILLIS (30m) and monotonic cooldown, a prior temporary outage stays amber ("last check") but unlocks selection.
+        long laterMono = nowMono + PlaylistProxy.DOWN_MILLIS + 1_000L;
+        long laterWall = nowWall + PlaylistProxy.TEMP_LOCK_MILLIS + 1_000L;
+        PlaylistProxy.OptionInfo ppEuStaleJa = PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", true, laterMono, laterWall);
+        assertEquals(PlaylistProxy.STATE_DOWN_TEMP, ppEuStaleJa.state);
+        assertTrue(ppEuStaleJa.selectable);
+        assertTrue(ppEuStaleJa.summary.contains("前回は応答なし"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_europe", false, laterMono, laterWall).summary.contains("Unreachable last check"));
+
+        // Reloading from SharedPreferences after process restart restores built-in preset history (ignoring corrupt entries and keeping newer in-memory entries).
+        Fields.proxyUnchecked();
+        healthStore.edit().putString("perfprod_asia", "corrupt_entry").apply();
+        PlaylistProxy.noteProbe("https://eu.luminous.dev/live/twitch", new PlaylistProxy.ProbeResult(true, 200, 210), nowMono, nowWall, null);
+        PlaylistProxy.OptionInfo reloadedLum = PlaylistProxy.optionInfo(ctx, "luminous_asia", false);
+        assertEquals(PlaylistProxy.STATE_ONLINE, reloadedLum.state);
+        assertTrue(reloadedLum.summary.contains("480 ms"));
+        // Subsequent note without explicit ms preserves prior measured latency when still online.
+        PlaylistProxy.note("https://as.luminous.dev/live/twitch", true, nowMono + 10L);
+        assertTrue(PlaylistProxy.optionInfo(ctx, "luminous_asia", true).summary.contains("480 ms"));
+
+        // When ALL 4 normal presets fail at once (device offline), selection is NOT locked out; if deprecated answers, it unlocks and serves as alternative.
+        for (int i = 0; i < 4; i++) {
+            PlaylistProxy.noteProbe(PlaylistProxy.replacePlaceholders(PlaylistProxy.PRESETS[i][1], PlaylistProxy.CHANNEL_TOKENS, "twitch"),
+                    new PlaylistProxy.ProbeResult(false, 0, 3000), nowMono, nowWall, ctx);
+        }
+        PlaylistProxy.OptionInfo allOfflineJa = PlaylistProxy.optionInfoAt(ctx, "luminous_asia", true, nowMono, nowWall);
+        assertTrue("offline device never locks out all normal presets", allOfflineJa.selectable);
+        assertTrue(allOfflineJa.summary.contains("端末の通信を確認"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "luminous_asia", false, nowMono, nowWall).summary.contains("Check device connection"));
+
+        // If perfprod_north_america ever answers fresh, it turns STATE_ONLINE, becomes selectable, is placed first when picked, and counts as an alternative.
+        PlaylistProxy.noteProbe("https://lb-na.cdn-perfprod.com/live/twitch",
+                new PlaylistProxy.ProbeResult(true, 200, 640), nowMono, nowWall, ctx);
+        PlaylistProxy.OptionInfo naBackJa = PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", true, nowMono, nowWall);
+        assertEquals(PlaylistProxy.STATE_ONLINE, naBackJa.state);
+        assertTrue(naBackJa.selectable);
+        assertTrue(naBackJa.summary.contains("640 ms"));
+        assertTrue(PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", false, nowMono, nowWall).summary.contains("Answering again"));
+        assertFalse("online deprecated preset acts as live alternative so down normal preset locks",
+                PlaylistProxy.optionInfoAt(ctx, "luminous_asia", false, nowMono, nowWall).selectable);
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_north_america");
+        assertEquals("https://lb-na.cdn-perfprod.com/live/{channel}" + PlaylistProxy.QUERY, PlaylistProxy.addresses().get(0));
+        // Once DEPRECATED_FRESH_MILLIS expires (or if down() holds), deprecated reverts to STATE_DOWN_LONG.
+        assertEquals(PlaylistProxy.STATE_DOWN_LONG,
+                PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", false, laterMono, nowWall + PlaylistProxy.DEPRECATED_FRESH_MILLIS + 1L).state);
+        PlaylistProxy.note("https://lb-na.cdn-perfprod.com/live/twitch", false, nowMono + 5L);
+        assertEquals(PlaylistProxy.STATE_DOWN_LONG,
+                PlaylistProxy.optionInfoAt(ctx, "perfprod_north_america", false, nowMono + 6L, nowWall).state);
+
+        // Relative timestamps cover <1m, minutes, hours, and days in both languages.
+        Fields.write(PlaylistProxy.class, "lastCheckedAt", 1_000_000L);
+        assertEquals("たった今確認", PlaylistProxy.lastCheckedLabelAt(ctx, true, 1_000_000L + 30_000L));
+        assertEquals("Checked just now", PlaylistProxy.lastCheckedLabelAt(ctx, false, 1_000_000L + 30_000L));
+        assertEquals("5 分前に確認", PlaylistProxy.lastCheckedLabelAt(ctx, true, 1_000_000L + 5 * 60_000L));
+        assertEquals("Checked 5m ago", PlaylistProxy.lastCheckedLabelAt(ctx, false, 1_000_000L + 5 * 60_000L));
+        assertEquals("2 時間前に確認", PlaylistProxy.lastCheckedLabelAt(ctx, true, 1_000_000L + 2 * 3_600_000L));
+        assertEquals("Checked 2h ago", PlaylistProxy.lastCheckedLabelAt(ctx, false, 1_000_000L + 2 * 3_600_000L));
+        assertEquals("3 日前に確認", PlaylistProxy.lastCheckedLabelAt(ctx, true, 1_000_000L + 3 * 86_400_000L));
+        assertEquals("Checked 3d ago", PlaylistProxy.lastCheckedLabelAt(ctx, false, 1_000_000L + 3 * 86_400_000L));
+
+        // Single-flight guard on checkAllAsync + null getApplicationContext fallback + single shared deadline across hung workers + joinQuietly interrupt.
+        ((java.util.concurrent.atomic.AtomicBoolean) Fields.read(PlaylistProxy.class, "CHECKING")).set(true);
+        assertTrue(PlaylistProxy.isChecking());
+        assertFalse(PlaylistProxy.checkAllAsync(bareCtx, Runnable::run));
+        ((java.util.concurrent.atomic.AtomicBoolean) Fields.read(PlaylistProxy.class, "CHECKING")).set(false);
+        java.util.concurrent.CountDownLatch bareDone = new java.util.concurrent.CountDownLatch(1);
+        Runnable bareListener = bareDone::countDown;
+        PlaylistProxy.addListener(bareListener);
+        assertTrue(PlaylistProxy.checkAllAsync(bareCtx, Runnable::run));
+        assertTrue(bareDone.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        PlaylistProxy.removeListener(bareListener);
+        assertTrue(PlaylistProxy.checkAllAsync(null, Runnable::run));
+        while (PlaylistProxy.isChecking()) Thread.sleep(5);
+
+        // 5 blocked workers share a single 70ms deadline rather than waiting 5 * 70ms sequentially.
+        java.util.concurrent.CountDownLatch releaseHung = new java.util.concurrent.CountDownLatch(1);
+        PlaylistProxy.HttpProbe.transport = u -> {
+            try {
+                releaseHung.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            return null;
+        };
+        PlaylistProxy.probeJoinMillis = 70L;
+        long beforeHung = System.nanoTime();
+        PlaylistProxy.checkAllNow(bareCtx);
+        long hungElapsedMs = (System.nanoTime() - beforeHung) / 1_000_000L;
+        releaseHung.countDown();
+        assertTrue("5 hung workers must share one deadline (< 280ms), elapsed=" + hungElapsedMs, hungElapsedMs < 280L);
+
+        Thread sleeper = new Thread(() -> {
+            try {
+                Thread.sleep(5_000L);
+            } catch (InterruptedException ignored) {
+            }
+        });
+        sleeper.setDaemon(true);
+        sleeper.start();
+        Thread.currentThread().interrupt();
+        PlaylistProxy.joinQuietly(sleeper, 1_000L);
+        assertTrue("joinQuietly preserves thread interrupt flag", Thread.interrupted());
+        sleeper.interrupt();
     }
 
     @Test

@@ -24,19 +24,14 @@ private val SETTINGS_BILLING_BUTTON_REGEX = Regex(
     """(\(0,($IDENT)\.jsxs\)\("button",\{type:"button",onClick:\(\)=>\{\(0,$IDENT\.redirectWebToPathfinderBilling\)\(\)\|\|$IDENT\.push\("/billing/"\)\},className:$IDENT,style:$IDENT,children:\[\(0,\2\.jsx\)\("span",\{className:$IDENT,children:"Billing"\}\),\(0,\2\.jsx\)\($IDENT\.ChevronRightIcon,\{\}\)\]\}\))""",
 )
 
-internal val HIDE_UPGRADE_PROMPTS_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_HIDE_UPGRADE_PROMPTS,
+internal val HIDE_UPGRADE_PROMPTS_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_HIDE_UPGRADE_PROMPTS,
     title = "Hide upgrade prompts",
     description = "Hide Explore plans, Go unlimited, Unlock quests, and Settings Billing prompts",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
-)
+    category = CATEGORY_INTERFACE, defaultEnabled = true)
 
 internal fun hideUpgradePromptsRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        HIDE_UPGRADE_PROMPTS_TOGGLE.key,
-        HIDE_UPGRADE_PROMPTS_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(HIDE_UPGRADE_PROMPTS_TOGGLE.key,
+        HIDE_UPGRADE_PROMPTS_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "HideUpgradePrompts.streakFreezeUpsell",
@@ -66,8 +61,8 @@ internal fun hideUpgradePromptsRules(): List<ChunkRule> {
             id = "HideUpgradePrompts.settingsBillingButton",
             prefilter = {
                 it.contains("redirectWebToPathfinderBilling") &&
-                        it.contains("ChevronRightIcon") &&
-                        it.contains("\"Billing\"")
+                    it.contains("ChevronRightIcon") &&
+                    it.contains("\"Billing\"")
             },
             regex = SETTINGS_BILLING_BUTTON_REGEX,
             transform = { match ->

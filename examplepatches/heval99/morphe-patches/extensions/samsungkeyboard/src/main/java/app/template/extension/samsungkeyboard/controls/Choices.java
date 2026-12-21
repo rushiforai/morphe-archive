@@ -15,14 +15,17 @@ public final class Choices {
     static final String CLIPBOARD_SIZE_PREFIX = "samsungkeyboard.clipboard_size_";
     static final String CLIPBOARD_COLUMNS_PREFIX = "samsungkeyboard.clipboard_columns_";
     static final String TOOLBAR_ITEMS_PREFIX = "samsungkeyboard.toolbar_items_";
+    static final String EMOJI_HISTORY_PREFIX = "samsungkeyboard.emoji_history_";
 
     static final int[] CLIPBOARD_SIZES = {100, 200, 500, 1000};
     static final int[] CLIPBOARD_COLUMNS = {1, 2, 3, 4, 5, 6};
     static final int[] TOOLBAR_ITEMS = {8, 9, 10, 11, 12};
+    static final int[] EMOJI_HISTORY_SIZES = {80, 120, 200};
 
     private static final String[] CLIPBOARD_SIZE_IDS = ids(CLIPBOARD_SIZE_PREFIX, CLIPBOARD_SIZES);
     private static final String[] CLIPBOARD_COLUMN_IDS = ids(CLIPBOARD_COLUMNS_PREFIX, CLIPBOARD_COLUMNS);
     private static final String[] TOOLBAR_ITEM_IDS = ids(TOOLBAR_ITEMS_PREFIX, TOOLBAR_ITEMS);
+    private static final String[] EMOJI_HISTORY_IDS = ids(EMOJI_HISTORY_PREFIX, EMOJI_HISTORY_SIZES);
 
     /**
      * The clipboard history cap, passed through where the keyboard's class initializer stores it. [stock] is the
@@ -49,6 +52,17 @@ public final class Choices {
     public static int toolbarItems(int stock) {
         if (stock != 7 && stock != 8) return stock;
         return chosen(TOOLBAR_ITEM_IDS, TOOLBAR_ITEMS, stock);
+    }
+
+    /**
+     * How many emojis the Recent tab keeps, read each time an emoji is added. [stock] is the keyboard's own 40; [extra]
+     * is the patch's Manager size when it is not one of EMOJI_HISTORY_SIZES (0 otherwise), as for clipboardCap.
+     */
+    public static int emojiHistory(int stock, int extra) {
+        int result = chosen(EMOJI_HISTORY_IDS, EMOJI_HISTORY_SIZES, -1);
+        if (result >= 0) return result;
+        if (extra > 0 && isOn(EMOJI_HISTORY_PREFIX + extra)) return extra;
+        return stock;
     }
 
     private static boolean isOn(String id) {

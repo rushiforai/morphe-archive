@@ -33,7 +33,30 @@ public final class SignedOutEntry {
 
     private static boolean incognito(Object session) { return true; }
 
+    private static String username(Object session) { return null; }
+
+    static boolean ownsProfile(String name, String owner) {
+        Object session = FEED_SESSION.get();
+        return owner != null && session != null && !incognito(session) && !isSessionLoggedOut(session)
+                && name.equalsIgnoreCase(username(session)) && owner.equals(PersonalLists.owner())
+                && owner.equals(ArchiveStore.digest(String.valueOf(sessionId(session))));
+    }
+
     private static Object sessionId(Object session) { throw new IllegalStateException(); }
+
+    public static void readRecent(Object history) { throw new IllegalStateException(); }
+
+    public static void historyRead(Object session, java.util.Collection<?> ids) {
+        try {
+            if (!PersonalListOptions.enabled(PersonalLists.HISTORY) || session == null
+                    || incognito(session) || isSessionLoggedOut(session)) return;
+            Object id = sessionId(session);
+            String o = id == null ? null : ArchiveStore.digest(id.toString());
+            if (id != null) PersonalLists.recent(o, ids);
+        } catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w("Tweakbox", "Local history snapshot unavailable");
+        }
+    }
 
     public static void historyCleared(Object session) {
         try {
@@ -44,6 +67,32 @@ public final class SignedOutEntry {
             if (PersonalListOptions.enabled(owner, PersonalLists.HISTORY)) PersonalLists.historyCleared(owner);
         } catch (RuntimeException | LinkageError failure) {
             android.util.Log.w("Tweakbox", "Local history clear unavailable");
+        }
+    }
+
+    public static void postVisited(Object args) {
+        try {
+            if (args == null || !PersonalListOptions.enabled(PersonalLists.HISTORY)) return;
+            Object session = FEED_SESSION.get();
+            if (session == null || incognito(session) || isSessionLoggedOut(session) || postVisitBlocked(args)) return;
+            Object id = sessionId(session);
+            if (id == null) return;
+            PersonalLists.visited(ArchiveStore.digest(id.toString()), postVisitId(args));
+        } catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w("Tweakbox", "Local history visit unavailable");
+        }
+    }
+
+    public static void mediaPostVisited(Object params) {
+        try {
+            if (params == null || !PersonalListOptions.enabled(PersonalLists.HISTORY)) return;
+            Object session = FEED_SESSION.get();
+            if (session == null || incognito(session) || isSessionLoggedOut(session) || mediaVisitPromoted(params)) return;
+            Object id = sessionId(session);
+            if (id == null) return;
+            PersonalLists.visited(ArchiveStore.digest(id.toString()), mediaVisitId(params));
+        } catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w("Tweakbox", "Local media history visit unavailable");
         }
     }
 
@@ -60,6 +109,7 @@ public final class SignedOutEntry {
             if (TweakboxNetwork.recoveryInstalled() && previous != session) {
                 Object id = sessionId(session);
                 PersonalLists.bind(id, isSessionLoggedOut(session) || incognito(session));
+                ProfileSearchTab.reset();
                 if (previous == null || !java.util.Objects.equals(sessionId(previous), id)) {
                     Archive.bind(id, previous != null);
                 }
@@ -173,9 +223,13 @@ public final class SignedOutEntry {
         return null;
     }
 
-    // --- Patch-replaced bridge stubs (wired by SignedOutPatch.kt) ---
+    // --- Patch-replaced bridge stubs (wired by SignedOutPatch.kt / RecoveryPatch.kt) ---
 
     private static boolean isSessionLoggedOut(Object session) { throw new IllegalStateException(); }
     static boolean isLinkPromoted(Object link) { throw new IllegalStateException(); }
     static String linkId(Object link) { throw new IllegalStateException(); }
+    private static String postVisitId(Object args) { throw new IllegalStateException(); }
+    private static boolean postVisitBlocked(Object args) { throw new IllegalStateException(); }
+    private static String mediaVisitId(Object params) { throw new IllegalStateException(); }
+    private static boolean mediaVisitPromoted(Object params) { throw new IllegalStateException(); }
 }

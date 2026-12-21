@@ -28,7 +28,7 @@ import me.toidicakhia.patches.locket.locketMarkerPatch
 val locketPhotoResolutionPatch = locketMarkerPatch(
     name = "Cap camera photo resolution",
     description = "Caps Locket's default camera photo output at 1440x1920 instead of the " +
-            "sensor's full resolution. An explicit camera-config resolution still wins.",
+        "sensor's full resolution. An explicit camera-config resolution still wins.",
     category = LocketCategories.CAMERA,
     markMethod = "markPhotoResolutionPatchApplied",
     default = true,

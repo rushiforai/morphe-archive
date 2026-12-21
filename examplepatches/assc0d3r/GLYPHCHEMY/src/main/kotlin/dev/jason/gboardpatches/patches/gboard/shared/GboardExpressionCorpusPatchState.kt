@@ -136,6 +136,7 @@ internal val GBOARD_EXPRESSION_CORPUS_FINGERPRINTS_18_8_3 =
         customOnly = setOf(
             // 18.8.3 body after the Custom Symbols corpus delegate is applied to the final collect.
             "e11b1c1032729290f94d41d4e5bd5b4da8951e0460583272d391293d6f97b40c",
+            "ff78ed172f5740de981d2ef818b49b766c01dc2723dd3cb0d05fa8f84f494e13",
         ),
         tabOnly = setOf(
             // 18.8.3 body with the tab-order delegate applied on stock.
@@ -144,6 +145,7 @@ internal val GBOARD_EXPRESSION_CORPUS_FINGERPRINTS_18_8_3 =
         composed = setOf(
             // 18.8.3 body with both the Custom Symbols and the tab-order delegates applied.
             "035f04de4042e63dc80cc21f9492f041c7d35f52998f350e4da52000b9925574",
+            "58e53cb90734fea4786c9a05be3e311e7ee14a4c15fe09dff70fb0e93e986cd7",
         ),
     )
 

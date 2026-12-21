@@ -1,5 +1,6 @@
 package app.morphe.patches.google.microg
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -51,7 +52,7 @@ val googleAppManifestPatch = rawResourcePatch(
             // Android 11+ Package Visibility 対策: queries に MicroG-RE パッケージを追加
             val queriesNode = document.elements("queries").firstOrNull() ?: document.root.addChild("queries")
             queriesNode.addChild("package").setAndroid("name", "app.revanced.android.gms")
-            println("[GoogleAppManifestPatch] Added app.revanced.android.gms to <queries>")
+            patchLogger.info("[GoogleAppManifestPatch] Added app.revanced.android.gms to <queries>")
 
             // Exact Alarm パーミッション追加（SecurityException によるクラッシュ防止）
             for (perm in listOf(
@@ -95,11 +96,11 @@ val googleAppManifestPatch = rawResourcePatch(
                 val name = recv.android("name")
                 if (name.contains("BootOrUpdateReceiver") || name.contains("GoogleAppProcessBootOrUpdateReceiver")) {
                     recv.setAndroidBoolean("enabled", false)
-                    println("[GoogleAppManifestPatch] Disabled crash-prone receiver: $name")
+                    patchLogger.info("[GoogleAppManifestPatch] Disabled crash-prone receiver: $name")
                     disabledReceivers++
                 }
             }
-            println("[GoogleAppManifestPatch] Total disabled crash-prone receivers: $disabledReceivers")
+            patchLogger.info("[GoogleAppManifestPatch] Total disabled crash-prone receivers: $disabledReceivers")
         }
     }
 }
@@ -118,7 +119,7 @@ val gmsCoreBytecodePatch = bytecodePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val pkgName = packageMetadata.packageName
         val verName = packageMetadata.versionName
-        println("[GmsCoreBytecodePatch] Target App: $pkgName (Version: $verName)")
+        patchLogger.info("[GmsCoreBytecodePatch] Target App: $pkgName (Version: $verName)")
 
         val targetPrefix = "com.google.android.gms"
         val replacementPrefix = "app.revanced.android.gms"
@@ -171,7 +172,7 @@ val gmsCoreBytecodePatch = bytecodePatch(
         )) {
             exactReplaceMap[action] = action.replace(vendorTarget, vendorReplacement)
         }
-        println("[GmsCoreBytecodePatch] Loaded ${exactReplaceMap.size} safe package/permission mappings")
+        patchLogger.info("[GmsCoreBytecodePatch] Loaded ${exactReplaceMap.size} safe package/permission mappings")
 
         fun replacementFor(original: String): String? {
             exactReplaceMap[original]?.let { return it }
@@ -219,7 +220,7 @@ val gmsSignatureBypassPatch = bytecodePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val pkgName = packageMetadata.packageName
         val verName = packageMetadata.versionName
-        println("[GmsSignatureBypassPatch] Applying signature and availability bypass to $pkgName ($verName)")
+        patchLogger.info("[GmsSignatureBypassPatch] Applying signature and availability bypass to $pkgName ($verName)")
 
         // 1. GooglePlayServicesUtil のバイパス (isGooglePlayServicesAvailable -> 0)
         val availabilitySpec = VersionHookRegistry.target(HookId.GMS_SIGNATURE_BYPASS, packageMetadata)
@@ -229,7 +230,7 @@ val gmsSignatureBypassPatch = bytecodePatch(
         for (cand in playUtilCandidateStrings) {
             playUtilClasses.addAll(classDefByStrings(cand))
         }
-        println("[GmsSignatureBypassPatch] Found ${playUtilClasses.size} classes matching GooglePlayServicesUtil candidates")
+        patchLogger.info("[GmsSignatureBypassPatch] Found ${playUtilClasses.size} classes matching GooglePlayServicesUtil candidates")
         var patchedPlayUtilCount = 0
         fun isAvailabilityMethod(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
             val params = method.parameterTypes
@@ -256,14 +257,14 @@ val gmsSignatureBypassPatch = bytecodePatch(
                         """
                     )
                     patchedPlayUtilCount++
-                    println("[GmsSignatureBypassPatch] Patched isGooglePlayServicesAvailable in ${mutableClass.type}->${method.name}")
+                    patchLogger.info("[GmsSignatureBypassPatch] Patched isGooglePlayServicesAvailable in ${mutableClass.type}->${method.name}")
                 }
             }
         }
 
         // 2. GoogleSignatureVerifier のバイパス (c(...) -> true, b(...) -> true)
         val sigVerifierClasses = classDefByStrings(certificateSpec.anchorStrings.single())
-        println("[GmsSignatureBypassPatch] Found ${sigVerifierClasses.size} classes matching GoogleSignatureVerifier")
+        patchLogger.info("[GmsSignatureBypassPatch] Found ${sigVerifierClasses.size} classes matching GoogleSignatureVerifier")
         var patchedSigVerifierCount = 0
         for (classDef in sigVerifierClasses.filter { c -> c.methods.any { it.implementation != null && it.returnType == "Z" } }) {
             val mutableClass = mutableClassDefBy(classDef)
@@ -282,7 +283,7 @@ val gmsSignatureBypassPatch = bytecodePatch(
                         """
                     )
                     patchedSigVerifierCount++
-                    println("[GmsSignatureBypassPatch] Patched GoogleSignatureVerifier method ${mutableClass.type}->${method.name}${method.parameterTypes}")
+                    patchLogger.info("[GmsSignatureBypassPatch] Patched GoogleSignatureVerifier method ${mutableClass.type}->${method.name}${method.parameterTypes}")
                 }
             }
         }

@@ -1,0 +1,553 @@
+package cv.nguoiquanli.nqlpatches.extension.soundcloud.audio;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Persistent storage for:
+ * 1) Global audio configuration profile,
+ * 2) Per-track full audio configuration profiles (prioritized over global),
+ * 3) Deletable & user-creatable EQ presets (storing full Equalizer tab state),
+ * 4) Live active session snapshot & A/B bypass state.
+ */
+public final class AudioProfileStore {
+
+    private static final String PREFS_NAME = "morphe_advanced_audio_v1";
+    private static final String KEY_GLOBAL_PROFILE = "global_profile";
+    private static final String KEY_TRACK_PROFILES = "track_profiles";
+    private static final String KEY_PRESETS = "eq_presets";
+    private static final String KEY_PRESETS_INIT = "presets_initialized";
+    private static final String KEY_PRESETS_V2_MIGRATED = "presets_v2_migrated";
+    private static final int MAX_TRACK_PROFILES = 500;
+
+    public static final class EqPreset {
+        public final String id;
+        public final String name;
+        public final float[] bandsDb;
+        public final float preampDb;
+        public final float bassBoostDb;
+        public final boolean compressorEnabled;
+        public final float compThresholdDb;
+        public final float compRatio;
+        public final float compMakeupDb;
+        public final boolean limiterEnabled;
+        public final float limiterCeilingDb;
+
+        public EqPreset(
+                String id,
+                String name,
+                float[] bandsDb,
+                float preampDb,
+                float bassBoostDb,
+                boolean compressorEnabled,
+                float compThresholdDb,
+                float compRatio,
+                float compMakeupDb,
+                boolean limiterEnabled,
+                float limiterCeilingDb
+        ) {
+            this.id = id;
+            this.name = name;
+            this.bandsDb = new float[AudioSettingsSnapshot.NUM_BANDS];
+            if (bandsDb != null) {
+                System.arraycopy(bandsDb, 0, this.bandsDb, 0,
+                        Math.min(AudioSettingsSnapshot.NUM_BANDS, bandsDb.length));
+            }
+            this.preampDb = preampDb;
+            this.bassBoostDb = bassBoostDb;
+            this.compressorEnabled = compressorEnabled;
+            this.compThresholdDb = compThresholdDb;
+            this.compRatio = compRatio;
+            this.compMakeupDb = compMakeupDb;
+            this.limiterEnabled = limiterEnabled;
+            this.limiterCeilingDb = limiterCeilingDb;
+        }
+
+        public JSONObject toJson() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("id", id);
+                o.put("name", name);
+                JSONArray arr = new JSONArray();
+                for (float v : bandsDb) arr.put(v);
+                o.put("bandsDb", arr);
+                o.put("preampDb", preampDb);
+                o.put("bassBoostDb", bassBoostDb);
+                o.put("compressorEnabled", compressorEnabled);
+                o.put("compThresholdDb", compThresholdDb);
+                o.put("compRatio", compRatio);
+                o.put("compMakeupDb", compMakeupDb);
+                o.put("limiterEnabled", limiterEnabled);
+                o.put("limiterCeilingDb", limiterCeilingDb);
+            } catch (Throwable ignored) {
+            }
+            return o;
+        }
+
+        public static EqPreset fromJson(JSONObject o) {
+            if (o == null) return null;
+            String id = !o.isNull("id") ? o.optString("id", "") : "";
+            String name = !o.isNull("name") ? o.optString("name", "") : "";
+            if (id.isEmpty() || name.isEmpty()) return null;
+            float[] bands = new float[AudioSettingsSnapshot.NUM_BANDS];
+            JSONArray arr = o.optJSONArray("bandsDb");
+            if (arr != null) {
+                for (int i = 0; i < Math.min(bands.length, arr.length()); i++) {
+                    if (!arr.isNull(i)) {
+                        bands[i] = (float) arr.optDouble(i, 0.0);
+                    }
+                }
+            }
+            return new EqPreset(
+                    id,
+                    name,
+                    bands,
+                    (float) o.optDouble("preampDb", 0.0),
+                    (float) o.optDouble("bassBoostDb", 0.0),
+                    o.optBoolean("compressorEnabled", false),
+                    (float) o.optDouble("compThresholdDb", -18.0),
+                    (float) o.optDouble("compRatio", 3.0),
+                    (float) o.optDouble("compMakeupDb", 0.0),
+                    o.optBoolean("limiterEnabled", true),
+                    (float) o.optDouble("limiterCeilingDb", -0.3)
+            );
+        }
+    }
+
+    private static final Object LOCK = new Object();
+    private static SharedPreferences prefs;
+    private static boolean initialized;
+
+    private static AudioSettingsSnapshot globalProfile = AudioSettingsSnapshot.defaults();
+    private static final LinkedHashMap<String, AudioSettingsSnapshot> trackProfiles =
+            new LinkedHashMap<>(32, 0.75f, true);
+    private static final List<EqPreset> presets = new ArrayList<>();
+
+    private static volatile AudioSettingsSnapshot activeSettings = AudioSettingsSnapshot.defaults();
+    private static volatile boolean abBypass;
+    private static String currentTrackUrn;
+    private static String currentTrackLabel;
+
+    private AudioProfileStore() {
+    }
+
+    public static void init(Context context) {
+        if (context == null) return;
+        synchronized (LOCK) {
+            if (initialized && prefs != null) return;
+            prefs = context.getApplicationContext()
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            loadAllLocked();
+            activeSettings = globalProfile;
+            initialized = true;
+        }
+    }
+
+    private static void ensureLoadedLocked() {
+        if (initialized) return;
+        Context ctx = PlaybackBridge.getAppContext();
+        if (ctx != null) {
+            prefs = ctx.getApplicationContext()
+                    .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            loadAllLocked();
+        } else {
+            seedBuiltInPresetsLocked();
+        }
+        activeSettings = globalProfile;
+        initialized = true;
+    }
+
+    private static void loadAllLocked() {
+        if (prefs == null) return;
+
+        // 1. Global profile
+        String globalRaw = prefs.getString(KEY_GLOBAL_PROFILE, null);
+        if (globalRaw != null && !globalRaw.isEmpty()) {
+            try {
+                globalProfile = AudioSettingsSnapshot.fromJson(new JSONObject(globalRaw));
+            } catch (Throwable ignored) {
+                globalProfile = AudioSettingsSnapshot.defaults();
+            }
+        } else {
+            globalProfile = AudioSettingsSnapshot.defaults();
+        }
+
+        // 2. Per-track profiles
+        trackProfiles.clear();
+        String tracksRaw = prefs.getString(KEY_TRACK_PROFILES, null);
+        if (tracksRaw != null && !tracksRaw.isEmpty()) {
+            try {
+                JSONObject mapObj = new JSONObject(tracksRaw);
+                Iterator<String> keys = mapObj.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    JSONObject item = mapObj.optJSONObject(k);
+                    if (item != null) {
+                        trackProfiles.put(k, AudioSettingsSnapshot.fromJson(item));
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        // 3. Presets
+        presets.clear();
+        boolean seeded = prefs.getBoolean(KEY_PRESETS_INIT, false);
+        String presetsRaw = prefs.getString(KEY_PRESETS, null);
+        if (presetsRaw != null) {
+            try {
+                JSONArray arr = new JSONArray(presetsRaw);
+                for (int i = 0; i < arr.length(); i++) {
+                    EqPreset p = EqPreset.fromJson(arr.optJSONObject(i));
+                    if (p != null) presets.add(p);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!seeded) {
+            seedBuiltInPresetsLocked();
+            savePresetsLocked(true);
+            prefs.edit().putBoolean(KEY_PRESETS_V2_MIGRATED, true).apply();
+        } else if (!prefs.getBoolean(KEY_PRESETS_V2_MIGRATED, false)) {
+            migratePresetsV2Locked();
+            prefs.edit().putBoolean(KEY_PRESETS_V2_MIGRATED, true).apply();
+        }
+    }
+
+    private static void seedBuiltInPresetsLocked() {
+        boolean vi = "vi".equalsIgnoreCase(Locale.getDefault().getLanguage());
+        presets.clear();
+        presets.add(preset("bass_boost", vi ? "Tăng âm trầm" : "Bass Boost",
+                new float[]{6.5f, 5.5f, 4.0f, 1.5f, 0f, 0f, 0f, 0.5f, 1.0f, 1.5f}, -1.5f, 4.0f));
+        presets.add(preset("flat", vi ? "Phẳng" : "Flat",
+                new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f}, 0f, 0f));
+        presets.add(preset("deep_sub", vi ? "Trầm sâu" : "Deep Sub",
+                new float[]{8.0f, 6.0f, 2.5f, 0f, -1.0f, -0.5f, 0f, 1.0f, 2.0f, 2.0f}, -2.0f, 6.0f));
+        presets.add(preset("vocal", vi ? "Giọng hát" : "Vocal Clarity",
+                new float[]{-2.5f, -1.5f, -0.5f, 1.5f, 3.5f, 4.5f, 4.0f, 2.5f, 1.0f, 0f}, 0f, 0f));
+        presets.add(preset("edm", vi ? "Nhạc điện tử" : "Electronic",
+                new float[]{6.0f, 4.5f, 2.0f, 0f, -1.5f, 0.5f, 2.0f, 3.5f, 5.0f, 5.5f}, -1.5f, 2.5f));
+        presets.add(preset("hiphop", vi ? "Hip-hop" : "Hip-Hop",
+                new float[]{6.5f, 5.0f, 3.0f, 1.0f, -1.0f, -1.0f, 1.0f, 2.0f, 3.0f, 3.5f}, -1.5f, 3.0f));
+        presets.add(preset("rock", vi ? "Rock" : "Rock",
+                new float[]{4.5f, 3.5f, 2.0f, 0.5f, -1.0f, -0.5f, 1.5f, 3.0f, 4.0f, 4.5f}, -1.0f, 1.0f));
+        presets.add(preset("pop", vi ? "Pop" : "Pop",
+                new float[]{-1.0f, 1.5f, 3.0f, 3.5f, 2.0f, 0f, -1.0f, -0.5f, 1.5f, 2.5f}, -0.5f, 1.0f));
+        presets.add(preset("jazz", vi ? "Jazz" : "Jazz",
+                new float[]{3.0f, 2.0f, 1.0f, 2.0f, -1.0f, -1.0f, 0f, 1.5f, 2.5f, 3.0f}, 0f, 0f));
+        presets.add(preset("acoustic", vi ? "Acoustic" : "Acoustic",
+                new float[]{2.5f, 2.0f, 1.5f, 1.0f, 1.5f, 1.0f, 2.0f, 3.0f, 3.5f, 2.5f}, 0f, 0f));
+        presets.add(preset("lofi", vi ? "Lo-Fi ấm" : "Lo-Fi Warm",
+                new float[]{3.0f, 3.5f, 2.5f, 1.5f, 0.5f, -0.5f, -1.5f, -3.5f, -5.0f, -6.5f}, 0f, 1.5f));
+        presets.add(preset("late_night", vi ? "Ban đêm" : "Late Night",
+                new float[]{3.5f, 2.5f, 1.0f, 0.5f, 0f, 0.5f, 1.0f, 0f, -1.5f, -2.5f}, 0f, 2.0f));
+    }
+
+    private static void migratePresetsV2Locked() {
+        boolean vi = "vi".equalsIgnoreCase(Locale.getDefault().getLanguage());
+        int flatIdx = -1;
+        int bassIdx = -1;
+        for (int i = 0; i < presets.size(); i++) {
+            EqPreset p = presets.get(i);
+            if ("flat".equals(p.id)) flatIdx = i;
+            if ("bass_boost".equals(p.id)) bassIdx = i;
+            if (vi) {
+                String ruName = localizedBuiltInName(p.id, p.name);
+                if (!ruName.equals(p.name)) {
+                    presets.set(i, new EqPreset(
+                            p.id, ruName, p.bandsDb, p.preampDb, p.bassBoostDb,
+                            p.compressorEnabled, p.compThresholdDb, p.compRatio,
+                            p.compMakeupDb, p.limiterEnabled, p.limiterCeilingDb
+                    ));
+                }
+            }
+        }
+        if (flatIdx == 0 && bassIdx == 1) {
+            EqPreset f = presets.get(0);
+            presets.set(0, presets.get(1));
+            presets.set(1, f);
+        }
+        savePresetsLocked(true);
+    }
+
+    private static String localizedBuiltInName(String id, String fallback) {
+        if ("flat".equals(id)) return "Phẳng";
+        if ("bass_boost".equals(id)) return "Tăng âm trầm";
+        if ("deep_sub".equals(id)) return "Trầm sâu";
+        if ("vocal".equals(id)) return "Giọng hát";
+        if ("edm".equals(id)) return "Nhạc điện tử";
+        if ("hiphop".equals(id)) return "Hip-hop";
+        if ("rock".equals(id)) return "Rock";
+        if ("pop".equals(id)) return "Pop";
+        if ("jazz".equals(id)) return "Jazz";
+        if ("acoustic".equals(id)) return "Acoustic";
+        if ("lofi".equals(id)) return "Lo-Fi ấm";
+        if ("late_night".equals(id)) return "Ban đêm";
+        return fallback;
+    }
+
+    private static EqPreset preset(String id, String name, float[] bands, float preamp, float bass) {
+        return new EqPreset(id, name, bands, preamp, bass, false, -18f, 3.0f, 0f, true, -0.3f);
+    }
+
+    public static AudioSettingsSnapshot getActiveSettings() {
+        return activeSettings;
+    }
+
+    public static boolean isAbBypass() {
+        return abBypass;
+    }
+
+    public static void setAbBypass(boolean bypass) {
+        abBypass = bypass;
+        PlaybackBridge.onActiveSettingsChanged(activeSettings, true, false);
+    }
+
+    public static boolean toggleAbBypass() {
+        boolean next = !abBypass;
+        setAbBypass(next);
+        return next;
+    }
+
+    public static void updateLiveSettings(AudioSettingsSnapshot next, boolean sampleRateChanged, boolean speedOrPitchChanged) {
+        if (next == null) return;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            activeSettings = next;
+        }
+        PlaybackBridge.onActiveSettingsChanged(next, speedOrPitchChanged, sampleRateChanged);
+    }
+
+    public static AudioSettingsSnapshot onTrackChanged(String trackUrn) {
+        AudioSettingsSnapshot prev = activeSettings;
+        AudioSettingsSnapshot resolved;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            currentTrackUrn = trackUrn;
+            if (trackUrn != null && trackProfiles.containsKey(trackUrn)) {
+                resolved = trackProfiles.get(trackUrn);
+            } else {
+                resolved = globalProfile;
+            }
+            if (resolved == null) resolved = AudioSettingsSnapshot.defaults();
+            activeSettings = resolved;
+        }
+        boolean srChanged = prev.targetSampleRate != resolved.targetSampleRate;
+        PlaybackBridge.onActiveSettingsChanged(resolved, true, srChanged);
+        return resolved;
+    }
+
+    public static void setCurrentTrackLabel(String label) {
+        synchronized (LOCK) {
+            currentTrackLabel = label;
+        }
+    }
+
+    public static String getCurrentTrackUrn() {
+        synchronized (LOCK) {
+            return currentTrackUrn;
+        }
+    }
+
+    public static String getCurrentTrackLabel() {
+        synchronized (LOCK) {
+            return currentTrackLabel;
+        }
+    }
+
+    public static boolean hasCurrentTrackProfile() {
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            return currentTrackUrn != null && trackProfiles.containsKey(currentTrackUrn);
+        }
+    }
+
+    public static boolean saveCurrentForTrack() {
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            if (currentTrackUrn == null || currentTrackUrn.isEmpty()) {
+                return false;
+            }
+            if (trackProfiles.size() >= MAX_TRACK_PROFILES && !trackProfiles.containsKey(currentTrackUrn)) {
+                Iterator<String> it = trackProfiles.keySet().iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            trackProfiles.put(currentTrackUrn, activeSettings);
+            saveTrackProfilesLocked();
+            return true;
+        }
+    }
+
+    public static boolean clearCurrentTrackProfile() {
+        AudioSettingsSnapshot prev = activeSettings;
+        AudioSettingsSnapshot next;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            if (currentTrackUrn == null || !trackProfiles.containsKey(currentTrackUrn)) {
+                return false;
+            }
+            trackProfiles.remove(currentTrackUrn);
+            saveTrackProfilesLocked();
+            next = globalProfile;
+            activeSettings = next;
+        }
+        PlaybackBridge.onActiveSettingsChanged(next, true, prev.targetSampleRate != next.targetSampleRate);
+        return true;
+    }
+
+    public static void saveCurrentAsGlobal() {
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            globalProfile = activeSettings;
+            if (prefs != null) {
+                prefs.edit().putString(KEY_GLOBAL_PROFILE, globalProfile.toJson().toString()).apply();
+            }
+        }
+    }
+
+    public static AudioSettingsSnapshot resetAllToDefaults() {
+        AudioSettingsSnapshot prev = activeSettings;
+        AudioSettingsSnapshot def = AudioSettingsSnapshot.defaults();
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            globalProfile = def;
+            activeSettings = def;
+            abBypass = false;
+            if (currentTrackUrn != null && trackProfiles.containsKey(currentTrackUrn)) {
+                trackProfiles.remove(currentTrackUrn);
+                saveTrackProfilesLocked();
+            }
+            if (prefs != null) {
+                prefs.edit().putString(KEY_GLOBAL_PROFILE, def.toJson().toString()).apply();
+            }
+        }
+        PlaybackBridge.onActiveSettingsChanged(def, true, prev.targetSampleRate != def.targetSampleRate);
+        return def;
+    }
+
+    public static List<EqPreset> getPresets() {
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            return Collections.unmodifiableList(new ArrayList<>(presets));
+        }
+    }
+
+    public static EqPreset findPresetById(String id) {
+        if (id == null || id.isEmpty()) return null;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            for (EqPreset p : presets) {
+                if (id.equals(p.id)) return p;
+            }
+            return null;
+        }
+    }
+
+    public static EqPreset addPresetFromCurrent(String name) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) return null;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            AudioSettingsSnapshot s = activeSettings;
+            String id = "user_" + System.currentTimeMillis();
+            EqPreset created = new EqPreset(
+                    id,
+                    trimmed,
+                    s.eqBandsDb,
+                    s.preampDb,
+                    s.bassBoostDb,
+                    s.compressorEnabled,
+                    s.compThresholdDb,
+                    s.compRatio,
+                    s.compMakeupDb,
+                    s.limiterEnabled,
+                    s.limiterCeilingDb
+            );
+            presets.add(created);
+            savePresetsLocked(true);
+            AudioSettingsSnapshot.Builder b = s.toBuilder();
+            b.selectedPresetId = id;
+            activeSettings = b.build();
+            return created;
+        }
+    }
+
+    public static boolean deletePresetById(String id) {
+        if (id == null || id.isEmpty()) return false;
+        synchronized (LOCK) {
+            ensureLoadedLocked();
+            boolean removed = false;
+            for (int i = 0; i < presets.size(); i++) {
+                if (id.equals(presets.get(i).id)) {
+                    presets.remove(i);
+                    removed = true;
+                    break;
+                }
+            }
+            if (removed) {
+                savePresetsLocked(true);
+                if (id.equals(activeSettings.selectedPresetId)) {
+                    AudioSettingsSnapshot.Builder b = activeSettings.toBuilder();
+                    b.selectedPresetId = "";
+                    activeSettings = b.build();
+                }
+            }
+            return removed;
+        }
+    }
+
+    public static AudioSettingsSnapshot applyPreset(EqPreset preset) {
+        if (preset == null) return activeSettings;
+        AudioSettingsSnapshot.Builder b = activeSettings.toBuilder();
+        System.arraycopy(preset.bandsDb, 0, b.eqBandsDb, 0, AudioSettingsSnapshot.NUM_BANDS);
+        b.preampDb = preset.preampDb;
+        b.bassBoostDb = preset.bassBoostDb;
+        b.compressorEnabled = preset.compressorEnabled;
+        b.compThresholdDb = preset.compThresholdDb;
+        b.compRatio = preset.compRatio;
+        b.compMakeupDb = preset.compMakeupDb;
+        b.limiterEnabled = preset.limiterEnabled;
+        b.limiterCeilingDb = preset.limiterCeilingDb;
+        b.selectedPresetId = preset.id;
+        AudioSettingsSnapshot next = b.build();
+        updateLiveSettings(next, false, false);
+        return next;
+    }
+
+    private static void savePresetsLocked(boolean markInitialized) {
+        if (prefs == null) return;
+        JSONArray arr = new JSONArray();
+        for (EqPreset p : presets) {
+            arr.put(p.toJson());
+        }
+        SharedPreferences.Editor ed = prefs.edit().putString(KEY_PRESETS, arr.toString());
+        if (markInitialized) ed.putBoolean(KEY_PRESETS_INIT, true);
+        ed.apply();
+    }
+
+    private static void saveTrackProfilesLocked() {
+        if (prefs == null) return;
+        JSONObject obj = new JSONObject();
+        try {
+            for (Map.Entry<String, AudioSettingsSnapshot> e : trackProfiles.entrySet()) {
+                obj.put(e.getKey(), e.getValue().toJson());
+            }
+        } catch (Throwable ignored) {
+        }
+        prefs.edit().putString(KEY_TRACK_PROFILES, obj.toString()).apply();
+    }
+}

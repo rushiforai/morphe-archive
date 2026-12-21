@@ -20,6 +20,9 @@ permissions:
 
 jobs:
   mirror:
+    # GitHub doesn't pass repository secrets to runs Dependabot starts, so the deploy key would be empty there.
+    # The next push by anyone else mirrors every branch, Dependabot's included.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

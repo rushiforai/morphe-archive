@@ -2,12 +2,15 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
  *
+ * Modified by lavin33, 2026-12-04
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -15,8 +18,37 @@ import org.junit.Test;
 
 import app.morphe.extension.music.patches.lyrics.LyricsLine;
 
-/** Unit tests for the static helpers of {@link SpotifyProvider}: parseStartTimeMs and decimalStringFromInts. */
+/** Unit tests for the static helpers of {@link SpotifyProvider}. */
 public class SpotifyProviderStaticTest {
+
+    @Test
+    public void parseCanvasUrlReadsTrackCanvas() throws JSONException {
+        String url = "https://example.org/loop.mp4";
+        JSONObject response = new JSONObject("""
+                {"data":{"trackUnion":{"canvas":{"url":"https://example.org/loop.mp4"}}}}
+                """);
+
+        assertEquals(url, SpotifyProvider.parseCanvasUrl(response));
+    }
+
+    @Test
+    public void parseCanvasUrlIgnoresMissingOrEmptyUrl() throws JSONException {
+        JSONObject canvas = new JSONObject();
+        JSONObject track = new JSONObject().put("canvas", canvas);
+        JSONObject response = new JSONObject().put("data", new JSONObject().put("trackUnion", track));
+
+        assertNull(SpotifyProvider.parseCanvasUrl(response));
+
+        canvas.put("url", "");
+        assertNull(SpotifyProvider.parseCanvasUrl(response));
+    }
+
+    @Test
+    public void parseCanvasUrlHandlesIncompleteResponse() throws JSONException {
+        assertNull(SpotifyProvider.parseCanvasUrl(new JSONObject("{}")));
+        assertNull(SpotifyProvider.parseCanvasUrl(new JSONObject("{\"data\":{}}")));
+        assertNull(SpotifyProvider.parseCanvasUrl(new JSONObject("{\"data\":{\"trackUnion\":{}}}")));
+    }
 
     // ── parseStartTimeMs ──
 

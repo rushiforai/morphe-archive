@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
@@ -198,8 +198,8 @@ val defaultCompetitionTabPatch = bytecodePatch(
         requireTabs(tabEnum, DEFAULT_COMPETITION_TAB_TITLES)
 
         observer.requireNoBranchTargetAt(at, "default competition tab")
-        val tab = observer.findFreeRegister(at, value, activity)
-        val scratch = observer.findFreeRegister(at, value, activity, tab)
+        val tab = observer.findFreeRegisterChecked(at, value, activity)
+        val scratch = observer.findFreeRegisterChecked(at, value, activity, tab)
         observer.addInstructionsWithLabelsChecked(
             at,
             """
@@ -260,7 +260,7 @@ val defaultTeamTabPatch = bytecodePatch(
 
         val at = storeIndex + 1
         onCreate.requireNoBranchTargetAt(at, "default team tab")
-        val scratch = onCreate.findFreeRegister(at, value, activity)
+        val scratch = onCreate.findFreeRegisterChecked(at, value, activity)
         onCreate.addInstructionsWithLabelsChecked(
             at,
             """

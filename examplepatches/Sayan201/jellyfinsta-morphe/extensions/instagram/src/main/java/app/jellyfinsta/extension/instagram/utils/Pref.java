@@ -22,7 +22,7 @@ public final class Pref {
     }
 
     public static boolean liquidGlassDockReelsLift() {
-        return SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT);
+        return true;
     }
 
     public static int parseClampedInt(String raw, int fallback, int min, int max) {
@@ -93,5 +93,21 @@ public final class Pref {
 
     public static boolean seekbarGlowDot() {
         return SharedPref.getBooleanPref(Settings.SEEKBAR_GLOW_DOT);
+    }
+
+    public static boolean refreshPullGuard() {
+        return SharedPref.getBooleanPref(Settings.REFRESH_PULL_GUARD);
+    }
+
+    public static boolean homeRefreshUndo() {
+        return SharedPref.getBooleanPref(Settings.HOME_REFRESH_UNDO);
+    }
+
+    public static boolean reelsRefreshConfirm() {
+        return SharedPref.getBooleanPref(Settings.REELS_REFRESH_CONFIRM);
+    }
+
+    public static int refreshUndoTimeoutSeconds() {
+        return parseClampedInt(SharedPref.getStringPref(Settings.REFRESH_UNDO_TIMEOUT), 3, 1, 10);
     }
 }

@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-01.
@@ -69,6 +70,13 @@ final class LibraryCardChecks {
     }
 
     private static void apply(View card, Card state) {
+        StreamIndicators.hide(card);
+        FrameLayout overlay = overlayOf(card);
+        if (overlay != null && DownloadedMarkers.enabled()
+                && StreamIndicators.bind(card, overlay, state.sourceId, true)) {
+            hide(state);
+            return;
+        }
         boolean saved = DownloadedMarkers.enabled() && DownloadedMarkers.isStreamPlaylistSaved(state.sourceId)
                 && LibraryPageScope.contains(card, () -> recheck(card));
         if (saved) show(card, state);

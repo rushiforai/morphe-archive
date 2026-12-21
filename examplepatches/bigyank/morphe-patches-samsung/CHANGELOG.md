@@ -1,3 +1,19 @@
+## [1.5.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+### ⚠ BREAKING CHANGES
+
+* **patches:** the bundle targets Morphe patcher 2.x and needs a current
+Morphe app (verified with Morphe Desktop 2.7.0). 1.x apps such as Desktop
+1.18.1 fail to load it with
+ClassNotFoundException: app.morphe.patcher.patch.PatchDefinition. Stay on
+v1.4.0 until the app is updated. This bundle has not been device-tested:
+after updating, re-test launch, Samsung Account login and sync on a Knox 0x1
+device.
+
+### ✨ New Features
+
+* **patches:** migrate the bundle to the current Morphe patcher (2.x) ([d25efe5](https://github.com/bigyank/morphe-patches-samsung/commit/d25efe5f5ee4de9d6884f5f71195d944f865d738))
+
 ## [1.4.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.3.0...v1.4.0) (2026-10-15)
 
 ### ✨ New Features

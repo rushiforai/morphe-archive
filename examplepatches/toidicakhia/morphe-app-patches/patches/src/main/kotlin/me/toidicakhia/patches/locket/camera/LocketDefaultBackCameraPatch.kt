@@ -34,8 +34,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketDefaultBackCameraPatch = bytecodePatch(
     name = "Default to back camera",
     description = "Starts the camera with the rear lens when Locket opens. A Locket Extra " +
-            "switch can start with the front camera instead.",
-    default = true
+        "switch can start with the front camera instead.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -55,7 +55,7 @@ val locketDefaultBackCameraPatch = bytecodePatch(
                 """
                     invoke-static/range {p2 .. p2}, $SETTINGS->applyInitialFacing(Z)Z
                     move-result p2
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 

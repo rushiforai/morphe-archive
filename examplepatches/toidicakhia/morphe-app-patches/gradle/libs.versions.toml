@@ -4,8 +4,8 @@ morphe-patches-library = "2.0.1"
 #noinspection GradleDependency
 smali = "4220ae75f7"
 gson = "2.15.0"
-junit-jupiter = "5.11.4"
-junit-platform = "1.11.4"
+junit-jupiter = "5.14.5"
+junit-platform = "1.14.5"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }

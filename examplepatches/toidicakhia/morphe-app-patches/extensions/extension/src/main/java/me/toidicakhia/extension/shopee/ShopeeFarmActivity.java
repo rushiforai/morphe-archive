@@ -1,0 +1,640 @@
+/*
+ * Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
+ * Copyright (C) 2026 toidicakhia
+ * Modified 2026-12-20 by toidicakhia (https://github.com/toidicakhia/morphe-app-patches): adapted for Shopee VN (com.shopee.vn), in-app Farm & daily check-in scope, Vietnam time (Asia/Ho_Chi_Minh).
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+package me.toidicakhia.extension.shopee;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.TimePickerDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Collections;
+import java.util.Locale;
+
+/** Farm & check-in dashboard, Vietnam-time scheduler, local Xu journal, and AGPL-3.0 legal notice. */
+public class ShopeeFarmActivity extends Activity {
+    static final String PREF = "morphe_shopee_farm";
+    static final String CHANNEL = "shopee_farm_daily";
+    static final String ACTION_REMINDER = "me.toidicakhia.shopee.FARM_REMINDER";
+    static final String SHORTCUT_ID = "shopee_farm";
+    static final int NOTIFY = 34917;
+    static final int PERMISSION_REMINDER = 34918;
+    static final int PERMISSION_DAILY = 34919;
+
+    private static final String UPSTREAM_URL = "https://github.com/nityanantan23/nity-mods";
+    private static final String LICENSE_URL =
+            "https://github.com/toidicakhia/morphe-app-patches/blob/main/LICENSES/AGPL-3.0-or-later.txt";
+
+    private static final int BG = 0xfff4f7f4;
+    private static final int TEXT = 0xff183224;
+    private static final int MUTED = 0xff5d7163;
+    private static final int ACCENT = 0xff244a32;
+
+    private ScrollView scrollView;
+    private int savedScrollY;
+    private LinearLayout content;
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+    }
+
+    private static String today() {
+        return ShopeeFarmDailyPolicy.day(System.currentTimeMillis());
+    }
+
+    private static JSONArray entries(Context context) {
+        try {
+            return new JSONArray(prefs(context).getString("entries", "[]"));
+        } catch (Exception ignored) {
+            return new JSONArray();
+        }
+    }
+
+    static boolean openCoins(Context context) {
+        if (context == null) return false;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(ShopeeFarmPolicy.COINS_URL))
+                    .setPackage(ShopeeFarmPolicy.PACKAGE_NAME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            return true;
+        } catch (Exception ignored) {
+            Toast.makeText(context, "Could not open Shopee Coins.", Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    public static void install(Context context) {
+        if (!ShopeeFarmFeatures.isMainProcess(context)) return;
+        ShopeeFarmRunner.install(context);
+        final Context app = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 25) {
+                    ShortcutManager shortcuts = app.getSystemService(ShortcutManager.class);
+                    if (shortcuts != null) {
+                        Intent intent = new Intent(app, ShopeeFarmActivity.class)
+                                .setAction(Intent.ACTION_VIEW);
+                        ShortcutInfo.Builder builder = new ShortcutInfo.Builder(app, SHORTCUT_ID)
+                                .setShortLabel("Shopee Farm")
+                                .setLongLabel("Shopee Farm assistant")
+                                .setIntent(intent);
+                        int icon = app.getApplicationInfo().icon;
+                        if (icon != 0) {
+                            builder.setIcon(Icon.createWithResource(app, icon));
+                        }
+                        shortcuts.addDynamicShortcuts(Collections.singletonList(builder.build()));
+                    }
+                }
+                if (prefs(app).getBoolean("reminder", false) || prefs(app).getBoolean("autoDaily", false)) {
+                    schedule(app);
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private static PendingIntent alarmIntent(Context context) {
+        Intent intent = new Intent(context, ShopeeFarmReceiver.class).setAction(ACTION_REMINDER);
+        return PendingIntent.getBroadcast(
+                context,
+                NOTIFY,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    static void schedule(Context context) {
+        if (context == null) return;
+        AlarmManager manager = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (manager == null) return;
+        PendingIntent pending = alarmIntent(context);
+        manager.cancel(pending);
+        if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
+
+        SharedPreferences p = prefs(context);
+        boolean auto = p.getBoolean("autoDaily", false);
+        boolean reminder = p.getBoolean("reminder", false);
+        if (!auto && !reminder) return;
+
+        long now = System.currentTimeMillis();
+        long triggerAt = Long.MAX_VALUE;
+        if (auto) {
+            triggerAt = Math.min(
+                    triggerAt,
+                    ShopeeFarmDailyPolicy.next(now, p.getInt("autoHour", 9), p.getInt("autoMinute", 0))
+            );
+        }
+        if (reminder) {
+            triggerAt = Math.min(
+                    triggerAt,
+                    ShopeeFarmDailyPolicy.next(now, p.getInt("hour", 9), p.getInt("minute", 0))
+            );
+        }
+        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending);
+    }
+
+    static void notifyReminder(Context context) {
+        if (context == null) return;
+        if (!ShopeeFarmFeatures.isDailyScheduleEnabled(context)) return;
+        SharedPreferences p = prefs(context);
+        boolean auto = p.getBoolean("autoDaily", false);
+        boolean reminder = p.getBoolean("reminder", false);
+        if (!auto && !reminder) return;
+
+        if (Build.VERSION.SDK_INT >= 33
+                && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            schedule(context);
+            return;
+        }
+        NotificationManager manager = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                    new NotificationChannel(CHANNEL, "Daily Farm reminder", NotificationManager.IMPORTANCE_DEFAULT)
+            );
+        }
+        PendingIntent open = PendingIntent.getActivity(
+                context,
+                NOTIFY,
+                new Intent(context, ShopeeFarmActivity.class).setAction(Intent.ACTION_VIEW),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(context, CHANNEL)
+                : new Notification.Builder(context);
+        String message = auto
+                ? "Daily Farm session queued (Vietnam time). Open Shopee on your unlocked phone to run."
+                : "Check Shopee Farm and record any Xu earned.";
+        builder.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                .setContentTitle("Shopee Farm assistant")
+                .setContentText(message)
+                .setContentIntent(open)
+                .setAutoCancel(true);
+        manager.notify(NOTIFY, builder.build());
+        schedule(context);
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(flags);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        render();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private GradientDrawable background(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setLineSpacing(dp(3), 1f);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private void space(LinearLayout parent, int height) {
+        View view = new View(this);
+        parent.addView(view, new LinearLayout.LayoutParams(1, dp(height)));
+    }
+
+    private LinearLayout card() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(19), dp(20), dp(19));
+        box.setBackground(background(Color.WHITE, 20));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        params.bottomMargin = dp(16);
+        content.addView(box, params);
+        return box;
+    }
+
+    private Button button(String label, Runnable action, boolean primary) {
+        Button view = new Button(this);
+        view.setText(label);
+        view.setAllCaps(false);
+        view.setTextSize(15);
+        view.setTextColor(primary ? Color.WHITE : TEXT);
+        view.setBackground(background(primary ? ACCENT : 0xffe8f0e9, 14));
+        view.setMinHeight(dp(50));
+        view.setPadding(dp(12), dp(10), dp(12), dp(10));
+        view.setOnClickListener(v -> action.run());
+        return view;
+    }
+
+    private void addButton(LinearLayout parent, String label, Runnable action, boolean primary) {
+        space(parent, 12);
+        parent.addView(
+                button(label, action, primary),
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52))
+        );
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ignored) {
+            Toast.makeText(this, "Could not open link.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void render() {
+        if (scrollView != null) {
+            savedScrollY = scrollView.getScrollY();
+        }
+        final int targetY = savedScrollY;
+
+        ScrollView scroll = new ScrollView(this);
+        scrollView = scroll;
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(22), dp(24), dp(22), dp(36));
+        scroll.addView(content);
+        setContentView(scroll);
+
+        content.addView(text("SHOPEE VN · FARM & CHECK-IN", 11, MUTED, true));
+        space(content, 10);
+        content.addView(text("Shopee Farm assistant", 28, TEXT, true));
+        space(content, 6);
+        content.addView(text("In-app Farm runner, Vietnam-time schedule, and local Xu journal.", 14, MUTED, false));
+        space(content, 24);
+
+        // Card 1: Shopee Farm runner
+        int maxActions = ShopeeFarmFeatures.isFriendsEnabled(this) ? 16 : 8;
+        LinearLayout runnerCard = card();
+        runnerCard.addView(text("Shopee Farm runner", 18, TEXT, true));
+        space(runnerCard, 8);
+        runnerCard.addView(text(
+                "Runs harvest, free Xu seed selection, and watering inside Shopee VN. Stops after 90 seconds, "
+                        + maxActions
+                        + " actions, captcha, unusual activity, or any unknown dialog.",
+                13, MUTED, false
+        ));
+        space(runnerCard, 10);
+        runnerCard.addView(text(ShopeeFarmFeatures.summary(this), 12, MUTED, false));
+        space(runnerCard, 10);
+        runnerCard.addView(text(ShopeeFarmRunner.status(this), 13, TEXT, true));
+        addButton(runnerCard, "Start Farm runner", () -> ShopeeFarmRunner.begin(this, true), true);
+        addButton(runnerCard, "Start on open Farm page", () -> ShopeeFarmRunner.begin(this, false), false);
+        addButton(runnerCard, "Open Shopee Coins", () -> openCoins(this), false);
+        addButton(runnerCard, "Stop runner", () -> {
+            ShopeeFarmRunner.stop("Stopped by you");
+            render();
+        }, false);
+        space(runnerCard, 8);
+        runnerCard.addView(text(
+                "Uses Shopee’s live views and allowlisted games.shopee.vn/farm/ WebView. No Accessibility permission, screenshots, paid purchases, or balance edits.",
+                12, MUTED, false
+        ));
+
+        // Card 2: Manual daily check-in record
+        SharedPreferences checkinPrefs = prefs(this);
+        String todayDate = today();
+        String checkedDate = checkinPrefs.getString("checkedDate", "");
+        boolean checkedToday = todayDate.equals(checkedDate);
+        LinearLayout checkinCard = card();
+        checkinCard.addView(text("Manual daily check-in record", 18, TEXT, true));
+        space(checkinCard, 6);
+        checkinCard.addView(text(
+                "Local record only. Separate from your Shopee account check-in status and not overwritten by the runner.",
+                13, MUTED, false
+        ));
+        space(checkinCard, 10);
+        checkinCard.addView(text(
+                checkedToday
+                        ? "Checked today (" + todayDate + " VN)"
+                        : "Not marked checked today (" + todayDate + " VN)",
+                14, TEXT, true
+        ));
+        if (!checkedToday && !checkedDate.isEmpty()) {
+            checkinCard.addView(text("Last marked checked: " + checkedDate, 12, MUTED, false));
+        }
+        addButton(
+                checkinCard,
+                checkedToday ? "Undo today's check-in record" : "Mark as checked",
+                () -> {
+                    prefs(this).edit().putString("checkedDate", checkedToday ? "" : todayDate).apply();
+                    render();
+                },
+                !checkedToday
+        );
+
+        // Card 3: Daily Farm schedule (Vietnam time)
+        if (ShopeeFarmFeatures.isDailyScheduleEnabled(this)) {
+            SharedPreferences p = prefs(this);
+            LinearLayout scheduleCard = card();
+            scheduleCard.addView(text("Daily Farm schedule (Vietnam time)", 18, TEXT, true));
+            space(scheduleCard, 8);
+            scheduleCard.addView(text(
+                    "Asia/Ho_Chi_Minh (UTC+7). Runs once per day after your chosen time when Shopee is visible and unlocked. Changing the time does not reset an attempt already made today.",
+                    13, MUTED, false
+            ));
+
+            Switch autoSwitch = new Switch(this);
+            autoSwitch.setText("Automatic daily Farm session");
+            autoSwitch.setTextColor(TEXT);
+            autoSwitch.setPadding(0, dp(14), 0, dp(10));
+            autoSwitch.setChecked(p.getBoolean("autoDaily", false));
+            scheduleCard.addView(autoSwitch);
+            autoSwitch.setOnCheckedChangeListener((view, value) -> {
+                if (value
+                        && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_DAILY);
+                    return;
+                }
+                prefs(this).edit().putBoolean("autoDaily", value).apply();
+                schedule(this);
+            });
+
+            int autoHour = p.getInt("autoHour", 9);
+            int autoMinute = p.getInt("autoMinute", 0);
+            addButton(
+                    scheduleCard,
+                    String.format(Locale.US, "Daily run time · %02d:%02d VN", autoHour, autoMinute),
+                    () -> new TimePickerDialog(
+                            this,
+                            (picker, hour, minute) -> {
+                                prefs(this).edit().putInt("autoHour", hour).putInt("autoMinute", minute).apply();
+                                schedule(this);
+                                render();
+                            },
+                            autoHour,
+                            autoMinute,
+                            true
+                    ).show(),
+                    false
+            );
+
+            Switch reminderSwitch = new Switch(this);
+            reminderSwitch.setText("Daily local reminder notification");
+            reminderSwitch.setTextColor(TEXT);
+            reminderSwitch.setPadding(0, dp(16), 0, dp(8));
+            reminderSwitch.setChecked(p.getBoolean("reminder", false));
+            scheduleCard.addView(reminderSwitch);
+            reminderSwitch.setOnCheckedChangeListener((view, value) -> {
+                if (value
+                        && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_REMINDER);
+                    return;
+                }
+                prefs(this).edit().putBoolean("reminder", value).apply();
+                schedule(this);
+            });
+
+            int reminderHour = p.getInt("hour", 9);
+            int reminderMinute = p.getInt("minute", 0);
+            addButton(
+                    scheduleCard,
+                    String.format(Locale.US, "Reminder time · %02d:%02d VN", reminderHour, reminderMinute),
+                    () -> new TimePickerDialog(
+                            this,
+                            (picker, hour, minute) -> {
+                                prefs(this).edit().putInt("hour", hour).putInt("minute", minute).apply();
+                                schedule(this);
+                                render();
+                            },
+                            reminderHour,
+                            reminderMinute,
+                            true
+                    ).show(),
+                    false
+            );
+        }
+
+        // Card 4: Manual Xu journal
+        LinearLayout journal = card();
+        journal.addView(text("Manual Xu journal", 18, TEXT, true));
+        space(journal, 6);
+        journal.addView(text("Local records only. Separate from your Shopee account Xu balance.", 13, MUTED, false));
+        JSONArray rows = entries(this);
+        long total = 0L;
+        long todayTotal = 0L;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row != null) {
+                long amount = row.optLong("amount");
+                total += amount;
+                if (todayDate.equals(row.optString("date"))) {
+                    todayTotal += amount;
+                }
+            }
+        }
+        space(journal, 16);
+        journal.addView(text(total + " Xu recorded", 29, TEXT, true));
+        journal.addView(text("Today (" + todayDate + " VN): " + todayTotal + " · Earned minus spent", 12, MUTED, false));
+        addButton(journal, "Record Xu earned", () -> showEntryDialog(false), true);
+        addButton(journal, "Record Xu spent", () -> showEntryDialog(true), false);
+        if (rows.length() > 0) {
+            space(journal, 18);
+            journal.addView(text("Recent entries", 13, MUTED, true));
+            for (int i = rows.length() - 1; i >= Math.max(0, rows.length() - 12); i--) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) continue;
+                space(journal, 12);
+                long amount = row.optLong("amount");
+                journal.addView(text(
+                        (amount > 0 ? "+" : "") + amount + " Xu · " + row.optString("note", "Xu"),
+                        14, TEXT, true
+                ));
+                journal.addView(text(row.optString("date"), 11, MUTED, false));
+            }
+            addButton(journal, "Remove last journal entry", () -> new AlertDialog.Builder(this)
+                    .setTitle("Remove last entry?")
+                    .setMessage("This changes only this local journal.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove", (dialog, which) -> {
+                        JSONArray kept = entries(this);
+                        if (kept.length() > 0) {
+                            kept.remove(kept.length() - 1);
+                            prefs(this).edit().putString("entries", kept.toString()).apply();
+                        }
+                        render();
+                    })
+                    .show(), false);
+        }
+
+        // Card 5: Official Shopee VN guides
+        LinearLayout guides = card();
+        guides.addView(text("Official Shopee VN guides", 18, TEXT, true));
+        space(guides, 6);
+        guides.addView(text("Verified help.shopee.vn articles opened in your browser.", 13, MUTED, false));
+        addButton(guides, "Daily check-in guide", () -> openUrl(ShopeeFarmPolicy.HELP_CHECKIN_URL), false);
+        addButton(guides, "Shopee Xu FAQ", () -> openUrl(ShopeeFarmPolicy.HELP_COINS_FAQ_URL), false);
+        addButton(guides, "Shopee Prizes & Farm guide", () -> openUrl(ShopeeFarmPolicy.HELP_PRIZES_URL), false);
+
+        // Card 6: About & License (AGPL-3.0 §5(d))
+        LinearLayout about = card();
+        about.addView(text("About & License", 18, TEXT, true));
+        space(about, 8);
+        about.addView(text(
+                "Based on Nity Mods — Copyright (C) 2026 Nityanantan (nityanantan23/nity-mods). Ported for Shopee VN in 2026 by toidicakhia (morphe-app-patches).\n\n"
+                        + "This program comes with ABSOLUTELY NO WARRANTY. Licensed under GNU AGPL-3.0-or-later (combined with GPL-3.0 under §13); you may redistribute and modify it under those terms.",
+                13, MUTED, false
+        ));
+        addButton(about, "View Nity Mods (upstream)", () -> openUrl(UPSTREAM_URL), false);
+        addButton(about, "View AGPL-3.0 license", () -> openUrl(LICENSE_URL), false);
+
+        content.addView(text(
+                "Open this dashboard again by long-pressing the Shopee icon and choosing Shopee Farm, or tapping the FARM button inside Shopee. Records stay in this app's private storage.",
+                12, MUTED, false
+        ));
+
+        if (targetY > 0) {
+            scroll.post(() -> scroll.scrollTo(0, targetY));
+        }
+    }
+
+    private AlertDialog showEntryDialog(boolean spent) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(22), dp(10), dp(22), 0);
+
+        EditText amountInput = new EditText(this);
+        amountInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        amountInput.setHint("Number of Xu");
+        form.addView(amountInput);
+
+        EditText noteInput = new EditText(this);
+        noteInput.setHint(spent ? "Where you spent it (optional)" : "How you earned it (optional)");
+        noteInput.setSingleLine(true);
+        form.addView(noteInput);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(spent ? "Record Xu spent" : "Record Xu earned")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                long value = Long.parseLong(amountInput.getText().toString().trim());
+                if (value < 1L || value > 10_000_000L) throw new IllegalArgumentException();
+                JSONArray rows = entries(this);
+                if (rows.length() >= 2000) {
+                    Toast.makeText(this, "Journal limit reached (2,000 entries).", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                JSONObject row = new JSONObject();
+                row.put("amount", spent ? -value : value);
+                row.put("date", today());
+                String memo = noteInput.getText().toString().trim();
+                row.put("note", memo.isEmpty() ? (spent ? "Spent" : "Earned") : memo.substring(0, Math.min(100, memo.length())));
+                rows.put(row);
+                prefs(this).edit().putString("entries", rows.toString()).apply();
+                dialog.dismiss();
+                render();
+            } catch (Exception ignored) {
+                amountInput.setError("Enter 1–10,000,000 Xu");
+            }
+        }));
+        dialog.show();
+        return dialog;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERMISSION_REMINDER || requestCode == PERMISSION_DAILY) {
+            boolean allowed = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            String key = requestCode == PERMISSION_DAILY ? "autoDaily" : "reminder";
+            prefs(this).edit().putBoolean(key, allowed).apply();
+            schedule(this);
+            render();
+            if (!allowed) {
+                Toast.makeText(
+                        this,
+                        requestCode == PERMISSION_DAILY
+                                ? "Allow notifications in app settings to enable daily schedule alerts."
+                                : "Allow notifications in app settings to use reminders.",
+                        Toast.LENGTH_LONG
+                ).show();
+            }
+        }
+    }
+}

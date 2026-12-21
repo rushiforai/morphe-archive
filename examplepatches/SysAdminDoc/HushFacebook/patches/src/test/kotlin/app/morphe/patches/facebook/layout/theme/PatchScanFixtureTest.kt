@@ -193,7 +193,7 @@ class PatchScanFixtureTest {
         assertEquals("${bundle.name}: duplicate class definitions", classes.size, classes.map { it.type }.toSet().size)
         val context = PatchContexts.of(classes)
         val started = System.nanoTime()
-        val index = checkNotNull(ReferenceIndex.of(context))
+        val index = checkNotNull(ReferenceIndex.current())
         val indexMillis = (System.nanoTime() - started) / 1_000_000
         val baseline = fullCensus(classes)
         assertTrue("${bundle.name}: colour calls", baseline.colours.isNotEmpty())
@@ -229,7 +229,7 @@ class PatchScanFixtureTest {
         assertTrue("${bundle.name}: Bloks anchor visits shrink", loggingClasses < classes.size)
 
         assertEquals("${bundle.name}: AMOLED production counts", counts(AMOLED_COLOUR_CALLS, expectedAmoled),
-            context.rerouteColourCalls(AMOLED_COLOUR_CALLS))
+            rerouteColourCalls(AMOLED_COLOUR_CALLS))
         assertColourOutput(context, expectedAmoled)
         val expectedYou = baseline.colours.map { site ->
             val source = AMOLED_COLOUR_CALLS[site.source] ?: site.source
@@ -239,12 +239,12 @@ class PatchScanFixtureTest {
         val (afterAmoledClasses, afterAmoledSites) = context.colourCandidates(YOU_COLOUR_CALLS)
         assertEquals("${bundle.name}: Material You candidates after AMOLED", expectedYou.toSet(), afterAmoledSites.toSet())
         assertEquals("${bundle.name}: Material You production counts", counts(YOU_COLOUR_CALLS, expectedYou),
-            context.rerouteColourCalls(YOU_COLOUR_CALLS))
+            rerouteColourCalls(YOU_COLOUR_CALLS))
         assertColourOutput(context, expectedYou)
-        context.unlockPhotoSave()
+        unlockPhotoSave()
         assertPhotoOutput(context, baseline)
         // Keep the original index strongly reachable through all measurements and late mutations.
-        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.of(context))
+        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.current())
         println("${bundle.name}: $dexFiles DEX, ${classes.size} full-scan classes; initial index ${index.size} classes in ${indexMillis}ms")
         println("${bundle.name}: colour candidates AMOLED=$amoledClasses MaterialYou=$youClasses afterAMOLED=$afterAmoledClasses; " +
             "photo old=$oldPhotoClasses gates=$gateClasses actions=$actionClasses; Bloks logging=$loggingClasses")

@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.debug;
 import android.content.Context;
 import android.os.Build;
 import android.os.Environment;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,7 +31,6 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.camera.LocketDraftStore;
 
@@ -55,12 +53,12 @@ public final class LocketStorageCleaner {
     private static final String DRAFTS_DIR_NAME = "locket_drafts";
     private static final String BOOKMARKS_DIR_NAME = "locket_bookmarks";
     private static final String HOST_DRAFTS_DIR_NAME = "drafts";
-    private static final String[] FILES_APP_CACHE_SUBDIRS = {
-            "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
+    static final String[] FILES_APP_CACHE_SUBDIRS = {
+        "image_cache", "coil_cache", "glide_cache", "image_manager_disk_cache", "video-cache"
     };
     private static final String EXIF_TMP_PREFIX = ".locket_scrub_";
     private static final String PENDING_CAPTURE_PREFIX = "capture.pending.";
-    private static final int MAX_SCAN_DEPTH = 6;
+    static final int MAX_SCAN_DEPTH = 6;
     private static final int MAX_SHALLOW_DEPTH = 2;
 
     private static final AtomicBoolean CLEANUP_IN_PROGRESS = new AtomicBoolean(false);
@@ -99,8 +97,7 @@ public final class LocketStorageCleaner {
         boolean canDeleteEmptyDir(WalkScope scope, int depth, boolean deletedAnyInDir);
     }
 
-    private LocketStorageCleaner() {
-    }
+    private LocketStorageCleaner() {}
 
     public static final class Policy {
         public final int logAutoDeleteHours;
@@ -109,22 +106,13 @@ public final class LocketStorageCleaner {
         public final boolean includeAppCache;
         public final boolean manualClean;
 
-        public Policy(
-                int logAutoDeleteHours,
-                int cacheAutoDeleteHours,
-                int draftAutoDeleteHours,
-                boolean includeAppCache
-        ) {
+        public Policy(int logAutoDeleteHours, int cacheAutoDeleteHours,
+                int draftAutoDeleteHours, boolean includeAppCache) {
             this(logAutoDeleteHours, cacheAutoDeleteHours, draftAutoDeleteHours, includeAppCache, false);
         }
 
-        public Policy(
-                int logAutoDeleteHours,
-                int cacheAutoDeleteHours,
-                int draftAutoDeleteHours,
-                boolean includeAppCache,
-                boolean manualClean
-        ) {
+        public Policy(int logAutoDeleteHours, int cacheAutoDeleteHours, int draftAutoDeleteHours,
+                boolean includeAppCache, boolean manualClean) {
             this.logAutoDeleteHours = Math.max(0, logAutoDeleteHours);
             this.cacheAutoDeleteHours = Math.max(0, cacheAutoDeleteHours);
             this.draftAutoDeleteHours = Math.max(0, draftAutoDeleteHours);
@@ -133,13 +121,8 @@ public final class LocketStorageCleaner {
         }
 
         public static Policy fromSettings() {
-            return new Policy(
-                    LocketSettings.getLogAutoDeleteHours(),
-                    LocketSettings.getCacheAutoDeleteHours(),
-                    LocketSettings.getDraftAutoDeleteHours(),
-                    LocketSettings.isAutoCleanAppCacheEnabled(),
-                    false
-            );
+            return new Policy(LocketSettings.getLogAutoDeleteHours(), LocketSettings.getCacheAutoDeleteHours(),
+                    LocketSettings.getDraftAutoDeleteHours(), LocketSettings.isAutoCleanAppCacheEnabled(), false);
         }
 
         public static Policy forManualClean(boolean includeAppCache) {
@@ -160,15 +143,8 @@ public final class LocketStorageCleaner {
         public final long freedAppCacheBytes;
         public final int deletedDrafts;
 
-        public CleanupResult(
-                int deletedLogFiles,
-                long freedLogBytes,
-                int deletedCacheFiles,
-                long freedCacheBytes,
-                int deletedAppCacheFiles,
-                long freedAppCacheBytes,
-                int deletedDrafts
-        ) {
+        public CleanupResult(int deletedLogFiles, long freedLogBytes, int deletedCacheFiles, long freedCacheBytes,
+                int deletedAppCacheFiles, long freedAppCacheBytes, int deletedDrafts) {
             this.deletedLogFiles = deletedLogFiles;
             this.freedLogBytes = freedLogBytes;
             this.deletedCacheFiles = deletedCacheFiles;
@@ -187,15 +163,8 @@ public final class LocketStorageCleaner {
         }
 
         CleanupResult withDeletedDrafts(int drafts) {
-            return new CleanupResult(
-                    deletedLogFiles,
-                    freedLogBytes,
-                    deletedCacheFiles,
-                    freedCacheBytes,
-                    deletedAppCacheFiles,
-                    freedAppCacheBytes,
-                    drafts
-            );
+            return new CleanupResult(deletedLogFiles, freedLogBytes, deletedCacheFiles, freedCacheBytes,
+                    deletedAppCacheFiles, freedAppCacheBytes, drafts);
         }
     }
 
@@ -250,12 +219,13 @@ public final class LocketStorageCleaner {
                     CleanupResult result = runCleanup(app, policy, System.currentTimeMillis());
                     LocketSettings.setLastAutoCleanupMs(app, System.currentTimeMillis());
                     if (result.totalDeletedFiles() > 0) {
-                        LocketLogger.i(TAG, "Auto-cleanup removed " + result.totalDeletedFiles()
-                                + " item(s), freed " + formatBytes(result.totalFreedBytes())
-                                + " (logs=" + result.deletedLogFiles
-                                + ", cache=" + result.deletedCacheFiles
-                                + ", appCache=" + result.deletedAppCacheFiles
-                                + ", drafts=" + result.deletedDrafts + ")");
+                        LocketLogger.i(
+                                TAG,
+                                "Auto-cleanup removed " + result.totalDeletedFiles()
+                                        + " item(s), freed " + formatBytes(result.totalFreedBytes())
+                                        + " (logs=" + result.deletedLogFiles + ", cache=" + result.deletedCacheFiles
+                                        + ", appCache=" + result.deletedAppCacheFiles
+                                        + ", drafts=" + result.deletedDrafts + ")");
                     } else {
                         LocketLogger.d(TAG, "Auto-cleanup checked storage; nothing expired");
                     }
@@ -298,12 +268,8 @@ public final class LocketStorageCleaner {
             return new UsageStats(0L, 0L, 0L);
         }
         Context app = resolveAppContext(context);
-        return measureUsage(
-                safeFilesDir(app),
-                safeCacheDir(app),
-                safeExternalCacheDir(app),
-                safeExternalDownloadsDir(app)
-        );
+        return measureUsage(safeFilesDir(app), safeCacheDir(app),
+                safeExternalCacheDir(app), safeExternalDownloadsDir(app));
     }
 
     public static void measureUsageAsync(Context context, UsageCallback callback) {
@@ -325,24 +291,15 @@ public final class LocketStorageCleaner {
         });
     }
 
-    public static UsageStats measureUsage(
-            File filesDir,
-            File cacheDir,
-            File externalCacheDir,
-            File externalDownloadsDir
-    ) {
+    public static UsageStats measureUsage(File filesDir, File cacheDir,
+            File externalCacheDir, File externalDownloadsDir) {
         final long[] logBytes = {0L};
         final long[] extCacheBytes = {0L};
         final long[] appCacheBytes = {0L};
 
         visitStorage(filesDir, cacheDir, externalCacheDir, externalDownloadsDir, new StorageVisitor() {
             @Override
-            public boolean onFile(
-                    File file,
-                    Category category,
-                    boolean isActiveLog,
-                    boolean requiresGrace
-            ) {
+            public boolean onFile(File file, Category category, boolean isActiveLog, boolean requiresGrace) {
                 long size = safeLength(file);
                 switch (category) {
                     case LOG:
@@ -377,23 +334,56 @@ public final class LocketStorageCleaner {
         return new UsageStats(logBytes[0], extCacheBytes[0], appCacheBytes[0]);
     }
 
-    public static CleanupResult pruneStorage(
-            File filesDir,
-            File cacheDir,
-            File externalCacheDir,
-            File externalDownloadsDir,
-            Policy policy,
-            long nowMs
-    ) {
-        return pruneStorageInternal(
-                filesDir,
-                cacheDir,
-                externalCacheDir,
-                externalDownloadsDir,
-                policy,
-                nowMs,
-                null
-        );
+    static long pruneAppCache(Context context) {
+        if (context == null) {
+            return 0L;
+        }
+        Context app = resolveAppContext(context);
+        return pruneAppCache(safeFilesDir(app), safeCacheDir(app),
+                safeExternalCacheDir(app), System.currentTimeMillis());
+    }
+
+    static long pruneAppCache(File filesDir, File cacheDir, File externalCacheDir, long nowMs) {
+        final long graceCutoff = nowMs - MIN_CACHE_SAFETY_GRACE_MS;
+        final Counter appCache = new Counter();
+        visitStorage(filesDir, cacheDir, externalCacheDir, null, new StorageVisitor() {
+            @Override
+            public boolean onFile(File file, Category category, boolean isActiveLog, boolean requiresGrace) {
+                if (category != Category.APP_CACHE) {
+                    return false;
+                }
+                if (isOlderThan(file, graceCutoff)) {
+                    return deleteFileAndCount(file, appCache);
+                }
+                return false;
+            }
+
+            @Override
+            public boolean onPendingDir(File dir) {
+                return false;
+            }
+
+            @Override
+            public boolean canDeleteEmptyDir(WalkScope scope, int depth, boolean deletedAnyInDir) {
+                if (depth == 0) {
+                    return false;
+                }
+                switch (scope) {
+                    case CACHE_ROOT:
+                    case FILES_APP_CACHE:
+                    case EXTERNAL_CACHE_ROOT:
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+        return appCache.bytes;
+    }
+
+    public static CleanupResult pruneStorage(File filesDir, File cacheDir, File externalCacheDir,
+            File externalDownloadsDir, Policy policy, long nowMs) {
+        return pruneStorageInternal(filesDir, cacheDir, externalCacheDir, externalDownloadsDir, policy, nowMs, null);
     }
 
     private static CleanupResult runCleanup(Context app, Policy policy, long nowMs) {
@@ -407,14 +397,12 @@ public final class LocketStorageCleaner {
                 () -> {
                     LocketLogger.clear();
                     LocketLogger.flushQuietly(500L);
-                }
-        );
+                });
 
         int deletedDrafts = 0;
         if (!policy.manualClean && policy.draftAutoDeleteHours > 0) {
             try {
-                deletedDrafts = LocketDraftStore.pruneOlderThan(
-                        app, policy.draftAutoDeleteHours * HOUR_MS);
+                deletedDrafts = LocketDraftStore.pruneOlderThan(app, policy.draftAutoDeleteHours * HOUR_MS);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Draft auto-delete failed", error);
             }
@@ -422,15 +410,8 @@ public final class LocketStorageCleaner {
         return deletedDrafts > 0 ? result.withDeletedDrafts(deletedDrafts) : result;
     }
 
-    static CleanupResult pruneStorageInternal(
-            File filesDir,
-            File cacheDir,
-            File externalCacheDir,
-            File externalDownloadsDir,
-            Policy policy,
-            long nowMs,
-            Runnable clearActiveLogAction
-    ) {
+    static CleanupResult pruneStorageInternal(File filesDir, File cacheDir, File externalCacheDir,
+            File externalDownloadsDir, Policy policy, long nowMs, Runnable clearActiveLogAction) {
         if (policy == null) {
             return new CleanupResult(0, 0L, 0, 0L, 0, 0L, 0);
         }
@@ -439,14 +420,9 @@ public final class LocketStorageCleaner {
         final boolean pruneExtCache = policy.manualClean || policy.cacheAutoDeleteHours > 0;
         final boolean pruneAppCache = pruneExtCache && policy.includeAppCache;
 
-        final long logCutoff = policy.manualClean
-                ? Long.MAX_VALUE
-                : nowMs - policy.logAutoDeleteHours * HOUR_MS;
+        final long logCutoff = policy.manualClean ? Long.MAX_VALUE : nowMs - policy.logAutoDeleteHours * HOUR_MS;
         final long graceCutoff = nowMs - MIN_CACHE_SAFETY_GRACE_MS;
-        final long scheduledCutoff = nowMs - Math.max(
-                MIN_CACHE_SAFETY_GRACE_MS,
-                policy.cacheAutoDeleteHours * HOUR_MS
-        );
+        final long scheduledCutoff = nowMs - Math.max(MIN_CACHE_SAFETY_GRACE_MS, policy.cacheAutoDeleteHours * HOUR_MS);
         final long extTempCutoff = policy.manualClean ? Long.MAX_VALUE : scheduledCutoff;
         final long pendingCutoff = policy.manualClean ? graceCutoff : scheduledCutoff;
         final long appCacheCutoff = policy.manualClean ? graceCutoff : scheduledCutoff;
@@ -458,12 +434,7 @@ public final class LocketStorageCleaner {
 
         visitStorage(filesDir, cacheDir, externalCacheDir, externalDownloadsDir, new StorageVisitor() {
             @Override
-            public boolean onFile(
-                    File file,
-                    Category category,
-                    boolean isActiveLog,
-                    boolean requiresGrace
-            ) {
+            public boolean onFile(File file, Category category, boolean isActiveLog, boolean requiresGrace) {
                 switch (category) {
                     case LOG:
                         if (!pruneLogs) {
@@ -563,24 +534,12 @@ public final class LocketStorageCleaner {
             clearActiveLogAction.run();
         }
 
-        return new CleanupResult(
-                logs.count,
-                logs.bytes,
-                extCache.count,
-                extCache.bytes,
-                appCache.count,
-                appCache.bytes,
-                0
-        );
+        return new CleanupResult(logs.count, logs.bytes, extCache.count, extCache.bytes, appCache.count,
+                appCache.bytes, 0);
     }
 
-    private static void visitStorage(
-            File filesDir,
-            File cacheDir,
-            File externalCacheDir,
-            File externalDownloadsDir,
-            StorageVisitor visitor
-    ) {
+    private static void visitStorage(File filesDir, File cacheDir, File externalCacheDir,
+            File externalDownloadsDir, StorageVisitor visitor) {
         if (filesDir != null) {
             walkDir(filesDir, WalkScope.FILES_ROOT, 0, visitor);
         }
@@ -595,12 +554,7 @@ public final class LocketStorageCleaner {
         }
     }
 
-    private static boolean walkDir(
-            File dir,
-            WalkScope scope,
-            int depth,
-            StorageVisitor visitor
-    ) {
+    private static boolean walkDir(File dir, WalkScope scope, int depth, StorageVisitor visitor) {
         if (dir == null || !dir.isDirectory() || depth > maxDepthFor(scope) || isSymlink(dir)) {
             return false;
         }
@@ -637,12 +591,7 @@ public final class LocketStorageCleaner {
         return deletedAny;
     }
 
-    private static boolean walkChildDirectory(
-            File child,
-            WalkScope scope,
-            int depth,
-            StorageVisitor visitor
-    ) {
+    private static boolean walkChildDirectory(File child, WalkScope scope, int depth, StorageVisitor visitor) {
         String name = child.getName();
         switch (scope) {
             case FILES_ROOT:
@@ -901,9 +850,7 @@ public final class LocketStorageCleaner {
 
     private static boolean isExportedLog(File file) {
         String name = file.getName();
-        return name.startsWith(EXPORTED_LOG_PREFIX)
-                && name.endsWith(LOG_SUFFIX)
-                && !ACTIVE_LOG_NAME.equals(name);
+        return name.startsWith(EXPORTED_LOG_PREFIX) && name.endsWith(LOG_SUFFIX) && !ACTIVE_LOG_NAME.equals(name);
     }
 
     private static boolean isTmpFile(File file) {
@@ -953,9 +900,8 @@ public final class LocketStorageCleaner {
         }
         try {
             File parent = file.getParentFile();
-            File candidate = parent == null
-                    ? file.getAbsoluteFile()
-                    : new File(parent.getCanonicalFile(), file.getName());
+            File candidate =
+                    parent == null ? file.getAbsoluteFile() : new File(parent.getCanonicalFile(), file.getName());
             return !candidate.getCanonicalPath().equals(candidate.getAbsolutePath());
         } catch (IOException | SecurityException error) {
             // Fail closed: treat unverifiable paths as symlinks so they are never traversed/deleted.

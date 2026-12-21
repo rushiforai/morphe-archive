@@ -1,5 +1,7 @@
 package app.southstar21.extension.instagram.community;
 
+import app.southstar21.extension.instagram.Background;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -25,8 +27,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import app.southstar21.extension.instagram.settings.Settings;
 
@@ -65,9 +65,17 @@ public final class Api {
         server = s;
         return s;
     }
-    private static final String REDIRECT = BASE + "/api/oauth2-redirect";
+
+    /** Where Google or GitHub sends you back after signing in: the server you sign in on. */
+    private static String redirect() {
+        return server() + "/api/oauth2-redirect";
+    }
 
     private static final String KEY_TOKEN = "community_token";
+    /** The server the sign-in was made on: a token is only ever sent back there. */
+    private static final String KEY_TOKEN_SERVER = "community_token_server";
+    /** The server that said it reads the install's id from {@link #INSTALL_HEADER}. */
+    private static final String KEY_INSTALL_HEADER = "community_install_header";
     private static final String KEY_ACCOUNT = "community_account";
     private static final String KEY_INSTALL = "community_install";
     /** Before policy versions: true once the first-open notice was agreed to (version 1). */
@@ -77,7 +85,12 @@ public final class Api {
     private static final String KEY_ASKED = "community_account_asked";
     private static final String KEY_ADDED = "community_added";
 
-    private static final ExecutorService IO = Executors.newFixedThreadPool(3);
+
+    /**
+     * The header bug report calls carry the install's id in, so it never goes in a URL: the
+     * server's request logs keep each request's path and query.
+     */
+    static final String INSTALL_HEADER = "X-Install";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private Api() {
@@ -188,8 +201,14 @@ public final class Api {
 
     // region What's kept on the phone
 
+    /** Bookkeeping: the agreement, what was asked and added. */
     private static SharedPreferences prefs() {
-        return Settings.preferencesOrNull();
+        return Settings.stateOrNull();
+    }
+
+    /** The sign-in and the install's id, in a file of their own. */
+    private static SharedPreferences accountPrefs() {
+        return Settings.accountOrNull();
     }
 
     /** Which version of the privacy policy was agreed to: 0 for none. */
@@ -233,10 +252,9 @@ public final class Api {
     static void withdraw() {
         signOut();
         SharedPreferences p = prefs();
-        if (p != null) {
-            p.edit().remove(KEY_AGREED).remove(KEY_AGREED_AT).remove(KEY_CONSENT).remove(KEY_INSTALL)
-                    .remove(KEY_ASKED).apply();
-        }
+        if (p != null) p.edit().remove(KEY_AGREED).remove(KEY_AGREED_AT).remove(KEY_CONSENT).remove(KEY_ASKED).apply();
+        SharedPreferences a = accountPrefs();
+        if (a != null) a.edit().remove(KEY_INSTALL).apply();
         // Without the install's id the server can't list those reports for this phone any more.
         Bugs.forget();
     }
@@ -254,7 +272,7 @@ public final class Api {
 
     /** A random id for this install, so an add counts once; the server keeps only a hash of it. */
     static String install() {
-        SharedPreferences p = prefs();
+        SharedPreferences p = accountPrefs();
         String id = p != null ? p.getString(KEY_INSTALL, null) : null;
         if (id == null) {
             byte[] bytes = new byte[18];
@@ -267,7 +285,7 @@ public final class Api {
 
     /** Signed in, or null. */
     public static Account account() {
-        SharedPreferences p = prefs();
+        SharedPreferences p = accountPrefs();
         String json = p != null ? p.getString(KEY_ACCOUNT, null) : null;
         if (json == null || token() == null) return null;
         try {
@@ -278,24 +296,37 @@ public final class Api {
     }
 
     private static String token() {
+        SharedPreferences p = accountPrefs();
+        String token = p != null ? p.getString(KEY_TOKEN, null) : null;
+        // A sign-in made on the real server is never sent to a test copy set over adb, or back.
+        return token != null && p.getString(KEY_TOKEN_SERVER, BASE).equals(server()) ? token : null;
+    }
+
+    /** Whether the server reads the install's id from {@link #INSTALL_HEADER}, so it needn't go in the URL. */
+    static boolean installHeaderRead() {
         SharedPreferences p = prefs();
-        return p != null ? p.getString(KEY_TOKEN, null) : null;
+        return p != null && server().equals(p.getString(KEY_INSTALL_HEADER, null));
+    }
+
+    static void markInstallHeaderRead() {
+        SharedPreferences p = prefs();
+        if (p != null && !installHeaderRead()) p.edit().putString(KEY_INSTALL_HEADER, server()).apply();
     }
 
     private static void storeAccount(String token, Account account) {
-        SharedPreferences p = prefs();
+        SharedPreferences p = accountPrefs();
         if (p == null) return;
         try {
             SharedPreferences.Editor e = p.edit();
-            if (token != null) e.putString(KEY_TOKEN, token);
+            if (token != null) e.putString(KEY_TOKEN, token).putString(KEY_TOKEN_SERVER, server());
             e.putString(KEY_ACCOUNT, account.json().toString()).apply();
         } catch (JSONException ignored) {
         }
     }
 
     public static void signOut() {
-        SharedPreferences p = prefs();
-        if (p != null) p.edit().remove(KEY_TOKEN).remove(KEY_ACCOUNT).apply();
+        SharedPreferences p = accountPrefs();
+        if (p != null) p.edit().remove(KEY_TOKEN).remove(KEY_TOKEN_SERVER).remove(KEY_ACCOUNT).apply();
     }
 
     /** Themes added from this phone, by id: the server counts an add once, this shows it. */
@@ -316,20 +347,35 @@ public final class Api {
     // region Calls
 
     static <T> void async(Work<T> work, Callback<T> callback) {
-        IO.execute(() -> {
+        async(false, work, callback);
+    }
+
+    /** {@link #async} for a call that can take minutes. */
+    static <T> void asyncLong(Work<T> work, Callback<T> callback) {
+        async(true, work, callback);
+    }
+
+    private static <T> void async(boolean long_, Work<T> work, Callback<T> callback) {
+        Runnable job = () -> {
             T value = null;
             String error = null;
             try {
                 value = work.run();
             } catch (Failure f) {
                 error = f.getMessage();
-            } catch (Exception e) {
+            } catch (Throwable t) {
+                // An Error too (out of memory, say): whoever waits always gets an answer.
                 error = "Something went wrong. Try again.";
             }
             T v = value;
             String err = error;
-            MAIN.post(() -> callback.done(v, err));
-        });
+            MAIN.post(() -> {
+                Background.assertMain("Api callback");
+                callback.done(v, err);
+            });
+        };
+        if (long_) Background.runLong(job);
+        else Background.run(job);
     }
 
     static String q(String value) {
@@ -347,6 +393,11 @@ public final class Api {
 
     /** Calls the server: a JSONObject, JSONArray or null (no content). */
     static Object call(String method, String path, JSONObject body, boolean auth) throws Failure {
+        return call(method, path, body, auth, null);
+    }
+
+    /** {@link #call}, with the install's id in {@link #INSTALL_HEADER} when {@code install} isn't null. */
+    static Object call(String method, String path, JSONObject body, boolean auth, String install) throws Failure {
         // The promise on the first-open notice and in the policy, kept here: nothing goes out
         // before the policy as it is now is agreed to, whichever page or sheet asks.
         if (!consented()) throw new Failure(0, "Open Community and agree to the privacy policy first.");
@@ -357,8 +408,8 @@ public final class Api {
             c.setConnectTimeout(10_000);
             c.setReadTimeout(15_000);
             c.setRequestProperty("Accept", "application/json");
-            String token = auth ? token() : null;
-            if (token != null) c.setRequestProperty("Authorization", token);
+            authorize(c, auth);
+            if (install != null) c.setRequestProperty(INSTALL_HEADER, install);
             if (body != null) {
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "application/json");
@@ -366,22 +417,52 @@ public final class Api {
                     out.write(body.toString().getBytes(StandardCharsets.UTF_8));
                 }
             }
-            int status = c.getResponseCode();
-            InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
-            String text = in != null ? read(in) : "";
-            if (status >= 400) {
-                if (status == 401 && auth) signOut();
-                throw new Failure(status, message(status, text));
-            }
-            if (text.trim().isEmpty()) return null;
-            return new JSONTokener(text).nextValue();
+            return answerOf(c, auth);
         } catch (Failure f) {
             throw f;
-        } catch (IOException | JSONException e) {
+        } catch (IOException e) {
             throw new Failure(0, "Can't reach Community right now. Check your connection and try again.");
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /**
+     * The health status messages switched on, as the server lists them, field by field. Nothing
+     * goes with the request: no install id, no account, not even the Instagram version (the app
+     * picks the messages for its own build, see {@link HealthMessages}).
+     */
+    static List<java.util.Map<String, Object>> healthMessages() throws Failure {
+        Object answer = call("GET", "/api/community/health", null, false);
+        List<java.util.Map<String, Object>> out = new ArrayList<>();
+        JSONArray items = answer instanceof JSONObject ? ((JSONObject) answer).optJSONArray("items") : null;
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject o = items.optJSONObject(i);
+            if (o == null) continue;
+            java.util.Map<String, Object> fields = new java.util.HashMap<>();
+            java.util.Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object value = o.opt(key);
+                fields.put(key, value == JSONObject.NULL ? null : value);
+            }
+            out.add(fields);
+        }
+        return out;
+    }
+
+    /** Sends the signed-in token, when the call is one that signs in. */
+    private static void authorize(HttpURLConnection c, boolean auth) {
+        String token = auth ? token() : null;
+        if (token != null) c.setRequestProperty("Authorization", token);
+    }
+
+    /** Waits for the status and body of {@code c}, then reads them as {@link #answer} does. */
+    private static Object answerOf(HttpURLConnection c, boolean auth) throws IOException, Failure {
+        int status = c.getResponseCode();
+        InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+        String text = in != null ? read(in) : "";
+        return answer(status, text, auth);
     }
 
     private static String read(InputStream in) throws IOException {
@@ -408,17 +489,54 @@ public final class Api {
     }
 
     /**
+     * An upload under way. It can be cancelled until the server has all of it; after that it's
+     * sent, and only its answer is waited for.
+     */
+    static final class Sending {
+        private boolean cancelled, written;
+        private volatile HttpURLConnection connection;
+
+        /** Stops it if the server doesn't have all of it yet; answers whether it stopped. */
+        synchronized boolean cancel() {
+            if (written) return false;
+            cancelled = true;
+            HttpURLConnection c = connection;
+            // Its own thread: the pools may be busy, and disconnecting can wait on the network.
+            if (c != null) Background.runLong(c::disconnect);
+            return true;
+        }
+
+        synchronized boolean cancelled() {
+            return cancelled;
+        }
+
+        /** Before the last bytes go: from here on it can't be called back. */
+        private synchronized void finish() throws Failure {
+            if (cancelled) throw new Failure(0, "Not sent.");
+            written = true;
+        }
+
+        private void check() throws Failure {
+            if (cancelled()) throw new Failure(0, "Not sent.");
+            // Stop using during a send: nothing more goes out, the rest of this one included.
+            if (!consented()) throw new Failure(0, "Open Community and agree to the privacy policy first.");
+        }
+    }
+
+    /**
      * Posts multipart/form-data: {@code data} as a JSON part named "data", then the files. Same
      * consent check and answers as {@link #call}. The files are streamed, never held in memory.
      */
-    static Object upload(String path, JSONObject data, List<FilePart> files, boolean auth) throws Failure {
-        if (!consented()) throw new Failure(0, "Open Community and agree to the privacy policy first.");
+    static Object upload(String path, JSONObject data, List<FilePart> files, boolean auth, Sending sending)
+            throws Failure {
+        sending.check();
         android.content.Context context = Settings.applicationOrNull();
         if (context == null) throw new Failure(0, "Something went wrong. Try again.");
         String boundary = "----southstar21" + Long.toHexString(new SecureRandom().nextLong());
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(server() + path).openConnection();
+            sending.connection = c;
             c.setRequestMethod("POST");
             c.setConnectTimeout(10_000);
             // Up to 40 MB of screenshots on a slow connection.
@@ -427,9 +545,10 @@ public final class Api {
             c.setChunkedStreamingMode(64 * 1024);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
-            String token = auth ? token() : null;
-            if (token != null) c.setRequestProperty("Authorization", token);
-            try (OutputStream out = c.getOutputStream()) {
+            authorize(c, auth);
+            OutputStream out = c.getOutputStream();
+            boolean whole = false;
+            try {
                 out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"data\"\r\n"
                         + "Content-Type: application/json; charset=utf-8\r\n\r\n").getBytes(StandardCharsets.UTF_8));
                 out.write(data.toString().getBytes(StandardCharsets.UTF_8));
@@ -443,28 +562,52 @@ public final class Api {
                     try (InputStream in = context.getContentResolver().openInputStream(f.uri)) {
                         if (in == null) throw new IOException("Can't open " + f.uri);
                         int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        while ((n = in.read(buf)) > 0) {
+                            sending.check();
+                            out.write(buf, 0, n);
+                        }
                     }
                     out.write("\r\n".getBytes(StandardCharsets.UTF_8));
                 }
+                sending.check();
+                sending.finish();
                 out.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+                whole = true;
+            } finally {
+                // Stopped part way: drop the connection, so the server never gets a whole request.
+                if (whole) out.close();
+                else c.disconnect();
             }
-            int status = c.getResponseCode();
-            InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
-            String text = in != null ? read(in) : "";
-            if (status >= 400) {
-                if (status == 401 && auth) signOut();
-                throw new Failure(status, message(status, text));
-            }
-            if (text.trim().isEmpty()) return null;
-            return new JSONTokener(text).nextValue();
+            return answerOf(c, auth);
         } catch (Failure f) {
             throw f;
-        } catch (IOException | JSONException | SecurityException e) {
+        } catch (IOException | SecurityException e) {
             throw new Failure(0, "Can't reach Community right now. Check your connection and try again.");
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /** What the server answered: its JSON, null for no content, or a failure worded for the person. */
+    private static Object answer(int status, String text, boolean auth) throws Failure {
+        if (status >= 400) {
+            if (status == 401 && auth) signOut();
+            throw new Failure(status, message(status, text));
+        }
+        // A redirect that wasn't followed (to another scheme) is no answer.
+        if (status >= 300) throw new Failure(status, "Something went wrong on the server. Try again in a bit.");
+        if (text.trim().isEmpty()) return null;
+        Object value;
+        try {
+            value = new JSONTokener(text).nextValue();
+        } catch (JSONException e) {
+            value = null;
+        }
+        // A web page in place of an answer (a Cloudflare check, say): the connection itself is fine.
+        if (!(value instanceof JSONObject) && !(value instanceof JSONArray)) {
+            throw new Failure(status, "Community didn't answer as expected. Try again in a bit.");
+        }
+        return value;
     }
 
     /** What to tell the person: the server's own words where it explains, else something plain. */
@@ -472,8 +615,10 @@ public final class Api {
         if (status == 401) return "You were signed out. Sign in again to carry on.";
         if (status == 413) return "That's too big to send. Try fewer or smaller screenshots.";
         String server = null;
+        boolean json = false;
         try {
             JSONObject o = new JSONObject(text);
+            json = true;
             JSONObject data = o.optJSONObject("data");
             if (data != null && data.length() > 0) {
                 String field = data.keys().next();
@@ -495,7 +640,8 @@ public final class Api {
         }
         if (server != null && status == 400 && !server.startsWith("Failed")) return server;
         if (status == 404) return "That isn't in Community any more.";
-        if (status == 403) return "That isn't allowed.";
+        // A 403 that isn't the server's own JSON comes from Cloudflare in front of it.
+        if (status == 403) return json ? "That isn't allowed." : "Community turned this away for now. Try again in a bit.";
         return "Something went wrong on the server. Try again in a bit.";
     }
 
@@ -541,9 +687,12 @@ public final class Api {
                 null, true)), callback);
     }
 
+    /** The error {@link #top} answers for a week or a month when the server has no rankings yet. */
+    static final String NO_RANKINGS = "Rankings aren't on the server yet.";
+
     /**
      * Approved themes ranked by adds in a period: "week", "month" or "all". A server without
-     * rankings answers with all-time adds for "all", and an error for the rest.
+     * rankings answers with all-time adds for "all", and {@link #NO_RANKINGS} for the rest.
      */
     public static void top(String period, Callback<List<Theme>> callback) {
         async(() -> {
@@ -553,7 +702,8 @@ public final class Api {
                 JSONArray items = o.optJSONArray("items");
                 for (int i = 0; items != null && i < items.length(); i++) out.add(Theme.from(items.optJSONObject(i)));
             } catch (Failure f) {
-                if (f.status != 404 || !"all".equals(period)) throw f;
+                if (f.status != 404) throw f;
+                if (!"all".equals(period)) throw new Failure(404, NO_RANKINGS);
                 Page<Theme> page = themePage((JSONObject) call("GET", "/api/collections/themes/records?perPage=50"
                         + "&sort=-adds&expand=creator&filter=" + q("status=\"approved\""), null, false));
                 for (int i = 0; i < page.items.size(); i++) {
@@ -672,13 +822,20 @@ public final class Api {
         }, callback);
     }
 
-    /** Deletes your account, your themes and your ratings, then signs you out here. */
+    /**
+     * Deletes your account, your themes, your ratings and your bug reports, then signs you out
+     * here. The reports this phone sent while signed out aren't the account's on the server, so
+     * they're deleted one by one first.
+     */
     public static void deleteAccount(Callback<Boolean> callback) {
         async(() -> {
             Account me = account();
-            if (me != null) call("DELETE", "/api/collections/users/records/" + q(me.id), null, true);
+            if (me != null) {
+                Bugs.deleteAllNow();
+                call("DELETE", "/api/collections/users/records/" + q(me.id), null, true);
+            }
             signOut();
-            // Your bug reports went with the account.
+            // The account's reports went with it.
             Bugs.forget();
             return true;
         }, callback);
@@ -710,7 +867,8 @@ public final class Api {
             cancelled = true;
             HttpURLConnection s = stream;
             if (s != null) {
-                IO.execute(s::disconnect);
+                // Its own thread: the pool may be busy, and disconnecting can wait on the network.
+                Background.runLong(s::disconnect);
             }
         }
     }
@@ -722,7 +880,7 @@ public final class Api {
      */
     public static SignIn signIn(Activity activity, String provider, Callback<Boolean> callback) {
         SignIn flow = new SignIn();
-        async(() -> {
+        asyncLong(() -> {
             JSONObject methods = (JSONObject) call("GET", "/api/collections/users/auth-methods", null, false);
             JSONObject oauth = methods.optJSONObject("oauth2");
             JSONArray providers = oauth != null ? oauth.optJSONArray("providers") : null;
@@ -747,7 +905,7 @@ public final class Api {
                 call("POST", "/api/realtime", new JSONObject().put("clientId", clientId)
                         .put("subscriptions", new JSONArray().put("@oauth2")), false);
 
-                Uri given = Uri.parse(chosen.optString("authURL") + Uri.encode(REDIRECT));
+                Uri given = Uri.parse(chosen.optString("authURL") + Uri.encode(redirect()));
                 Uri.Builder url = given.buildUpon().clearQuery();
                 for (String name : given.getQueryParameterNames()) {
                     url.appendQueryParameter(name, "state".equals(name) ? clientId : given.getQueryParameter(name));
@@ -772,7 +930,7 @@ public final class Api {
                     }
                     JSONObject auth = (JSONObject) call("POST", "/api/collections/users/auth-with-oauth2",
                             new JSONObject().put("provider", provider).put("code", data.optString("code"))
-                                    .put("codeVerifier", chosen.optString("codeVerifier")).put("redirectURL", REDIRECT),
+                                    .put("codeVerifier", chosen.optString("codeVerifier")).put("redirectURL", redirect()),
                             false);
                     Account account = Account.from(auth.getJSONObject("record"));
                     account.provider = provider;

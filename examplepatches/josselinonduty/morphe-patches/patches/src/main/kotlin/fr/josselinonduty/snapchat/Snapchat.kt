@@ -14,7 +14,10 @@ val SNAPCHAT = Compatibility(
     packageName = "com.snapchat.android",
     apkFileType = ApkFileType.APKM_REQUIRED,
     appIconColor = 0xFFFC00,
-    targets = listOf(AppTarget(version = "14.33.1.0")),
+    targets = listOf(
+        AppTarget(version = "14.37.0.56"),
+        AppTarget(version = "14.33.1.0"),
+    ),
 )
 
 // Every patch depends on the signature spoof: without it a re-signed app cannot log in.

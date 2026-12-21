@@ -2,6 +2,44 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [44.0.3] - 2026-12-20
+
+### Fixed
+- **Standard Mode Clean Reactive Waveform Parity:** `RamblerStandardWaveformHost` now suppresses Gboard's middle header notice (`"Speak now"` / `"Listening..."` / `key_pos_header_notice` / `key_pos_proactive_suggestions` / `softkey_holder_fixed_candidates`) and middle toolbar icons while Standard voice is active—keeping only the left `←` and right Mic edge buttons visible—re-applies suppression on layout changes, speech levels, and pre-draw so Gboard cannot flash text over the animation, calls `RamblerWaveformRuntime.onVoiceStart()` for parity with Rambler+, and restores original `(visibility, alpha)` on stop (leaving views Gboard already hid as `GONE` untouched).
+- **Offline Mode Commit-Only-At-End (Unlimited Duration Kept):** Rolling background segments in `RamblerOfflineVoiceController` (`SEGMENT_WORKER`) are now buffered in memory (`bufferedRawSegments`) instead of committing mid-dictation. The complete joined transcript is formatted, translated (if enabled), signed once, and committed once when the user finishes dictating (`✓` / Stop); cancelling (`×`) discards all buffered segments with zero text written.
+- **Partial Morphe Patch Selection Parity (Issue #226):** `RamblerSharedPatches.kt` now installs the `SoftKeyboardView.dispatchTouchEvent` hook (powering `RamblerMicWheelRuntime`) whenever `SoftKeyboardView` is present and installs `installAgenticExtensionCaptureHook` unconditionally (keeping `FEATURE_ROW_SWIPE_UNDO` gated on selecting Row Swipe), so custom partial patch selections (such as 15-patch subsets) get working Mic radial wheel switching and active-session guards.
+- **Bangla AI Smart Replies & Context-Aware Suggestions (Issue #226):** `RamblerAtMentionStripRuntime.onInputViewStarted` now refreshes the strip immediately on empty chat compose bars when Smart Replies are enabled, and `onNativeAppendTextCandidates` now blends up to 2 deduplicated Bangla AI context chips into slots 1–2 while preserving Gboard's primary suggestion and `bestCandidate` even with `Prioritize Bangla context chips` left OFF. Added a clear strip-patch hint in `RamblerBanglaAiSection` when `At-Mention & Email Strip Suggestions` is not installed.
+- **Bengali Localized Digits & Layouts on In-Place Upgrades (`RamblerXmlCacheGuard`):** Added an idempotent `Application.onCreate` cache guard (purging Device-Protected and Credential-Encrypted `auto_clean` / `kb_def` XML caches whenever Rambler Bangla's version or APK update timestamp changes) because stock Gboard `18.5.4` keeps `versionCode=176049702` across releases, which previously caused upgraded phones to serve stale cached English digit pads (`1–9, 0`) instead of Bengali digits (`১–৯, ০`) and updated layouts (`Akkhor`, number row, symbols).
+
+### Testing
+- Added `RamblerXmlCacheGuardTest` (DE/CE upgrade purge, idempotent skip on matching version+mtime, reinstall purge on newer mtime) and Kotlin patch test coverage for `installXmlCacheGuardHook`.
+- Expanded `RamblerStandardWaveformHostTest` (`"Speak now"` / `"Listening..."` / middle icon suppression, pre-draw re-suppression, teardown restoration).
+- Updated `RamblerOfflineVoiceHardeningTest` to assert zero mid-dictation commits past 120s and single joined final commit, plus cancel discard verification.
+- Expanded `RamblerBanglaAiAuditFixesTest` for empty-field Smart Replies on keyboard open and blended vs prioritized context chips.
+- Extended `scripts/offline_voice_ai_e2e.py` to assert the Standard voice header exposes no overlapping `"Speak now"` / `"Listening..."` notice text.
+
+## [44.0.2] - 2026-12-20
+
+### Fixed
+- **Rambler+ Dictation Text Insertion (urgent `v44.0.1` hotfix):** Fixed a double-`fhv.C()` session abort when tapping the active Rambler+ checkmark (`✓`, `push_to_ramble`) that aborted the in-flight recognition session before it could commit text. `RamblerOfflineVoiceSelectorRuntime` now tags only the rewritten idle header Mic `PRESS (-10217)` action with `RAMBLER_MIC_PRESS_MARKER` (`"rambler_mic_press"`) and stamps `mua.a` only for that marker, leaving native `✓` (`push_to_ramble`) `PRESS (-10217)` untouched so only `UP (-10225)` stops recording cleanly and commits the transcript. Standard mode access points without `DOWN`/`UP` are returned completely untouched, and `REWRITTEN_VOICE_DEFS` uses distinct cache keys across Offline / Rambler+ / Standard.
+- **Mic Radial Wheel Active-Session Guard:** Added `RamblerStandardWaveformHost.isSessionActive()` and zero-load `RamblerSpacebarTrigger.isActiveRamblerSessionFast()` guards so `RamblerMicWheelRuntime` never intercepts or cancels taps/holds on `key_pos_header_power_key` (`✓` / active voice icon) while Rambler+ or Standard dictation is active or processing.
+
+### Testing
+- Expanded `RamblerVoiceTranslateAndOfflineSelectorTest` to verify marker-scoped idle Mic stamping, untouched `✓` (`push_to_ramble`) `PRESS`/`DOWN`/`UP` events, Standard pass-through, and cache invalidation across mode switches.
+- Added `micWheelDoesNotInterceptActiveRamblerPlusOrStandardVoiceSession` in `RamblerMicWheelRuntimeTest`.
+
+## [44.0.1] - 2026-12-20
+
+### Fixed
+- **Rambler+ Mic Activation (`v44.0.0` emergency regression):** Restored Rambler+ tap-to-dictate after selecting `Rambler+` from the Mic long-press radial wheel by stamping the access-point source marker (`mua.a`) on `-10217` events inside `RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent` (via `RamblerVoiceToolbarRuntime.stampAccessPointSourceForMic`) while keeping `DOWN`/`UP` cleared for smooth 220 ms wheel long-presses. Also refreshes the mic icon & translate tint asynchronously after switching modes.
+- **Standard Mode Waveform Animation:** Added `RamblerStandardWaveformHost` hooked dynamically onto Gboard's `UniversalDictationUiManager` (`showDictationUi`, live speech level, stop, destroy) so all 56 Rambler waveform styles and Floating Orb borders animate across **Rambler+**, **Standard**, and **Offline** voice modes with lossless header background restoration.
+- **Unlimited / Zero-Drop-Off Offline Dictation:** Removed the hard 120-second capture cap, changed default `Auto-stop on silence` from `2.5s` to `Never (Unlimited)` (with a picker in **Offline Voice Studio → Advanced options**), added continuous rolling FIFO segment commits on natural pauses / 25–30s quiet splits with bounded memory and transparent `AudioRecord.ERROR_DEAD_OBJECT` recovery, raised the `:offline_voice` session safety cap to 10 min, and extended waveform processing idle timeout to 5 min.
+
+### Testing
+- Added Robolectric tests for Rambler+ `-10217` source stamping and `RamblerStandardWaveformHost` header attachment/draw/restore/Floating Mode behavior.
+- Added Kotlin patch test verifying idempotent `installStandardVoiceWaveformHooks` injection (including high register counts).
+- Extended Android 15 KVM E2E (`scripts/offline_voice_ai_e2e.py`) to switch to `Rambler+` and `Standard` directly via the Mic long-press radial wheel and assert animated header pixel diffs in both modes.
+
 ## [44.0.0] - 2026-12-19
 
 ### Added

@@ -6,6 +6,7 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Keep your place in reels` is new under Playback. The reel you were watching goes on from where you left it when you come back from Messages or another tab. Starts off.
 * `Swipe through liked reels` is new under Reels. A reel opened from Likes swipes through your liked reels, newest first, the grid's ones at once. Starts off. `Expand captions` moved to Comments in Expert mode. Asked for in #1143.
 * `No menu on a long press` is new under Reels. Holding a reel no longer opens Instagram's menu, and holding its edge still plays it at 2x. Starts off. Asked for in #187.
 * `Keep the tab bar on Search reels` is new under Reels. A reel you open from Search or Explore keeps the tab bar under it, with the seek bar above the bar. Starts off. Asked for in #385.

@@ -1,8 +1,6 @@
 package dev.jason.gboardpatches.extension.expressivelook;
 
 import android.animation.ObjectAnimator;
-import android.animation.SpringAnimation;
-import android.animation.SpringForce;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -124,35 +122,13 @@ public final class GboardExpressiveLookRuntime {
     public static void onSoftKeyPressed(View keyView, boolean pressed) {
         if (keyView == null) return;
 
-        if (pressed) {
-            // Animate key press with spring physics
-            SpringAnimation scaleX = new SpringAnimation(keyView, SpringAnimation.SCALE_X);
-            SpringAnimation scaleY = new SpringAnimation(keyView, SpringAnimation.SCALE_Y);
-
-            SpringForce springForce = new SpringForce(KEY_PRESS_SCALE_MIN);
-            springForce.setStiffness(SPRING_STIFFNESS);
-            springForce.setDampingRatio(SPRING_DAMPING);
-
-            scaleX.setSpring(springForce);
-            scaleY.setSpring(springForce);
-
-            scaleX.start();
-            scaleY.start();
-        } else {
-            // Animate key release back to normal
-            SpringAnimation scaleX = new SpringAnimation(keyView, SpringAnimation.SCALE_X);
-            SpringAnimation scaleY = new SpringAnimation(keyView, SpringAnimation.SCALE_Y);
-
-            SpringForce springForce = new SpringForce(KEY_PRESS_SCALE_MAX);
-            springForce.setStiffness(SPRING_STIFFNESS);
-            springForce.setDampingRatio(SPRING_DAMPING);
-
-            scaleX.setSpring(springForce);
-            scaleY.setSpring(springForce);
-
-            scaleX.start();
-            scaleY.start();
-        }
+        float targetScale = pressed ? KEY_PRESS_SCALE_MIN : KEY_PRESS_SCALE_MAX;
+        keyView.animate()
+            .scaleX(targetScale)
+            .scaleY(targetScale)
+            .setDuration(120L)
+            .setInterpolator(new DecelerateInterpolator())
+            .start();
     }
 
     /**
@@ -163,17 +139,6 @@ public final class GboardExpressiveLookRuntime {
         if (popupView == null) return;
 
         activePopupView = popupView;
-
-        // Animate entrance with spring scale
-        SpringAnimation scaleX = new SpringAnimation(popupView, SpringAnimation.SCALE_X);
-        SpringAnimation scaleY = new SpringAnimation(popupView, SpringAnimation.SCALE_Y);
-
-        SpringForce springForce = new SpringForce(POPUP_ENTRANCE_SCALE_END);
-        springForce.setStiffness(300f);
-        springForce.setDampingRatio(30f);
-
-        scaleX.setSpring(springForce);
-        scaleY.setSpring(springForce);
 
         // Start from scaled down
         popupView.setScaleX(POPUP_ENTRANCE_SCALE_START);

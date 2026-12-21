@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-27.
@@ -27,7 +28,7 @@ public class DownloadsPageLogicTest {
     private static final int EMPTY_STATE = 58_508_690;
 
     private static final DownloadsPageLogic.Labels LABELS = new DownloadsPageLogic.Labels("Albums and playlists",
-            "No Playlist", "Playlist", count -> count + " songs");
+            "No Playlist", "Playlist", count -> count + " songs", (row, count) -> count);
 
     private static final DownloadsPageLogic.Taps TAPS = new DownloadsPageLogic.Taps() {
         @Override public byte[] source(SourceRow row) {
@@ -71,7 +72,7 @@ public class DownloadsPageLogicTest {
     @Test public void podcastsAndUnknownTokensAreLeftAlone() {
         String prefix = "CONTENT_RELOAD_CONTINUATION_TOKEN_";
         for (String name : new String[]{"EPISODE_CONTAINERS", "UNSPECIFIED", "EPISODE_CONTAINERS_DOWNLOADED_SUBCHIP",
-                "_DOWNLOADED_SUBCHIP", "TRACKS", "TRACKS_DOWNLOADED_SUBCHIP"}) {
+                "_DOWNLOADED_SUBCHIP"}) {
             assertEquals(name, Layout.NONE, DownloadsPageLogic.layoutOf(prefix + name));
         }
         assertEquals(Layout.NONE, DownloadsPageLogic.layoutOf("something else"));
@@ -107,7 +108,28 @@ public class DownloadsPageLogicTest {
         assertEquals(List.of("Mix", "Album", "No Playlist"), rowTitles(items.get(0)));
     }
 
-    @Test public void noSongIsEverListedAsASong() {
+    @Test public void songsUseOneQueueForSharedCopiesAndKeepLooseSongsGrouped() {
+        String prefix = "CONTENT_RELOAD_CONTINUATION_TOKEN_TRACKS";
+        assertEquals(Layout.SONGS, DownloadsPageLogic.layoutOf(prefix));
+        assertEquals(Layout.SONGS, DownloadsPageLogic.layoutOf(prefix + "_DOWNLOADED_SUBCHIP"));
+        String first = "abcdefghijk", second = "ABCDEFGHIJK";
+        var ids = OfflineReplayLogic.librarySongs(java.util.Map.of("PLa", List.of(first, second, "missing"),
+                "OLAK5uy_b", List.of(first)), java.util.Set.of(first, second, "loose"));
+        assertEquals(java.util.Set.of(first, second), ids);
+        var songs = List.of(new OfflineWatchNext.Item(first, "Alpha", "Artist", "", 60000, null),
+                new OfflineWatchNext.Item(second, "Beta", "Artist", "", 90000, null));
+        var shelf = DownloadsPageLogic.songSections(songs, NO_PLAYLIST, LABELS, TAPS, COVERS).items().get(0);
+        assertEquals(List.of("Alpha", "Beta", "No Playlist"), rowTitles(shelf));
+        var rows = rows(shelf);
+        assertEquals(first, DownloadsPageLogic.songId(rows.get(0)));
+        assertNull(DownloadsPageLogic.songId(rows.get(2)));
+        var watch = OfflineReplayLogic.onlineWatchOf(fields(rows.get(1), 5).get(0));
+        assertEquals(second, watch.videoId());
+        assertEquals(1, watch.index());
+        assertEquals(OfflineReplay.LIBRARY_SONGS, OfflineReplayLogic.sourceOf(watch.playlistId()));
+    }
+
+    @Test public void defaultDownloadsDoesNotListIndividualTracks() {
         List<byte[]> items = sections(Layout.ALL, true, List.of(PLAYLIST), NO_PLAYLIST);
 
         assertEquals(1, items.size());

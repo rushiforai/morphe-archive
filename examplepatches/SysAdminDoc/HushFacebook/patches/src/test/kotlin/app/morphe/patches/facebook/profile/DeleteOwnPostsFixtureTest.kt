@@ -12,6 +12,13 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.ads.sponsoredprofile.SPONSORED_TEST_KEY
 import app.morphe.patches.facebook.ads.sponsoredprofile.mutableRender
 import app.morphe.patches.facebook.ads.sponsoredprofile.timelineStory
+import app.morphe.patches.facebook.comments.options.GLIMPSE_BUBBLE
+import app.morphe.patches.facebook.comments.options.OPTION_REPORT_TO_ADMIN
+import app.morphe.patches.facebook.comments.options.glimpseHandler
+import app.morphe.patches.facebook.comments.options.optionHelper
+import app.morphe.patches.facebook.comments.options.optionKinds
+import app.morphe.patches.facebook.downloads.story.LIST_BUILDER
+import app.morphe.patches.facebook.downloads.story.STORY_VIEWER_MORE_MENU
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -29,6 +36,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -94,17 +102,86 @@ class DeleteOwnPostsFixtureTest {
                 val story = FixtureDex.classes(bundle, setOf(GRAPHQL_STORY)).getValue(GRAPHQL_STORY)
 
                 assertThrows("$name: a build without the helper must refuse the patch", PatchException::class.java) {
-                    PatchContexts.of(lookups).findDeleteStoryAnchors()
+                    PatchContexts.of(lookups).run { findDeleteStoryAnchors() }
                 }
 
+                val enums = FixtureDex.classesHolding(bundle, OPTION_REPORT_TO_ADMIN)
+                val kinds = optionKinds(enums)
+                val holders = FixtureDex.classesHolding(bundle, GLIMPSE_BUBBLE)
+                val add = optionHelper(glimpseHandler(holders, kinds)!!, kinds)!!
+                val options = FixtureDex.classes(bundle, setOf(add.definingClass)).getValue(add.definingClass)
+                val original = options.methods.single {
+                    it.name == add.name && it.parameters() == add.parameterTypes.map(CharSequence::toString)
+                }
+                assertTrue("$name: the third argument is the option kind", original.parameters()[2] in kinds)
+                assertEquals("$name: the last argument is the action", "Lkotlin/jvm/functions/Function0;", original.parameters().last())
+                val menuClass = FixtureDex.classes(bundle, setOf(STORY_VIEWER_MORE_MENU)).getValue(STORY_VIEWER_MORE_MENU)
+                val archiveMenu = menuClass.methods.single {
+                    it.parameters().lastOrNull() == LIST_BUILDER && it.body().any { ins -> ins.string == "Delete_Menu_Test_Key" }
+                }
+                val make = archiveMenu.body().mapNotNull { it.call }.single {
+                    it.name == "<init>" && it.parameterTypes.getOrNull(3)?.toString() == FB_USER_SESSION
+                }
+                val audience = "Lcom/facebook/stories/model/AudienceControlData;"
+                val regular = "Lcom/facebook/audience/snacks/model/RegularStoryCard;"
+                val support = FixtureDex.classes(bundle, setOf(make.definingClass, make.parameterTypes.first().toString(), audience, regular))
+                val viewerType = make.parameterTypes.last().toString()
+                val viewer = FixtureDex.classesHolding(bundle, "StoryViewerContextImpl").single { viewerType in it.interfaces }
+                val viewerSession = archiveMenu.body().mapNotNull { it.call }.single {
+                    it.returnType == FB_USER_SESSION && it.parameterTypes.map(CharSequence::toString) == listOf(viewerType)
+                }
+                val listener = support.getValue(make.definingClass)
+                val click = listener.methods.single { it.name != "<init>" }
+                val constructors = click.body().mapNotNull { it.call }.filter { it.name == "<init>" }.map { it.definingClass }
+                val dialogs = FixtureDex.classes(bundle, constructors.toSet()).values
+                val archive = OWN_POSTS.replace("OwnPosts;", "OwnArchivedStories;")
                 val context = PatchContexts.of(
-                    (listOf(helper, future, component, story) + lookups +
+                    (listOf(helper, future, component, story, options) + holders + enums + lookups +
+                        support.values + dialogs + menuClass + viewer + ExtensionDex.classDef(archive) +
                         listOf(ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(OWN_POSTS))).distinctBy { it.type },
                 )
                 val found = with(context) { timelineStory() }
                 val own = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 deleteOwnPostsPatch.execute(context)
                 assertOwnPostsFilled(name, context, helper, delete)
+                val patchedMenu = context.mutableClassDefBy(menuClass.type).methods.single {
+                    it.name == archiveMenu.name && it.parameters() == archiveMenu.parameters()
+                }.body()
+                val calls = patchedMenu.mapNotNull { it.call }
+                val addAt = calls.indexOfFirst { it.definingClass == LIST_BUILDER && it.name == "add" }
+                assertTrue("$name: keep the native delete action", addAt >= 0)
+                assertEquals("$name: only after Facebook adds Delete", archive, calls[addAt + 1].definingClass)
+                assertEquals("offered", calls[addAt + 1].name)
+                assertEquals(2, calls.count { it.definingClass == LIST_BUILDER && it.name == "add" })
+                assertEquals("$name: the original listener still chooses the dialog",
+                    click.body().map { it.opcode }, context.mutableClassDefBy(listener.type).methods
+                        .single { it.name == click.name }.body().map { it.opcode })
+                val reader = context.mutableClassDefBy(archive).methods.single { it.name == "inspect" }.body()
+                assertEquals("$name: check the viewer session, window and bucket owner before taking a snapshot",
+                    listOf(FB_USER_SESSION, "Landroid/app/Activity;", audience, "Ljava/lang/Object;"),
+                    reader.mapNotNull { it.call?.returnType })
+                val lookup = reader.indexOfFirst { it.call?.returnType == FB_USER_SESSION }
+                assertEquals(viewerSession.toString(), reader[lookup].call.toString())
+                assertEquals(Opcode.IF_NE, reader[lookup + 2].opcode)
+                val snapshot = reader.single { it.call?.name == "snapshot" } as RegisterRangeInstruction
+                assertEquals(8, snapshot.registerCount)
+                val release = context.mutableClassDefBy(viewer.type).methods.single {
+                    it.name != "<init>" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.returnType == "V" && it.parameterTypes.isEmpty()
+                }
+                assertEquals("$archive->viewerClosed(Ljava/lang/Object;)V", release.body().first().call.toString())
+                val menu = context.mutableClassDefBy(options.type).methods.single {
+                    it.name == original.name && it.parameters() == original.parameters()
+                }.body()
+                val hook = menu.first()
+                assertEquals("$name: the option hook", Opcode.INVOKE_STATIC_RANGE, hook.opcode)
+                val comments = OWN_POSTS.replace("OwnPosts;", "OwnComments;")
+                assertEquals("$name: only observe what Facebook offers",
+                    "$comments->offered(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V",
+                    hook.call.toString())
+                assertEquals(original.implementation!!.registerCount - 4, (hook as RegisterRangeInstruction).startRegister)
+                assertEquals(4, hook.registerCount)
+                assertEquals("$name: original menu intact", original.body().map { it.opcode }, menu.drop(1).map { it.opcode })
 
                 val body = with(context) { mutableRender(found) }.implementation!!.instructions.toList()
                 val loaded = body.size - own.size - 5

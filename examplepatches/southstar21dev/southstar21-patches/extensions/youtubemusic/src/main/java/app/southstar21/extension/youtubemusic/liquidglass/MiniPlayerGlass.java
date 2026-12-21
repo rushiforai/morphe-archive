@@ -1,23 +1,14 @@
 package app.southstar21.extension.youtubemusic.liquidglass;
 
 import android.app.Activity;
-import android.app.Notification;
-import android.app.NotificationManager;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
-import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.SystemClock;
-import android.service.notification.StatusBarNotification;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -32,14 +23,17 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 
 /**
- * Turns YouTube Music's mini player into a small glass capsule docked right of the tab bar
- * (see {@link Dock}): the round thumbnail ringed by the song's progress, and play/pause. A
- * glass chip above it shows the title and artist.
+ * Docks YouTube Music's mini player right of the tab bar (see {@link Dock}): its round album
+ * art, ringed by the song's progress. A glass bar above them shows the title and artist, with
+ * previous, play/pause and next.
  * <p>
  * The mini player is the top strip of the player page ({@code player_page}), which slides up
  * from it to the full player. The page's own background (YouTube Music's gradient) paints both
@@ -65,23 +59,26 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private static final int CHIP_HEIGHT_DP = 48;
     private static final int CHIP_GAP_DP = 8;
     private static final int CHIP_PADDING_DP = 16;
-    private static final int BUTTON_SIZE_DP = 44;
+    /** 48dp touch targets: with the bar's 4dp end padding the last glyph sits 16dp in, as the title does. */
+    private static final int BUTTON_SIZE_DP = 48;
     /** The progress ring around the thumbnail. */
-    private static final float RING_GAP_DP = 2.5f;
-    private static final float RING_WIDTH_DP = 2.5f;
-    private static final int RING_COLOR = 0xFFFF4E45;
-    private static final int RING_TRACK_COLOR = 0x2EFFFFFF;
+    static final float RING_GAP_DP = 2.5f;
+    static final float RING_WIDTH_DP = 2.5f;
+    static final int RING_COLOR = 0xFFFF4E45;
+    static final int RING_TRACK_COLOR = 0x2EFFFFFF;
 
     private final Activity activity;
-    private final ViewGroup page;
+    final ViewGroup page;
     private final int miniPlayerId;
     private final int artId;
-    private final int spacerId, metadataId, titleId, subtitleId, routeId, askId, playId;
+    private final int spacerId, metadataId, topSectionId, titleId, subtitleId, routeId, askId, playId;
     private final int pagerId, swipeTitleId, swipeSubtitleId, swipeThumbId;
     /** Morphe Patches' previous and next buttons in the mini player (Miniplayer previous and next buttons), if included. */
     private final int previousId, nextId;
+    /** The buttons' descriptions for TalkBack. */
+    private final String previousLabel, nextLabel, playLabel, pauseLabel;
     /** The album art: a card YouTube Music grows from the mini player into the full player. */
-    private View art;
+    View art;
     /** 1 for a round thumbnail, 0 for YouTube Music's own corners (the full player's art). */
     private float artRound = -1f;
     private final android.graphics.Outline artOutline = new android.graphics.Outline();
@@ -97,17 +94,17 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             out.setRoundRect(0, 0, w, h, radius);
         }
     };
-    private final float density;
-    private final LiquidGlassDrawable glass;
+    final float density;
+    final LiquidGlassDrawable glass;
     private final LiquidGlassDrawable chipGlass;
-    private final Background background = new Background();
+    private final MiniPlayerBackground background = new MiniPlayerBackground(this);
     /** The glass bar above the tabs: title and artist, then previous, play/pause and next. */
     private final android.widget.LinearLayout chip;
     /** The glass tab bar, when the chip sits beside it (its elevation sets the drawing order). */
     private View tabBar;
     private TextView chipText;
     private android.widget.ImageButton playButton;
-    private final Glyph playGlyph = new Glyph(Glyph.PLAY);
+    private final MiniPlayerGlyph playGlyph = new MiniPlayerGlyph(this, MiniPlayerGlyph.PLAY);
     private View miniPlayer;
     /** When the glass was last redrawn for what's behind it (uptime ms). */
     private long lastRefresh;
@@ -120,52 +117,72 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         dockPending = true;
         lookupsStale = true;
         fabStale = true;
+        listsStale = true;
     };
     /** Views of YouTube Music's this hid for the capsule, shown again when it undocks. */
     private final ArrayList<View> hidden = new ArrayList<>();
-    private boolean docked;
+    boolean docked;
     private CharSequence chipTitle, chipSubtitle;
     private final FullPlayerGlass fullGlass;
     /** When the full player's blurred art was last redrawn (uptime ms). */
     private long lastBackdrop;
     private final int pageBackgroundId, thumbnailId;
-    private View pageBackground, thumbnail;
+    View pageBackground, thumbnail;
     /** The cover image the backdrop was last drawn from. */
     private Drawable lastCover;
     /** A layout pass since the full player's glass last looked; kept apart from {@link #layoutChanged}. */
     private boolean fullLayoutChanged = true;
     private long lastFullLayout;
-    /** YouTube Music's floating button (the Library's New), and the bottom margins it had. */
-    private final int fabId;
-    private View fab;
+    /**
+     * YouTube Music's floating buttons (the Library's New, a playlist's Play), and the bottom
+     * margins they had.
+     */
+    private final int[] fabIds;
+    private final View[] fabs;
     private final java.util.WeakHashMap<View, Integer> fabMargins = new java.util.WeakHashMap<>();
     /** Where the chip's top was when the floating button was last placed, and whether to look again. */
     private int fabChipTop = Integer.MIN_VALUE;
     private boolean fabStale = true;
+    /** YouTube Music's content views (fragment_container), whose lists end under the glass. */
+    private final int contentId;
+    /** Each padded list's own bottom padding and the one it was given. */
+    private final java.util.WeakHashMap<View, int[]> listPads = new java.util.WeakHashMap<>();
+    private final ArrayList<View> lists = new ArrayList<>();
+    /** Where the glass's top was when the lists were last padded, and whether to look again. */
+    private int listsFor = Integer.MIN_VALUE;
+    private boolean listsStale = true;
 
     MiniPlayerGlass(Activity activity, ViewGroup page, int miniPlayerId, int artId) {
         this.activity = activity;
         this.page = page;
         this.miniPlayerId = miniPlayerId;
         this.artId = artId;
-        this.spacerId = LiquidGlassNavBarPatch.id(activity, "mini_player_watch_fragment_spacer");
-        this.metadataId = LiquidGlassNavBarPatch.id(activity, "mini_player_metadata");
-        this.fabId = LiquidGlassNavBarPatch.id(activity, "floating_action_button");
-        this.titleId = LiquidGlassNavBarPatch.id(activity, "mini_player_title");
-        this.subtitleId = LiquidGlassNavBarPatch.id(activity, "mini_player_subtitle");
-        this.routeId = LiquidGlassNavBarPatch.id(activity, "mini_player_media_route_container");
-        this.askId = LiquidGlassNavBarPatch.id(activity, "mini_player_ask_music_global_entry_button");
-        this.playId = LiquidGlassNavBarPatch.id(activity, "mini_player_play_pause_replay_button");
-        this.pagerId = LiquidGlassNavBarPatch.id(activity, "mini_player_view_pager_container");
-        this.swipeTitleId = LiquidGlassNavBarPatch.id(activity, "swipeable_mini_player_title");
-        this.swipeSubtitleId = LiquidGlassNavBarPatch.id(activity, "swipeable_mini_player_subtitle");
-        this.swipeThumbId = LiquidGlassNavBarPatch.id(activity, "swipeable_mini_player_thumbnail_container");
-        this.previousId = LiquidGlassNavBarPatch.id(activity, "mini_player_previous_button");
-        this.nextId = LiquidGlassNavBarPatch.id(activity, "mini_player_next_button");
+        this.spacerId = Res.id(activity, "mini_player_watch_fragment_spacer");
+        this.metadataId = Res.id(activity, "mini_player_metadata");
+        this.topSectionId = Res.id(activity, "player_top_section");
+        this.fabIds = new int[]{Res.id(activity, "floating_action_button"),
+                Res.id(activity, "extended_floating_action_button")};
+        this.fabs = new View[fabIds.length];
+        this.contentId = Res.id(activity, "fragment_container");
+        this.titleId = Res.id(activity, "mini_player_title");
+        this.subtitleId = Res.id(activity, "mini_player_subtitle");
+        this.routeId = Res.id(activity, "mini_player_media_route_container");
+        this.askId = Res.id(activity, "mini_player_ask_music_global_entry_button");
+        this.playId = Res.id(activity, "mini_player_play_pause_replay_button");
+        this.pagerId = Res.id(activity, "mini_player_view_pager_container");
+        this.swipeTitleId = Res.id(activity, "swipeable_mini_player_title");
+        this.swipeSubtitleId = Res.id(activity, "swipeable_mini_player_subtitle");
+        this.swipeThumbId = Res.id(activity, "swipeable_mini_player_thumbnail_container");
+        this.previousId = Res.id(activity, "mini_player_previous_button");
+        this.nextId = Res.id(activity, "mini_player_next_button");
         this.density = page.getResources().getDisplayMetrics().density;
-        this.sheetId = LiquidGlassNavBarPatch.id(activity, "player_bottom_sheet");
-        this.pageBackgroundId = LiquidGlassNavBarPatch.id(activity, "player_page_background");
-        this.thumbnailId = LiquidGlassNavBarPatch.id(activity, "player_thumbnail");
+        this.previousLabel = label("accessibility_previous_track_enabled", "Previous");
+        this.nextLabel = label("accessibility_next_track_enabled", "Next");
+        this.playLabel = label("accessibility_play", "Play");
+        this.pauseLabel = label("accessibility_pause", "Pause");
+        this.sheetId = Res.id(activity, "player_bottom_sheet");
+        this.pageBackgroundId = Res.id(activity, "player_page_background");
+        this.thumbnailId = Res.id(activity, "player_thumbnail");
         this.fullGlass = new FullPlayerGlass(activity, page, canvas -> background.drawUnder(canvas));
         this.glass = new LiquidGlassDrawable(page, density, NavbarStyle::miniPlayer);
         glass.setCallback(background);
@@ -203,7 +220,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             // Lightweight glass: the tab bar's glass draws this one too while both rest, from one
             // blurred backdrop (see LiquidGlassDrawable.shareBackdrop).
             if (bar.getBackground() instanceof LiquidGlassDrawable) {
-                LiquidGlassDrawable.shareBackdrop((LiquidGlassDrawable) bar.getBackground(), chipGlass);
+                LightweightGlass.shareBackdrop((LiquidGlassDrawable) bar.getBackground(), chipGlass);
             }
         } else if (page.getParent() instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) page.getParent();
@@ -230,8 +247,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * song), then the buttons.
      */
     private android.widget.LinearLayout makeChip() {
-        android.widget.LinearLayout bar = new SwipeChip(page.getContext());
+        android.widget.LinearLayout bar = new MiniPlayerChip(this, page.getContext());
         bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        // The buttons stay next to the docked art, which is right of the tabs in any language.
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, 0, dp(4), 0);
         bar.setVisibility(View.GONE);
@@ -255,17 +274,11 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         bar.addView(box, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         chipText = text;
 
-        View previous = button(new Glyph(Glyph.PREVIOUS), "Previous", v -> {
-            MediaController c = controller();
-            if (c != null) c.getTransportControls().skipToPrevious();
-        });
+        View previous = button(new MiniPlayerGlyph(this, MiniPlayerGlyph.PREVIOUS), previousLabel, v -> skip(false));
         bar.addView(previous);
-        playButton = button(playGlyph, "Play", v -> togglePlay());
+        playButton = button(playGlyph, playLabel, v -> togglePlay());
         bar.addView(playButton);
-        View next = button(new Glyph(Glyph.NEXT), "Next", v -> {
-            MediaController c = controller();
-            if (c != null) c.getTransportControls().skipToNext();
-        });
+        View next = button(new MiniPlayerGlyph(this, MiniPlayerGlyph.NEXT), nextLabel, v -> skip(true));
         bar.addView(next);
         // A long press skips back or forward within the song instead (Player tweaks); without
         // that, it's an ordinary tap when the finger lifts.
@@ -293,6 +306,39 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         button.setOnClickListener(click);
         button.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(BUTTON_SIZE_DP), dp(BUTTON_SIZE_DP)));
         return button;
+    }
+
+    /**
+     * To the next or the previous song through the media session; without one, through the mini
+     * player's own previous and next buttons (Morphe Patches' Miniplayer previous and next
+     * buttons), if it has them.
+     */
+    private void skip(boolean next) {
+        MediaController c = controller();
+        if (c != null) {
+            if (next) c.getTransportControls().skipToNext();
+            else c.getTransportControls().skipToPrevious();
+        } else {
+            int id = next ? nextId : previousId;
+            View button = id == 0 ? null : page.findViewById(id);
+            if (button != null) button.performClick();
+        }
+        // Read the new song soon, for its title.
+        nextRead = SystemClock.uptimeMillis() + 150;
+    }
+
+    /**
+     * YouTube Music's own words for the buttons (its mini player's play button uses the same),
+     * in the app's language; {@code fallback} if it doesn't have them.
+     */
+    private String label(String name, String fallback) {
+        android.content.res.Resources res = activity.getResources();
+        int id = Res.id(activity, name, "string");
+        try {
+            return id != 0 ? res.getString(id) : fallback;
+        } catch (Throwable t) {
+            return fallback;
+        }
     }
 
     /**
@@ -331,90 +377,6 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         nextRead = SystemClock.uptimeMillis() + 150;
     }
 
-    /** The buttons' white glyphs: previous, play, pause, next. */
-    private final class Glyph extends Drawable {
-        static final int PREVIOUS = 0, PLAY = 1, PAUSE = 2, NEXT = 3;
-        private int kind;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Path path = new android.graphics.Path();
-
-        Glyph(int kind) {
-            this.kind = kind;
-            paint.setColor(Color.WHITE);
-        }
-
-        void setKind(int kind) {
-            if (this.kind == kind) return;
-            this.kind = kind;
-            invalidateSelf();
-        }
-
-        @Override
-        public int getIntrinsicWidth() {
-            return dp(24);
-        }
-
-        @Override
-        public int getIntrinsicHeight() {
-            return dp(24);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            float u = b.width() / 24f;
-            canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.scale(u, u);
-            path.reset();
-            switch (kind) {
-                case PLAY:
-                    path.moveTo(7f, 4.5f);
-                    path.lineTo(19.5f, 12f);
-                    path.lineTo(7f, 19.5f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    break;
-                case PAUSE:
-                    canvas.drawRoundRect(6f, 5f, 10f, 19f, 1f, 1f, paint);
-                    canvas.drawRoundRect(14f, 5f, 18f, 19f, 1f, 1f, paint);
-                    break;
-                case NEXT:
-                    path.moveTo(5f, 6f);
-                    path.lineTo(14.5f, 12f);
-                    path.lineTo(5f, 18f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    canvas.drawRoundRect(16f, 6f, 18.5f, 18f, 1f, 1f, paint);
-                    break;
-                default:
-                    path.moveTo(19f, 6f);
-                    path.lineTo(9.5f, 12f);
-                    path.lineTo(19f, 18f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    canvas.drawRoundRect(5.5f, 6f, 8f, 18f, 1f, 1f, paint);
-                    break;
-            }
-            canvas.restore();
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-    }
-
     /** Wraps whatever background YouTube Music gave the page (it may set a new one). */
     private void adoptBackground() {
         Drawable current = page.getBackground();
@@ -450,7 +412,9 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             trackSheet();
             // Not with the queue sheet up: YouTube Music makes the mini player the bar above it
             // (cover, title, pause), laid out for its own full width.
-            boolean dock = Dock.resting && Dock.rightInset >= 0 && page.getWidth() > 0 && !pulled;
+            // Nor without the album art's view: there'd be nothing to put in the slot.
+            boolean dock = Dock.resting && Dock.rightInset >= 0 && page.getWidth() > 0 && !pulled && art != null
+                    && dockFits();
             if (mini != null && dock != docked) {
                 docked = dock;
                 dockPending = true;
@@ -518,6 +482,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                 hideChip();
                 Dock.capsuleShown = false;
                 keepFabClear();
+                padLists();
                 return true;
             }
             if (docked) dock(mini);
@@ -538,11 +503,14 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                 v = (View) p;
             }
             int l = Math.round(left), t = Math.round(top);
+            // Docked, the slot's width: on wide screens YouTube Music gives the mini player a
+            // fixed width (the page's), which the margins only move.
+            int miniWidth = docked ? Math.min(mini.getWidth(), dp(Dock.widthDp())) : mini.getWidth();
             int glassTop = t + dp(Dock.TOP_INSET_DP);
             // Docked, the mini player's margins place it; otherwise the card keeps 8dp from the edges.
             int side = docked ? 0 : dp(NavbarStyle.miniPlayer().sideMarginDp);
             glass.setPillInsets(l + side, glassTop,
-                    page.getWidth() - (l + mini.getWidth()) + side,
+                    page.getWidth() - (l + miniWidth) + side,
                     page.getHeight() - (t + mini.getHeight()));
 
             // Where the capsule is on screen, for the edge blur to leave it clear.
@@ -550,19 +518,21 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             if (docked) {
                 page.getLocationOnScreen(location);
                 Dock.capsule.set(location[0] + l, location[1] + glassTop,
-                        location[0] + l + mini.getWidth(), location[1] + t + mini.getHeight());
+                        location[0] + l + miniWidth, location[1] + t + mini.getHeight());
             }
 
             if (docked) {
-                placeChip(shown, glassTop, page.getWidth() - (l + mini.getWidth()));
+                placeChip(shown, glassTop, page.getWidth() - (l + miniWidth));
             } else {
                 hideChip();
             }
             keepFabClear();
+            padLists();
 
-            // What's behind can only have moved while a finger is down or content scrolls, with a
-            // layout pass, or when the glass itself moved (the player sheet being dragged, the
-            // docking slide); otherwise once a second (which also moves the progress ring on).
+            // What's behind can only have moved while a finger is down or content scrolls, when
+            // something the recording keeps as it was changed, or when the glass itself moved
+            // (the player sheet being dragged, the docking slide); otherwise once a second (which
+            // also moves the progress ring on).
             // (Every frame kept the app drawing nonstop.)
             long now = SystemClock.uptimeMillis();
             page.getLocationInWindow(location);
@@ -572,8 +542,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             boolean moved = location[0] != lastPosition[0] || location[1] != lastPosition[1]
                     || l != lastPosition[2] || t != lastPosition[3]
                     || chipX != lastPosition[4] || chipY != lastPosition[5];
-            if (layoutChanged || Interaction.moving(now) || moved || now - lastRefresh > 1000) {
-                layoutChanged = false;
+            // Something under the glass that the recording keeps as it was changed (see LayoutWatch).
+            boolean changed = page.getParent() instanceof ViewGroup
+                    ? layoutWatch.changed((ViewGroup) page.getParent(), page, watchArea(location[1] + t, mini))
+                    : layoutChanged;
+            layoutChanged = false;
+            if (changed || Interaction.moving(now) || moved || now - lastRefresh > 1000) {
                 lastRefresh = now;
                 lastPosition[0] = location[0];
                 lastPosition[1] = location[1];
@@ -585,11 +559,26 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                 glass.refreshBackdrop();
                 if (chipShown) chipGlass.refreshBackdrop();
             }
+            // On a still page nothing else may draw: a second after the last frame, one more
+            // moves the ring on (and the play button follows a pause from elsewhere).
+            page.removeCallbacks(tick);
+            if (Dock.capsuleShown && isPlaying()) page.postDelayed(tick, 1000);
         } catch (Throwable t) {
             page.getViewTreeObserver().removeOnPreDrawListener(this);
             Log.e(LiquidGlassNavBarPatch.TAG, "Disabling mini player glass", t);
         }
         return true;
+    }
+
+    private final LayoutWatch layoutWatch = new LayoutWatch();
+    private final android.graphics.Rect watchArea = new android.graphics.Rect();
+    /** Draws the page again while a song plays and nothing else does (see onPreDraw). */
+    private final Runnable tick = () -> background.invalidateSelf();
+
+    /** The mini player's row in the window, the chip's row above it included. */
+    private android.graphics.Rect watchArea(int miniTop, View mini) {
+        watchArea.set(0, miniTop - dp(96), page.getRootView().getWidth(), miniTop + mini.getHeight());
+        return watchArea;
     }
 
     /** The player is on screen (collapsed or open), not hidden below it. */
@@ -605,7 +594,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * the title and the buttons).
      */
     private void dock(View mini) {
-        int right = Dock.rightInset;
+        int right = dockRightMargin();
         int left = page.getWidth() - right - dp(Dock.widthDp());
         setMargins(mini, left, right);
         View pager = lookup(page, pagerId);
@@ -631,9 +620,39 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         // player would sit over the art.
         hide(lookup(mini, previousId));
         hide(lookup(mini, nextId));
+        // YouTube Music's progress line along the mini player's bottom (a seek bar beside it,
+        // as wide as the page): it showed under the bar's rounded ends. The ring has the
+        // progress.
+        View topSection = lookup(page, topSectionId);
+        if (topSection instanceof ViewGroup) hideSeekBars((ViewGroup) topSection, mini, 0);
         // Some versions show a swipeable pager of songs over the mini player instead: keep it
         // to the album art's slot.
         if (pagerShown) dockPagerItems((ViewGroup) pager);
+    }
+
+    /**
+     * The docked player's right margin in the page: where the bar's pill would end (see
+     * Dock.rightInset, from the bar's container's right edge), less the part of the container
+     * the page doesn't reach (a page narrower than the screen, as in landscape).
+     */
+    private int dockRightMargin() {
+        return Dock.rightInset - pageRightGap();
+    }
+
+    /** From the page's right edge to the right edge of the tab bar's container, in px. */
+    private int pageRightGap() {
+        View container = tabBar != null && tabBar.getParent() instanceof View ? (View) tabBar.getParent() : null;
+        if (container == null) return 0;
+        container.getLocationInWindow(location);
+        int containerRight = location[0] + container.getWidth();
+        page.getLocationInWindow(location);
+        return containerRight - (location[0] + page.getWidth());
+    }
+
+    /** Whether the docked player fits in the page where the bar leaves room for it. */
+    private boolean dockFits() {
+        int right = dockRightMargin();
+        return right >= 0 && page.getWidth() - right - dp(Dock.widthDp()) >= 0;
     }
 
     /** Set by a layout pass (and on docking): {@link #dock} checks the mini player's parts again. */
@@ -658,6 +677,31 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         View found = root.findViewById(id);
         lookups.put(id, found);
         return found;
+    }
+
+    /** Hides the seek bars under {@code group}, leaving out {@code skip}'s views. */
+    private void hideSeekBars(ViewGroup group, View skip, int depth) {
+        if (depth > 3) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child == skip) continue;
+            if (child instanceof ViewGroup) {
+                hideSeekBars((ViewGroup) child, skip, depth + 1);
+            } else if (child instanceof android.widget.ProgressBar || isSeekBar(child)) {
+                hide(child);
+            }
+        }
+    }
+
+    /** YouTube Music's own progress line is a plain view that only tells TalkBack it's a seek bar. */
+    private static boolean isSeekBar(View view) {
+        android.view.accessibility.AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+        try {
+            CharSequence role = info.getClassName();
+            return role != null && "android.widget.SeekBar".contentEquals(role);
+        } finally {
+            info.recycle();
+        }
     }
 
     private void dockPagerItems(ViewGroup group) {
@@ -716,7 +760,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         float[] parent = offsetInPage((View) a.getParent());
         if (frame == null || parent == null) return;
         float size = dp(ART_SIZE_DP);
-        float[] slot = {frame[0] + dp(ART_PADDING_DP), frame[1] + (mini.getHeight() - size) / 2f};
+        // Centred on the capsule (and the tab bar's pill beside it): the mini player's lower
+        // part, below the glass's top inset.
+        int inset = dp(Dock.TOP_INSET_DP);
+        float[] slot = {frame[0] + dp(ART_PADDING_DP), frame[1] + inset + (mini.getHeight() - inset - size) / 2f};
 
         float w = a.getWidth(), h = a.getHeight();
         float px = a.getPivotX(), py = a.getPivotY();
@@ -765,10 +812,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         return new float[]{x, y};
     }
 
-    /** Back to YouTube Music's full width mini player. */
     /** The undocked mini player's art slot is closed (see onPreDraw). */
     private boolean spacerClosed;
 
+    /** Back to YouTube Music's full width mini player. */
     private void undock(View mini) {
         releaseArt();
         setMargins(mini, 0, 0);
@@ -844,17 +891,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             chipGlass.invalidateSelf();
         }
         boolean playing = isPlaying();
-        playGlyph.setKind(playing ? Glyph.PAUSE : Glyph.PLAY);
-        playButton.setContentDescription(playing ? "Pause" : "Play");
-        // As wide as the tab bar and the docked art together.
-        int width = page.getWidth() - Dock.leftInset - capsuleRightInset;
-        ViewGroup.LayoutParams lp = chip.getLayoutParams();
-        if (lp != null && width > 0 && lp.width != width) {
-            lp.width = width;
-            chip.setLayoutParams(lp);
-        }
-        int w = chip.getWidth(), h = chip.getHeight();
-        if (w == 0 || h == 0) return;
+        playGlyph.setKind(playing ? MiniPlayerGlyph.PAUSE : MiniPlayerGlyph.PLAY);
+        playButton.setContentDescription(playing ? pauseLabel : playLabel);
         // The chip is laid out at its parent's top left; the translation places it over the
         // capsule, following the page as it slides.
         float px = page.getLeft() + page.getTranslationX(), py = page.getTop() + page.getTranslationY();
@@ -863,19 +901,31 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             px += v.getLeft() + v.getTranslationX();
             py += v.getTop() + v.getTranslationY();
         }
+        // As wide as the tab bar and the docked art together: from the pill's left end (in the
+        // bar's container, the chip's parent) to the capsule's right end.
+        int width = Math.round(px) + page.getWidth() - capsuleRightInset - Dock.leftInset;
+        ViewGroup.LayoutParams lp = chip.getLayoutParams();
+        if (lp != null && width > 0 && lp.width != width) {
+            lp.width = width;
+            chip.setLayoutParams(lp);
+        }
+        int w = chip.getWidth(), h = chip.getHeight();
+        if (w == 0 || h == 0) return;
         float x = px + page.getWidth() - capsuleRightInset - w - chip.getLeft();
         float y = py + capsuleTop - dp(CHIP_GAP_DP) - h - chip.getTop();
         if (chip.getTranslationX() != x) chip.setTranslationX(x);
         if (chip.getTranslationY() != y) chip.setTranslationY(y);
+        chip.getLocationOnScreen(location);
+        Dock.songBarTop = location[1];
     }
 
     /**
-     * YouTube Music keeps its floating button (the Library's New) clear of its own mini player,
-     * not of the glass bar above the tabs: a larger bottom margin lifts it above the bar while
-     * that shows, and its own margin comes back once the player is gone.
+     * YouTube Music keeps its floating buttons (the Library's New, a playlist's Play) clear of
+     * its own mini player, not of the glass bar above the tabs: a larger bottom margin lifts
+     * them above the bar while that shows, and their own margin comes back once the player is
+     * gone.
      */
     private void keepFabClear() {
-        if (fabId == 0) return;
         boolean chipShown = chip.getVisibility() == View.VISIBLE && chip.getHeight() > 0;
         // With the player open the button is out of sight: left where it is.
         if (!chipShown && Dock.playerShown) return;
@@ -887,7 +937,14 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         if (!fabStale && chipTop == fabChipTop) return;
         fabStale = false;
         fabChipTop = chipTop;
-        if (fab == null || !fab.isAttachedToWindow()) fab = page.getRootView().findViewById(fabId);
+        for (int i = 0; i < fabIds.length; i++) {
+            if (fabIds[i] == 0) continue;
+            if (fabs[i] == null || !fabs[i].isAttachedToWindow()) fabs[i] = page.getRootView().findViewById(fabIds[i]);
+            liftFab(fabs[i], chipShown, chipTop);
+        }
+    }
+
+    private void liftFab(View fab, boolean chipShown, int chipTop) {
         if (fab == null || !(fab.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
         ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fab.getLayoutParams();
         Integer own = fabMargins.get(fab);
@@ -908,7 +965,82 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         }
     }
 
+    /**
+     * The content runs on under the glass, but YouTube Music's lists only leave room at their
+     * end for its own mini player: their last rows and footers stayed under the tab bar and the
+     * glass bar above it. Each list that reaches under them gets enough bottom padding to scroll
+     * its end clear of them, and draws into that padding, so it still runs on under the glass.
+     */
+    private void padLists() {
+        View bar = tabBar;
+        // Not while the bar slides away or hides (the player opening): only the player shows.
+        if (contentId == 0 || bar == null || !bar.isShown() || bar.getTranslationY() != 0f) return;
+        bar.getLocationOnScreen(location);
+        int top = Math.min(location[1] + Dock.barPadTop, Dock.songBarTop);
+        if (!listsStale && top == listsFor) return;
+        listsStale = false;
+        listsFor = top;
+        View content = page.getRootView().findViewById(contentId);
+        if (!(content instanceof ViewGroup)) return;
+        lists.clear();
+        findLists((ViewGroup) content, top, 0);
+        for (View list : lists) {
+            list.getLocationOnScreen(location);
+            int need = location[1] + list.getHeight() - top + dp(CHIP_GAP_DP);
+            int current = list.getPaddingBottom();
+            int[] pad = listPads.get(list);
+            if (pad == null) {
+                pad = new int[]{current, current};
+                listPads.put(list, pad);
+            } else if (current != pad[1]) {
+                // YouTube Music set its own since.
+                pad[0] = current;
+            }
+            pad[1] = Math.max(pad[0], need);
+            if (current == pad[1]) continue;
+            if (list instanceof ViewGroup && ((ViewGroup) list).getClipToPadding()) {
+                ((ViewGroup) list).setClipToPadding(false);
+            }
+            list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), pad[1]);
+        }
+    }
+
+    /**
+     * The innermost vertical lists under {@code group} that reach under the glass (below
+     * {@code top}): a list holding another such list (a pager of tabs) is left alone.
+     */
+    private boolean findLists(ViewGroup group, int top, int depth) {
+        if (depth > 30) return false;
+        boolean found = false;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE || !(child instanceof ViewGroup)) continue;
+            boolean inner = findLists((ViewGroup) child, top, depth + 1);
+            if (!inner && isVerticalList(child, top)) {
+                lists.add(child);
+                inner = true;
+            }
+            found |= inner;
+        }
+        return found;
+    }
+
+    private boolean isVerticalList(View view, int top) {
+        CharSequence role = view.getAccessibilityClassName();
+        if (role == null) return false;
+        String name = role.toString();
+        if (!name.endsWith("RecyclerView") && !name.endsWith("ListView")) return false;
+        // Pagers of tabs and carousels scroll sideways; a list inside a list's rows (a shelf)
+        // doesn't scroll at all.
+        if (view.canScrollHorizontally(1) || view.canScrollHorizontally(-1)) return false;
+        if (!view.canScrollVertically(1) && !view.canScrollVertically(-1)) return false;
+        if (view.getHeight() < page.getRootView().getHeight() / 3) return false;
+        view.getLocationOnScreen(location);
+        return location[1] + view.getHeight() > top;
+    }
+
     private void hideChip() {
+        Dock.songBarTop = Integer.MAX_VALUE;
         if (chip.getVisibility() == View.GONE) return;
         chip.setVisibility(View.GONE);
         // A swipe left halfway: the title back in its place for the next time.
@@ -934,7 +1066,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private final Runnable slideTitleIn = this::slideTitleIn;
 
     /** The title follows the finger, fading as it goes. */
-    private void dragTitle(float dx) {
+    void dragTitle(float dx) {
         chipText.animate().cancel();
         float w = Math.max(1, chipText.getWidth());
         chipText.setTranslationX(dx);
@@ -945,7 +1077,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * Past a quarter of the title's width, or flung, the swipe changes the song; otherwise the
      * title goes back.
      */
-    private void endSwipe(float dx, float velocityX) {
+    void endSwipe(float dx, float velocityX) {
         float w = Math.max(1, chipText.getWidth());
         float fling = 600 * density;
         int skip = 0;
@@ -965,8 +1097,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         } else {
             // A few seconds into a song YouTube Music's previous starts it over (as its button
             // does). Its own mini player's swipe goes to the song before: from the start, so
-            // does this.
-            if (position() > 2500) c.getTransportControls().seekTo(0);
+            // does this, whatever YouTube Music's own threshold is.
+            if (position() > 0) c.getTransportControls().seekTo(0);
             c.getTransportControls().skipToPrevious();
         }
         // Read the new song soon, for its title.
@@ -977,7 +1109,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         chipText.animate()
                 .translationX(-skip * w * 0.5f)
                 .alpha(0f)
-                .setDuration(120)
+                .setDuration(Motion.FAST)
                 .setInterpolator(new android.view.animation.AccelerateInterpolator())
                 .withEndAction(() -> {
                     titleOut = false;
@@ -989,11 +1121,11 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     /** Back to its place, as it was. */
-    private void settleTitle() {
+    void settleTitle() {
         chipText.animate()
                 .translationX(0f)
                 .alpha(1f)
-                .setDuration(180)
+                .setDuration(Motion.SHORT)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
                 .start();
     }
@@ -1013,112 +1145,6 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         if (pendingSkip == 0) return;
         if (titleOut) titleChanged = true;
         else slideTitleIn();
-    }
-
-    /**
-     * The glass bar's layout, which also takes a sideways swipe. Taps go on to the title and the
-     * buttons as before: only a finger moving sideways past the touch slop becomes a swipe (they
-     * get a cancel then).
-     */
-    private final class SwipeChip extends android.widget.LinearLayout {
-        private final int slop;
-        private float downX, downY;
-        private boolean swiping;
-        private android.view.VelocityTracker velocity;
-
-        SwipeChip(android.content.Context context) {
-            super(context);
-            slop = android.view.ViewConfiguration.get(context).getScaledTouchSlop();
-        }
-
-        @Override
-        public boolean onInterceptTouchEvent(android.view.MotionEvent event) {
-            switch (event.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    down(event);
-                    return false;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    track(event);
-                    return startsSwipe(event);
-                case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    recycle();
-                    return false;
-                default:
-                    return false;
-            }
-        }
-
-        @Override
-        public boolean onTouchEvent(android.view.MotionEvent event) {
-            switch (event.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    // Only on the glass between the title and the buttons: kept, for a swipe.
-                    down(event);
-                    return true;
-                case android.view.MotionEvent.ACTION_MOVE:
-                    track(event);
-                    if (!swiping) startsSwipe(event);
-                    if (swiping) dragTitle(event.getX() - downX);
-                    return true;
-                case android.view.MotionEvent.ACTION_UP:
-                    track(event);
-                    if (swiping) {
-                        float vx = 0f;
-                        if (velocity != null) {
-                            velocity.computeCurrentVelocity(1000);
-                            vx = velocity.getXVelocity();
-                        }
-                        endSwipe(event.getX() - downX, vx);
-                    }
-                    swiping = false;
-                    recycle();
-                    return true;
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    if (swiping) settleTitle();
-                    swiping = false;
-                    recycle();
-                    return true;
-                default:
-                    return true;
-            }
-        }
-
-        private void down(android.view.MotionEvent event) {
-            downX = event.getX();
-            downY = event.getY();
-            swiping = false;
-            recycle();
-            track(event);
-        }
-
-        /** Whether the finger has moved far enough sideways (more than up or down) to swipe. */
-        private boolean startsSwipe(android.view.MotionEvent event) {
-            if (swiping) return true;
-            float dx = event.getX() - downX, dy = event.getY() - downY;
-            if (Math.abs(dx) <= slop || Math.abs(dx) <= Math.abs(dy) * 1.5f) return false;
-            swiping = true;
-            // The title starts moving from here, without a jump.
-            downX += Math.signum(dx) * slop;
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            return true;
-        }
-
-        private void track(android.view.MotionEvent event) {
-            if (velocity == null) velocity = android.view.VelocityTracker.obtain();
-            // In the screen's coordinates: the bar can move under the finger.
-            android.view.MotionEvent copy = android.view.MotionEvent.obtain(event);
-            copy.setLocation(event.getRawX(), event.getRawY());
-            velocity.addMovement(copy);
-            copy.recycle();
-        }
-
-        private void recycle() {
-            if (velocity != null) {
-                velocity.recycle();
-                velocity = null;
-            }
-        }
     }
 
     /** Copies the title and artist from YouTube Music's mini player; false if there's no title. */
@@ -1150,10 +1176,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             int start = text.length();
             text.append(subtitle.toString());
             text.setSpan(new ForegroundColorSpan(0xA6FFFFFF), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            text.setSpan(new RelativeSizeSpan(12f / 13f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new RelativeSizeSpan(13f / 14f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         chipText.setText(text);
-        chipText.setContentDescription(subtitle == null ? title : title + ", " + subtitle);
+        chipText.setContentDescription(TextUtils.isEmpty(subtitle) ? title : title + ", " + subtitle);
         onTitleChanged();
         return true;
     }
@@ -1190,7 +1216,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * The full player's cover image (YouTube Music's thumbnail), or null (none yet). It may be
      * hidden: YouTube Music hides it for a moment while swiping between songs.
      */
-    private Drawable coverImage() {
+    Drawable coverImage() {
         if (thumbnail == null || !isInside(thumbnail)) {
             thumbnail = thumbnailId == 0 ? null : page.findViewById(thumbnailId);
         }
@@ -1206,6 +1232,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     /** Notes where the queue sheet rests while collapsed. */
     private void trackSheet() {
+        forgetSheetRestOnResize();
         if (sheet == null || !isInside(sheet)) sheet = sheetId == 0 ? null : page.findViewById(sheetId);
         if (sheet == null || !sheet.isShown()) return;
         sheet.getLocationInWindow(sheetAt);
@@ -1216,6 +1243,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     /** Whether the queue sheet is pulled up (a little or all the way). */
     private boolean sheetPulled() {
+        forgetSheetRestOnResize();
         if (sheet == null || !isInside(sheet)) sheet = sheetId == 0 ? null : page.findViewById(sheetId);
         if (sheet == null || !sheet.isShown() || sheetRest == Integer.MAX_VALUE) return false;
         sheet.getLocationInWindow(sheetAt);
@@ -1225,6 +1253,20 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
     /** The sheet's top while collapsed, in the page's coordinates. */
     private int sheetRest = Integer.MAX_VALUE;
+    /** The page's size {@link #sheetRest} was seen at. */
+    private int sheetRestWidth, sheetRestHeight;
+
+    /**
+     * YouTube Music handles rotation and window resizes itself, keeping these views: in a page
+     * of another size the sheet rests elsewhere (higher in landscape, which read as pulled up
+     * and undocked the player), so its rest is looked for again.
+     */
+    private void forgetSheetRestOnResize() {
+        if (page.getWidth() == sheetRestWidth && page.getHeight() == sheetRestHeight) return;
+        sheetRestWidth = page.getWidth();
+        sheetRestHeight = page.getHeight();
+        sheetRest = Integer.MAX_VALUE;
+    }
 
     /**
      * Whether the player page is up in the top half of the screen. The mini player only shows
@@ -1262,8 +1304,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         return false;
     }
 
-    private int dp(float value) {
-        return Math.round(value * density);
+    int dp(float value) {
+        return Dims.dp(density, value);
     }
 
     // The song's progress, from YouTube Music's media session.
@@ -1296,7 +1338,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     /** How far into the song playback is, 0..1, or -1 if unknown. */
-    private float progress() {
+    float progress() {
         MediaController c = controller();
         if (c == null) return -1f;
         PlaybackState state = playbackState();
@@ -1320,32 +1362,14 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     /**
-     * The activity's media controller if YouTube Music set one, else one for the session its
-     * playback notification names (an app may read its own notifications). Looked up again
-     * every few seconds, since a new session can replace the old one.
+     * YouTube Music's media controller (see Playback). Looked up again every few seconds, since
+     * a new session can replace the old one; asked for on every frame, so kept in between.
      */
     private MediaController controller() {
         long now = SystemClock.uptimeMillis();
         if (now < nextLookup) return controller;
         nextLookup = now + (controller == null ? 3000 : 15000);
-        try {
-            MediaController c = activity.getMediaController();
-            if (c == null) {
-                NotificationManager nm = activity.getSystemService(NotificationManager.class);
-                if (nm != null) {
-                    for (StatusBarNotification sbn : nm.getActiveNotifications()) {
-                        Object token = sbn.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
-                        if (token instanceof MediaSession.Token) {
-                            c = new MediaController(activity, (MediaSession.Token) token);
-                            break;
-                        }
-                    }
-                }
-            }
-            controller = c;
-        } catch (Throwable t) {
-            Log.w(LiquidGlassNavBarPatch.TAG, "No media session for the progress ring", t);
-        }
+        controller = app.southstar21.extension.youtubemusic.player.Playback.controller(activity);
         return controller;
     }
 
@@ -1354,345 +1378,10 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
      * with lightweight glass (the settings menu's choice), and with Neutral player color on,
      * whose plain color is what was asked for behind the player.
      */
-    private static boolean ownBackground() {
+    static boolean ownBackground() {
         return app.southstar21.extension.youtubemusic.settings.Settings.lightweightGlass()
                 || app.southstar21.extension.youtubemusic.playercolor.PlayerColorPatch.isIncluded()
                 && app.southstar21.extension.youtubemusic.settings.Settings.playerColorEnabled();
     }
 
-    /**
-     * The page's background: the glass capsule (or card) and the progress ring over YouTube
-     * Music's own background, cross-faded.
-     */
-    private final class Background extends Drawable implements Drawable.Callback {
-        private Drawable original;
-        /** 1 while the mini player shows, 0 once the full player is open. */
-        private float glassAlpha = 1f;
-        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF ring = new RectF();
-
-        Background() {
-            ringPaint.setStyle(Paint.Style.STROKE);
-            ringPaint.setStrokeCap(Paint.Cap.ROUND);
-        }
-
-        void setOriginal(Drawable drawable) {
-            if (original != null) original.setCallback(null);
-            original = drawable == null ? null : drawable.mutate();
-            if (original != null) {
-                original.setCallback(this);
-                original.setBounds(getBounds());
-            }
-            invalidateSelf();
-        }
-
-        void setGlassAlpha(float alpha) {
-            if (alpha == glassAlpha) return;
-            glassAlpha = alpha;
-            invalidateSelf();
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            if (glassAlpha < 1f && ownBackground()) {
-                // Lightweight glass or a neutral player color: the full player keeps YouTube
-                // Music's own background, with no blurred cover recorded or drawn.
-                if (original != null) {
-                    original.setAlpha(Math.round((1f - glassAlpha) * 255));
-                    original.draw(canvas);
-                }
-            } else if (glassAlpha < 1f) {
-                // Under a full blurred cover YouTube Music's background can't be seen: not drawn
-                // (a whole screen less to paint each frame). It may have none (with the queue
-                // sheet up): the blurred cover is drawn all the same.
-                if (original != null && (glassAlpha > 0f || !hasBackdrop())) {
-                    original.setAlpha(Math.round((1f - glassAlpha) * 255));
-                    original.draw(canvas);
-                }
-                drawArtBackdrop(canvas, 1f - glassAlpha);
-            }
-            if (glassAlpha <= 0f) return;
-            // Docked, the album art stands alone, ringed by the progress: no glass behind it.
-            // The ring fades by its paint's alpha: a layer to fade it was an offscreen pass the
-            // size of the screen on every frame of the player opening and closing.
-            if (docked) {
-                drawRing(canvas, glassAlpha);
-                return;
-            }
-            // The glass card fades through a layer, only as large as the card.
-            int save = -1;
-            if (glassAlpha < 1f) {
-                RectF pill = glass.getPill();
-                save = canvas.saveLayerAlpha(pill.left - 2, pill.top - 2, pill.right + 2, pill.bottom + 2,
-                        Math.round(glassAlpha * 255));
-            }
-            glass.draw(canvas);
-            if (save >= 0) canvas.restoreToCount(save);
-        }
-
-        // The full player's backdrop: the album cover, blurred across the whole page. It's drawn
-        // small and scaled up, which blurs it cheaply, from the cover image itself (the cover's
-        // view is blank while a new song loads), and only when that image changes. Two of them,
-        // the new one fading in over the old.
-        private final android.graphics.RenderNode[] backdrops = new android.graphics.RenderNode[2];
-        /**
-         * The small cover each backdrop shows, blurred. The backdrops hold them in layers of
-         * their own (see Layers): the blur runs when a new cover is recorded, not wherever and
-         * whenever the backdrop is drawn (the page and each glass row show it).
-         */
-        private final android.graphics.RenderNode[] blurred = new android.graphics.RenderNode[2];
-        /**
-         * The same covers as finished bitmaps (where {@link BlurredCover} can make them): drawn
-         * wherever the backdrop shows, which a blur node would render again each time.
-         */
-        private final android.graphics.Bitmap[] bitmaps = new android.graphics.Bitmap[2];
-        private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        private int current;
-        private long fadeStart = -FADE_MS;
-        private static final long FADE_MS = 450;
-        private boolean backdropDirty = true;
-        private float backdropAlpha;
-
-        /** Records the backdrop again on the next draw, fading over from the old one. */
-        void refreshBackdrop() {
-            backdropDirty = true;
-            invalidateSelf();
-        }
-
-        boolean hasBackdrop() {
-            return bitmaps[current] != null
-                    || (backdrops[current] != null && backdrops[current].hasDisplayList());
-        }
-
-        /** Whether the new backdrop is still fading in. */
-        boolean fading() {
-            return SystemClock.uptimeMillis() - fadeStart < FADE_MS;
-        }
-
-        @android.annotation.SuppressLint("NewApi")
-        private void drawArtBackdrop(Canvas canvas, float alpha) {
-            View a = art;
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || !canvas.isHardwareAccelerated()
-                    || alpha <= 0f) return;
-            // Recording needs the cover laid out; painting what was recorded doesn't (YouTube Music
-            // lays the cover out again, empty for a few frames, as the queue sheet opens).
-            // The cover image too, when there is one: drawn at no size it left the backdrop empty.
-            boolean canRecord = coverImage() != null
-                    ? thumbnail.getWidth() > 0 && thumbnail.getHeight() > 0
-                    : a != null && a.getWidth() > 0 && a.getHeight() > 0;
-            if (!canRecord && !hasBackdrop()) return;
-            if (backdrops[0] == null) {
-                for (int i = 0; i < 2; i++) {
-                    blurred[i] = new android.graphics.RenderNode("FullPlayerCover");
-                    blurred[i].setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
-                            6 * density, 6 * density, android.graphics.Shader.TileMode.CLAMP));
-                    backdrops[i] = new android.graphics.RenderNode("FullPlayerBackdrop");
-                    backdrops[i].setUseCompositingLayer(true, null);
-                }
-            }
-            if (backdropDirty && canRecord) {
-                backdropDirty = false;
-                if (fading()) {
-                    // A second image while fading in (YouTube Music sets a first version, then the
-                    // full one): replaces the one fading in, the fade still starting from the old song.
-                    record(current, a);
-                } else {
-                    boolean had = hasBackdrop();
-                    current ^= 1;
-                    record(current, a);
-                    fadeStart = had ? SystemClock.uptimeMillis() : -FADE_MS;
-                }
-            }
-            backdropAlpha = alpha;
-            paintBackdrop(canvas);
-            if (fading()) invalidateSelf();
-        }
-
-        @android.annotation.SuppressLint("NewApi")
-        private void record(int index, View a) {
-            Rect b = getBounds();
-            int w = Math.max(1, b.width() / 8), h = Math.max(1, b.height() / 8);
-            android.graphics.RenderNode cover = blurred[index];
-            cover.setPosition(0, 0, w, h);
-            android.graphics.RecordingCanvas rc = cover.beginRecording(w, h);
-            try {
-                // Opaque whatever the cover holds: the backdrop is all that's behind the player.
-                rc.drawColor(Color.BLACK);
-                // Covering the page, centered, a little larger so the blur has no edges.
-                float side = Math.max(w, h) * 1.25f;
-                rc.save();
-                rc.translate(w / 2f, h / 2f);
-                drawCover(rc, a, side, side);
-                rc.restore();
-                // Darkened, so white text and glass stay legible over light covers (in the small
-                // drawing, not as a layer over the whole screen).
-                rc.drawColor(Color.argb(0x70, 0, 0, 0));
-            } finally {
-                cover.endRecording();
-            }
-            // Rendered once into a bitmap where that works; the node is only the fallback.
-            bitmaps[index] = BlurredCover.render(cover, w, h);
-            if (bitmaps[index] != null) {
-                cover.discardDisplayList();
-                backdrops[index].discardDisplayList();
-                return;
-            }
-            android.graphics.RenderNode backdrop = backdrops[index];
-            backdrop.setPosition(0, 0, w, h);
-            android.graphics.RecordingCanvas bc = backdrop.beginRecording(w, h);
-            try {
-                bc.drawRenderNode(cover);
-            } finally {
-                backdrop.endRecording();
-            }
-        }
-
-        /** The cover filling {@code w} x {@code h} centered on the origin, cropped to fit. */
-        private void drawCover(Canvas canvas, View a, float w, float h) {
-            // The image as its view shows it: video thumbnails come with black bars the view crops.
-            View image = coverImage() != null ? thumbnail : null;
-            if (image != null && image.getWidth() > 0 && image.getHeight() > 0) {
-                float s = Math.max(w / image.getWidth(), h / image.getHeight());
-                canvas.scale(s, s);
-                canvas.translate(-image.getWidth() / 2f, -image.getHeight() / 2f);
-                image.draw(canvas);
-                return;
-            }
-            // No image (a video): the cover's view as it is.
-            float s = Math.max(w / a.getWidth(), h / a.getHeight());
-            canvas.scale(s, s);
-            canvas.translate(-a.getWidth() / 2f, -a.getHeight() / 2f);
-            a.draw(canvas);
-        }
-
-        @android.annotation.SuppressLint("NewApi")
-        private void paintBackdrop(Canvas canvas) {
-            int now = current, before = current ^ 1;
-            if (backdropAlpha <= 0f || !drawable(now)) return;
-            float t = Math.min(1f, (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MS);
-            Rect b = getBounds();
-            if (t < 1f && drawable(before)) {
-                drawSlot(canvas, before, backdropAlpha, b);
-                drawSlot(canvas, now, backdropAlpha * t, b);
-            } else {
-                drawSlot(canvas, now, backdropAlpha, b);
-            }
-        }
-
-        private boolean drawable(int index) {
-            return bitmaps[index] != null || (backdrops[index] != null && backdrops[index].hasDisplayList());
-        }
-
-        @android.annotation.SuppressLint("NewApi")
-        private void drawSlot(Canvas canvas, int index, float alpha, Rect b) {
-            android.graphics.Bitmap bitmap = bitmaps[index];
-            if (bitmap != null) {
-                bitmapPaint.setAlpha(Math.round(alpha * 255));
-                canvas.drawBitmap(bitmap, null, b, bitmapPaint);
-                return;
-            }
-            backdrops[index].setAlpha(alpha);
-            drawScaled(canvas, backdrops[index], b);
-        }
-
-        @android.annotation.SuppressLint("NewApi")
-        private void drawScaled(Canvas canvas, android.graphics.RenderNode node, Rect b) {
-            int save = canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.scale(b.width() / (float) node.getWidth(), b.height() / (float) node.getHeight());
-            canvas.drawRenderNode(node);
-            canvas.restoreToCount(save);
-        }
-
-        /**
-         * What the full player's glass looks through: YouTube Music's background and the blurred
-         * art as last drawn, without recording anything again.
-         */
-        void drawUnder(Canvas canvas) {
-            boolean own = ownBackground();
-            if (original != null && glassAlpha < 1f && (own || glassAlpha > 0f || !hasBackdrop())) original.draw(canvas);
-            if (!own && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-                    && canvas.isHardwareAccelerated()) {
-                paintBackdrop(canvas);
-            }
-        }
-
-        private int withAlpha(int color, float alpha) {
-            return (color & 0x00FFFFFF) | (Math.round((color >>> 24) * alpha) << 24);
-        }
-
-        /** The progress ring around the round thumbnail, faded by {@code alpha}. */
-        private void drawRing(Canvas canvas, float alpha) {
-            View a = art;
-            if (a == null || a.getWidth() == 0 || a.getVisibility() != View.VISIBLE) return;
-            // No art (Player tweaks hides it), no ring around it.
-            if (Dock.widthDp() == 0) return;
-            float progress = progress();
-            if (progress < 0f) return;
-            float left = 0, top = 0;
-            for (View v = a; v != page; ) {
-                left += v.getLeft() + v.getTranslationX();
-                top += v.getTop() + v.getTranslationY();
-                ViewParent p = v.getParent();
-                if (!(p instanceof View)) return;
-                v = (View) p;
-            }
-            // The art's middle as drawn: scaled around its pivot, which needn't be its middle
-            // (Player tweaks moves it to resize the art).
-            float px = a.getPivotX(), py = a.getPivotY();
-            float cx = left + px + (a.getWidth() / 2f - px) * a.getScaleX();
-            float cy = top + py + (a.getHeight() / 2f - py) * a.getScaleY();
-            float r = Math.min(a.getWidth() * a.getScaleX(), a.getHeight() * a.getScaleY()) / 2f
-                    + RING_GAP_DP * density;
-            ring.set(cx - r, cy - r, cx + r, cy + r);
-            ringPaint.setStrokeWidth(RING_WIDTH_DP * density);
-            ringPaint.setColor(withAlpha(RING_TRACK_COLOR, alpha));
-            canvas.drawOval(ring, ringPaint);
-            if (progress > 0f) {
-                ringPaint.setColor(withAlpha(RING_COLOR, alpha));
-                canvas.drawArc(ring, -90f, 360f * progress, false, ringPaint);
-            }
-        }
-
-        @Override
-        protected void onBoundsChange(Rect bounds) {
-            glass.setBounds(bounds);
-            if (original != null) original.setBounds(bounds);
-        }
-
-        @Override
-        public boolean getPadding(Rect padding) {
-            // Keep the page's own padding.
-            padding.set(0, 0, 0, 0);
-            return false;
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-
-        @Override
-        public void invalidateDrawable(Drawable who) {
-            invalidateSelf();
-        }
-
-        @Override
-        public void scheduleDrawable(Drawable who, Runnable what, long when) {
-            scheduleSelf(what, when);
-        }
-
-        @Override
-        public void unscheduleDrawable(Drawable who, Runnable what) {
-            unscheduleSelf(what);
-        }
-    }
 }

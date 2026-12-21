@@ -40,6 +40,7 @@
 | :--- | :--- |
 | 🫧 **Liquid Glass Navigation Dock** | Replaces the bottom navigation bar across all tabs with a floating translucent capsule (or full-width edge-to-edge bar) powered by **Android 13+ AGSL refraction** and **Android 12+ RenderEffect blur**. Includes an animated spring droplet indicator, interactive finger-glide tab scrubber, flush Reels seekbar clearance with touch guard, and real-time appearance sliders. |
 | 🎞️ **Force Video Seekbar & Glow Dot** | Forces an interactive seekbar onto every Reel and video—including short clips and saved-audio Reels—with an optional glowing white playhead dot that tracks playback progress. |
+| ↩️ **Reset Refresh Pull** | Prevents accidental refreshes with a Liquid Glass **undo droplet** on Home (1–10s timer, default 3s, off by default) and a rimless frosted Liquid Glass **confirm popup** on Reels swipe-to-refresh or tab re-tap, both animated with a metaball unfold from the dock edge. |
 | 💬 **Preview Chats (Ghost Mode)** | Long press any DM thread and tap **Preview** to read recent messages in Instagram-styled bubbles without triggering *Seen*. Supports quick replies, *Mark as read*, timestamps, system notice filtering, and tapping shared Reels/Posts or **Open chat** in temporary Ghost Mode (`Ghost preview • Read receipts paused` → `Exited Ghost preview • Read receipts resumed`). |
 | 🧩 **Piko-Compatible Architecture** | Isolated namespace (`app.jellyfinsta.extension.*`), preferences (`jellyfinsta_settings`), system-font UI, and dual entry points (**Profile → Jellyfinsta settings** + launcher icon long-press shortcut) so Jellyfinsta runs smoothly standalone or alongside [Piko](https://github.com/crimera/piko). |
 | 🛡️ **Essential Instagram Patches** | Includes updated `458.0.0.58.163` support for **Hide ads**, **Bypass signature check**, **Clone** (`com.instagram.android.jellyfinsta` / `Jellyfinsta`), **Hide Instants**, and **Hide Threads profile button**. |
@@ -73,7 +74,7 @@ Download the latest `patches-*.mpp` from [Releases](https://github.com/Sayan201/
 
 ```sh
 java -jar morphe-cli.jar patch \
-  --patches patches-3.15.2.mpp \
+  --patches patches-3.16.0.mpp \
   instagram-458.0.0.58.163.apkm
 ```
 
@@ -98,6 +99,10 @@ Open **Jellyfinsta settings** from your Instagram **Profile menu** or by long-pr
 | | `Reset glass dock settings` | Restore all dock sliders and toggles to defaults |
 | **Reels & Video** | `Force video seekbar` | Show an interactive seekbar on every Reel and video |
 | | `Seekbar playhead glow dot` | Draw a glowing white dot at the current playback position |
+| **Feed & Refresh** | `Reset refresh pull` | Guard accidental pull-to-refresh gestures and tab re-taps on Home and Reels |
+| | `Home undo button` | Liquid Glass undo droplet above dock on Home refresh (off by default) |
+| | `Undo timer` | Seconds before Home refreshes automatically (`1–10s`, default `3s`) |
+| | `Reels Liquid Glass confirm popup` | Confirm popup above dock on Reels pull-to-refresh or tab re-tap |
 | **Messages** | `Preview chats` | Long press chats to preview messages without sending *Seen* |
 | | `Open media & chat in Ghost Mode` | Open shared Reels, Posts, or full threads without read receipts |
 | | `Quick reply box` | Reply directly from inside the preview sheet |
@@ -116,9 +121,9 @@ Open **Jellyfinsta settings** from your Instagram **Profile menu** or by long-pr
 ## 📦 Patch Details
 
 <!-- PATCHES_START EXPANDED -->
-> **[v3.15.2](https://github.com/Sayan201/jellyfinsta-morphe/releases/tag/v3.15.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v3.16.1](https://github.com/Sayan201/jellyfinsta-morphe/releases/tag/v3.16.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
-<summary>📦 Instagram&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
+<summary>📦 Instagram&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -136,6 +141,7 @@ Open **Jellyfinsta settings** from your Instagram **Profile menu** or by long-pr
 | [Hide ads](#hide-ads) |  |  |
 | [Liquid glass navigation dock](#liquid-glass-navigation-dock) | Replaces Instagram's bottom navigation bar across all tabs with translucent liquid glass and an animated selection droplet |  |
 | [Preview chats](#preview-chats) | Long press a chat in your messages and tap Preview to read its newest messages without opening it or sending Seen, with configurable quick reply, mark as read, timestamps, and menu placement. |  |
+| [Reset refresh pull](#reset-refresh-pull) | Prevents accidental refreshes on Home (off by default, Liquid Glass undo droplet above dock with 1-10s timer) and Reels (Liquid Glass confirm menu above dock) |  |
 
 </details>
 

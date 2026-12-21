@@ -30,8 +30,7 @@ public final class LocketBrightnessBoost {
     private static float previousBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
     private static boolean applied;
 
-    private LocketBrightnessBoost() {
-    }
+    private LocketBrightnessBoost() {}
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {

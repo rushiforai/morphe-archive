@@ -2520,6 +2520,8 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	تذكّر موضعك في مقاطع فيديو الخلاصة
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	يستأنف فيديو الخلاصة الذي تمرّر بعيدًا عنه من حيث توقفت عندما تعود إليه، حتى تغلق Instagram. تبدأ مقاطع Reels في تبويب Reels من البداية كالمعتاد.
+Keep your place in reels	الاحتفاظ بموضعك في الريلز
+The reel you were watching goes on from where you left it when you come back from Messages or another tab. A reel you swipe back to starts over as usual.	يستمر الريل الذي كنت تشاهده من حيث توقفت عند عودتك من الرسائل أو من علامة تبويب أخرى. أما الريل الذي تعود إليه بالسحب فيبدأ من جديد كالمعتاد.
 Videos are named %1$s. Photos are named %2$s followed by the date and time.	تُسمى الفيديوهات %1$s. تُسمى الصور %2$s يليها التاريخ والوقت.
 Videos go to %1$s and photos to %2$s.	تُرسل الفيديوهات إلى %1$s والصور إلى %2$s.
 Videos in Explore wait for your tap. Feed videos, reels and stories play as Instagram plays them.	فيديوهات Explore تنتظر نقراتك. فيديوهات Feed وReels والقصص تُعرض كما يعرضها Instagram.

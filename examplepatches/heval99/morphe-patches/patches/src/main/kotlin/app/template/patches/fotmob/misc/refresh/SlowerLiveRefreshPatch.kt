@@ -21,7 +21,7 @@ internal val SLOWER_LIVE_REFRESH = HevalFeature(
     id = "fotmob.slower_live_refresh",
     name = "Slower live refresh",
     description = "Refreshes an open live match every 30 seconds instead of every 15.",
-    category = FotMobControlsCategory.MATCH_PAGE,
+    category = FotMobControlsCategory.PERFORMANCE,
 )
 
 // A Patch settings feature (2026-11-03), opt-in in Manager. The match page's one-second ticker

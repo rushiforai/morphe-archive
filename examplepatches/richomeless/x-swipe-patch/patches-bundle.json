@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T04:14:45",
-  "description": "## [1.7.23](https://github.com/richomeless/x-swipe-patch/compare/v1.7.22...v1.7.23) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** update patches for X 12.53.0-prod.01 ([1511194](https://github.com/richomeless/x-swipe-patch/commit/15111946b93ad4ffbac06994fff7d1d9b6461a4e))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.23/patches-1.7.23.mpp",
+  "created_at": "2026-12-20T21:42:06",
+  "description": "## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Ambient mode is back on X 12.53 with Reach and Blur settings, as requested in issue [#7](https://github.com/richomeless/x-swipe-patch/issues/7) ([b8cb1c0](https://github.com/richomeless/x-swipe-patch/commit/b8cb1c07172ec40fc0bd84a7fe2b1a54a661c795))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.8.6/patches-1.8.6.mpp",
   "signature_download_url": "",
-  "version": "1.7.23"
+  "version": "1.8.6"
 }

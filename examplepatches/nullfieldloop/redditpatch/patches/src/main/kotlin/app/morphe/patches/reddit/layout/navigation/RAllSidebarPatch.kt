@@ -109,7 +109,7 @@ internal fun resolveRAllSidebarTargets(classes: Collection<ClassDef>): RAllSideb
 
 @Suppress("unused")
 val rAllSidebarPatch = patch(
-    name = "r/all in sidebar",
+    name = "Add/restore r/all in sidebar",
     description = "Adds an r/all row to the top of Reddit's sidebar that opens r/all, so it can be reached when Home " +
         "has no feed tabs. Can be switched off in redditpatch settings.",
     default = true,

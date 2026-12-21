@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketStreakSilencerPatch = locketConfigTogglePatch(
-    name = "Streak & nudge silencer",
+val locketStreakSilencerPatch = locketConfigTogglePatch(name = "Streak & nudge silencer",
     description = "Silences daily streak reminder nudges. Off by default in Locket Extra.",
-    category = LocketCategories.PRIVACY,
-    markMethod = "markStreakSilencerPatchApplied",
-)
+    category = LocketCategories.PRIVACY, markMethod = "markStreakSilencerPatchApplied")

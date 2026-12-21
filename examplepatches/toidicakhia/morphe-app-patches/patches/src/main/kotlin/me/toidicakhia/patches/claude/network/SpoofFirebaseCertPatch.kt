@@ -20,8 +20,6 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.option.certSha1Option
 
-private const val CERT_HEX_ENCODER_CLASS = "Lo16/l;"
-
 /**
  * Firebase Installations transport: builds the `X-Android-Cert` request
  * header (SHA-1 fingerprint of the signing certificate) right after the
@@ -29,7 +27,7 @@ private const val CERT_HEX_ENCODER_CLASS = "Lo16/l;"
  * the result of the hex-encoder call patched below.
  */
 private object FirebaseInstallationsTransportFingerprint : Fingerprint(
-    definingClass = "Lp38/f;",
+    definingClass = "Lp46/f;",
     name = "D",
     parameters = listOf(
         "Ljava/net/URL;",
@@ -41,7 +39,7 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
         "X-Android-Cert",
         "X-Android-Package",
         "x-goog-api-key",
-    )
+    ),
 )
 
 /**
@@ -50,14 +48,14 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
  * the header builder that also sets `X-Android-Cert`.
  */
 private object MlKitCertFingerprintFingerprint : Fingerprint(
-    definingClass = "Lo68/ch9;",
+    definingClass = "Lo76/ch9;",
     name = "B",
     parameters = listOf(
         "Landroid/content/pm/PackageManager;",
         "Ljava/lang/String;",
     ),
     returnType = "Ljava/lang/String;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
 )
 
 /**
@@ -71,8 +69,8 @@ private object MlKitCertFingerprintFingerprint : Fingerprint(
 val claudeSpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
-            "after repackaging, so push registration and Google Sign-In keep working.",
-    default = true
+        "after repackaging, so push registration and Google Sign-In keep working.",
+    default = true,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -98,14 +96,11 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
         val transport = FirebaseInstallationsTransportFingerprint.match().method
         val encoderIndex = transport.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_STATIC &&
-                    (this as? ReferenceInstruction)?.reference.let { ref ->
-                        ref is MethodReference &&
-                                ref.definingClass == CERT_HEX_ENCODER_CLASS &&
-                                ref.name == "B" &&
-                                ref.parameterTypes.map { it.toString() } ==
-                                listOf("[B", "Z") &&
-                                ref.returnType == "Ljava/lang/String;"
-                    }
+                (this as? ReferenceInstruction)?.reference.let { ref ->
+                    ref is MethodReference &&
+                        ref.parameterTypes.map { it.toString() } == listOf("[B", "Z") &&
+                        ref.returnType == "Ljava/lang/String;"
+                }
         }
         val resultIndex = encoderIndex + 1
         val result = transport.implementation!!.instructions[resultIndex]
@@ -113,10 +108,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
             throw PatchException("Expected move-result-object after the cert hex encoder call.")
         }
         val register = (result as OneRegisterInstruction).registerA
-        transport.replaceInstruction(
-            resultIndex,
-            "const-string v$register, \"$sha1\""
-        )
+        transport.replaceInstruction(resultIndex, "const-string v$register, \"$sha1\"")
 
         // ML Kit / Places helper: it exists only to produce this fingerprint,
         // so return the spoofed digest immediately.
@@ -125,7 +117,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
             """
                 const-string v0, "$sha1"
                 return-object v0
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

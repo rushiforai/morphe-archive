@@ -31,7 +31,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 
 internal val locketConfigConstantsPatch = bytecodePatch(
-    description = "Publishes the Locket Extra switch values to the native feature configuration."
+    description = "Publishes the Locket Extra switch values to the native feature configuration.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketSettingsInitPatch)
@@ -55,9 +55,7 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         if (constructorIndex < 0) {
             throw PatchException("Could not locate the feature-configuration snapshot constructor call.")
         }
-        method.addInstruction(
-            constructorIndex,
-            "invoke-static/range {v$mapRegister .. v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
-        )
+        method.addInstruction(constructorIndex,
+            "invoke-static/range {v$mapRegister .. v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V")
     }
 }

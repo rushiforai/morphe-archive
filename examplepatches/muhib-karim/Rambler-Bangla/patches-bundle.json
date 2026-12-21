@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T01:53:19",
-  "description": "Rambler Bangla v44.0.0 \u2014 Dual-Engine Bangla+EN Offline ASR Fusion (Zipformer Bangla + Parakeet English), 60 ms fast-speech cue & 100 ms padded Silero VAD, Mic long-press GTA-style radial wheel with direct Translate toggle & zero-overlap Mic tint, Floating Orb voice/translate controls, and Bidirectional (A \u21c4 B) Translation.",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.0.0/patches-44.0.0.mpp",
+  "created_at": "2026-12-20T18:13:59",
+  "description": "Rambler Bangla v44.0.3 \u2014 Clean reactive Standard waveform parity (zero 'Speak now'/toolbar overlap), Offline commit-only-at-end with unlimited duration, partial Morphe patch Mic wheel parity, and Bangla AI Smart Reply / Context Suggestions strip fixes (Issue #226).",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.0.3/patches-44.0.3.mpp",
   "signature_download_url": "",
-  "version": "44.0.0"
+  "version": "44.0.3"
 }

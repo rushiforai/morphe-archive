@@ -1,34 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    https://github.com/google/material-design-icons/blob/bd8cb85bd4bad964fe6918f79665bb40c3a8efef/symbols/android/play_arrow/materialsymbolsoutlined/play_arrow_24px.xml
-    Changes made: Removed the theme tint, added a soft shadow like the shadow of the other Shorts buttons.
+    Copyright (C) 2026 lavinhoque33
+    Licensed under the GNU General Public License v3.0.
+    Written by lavinhoque33, 2026-12-20.
 
-    Copyright 2022 Google
-
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
-
-        http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+    Fallback of the view count icon for YouTube versions before 21.13, which lack the play icon of the app.
+    A play outline that fills the 24dp icon like the heart and comment icons of the Shorts buttons: the triangle
+    is 17dp wide and tall with a 2dp rounded stroke, the same extent and weight as the outline icons of the app.
+    It has a soft shadow like the shadow of the other Shorts buttons.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
 
-    <group android:translateY="30">
+    <group android:translateY="0.75">
         <path
-            android:fillColor="#4D000000"
-            android:pathData="M320,760L320,200L760,480L320,760ZM400,616L616,480L400,344L400,616Z" />
+            android:fillColor="#00000000"
+            android:pathData="M6,4.6L6,19.4L20.6,12Z"
+            android:strokeColor="#4D000000"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
     </group>
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M320,760L320,200L760,480L320,760ZM400,616L616,480L400,344L400,616Z" />
+        android:fillColor="#00000000"
+        android:pathData="M6,4.6L6,19.4L20.6,12Z"
+        android:strokeColor="@android:color/white"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2" />
 </vector>

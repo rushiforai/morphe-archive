@@ -16,7 +16,7 @@ val hideSurveysPatch = truecallerControls.featurePatch(
         id = FEATURE,
         name = "Hide surveys",
         description = "Hides Truecaller's feedback surveys, such as \"Did we show the right name?\".",
-        category = TruecallerControlsCategory.CONTACTS,
+        category = TruecallerControlsCategory.PROMOTIONS,
         restartRequired = false,
     ),
 ) {

@@ -26,11 +26,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import com.facebook.litho.ComponentHost;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -200,12 +199,6 @@ public final class WatchedMarkerPatch {
         for (ThumbnailOverlay overlay : thumbnail.getOverlaysList()) {
             if (overlay.hasThumbnailBottomOverlayViewModel()) {
                 progress = Math.max(progress, progressOf(overlay.getThumbnailBottomOverlayViewModel()));
-            }
-            if (overlay.hasThumbnailElementOverlay()) {
-                // The card layouts draw the progress bar with an element over the thumbnail.
-                progress = Math.max(progress, progressOf(overlay.getThumbnailElementOverlay().getElement()
-                        .getType().getComponentType().getModel().getLockupModel().getViewModel()
-                        .getThumbnailBottomOverlayViewModel()));
             }
         }
         return progress;
@@ -676,7 +669,7 @@ public final class WatchedMarkerPatch {
             Marker marker = markers.get(host);
             State state = State.NONE;
             if (videoId != null && isSurfaceEnabled(currentSurface())
-                    && !(host instanceof ComponentHost componentHost
+                    && !(host instanceof ViewGroup componentHost
                     && (FeedVideoCardsPatch.isInDialog(componentHost) || FeedVideoCardsPatch.isLiveVideo(videoId)))) {
                 ensureLikedVideos();
                 ensureProgress();
@@ -692,7 +685,7 @@ public final class WatchedMarkerPatch {
             if (state == State.NONE) {
                 if (marker != null) {
                     // While the card is laid out again, its video can be not found for a moment.
-                    if (videoId == null && marker.confirmed && host instanceof ComponentHost componentHost
+                    if (videoId == null && marker.confirmed && host instanceof ViewGroup componentHost
                             && FeedVideoCardsPatch.isRetryPending(componentHost)) {
                         return;
                     }
@@ -782,7 +775,7 @@ public final class WatchedMarkerPatch {
             Rect thumbnail = null;
             if (frame != null) {
                 thumbnail = frame.thumbnail();
-            } else if (host instanceof ComponentHost componentHost) {
+            } else if (host instanceof ViewGroup componentHost) {
                 thumbnail = FeedViewCountPatch.findThumbnailFrame(componentHost).thumbnail();
             }
             if (thumbnail == null || thumbnail.isEmpty()) {
@@ -819,7 +812,7 @@ public final class WatchedMarkerPatch {
         public void onViewAttachedToWindow(@NonNull View view) {
             try {
                 // A card that shows the same video may not be laid out again.
-                if (view instanceof ComponentHost host) {
+                if (view instanceof ViewGroup host) {
                     FeedVideoCardsPatch.requestUpdate(host);
                 }
             } catch (Exception ex) {
@@ -838,7 +831,7 @@ public final class WatchedMarkerPatch {
                 return;
             }
             // The inline player shows its own buttons over the thumbnail.
-            if (frame == null && hostRef.get() instanceof ComponentHost host
+            if (frame == null && hostRef.get() instanceof ViewGroup host
                     && FeedVideoCardsPatch.isCardPlayingInline(host)) {
                 return;
             }

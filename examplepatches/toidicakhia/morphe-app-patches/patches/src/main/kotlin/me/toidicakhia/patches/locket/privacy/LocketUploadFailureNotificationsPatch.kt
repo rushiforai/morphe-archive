@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketUploadFailureNotificationsPatch = locketConfigTogglePatch(
-    name = "Upload failure notifications",
+val locketUploadFailureNotificationsPatch = locketConfigTogglePatch(name = "Upload failure notifications",
     description = "Notifies you when a moment upload fails. Applies after restart.",
-    category = LocketCategories.PRIVACY,
-    markMethod = "markUploadFailureNotificationsPatchApplied",
-)
+    category = LocketCategories.PRIVACY, markMethod = "markUploadFailureNotificationsPatchApplied")

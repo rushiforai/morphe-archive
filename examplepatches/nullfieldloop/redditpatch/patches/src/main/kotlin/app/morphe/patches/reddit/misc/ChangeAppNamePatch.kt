@@ -39,6 +39,7 @@ val changeAppNamePatch = patch(
     description = "Renames the app, and can change the package name so it installs alongside the official Reddit app.",
     default = false,
 ) {
+    category("App")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 

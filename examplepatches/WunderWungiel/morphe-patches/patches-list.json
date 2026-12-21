@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.3",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Allow local network access",
@@ -32,6 +32,93 @@
       "options": []
     },
     {
+      "name": "Fix high refresh rate speed",
+      "description": "Keeps game speed correct on high-refresh-rate displays.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halfbrick.fruitninja",
+          "name": "Fruit Ninja Classic",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.6",
+              "versionCodes": {
+                "ARM64_V8A": 54474303
+              },
+              "isExperimental": false,
+              "minSdk": 16,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Load messages from the web portal",
+      "description": "Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.edu.vulcan.hebe.ce",
+          "name": "eduVULCAN",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.09.01 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks premium features and removes purchase prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.edu.vulcan.hebe.ce",
+          "name": "eduVULCAN",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.09.01 (G)",
+              "versionCodes": {
+                "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Unlocks premium features and removes paywall restrictions.",
       "default": true,
@@ -47,9 +134,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.0",
+              "version": "1.16.2",
               "versionCodes": {
-                "ARM64_V8A": 99
+                "ARM64_V8A": 100
               },
               "isExperimental": false,
               "minSdk": 32,

@@ -3,11 +3,9 @@ package app.southstar21.patches.youtubemusic.layout.playercolor
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.southstar21.patches.youtubemusic.misc.extension.markYouTubeMusicPatchIncluded
-import app.southstar21.patches.youtubemusic.misc.extension.requireGmsCoreSupport
+import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicPatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
-import app.southstar21.patches.youtubemusic.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import app.southstar21.util.markExtensionIncluded
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -16,22 +14,23 @@ private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/youtubemusic/playercolor/PlayerColorPatch;"
 
 @Suppress("unused")
-val youTubeMusicDisableDynamicPlayerColorPatch = bytecodePatch(
+val youTubeMusicDisableDynamicPlayerColorPatch = youTubeMusicPatch(
     name = "Disable dynamic player color",
     description = "Keeps the full player's background one neutral color instead of changing with each " +
         "song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color " +
-        "(YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. " +
-        "Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+        "(YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
-
     dependsOn(youTubeMusicSharedExtensionPatch)
 
     execute {
         // Both colors through the extension before the method uses them: the neutral color
         // while the patch is on. It also keeps the controller, to color the player again when
         // the setting changes.
+        // p0 to p2 are the method's last registers: a non-range call reaches v15 at most.
+        if (PlayerColorsFingerprint.method.implementation!!.registerCount > 16) {
+            throw PatchException("Unexpected registers in the player's colors")
+        }
         PlayerColorsFingerprint.method.addInstructions(
             0,
             """
@@ -51,7 +50,9 @@ val youTubeMusicDisableDynamicPlayerColorPatch = bytecodePatch(
                 ref != null && ref.name == "setBackgroundColor" &&
                     ref.definingClass == "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;"
             }
-            val call = instructions[index] as FiveRegisterInstruction
+            if (index < 0) throw PatchException("Couldn't find the Up next sheet's color")
+            val call = instructions[index] as? FiveRegisterInstruction
+                ?: throw PatchException("Unexpected call for the Up next sheet's color")
             val sheet = call.registerC
             val color = call.registerD
             if (sheet > 15 || color > 15) throw PatchException("Unexpected registers in the Up next sheet's color")
@@ -64,11 +65,6 @@ val youTubeMusicDisableDynamicPlayerColorPatch = bytecodePatch(
             )
         }
 
-        markYouTubeMusicPatchIncluded(EXTENSION_CLASS)
-    }
-
-    // Stops the build without Morphe Patches' GmsCore support (see requireGmsCoreSupport).
-    finalize {
-        requireGmsCoreSupport()
+        markExtensionIncluded(EXTENSION_CLASS)
     }
 }

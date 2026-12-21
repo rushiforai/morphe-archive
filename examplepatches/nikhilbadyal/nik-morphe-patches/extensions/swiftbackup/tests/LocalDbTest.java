@@ -1,3 +1,4 @@
+import app.morphe.extension.swiftbackup.AppBridge;
 import app.morphe.extension.swiftbackup.LocalDb;
 import java.lang.reflect.*;
 import java.nio.file.*;
@@ -54,15 +55,13 @@ public final class LocalDbTest {
         static byte[] uploaded;
         static boolean accept;
         static Runnable duringUpload;
-        static int reseeds;
-        public static byte[] morpheCloudDownload() { return remote; }
-        public static boolean morpheCloudUpload(byte[] bytes) {
+        static byte[] download() { return remote; }
+        static boolean upload(byte[] bytes) {
             uploaded = bytes;
             if (duringUpload != null) { Runnable task = duringUpload; duringUpload = null; task.run(); }
             if (accept) remote = bytes;
             return accept;
         }
-        public static void morpheLocalDbSeed(Repo repo) { reseeds++; }
     }
 
     /** Reflect private process state without introducing test hooks into the shipped extension. */
@@ -92,16 +91,16 @@ public final class LocalDbTest {
         System.setProperty("test.external", directory.resolve("shared").toString());
         System.setProperty("test.access", "true");
         System.setProperty("test.mount", "mounted");
-        qb1.connected = false;
+        AppBridge.driveConnected = false;
+        AppBridge.download = Cloud::download;
+        AppBridge.upload = Cloud::upload;
         set("file", directory.resolve("private/morphe_local_db.json").toFile());
-        set("helper", Cloud.class);
         set("repo", new Repo());
-        set("repoPostMethod", "post");
         Cloud.remote = null;
         Cloud.uploaded = null;
         Cloud.accept = true;
         Cloud.duringUpload = null;
-        Cloud.reseeds = 0;
+        AppBridge.reseeds = 0;
         restart();
     }
 
@@ -157,7 +156,7 @@ public final class LocalDbTest {
         write("later", true);
         check(saved() && Files.readString(mirror()).contains("keyVersion"), "restart before permission grant preserves existing backups");
         check(LocalDb.load().toString().contains("startup"), "late recovery preserves startup writes");
-        check(Cloud.reseeds > 0, "late external recovery refreshes the Firebase view");
+        check(AppBridge.reseeds > 0, "late external recovery refreshes the Firebase view");
 
         // A known baseline still needs publication after writes made during a later storage outage.
         fresh();
@@ -390,10 +389,10 @@ public final class LocalDbTest {
                 return response;
             }
         } : null);
-        qb1.connected = true;
+        AppBridge.driveConnected = true;
         Class<?> contextType = Class.forName("app.morphe.extension.swiftbackup.LocalDb$DriveContext");
         Object context = drive("getDriveContext", new Class<?>[]{});
-        check(context != null, "reflective Drive context resolves the verified app member shapes");
+        check(context != null, "Drive context resolves through the bridge");
         for (String response : Arrays.asList("{}", "{\"files\":[{}]}", "{\"files\":[{\"id\":\"a\"},{\"id\":\"b\"}]}")) {
             Http.replies.add(new Http(200, response));
             boolean failed = false;
@@ -409,7 +408,7 @@ public final class LocalDbTest {
         Http.replies.add(new Http(401, "expired"));
         Http.replies.add(new Http(200, "{\"files\":[]}"));
         Object absent = drive("findDriveFileId", new Class<?>[]{contextType, String.class}, context, "morphe_local_db.json");
-        check(absent == null && d04.refreshes == 1, "expired token refreshes once before a successful absence result");
+        check(absent == null && AppBridge.refreshes == 1, "expired token refreshes once before a successful absence result");
         Http.replies.add(new Http(200, "{\"files\":[{\"id\":\"existing\"}]}"));
         Http.replies.add(new Http(200, ""));
         check(drive("gDriveDownload", new Class<?>[]{}) == null, "empty existing Drive catalog aborts sync rather than authorizing creation");
@@ -425,8 +424,7 @@ public final class LocalDbTest {
 
         // Verify WiFi cloud backup reconciliation: unindexed wifi_networks.wfi is discovered from Drive and populates metadata
         fresh();
-        set("helper", null);
-        qb1.connected = true;
+        AppBridge.driveConnected = true;
         Map<String, Object> testTree = (Map<String, Object>) drive("fromJson", new Class<?>[]{Object.class},
                 new org.json.JSONObject("{\"users\":{\"test_user\":{\"cloud_v1\":{\"google_drive (test@gmailcom)\":{\"tags\":{}}}}}}"));
         Http.replies.add(new Http(200, "{\"files\":[{\"id\":\"wifi-drive-id-123\",\"size\":214533}]}"));
@@ -439,9 +437,8 @@ public final class LocalDbTest {
                 && Long.valueOf(214533).equals(wifiDetails.get("fileSize")),
                 "reconciled WiFi metadata contains verified driveId and fileSize");
 
-        // Reproduce the direct-to-Settings startup route: neither Repo, helper, nor executor has initialized yet.
+        // Reproduce the direct-to-Settings startup route: neither Repo nor executor has initialized yet.
         fresh();
-        set("helper", null);
         set("repo", null);
         set("executor", null);
         Cloud.remote = remote("{\"morphe_settings_backup\":{\"version\":1,\"updatedAt\":1,\"settings\":{\"settings\":{}}}}", 2);

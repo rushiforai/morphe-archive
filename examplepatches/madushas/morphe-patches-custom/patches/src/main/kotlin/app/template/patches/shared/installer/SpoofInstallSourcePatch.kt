@@ -1,9 +1,13 @@
 package app.template.patches.shared.installer
 
+
+import app.template.patches.shared.patchLog
+import app.template.patches.shared.optionalMethod
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -166,20 +170,25 @@ val spoofInstallSourcePatch = bytecodePatch(
         }
 
         // Layer 2: Binder-level IPackageManager proxy via extension ─────────
-        // Find Application.onCreate() — present in every Android app.
-        val onCreateMethod = ApplicationOnCreateFingerprint.methodOrNull
+        // Optional: apps without a custom Application subclass still get Layer 1,
+        // but a missing anchor is logged explicitly rather than silently skipped.
+        val onCreateMethod = ApplicationOnCreateFingerprint.optionalMethod(
+            "ApplicationOnCreateFingerprint",
+        )
 
         if (onCreateMethod != null) {
             onCreateMethod.addInstructions(0, "const-string v0, \"$targetInstaller\"\ninvoke-static {v0}, $EXTENSION_CLASS->init(Ljava/lang/String;)V")
-            println("Spoof install source: binder proxy injected into Application.onCreate().")
+            patchLog("Spoof install source: binder proxy injected into Application.onCreate().")
         } else {
-            println("Spoof install source: Application.onCreate() not found — Layer 2 skipped.")
+            patchLog("Spoof install source: Application.onCreate() not found — Layer 2 skipped.")
         }
 
         if (patchedCount == 0 && onCreateMethod == null) {
-            println("Spoof install source: no call sites and no Application.onCreate() — patch has no effect.")
-        } else {
-            println("Spoof install source: $patchedCount DEX call site(s) patched → \"$targetInstaller\".")
+            throw PatchException(
+                "Spoof install source: no DEX call sites and no Application.onCreate() — " +
+                    "refusing to produce a no-op patch.",
+            )
         }
+        patchLog("Spoof install source: $patchedCount DEX call site(s) patched → \"$targetInstaller\".")
     }
 }

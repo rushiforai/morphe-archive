@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Chặn xử lý cuộn camera
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Ngừng xử lý cuộn camera phục vụ gợi ý chia sẻ (vốn duyệt qua ảnh, video của bạn rồi tải lên ảnh cùng thông tin về chúng), và ngừng báo cáo số ảnh, video bạn có. Khởi động lại Facebook để thấy thay đổi.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Chặn quét và tải tệp lên cho cài đặt “Nhận ý tưởng sáng tạo dành riêng cho bạn bằng cách cho phép xử lý cuộn camera trên đám mây” của Facebook. Đồng thời ngăn Facebook báo cáo số ảnh và video bạn có. Khởi động lại Facebook để áp dụng.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Chặn cảm biến chuyển động
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Ẩn bài viết của nhân vật AI
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Ẩn bài viết có nhân vật AI của Meta, tức các chatbot mọi người tạo bằng Meta AI Studio. Mặc định tắt vì chưa được thử trên bảng tin thật.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Ẩn cả bài viết được người tạo gắn nhãn là tạo bằng AI, không chỉ những bài Facebook tự nhận diện. Mặc định tắt vì chưa được thử trên bảng tin thật.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Ẩn bài viết mà Facebook hoặc tác giả đánh dấu là do AI tạo. Cũng ẩn bài viết từ các Trang được Facebook gắn nhãn do AI tạo, kể cả khi người khác chia sẻ lại. Mặc định tắt.
 Return to regular Facebook	Quay lại Facebook thông thường
 Restore the normal tabs at the next restart. Your other settings stay saved.	Khôi phục các tab bình thường ở lần khởi động lại tiếp theo. Các cài đặt khác của bạn vẫn được lưu.
 Marketplace and Events only are off. Restart Facebook.	Đã tắt Chỉ Marketplace và Chỉ Sự kiện. Khởi động lại.
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Ẩn huy hiệu trên tab Menu
 Hide the Groups tab badge	Ẩn huy hiệu trên tab Nhóm
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Ẩn huy hiệu trên các tab khác
+Hide tab sparkles	Ẩn hiệu ứng lấp lánh trên tab
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Ẩn các tia sáng màu xanh quanh Marketplace và các tab khác. Giữ nguyên cài đặt dấu chấm và số đếm của bạn.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Ẩn số đếm trên biểu tượng ứng dụng
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	Xóa hàng loạt bài viết của bạn
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Lưu danh sách các bài viết của bạn mà trang cá nhân hiện ra khi bạn cuộn, để bạn chọn một số bài và xóa. Không có gì bị xóa cho đến khi bạn nhấn Xóa bên dưới danh sách.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Số bài xóa mỗi ngày
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Số bài tối đa bị xóa trong một ngày, từ %1$s đến %2$s. Để trống để dùng %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Tối đa %1$s bài mỗi ngày, cứ 3 giây một bài.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Bài viết và lượt xem xét bình luận có chung giới hạn từ %1$s đến %2$s mỗi ngày. Để trống để dùng %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Tối đa %1$s mỗi ngày, cách nhau 3 giây. Sau khi có lỗi, tối đa 25 mỗi ngày, cách nhau 5 giây.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Bình luận của bạn
+Review archived stories	Xem lại tin đã lưu trữ
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Mở menu của từng tin đã lưu trữ để thêm vào đây. Xác nhận từng lần xóa trên Facebook.
+Story archive	Kho lưu trữ tin
+Review next	Xem mục tiếp theo
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Nhấn giữ bình luận của bạn. Nếu Facebook có tùy chọn Xóa, bình luận sẽ hiện ở đây. Xác nhận từng lần xóa trên Facebook.
+Couldn't open the story archive.	Không mở được kho lưu trữ tin.
+Daily limit reached.	Đã đạt giới hạn trong ngày.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Bài viết của bạn để xóa
 # context: summary of the Your posts to delete row (#635)
@@ -3846,3 +3857,5 @@ Daily cancellation limit reached.	Đã đạt giới hạn hủy trong ngày.
 The list changed. Review sent requests again.	Danh sách đã thay đổi. Hãy xem lại lời mời đã gửi.
 Keep story order	Giữ thứ tự tin
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Tin mới được thêm vào cuối cho đến khi bạn kéo xuống để làm mới Trang chủ hoặc khởi động lại Facebook. Thứ tự ưu tiên của bạn vẫn được áp dụng.
+Local profile badge	Huy hiệu hồ sơ trên máy
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Lần tới khi mở trang cá nhân, bạn sẽ thấy dấu tích xanh cạnh tên mình. Chỉ bạn thấy dấu này trên điện thoại này. Dấu tích không xác minh tài khoản của bạn.

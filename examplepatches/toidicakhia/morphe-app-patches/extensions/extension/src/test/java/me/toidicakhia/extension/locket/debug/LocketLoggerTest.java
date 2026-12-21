@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -129,23 +128,18 @@ class LocketLoggerTest {
         report.append("Device: Pixel 9 / Android 15\n");
         report.append("\n=== SAVED LOG ===\n");
         for (int i = 0; i < 400; i++) {
-            report.append("12:00:00.000 I/Test: line-number-").append(i)
-                    .append(" payload padding 0123456789abcdef\n");
+            report.append("12:00:00.000 I/Test: line-number-").append(i).append(" payload padding 0123456789abcdef\n");
         }
         report.append("12:05:00.000 E/Crash: FINAL_FATAL_MARKER\n");
 
         String truncated = LocketLogger.truncate(report.toString(), 600);
         assertTrue(truncated.length() <= 600, "Truncated report must fit within maxChars");
-        assertTrue(truncated.startsWith("=== LOCKET EXTRA DEBUG REPORT ===\n"),
-                "Diagnostic header must be preserved");
-        assertTrue(truncated.contains("Device: Pixel 9 / Android 15"),
-                "Device metadata line must be preserved");
-        assertTrue(truncated.contains("=== SAVED LOG ==="),
-                "Saved log section header must be preserved");
+        assertTrue(truncated.startsWith("=== LOCKET EXTRA DEBUG REPORT ===\n"), "Diagnostic header must be preserved");
+        assertTrue(truncated.contains("Device: Pixel 9 / Android 15"), "Device metadata line must be preserved");
+        assertTrue(truncated.contains("=== SAVED LOG ==="), "Saved log section header must be preserved");
         assertTrue(truncated.contains("earlier logs truncated"),
                 "Truncation marker should indicate omitted middle lines");
-        assertTrue(truncated.contains("FINAL_FATAL_MARKER"),
-                "Newest tail lines must be preserved");
+        assertTrue(truncated.contains("FINAL_FATAL_MARKER"), "Newest tail lines must be preserved");
     }
 
     @Test
@@ -161,8 +155,7 @@ class LocketLoggerTest {
     }
 
     @Test
-    void uploadDebugFormatsCleanCopyWithoutRawPhrasing(@TempDir java.nio.file.Path tempDir)
-            throws Exception {
+    void uploadDebugFormatsCleanCopyWithoutRawPhrasing(@TempDir java.nio.file.Path tempDir) throws Exception {
         assertEquals("Uploading 512 B", LocketUploadDebug.formatToastMessage(512L));
         assertEquals("Uploading 1.5 KB", LocketUploadDebug.formatToastMessage(1536L));
         assertEquals("Uploading media", LocketUploadDebug.formatToastMessage(-1L));
@@ -237,8 +230,7 @@ class LocketLoggerTest {
         Throwable error = new RuntimeException(
                 "Upload failed for https://storage.googleapis.com/secret-bucket/img.jpg?X-Goog-Signature=sig999 "
                         + "with Authorization: Basic c2VjcmV0");
-        String payload = LocketLogger.formatSanitizedLogcatPayload(
-                "Bearer msg_tok_123", error);
+        String payload = LocketLogger.formatSanitizedLogcatPayload("Bearer msg_tok_123", error);
         assertFalse(payload.contains("msg_tok_123"), "Message bearer token must be redacted");
         assertFalse(payload.contains("secret-bucket"), "Throwable GCS URL must be redacted");
         assertFalse(payload.contains("sig999"), "Throwable signature must be redacted");
@@ -422,5 +414,38 @@ class LocketLoggerTest {
         String truncated = LocketLogger.truncateForShare(large.toString());
         assertEquals(LocketLogger.MAX_SHARE_CHARS, truncated.length());
         assertTrue(truncated.endsWith("END"));
+    }
+
+    @Test
+    void sanitizeRedactsPasswordAndClientSecretJsonFields() {
+        String raw = "{\"password\":\"hunter2secret\",\"client_secret\":\"cs_top_secret\"}";
+        String clean = LocketLogger.sanitize(raw);
+        assertFalse(clean.contains("hunter2secret"));
+        assertFalse(clean.contains("cs_top_secret"));
+        assertTrue(clean.contains("\"password\":\"<redacted>\""));
+        assertTrue(clean.contains("\"client_secret\":\"<redacted>\""));
+    }
+
+    @Test
+    void loadRecentLinesDropsStaleLinesWhenClearGenerationAdvances(@TempDir java.nio.file.Path tempDir)
+            throws Exception {
+        File file = tempDir.resolve("stale.log").toFile();
+        Files.write(file.toPath(), "old-pre-clear-line\n".getBytes(StandardCharsets.UTF_8));
+        long staleGeneration = LocketLogger.clearGenerationForTest();
+        LocketLogger.clear();
+        LocketLogger.loadRecentLinesForTest(file, staleGeneration);
+        assertEquals("", LocketLogger.recentText(), "Stale init load must not resurrect pre-clear lines after clear()");
+
+        long currentGeneration = LocketLogger.clearGenerationForTest();
+        LocketLogger.loadRecentLinesForTest(file, currentGeneration);
+        assertTrue(LocketLogger.recentText().contains("old-pre-clear-line"));
+    }
+
+    @Test
+    void uploadDebugQueriesOnlyContentScheme() {
+        assertTrue(LocketUploadDebug.shouldQueryScheme("content"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme("file"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme("http"));
+        assertFalse(LocketUploadDebug.shouldQueryScheme(null));
     }
 }

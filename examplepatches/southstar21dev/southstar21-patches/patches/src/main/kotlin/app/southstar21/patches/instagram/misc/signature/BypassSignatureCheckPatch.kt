@@ -15,30 +15,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/instagram/signature/BypassSignatureCheckPatch;"
 
-/**
- * The class Instagram uses to decide whether another app's signature is trusted. Only the error
- * strings survive obfuscation, and the check itself is the (app, flag) method walking the
- * trusted signatures with keySet().
- */
-internal object IsTrustedSignatureFingerprint : Fingerprint(
-    classFingerprint = Fingerprint(
-        strings = listOf("The provider for uri '", "' is not trusted: "),
-    ),
-    returnType = "Z",
-    parameters = listOf("L", "Z"),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.name == "keySet"
-        } == true
-    },
-)
-
 // Ported from https://github.com/brosssh/instagram-morphe-patches-library (GPLv3).
 @Suppress("unused")
 val bypassSignatureCheckPatch = bytecodePatch(
     name = "Bypass signature check",
     description = "Stops Instagram rejecting apps by their signature, which a patched app no longer matches.",
-    default = true
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
 
@@ -58,14 +40,14 @@ val bypassSignatureCheckPatch = bytecodePatch(
                 val register = (instructions[index] as OneRegisterInstruction).registerA
                 replaceInstruction(
                     index,
-                    "invoke-static { $appRegister, v$register }, $EXTENSION_CLASS->isTrusted(Ljava/lang/Object;Z)Z"
+                    "invoke-static { $appRegister, v$register }, $EXTENSION_CLASS->isTrusted(Ljava/lang/Object;Z)Z",
                 )
                 addInstructions(
                     index + 1,
                     """
                         move-result v$register
                         return v$register
-                    """
+                    """,
                 )
             }
         }

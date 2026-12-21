@@ -30,7 +30,6 @@ object BlacklistAddLimitFingerprint : Fingerprint(
 
 /** The per-app overflow menu has its own gate, separate from the blacklist screen's add button. */
 object BlacklistAppMenuLimitFingerprint : Fingerprint(
-    definingClass = "Lpj;",
     name = "invokeSuspend",
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
@@ -45,27 +44,23 @@ object BlacklistAppMenuLimitFingerprint : Fingerprint(
 
 /** Selection changes enforce the maximum again and refresh the selection counter in the dialog. */
 object BlacklistSelectionLimitFingerprint : Fingerprint(
-    definingClass = "Lsr0;",
     name = "onClick",
     parameters = listOf("Landroid/content/DialogInterface;", "I", "Z"),
     returnType = "V",
     filters = listOf(literal(100))
 )
 
-/** Pin counter-only edits to the verified shared callback branches; other callbacks also use the number 100. */
-object BlacklistToolbarCountFingerprint : Fingerprint(
-    definingClass = "Lhj;",
+/**
+ * Selection counters: the toolbar count and the initial multi-selection dialog title format
+ * "selected/maximum" through Const.p. Exactly two shared callbacks pass it a 100-app maximum.
+ */
+object BlacklistCounterFingerprint : Fingerprint(
     name = "invoke",
     parameters = listOf("Ljava/lang/Object;"),
     returnType = "Ljava/lang/Object;",
-    filters = listOf(methodCall(definingClass = "Lorg/swiftapps/swiftbackup/common/Const;", name = "p"))
-)
-
-/** The initial multi-selection dialog title has a separate maximum from its item-change listener. */
-object BlacklistDialogCountFingerprint : Fingerprint(
-    definingClass = "Lox;",
-    name = "invoke",
-    parameters = listOf("Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    filters = listOf(methodCall(definingClass = "Lorg/swiftapps/swiftbackup/common/Const;", name = "p"))
+    // Filters match in order: the maximum is loaded before the call (5.1.1 hoists it to the prologue).
+    filters = listOf(
+        literal(100),
+        methodCall(definingClass = "Lorg/swiftapps/swiftbackup/common/Const;", name = "p")
+    )
 )

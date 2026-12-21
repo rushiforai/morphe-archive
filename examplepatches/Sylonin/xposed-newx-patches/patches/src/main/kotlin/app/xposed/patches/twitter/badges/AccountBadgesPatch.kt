@@ -22,6 +22,7 @@ import app.xposed.patches.twitter.util.clearBitsSmali
 import app.xposed.patches.twitter.util.composableParameter
 import app.xposed.patches.twitter.util.descriptor
 import app.xposed.patches.twitter.util.field
+import app.xposed.patches.twitter.util.fieldRef
 import app.xposed.patches.twitter.util.instructionList
 import app.xposed.patches.twitter.util.methodRef
 import app.xposed.patches.twitter.util.parameterRegister
@@ -38,6 +39,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -68,6 +71,8 @@ private class ComposeModel(
 private class BadgeModel(
     val itemType: String,
     val itemConstructor: MethodReference,
+    /** The constructor's arguments in the affiliateBadge stub: p0 description, p1 URL, v1 null. */
+    val itemArguments: String,
     val description: FieldReference,
     val url: FieldReference,
     val composable: Match,
@@ -358,17 +363,19 @@ private fun MutableMethod.hookFilteredComposable(original: Method, load: String,
  * v0, or jumps to :xposed_original to keep the argument. The new value is stored, and the
  * parameter's `$changed` and `$default` bits are cleared so the composable compares it with
  * the last value instead of skipping or using its default. [original] is the unpatched method.
+ * [compute] may use [locals] registers from v0; the bits are cleared in v0 and v1 after the
+ * store, because X 12.53's person row has only two free registers.
  */
-private fun MutableMethod.replaceComposableArgument(original: Method, index: Int, compute: String, locals: Int = 3) {
-    requireLocals(maxOf(locals, 3))
+private fun MutableMethod.replaceComposableArgument(original: Method, index: Int, compute: String, locals: Int = 2) {
+    requireLocals(maxOf(locals, 2))
     val parameter = original.composableParameter(index)
     addInstructionsWithLabels(
         0,
         """
         $compute
         move-object/16 ${parameterRegister(index)}, v0
-        ${clearBitsSmali(parameter.changed, "v1", "v2")}
-        ${clearBitsSmali(parameter.default, "v1", "v2")}
+        ${clearBitsSmali(parameter.changed, "v0", "v1")}
+        ${clearBitsSmali(parameter.default, "v0", "v1")}
         """,
         ExternalLabel("xposed_original", getInstruction(0)),
     )
@@ -513,9 +520,28 @@ private fun BytecodePatchContext.resolveBadges(): BadgeModel {
     val itemFields = toStringFields(item.originalMethod)
     val description = itemFields.field("Affiliate", "contentDescription", STRING)
     val url = itemFields.field("Affiliate", "badgeImageUrl", STRING)
-    val itemConstructor = item.originalClassDef.methods.filter {
-        it.name == "<init>" && it.types.size == 3 && it.types[0] == STRING && it.types[1] == STRING && it.types[2].startsWith("L")
-    }.single("Affiliate(contentDescription, badgeImageUrl, onClickOpenUrl)")
+    // R8 orders the constructor's parameters freely (12.53 puts onClickOpenUrl first and adds
+    // badgeImageDarkUrl), so each parameter is told apart by the field it is stored in.
+    fun storedFields(constructor: Method): Map<Int, String> {
+        val first = constructor.implementation!!.registerCount - constructor.types.size
+        return constructor.instructionList.filter { it.opcode == Opcode.IPUT_OBJECT }
+            .map { it as TwoRegisterInstruction }
+            .filter { it.registerB == first - 1 && it.registerA >= first }
+            .associate { it.registerA - first to (it as Instruction).fieldRef!!.descriptor }
+    }
+    val itemConstructor = item.originalClassDef.methods.filter { method ->
+        method.name == "<init>" && method.types.all { it.startsWith("L") } &&
+            storedFields(method).values.containsAll(listOf(description.descriptor, url.descriptor))
+    }.single("Affiliate(contentDescription, badgeImageUrl, ...) constructor")
+    val itemArguments = storedFields(itemConstructor).let { stored ->
+        itemConstructor.types.indices.joinToString(", ") { index ->
+            when (stored[index]) {
+                description.descriptor -> "p0"
+                url.descriptor -> "p1"
+                else -> "v1"
+            }
+        }
+    }
 
     // Affiliate badge composable: (item, bitmap from the row's map or null, modifier, size, composer, changed).
     val composable = Fingerprint(
@@ -588,6 +614,7 @@ private fun BytecodePatchContext.resolveBadges(): BadgeModel {
     return BadgeModel(
         itemType = itemType,
         itemConstructor = itemConstructor,
+        itemArguments = itemArguments,
         description = description,
         url = url,
         composable = composable,
@@ -765,7 +792,7 @@ private fun BytecodePatchContext.writeBridge(compose: ComposeModel, badges: Badg
         """
         new-instance v0, ${badges.itemType}
         const/4 v1, 0x0
-        invoke-direct { v0, p0, p1, v1 }, ${badges.itemConstructor.descriptor}
+        invoke-direct { v0, ${badges.itemArguments} }, ${badges.itemConstructor.descriptor}
         return-object v0
         """,
     )

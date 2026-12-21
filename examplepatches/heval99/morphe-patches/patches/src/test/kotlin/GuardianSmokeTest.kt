@@ -18,6 +18,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import app.template.patches.guardian.misc.nags.GUARDIAN_NAG_CATEGORIES
+import app.template.patches.guardian.misc.nags.GUARDIAN_STOCK_MESSAGES
+import app.template.patches.guardian.misc.nags.HIDE_MESSAGES_METHOD
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -80,7 +83,7 @@ class GuardianSmokeTest {
         runningFold(0) { address, insn -> address + insn.codeUnits }
 
     @Test
-    fun `Disable article limit, Disable ads and Disable telemetry short-circuit the metering, ad and tracking paths`() {
+    fun `Disable article limit, Disable ads, Disable telemetry and Disable nags short-circuit the metering, ad, tracking and messaging paths`() {
         val root = repoRoot()
         val apk = File(root, "apks/guardian/base.apk")
 
@@ -93,7 +96,7 @@ class GuardianSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "6.244.23717",
-            patchNames = setOf("Disable article limit", "Disable ads", "Disable telemetry", "Spoof signature"),
+            patchNames = setOf("Disable article limit", "Disable ads", "Disable telemetry", "Spoof signature", "Disable nags"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val allMethods = classes.methods()
@@ -340,6 +343,114 @@ class GuardianSmokeTest {
         // Spoof signature: the extension carries com.guardian and the Guardian certificate (SHA-1
         // from the Play base split), and no direct getPackageInfo(String, ...) call is left.
         assertSpoofSignature(classes, PKG, "caeb0b8799edba54d60cc7bcf2c15d1a98560058")
+
+        assertNagsHidden(classes)
+    }
+
+    /**
+     * Disable nags with its default options: the active-messages lambda hands its result list to the
+     * new helper right before the stock Iterable -> set return, and the helper drops every id whose
+     * name is in the default-on categories.
+     */
+    private fun assertNagsHidden(classes: List<ClassDef>) {
+        // Every MessageId name of this version is mapped to a category or deliberately left stock.
+        val enumNames = classes.single { it.type == "Lcom/theguardian/appmessaging/MessageId;" }
+            .methods.single { it.name == "<clinit>" }.strings()
+        val mapped = GUARDIAN_NAG_CATEGORIES.flatMap { it.names } + GUARDIAN_STOCK_MESSAGES
+        assertEquals(41, enumNames.size, "MessageId has ${enumNames.size} names: $enumNames")
+        assertEquals(mapped.size, mapped.toSet().size, "a MessageId name is mapped twice")
+        assertEquals(enumNames.toSet(), mapped.toSet(), "the category map must cover exactly the MessageId names")
+
+        // The lambda, found the way the patch finds it.
+        val found = classes.methods().filter { (_, method) ->
+            method.name == "invokeSuspend" && method.returnType == OBJECT && method.parameters() == listOf(OBJECT) &&
+                method.strings().containsAll(listOf("BreakingNews_ArticlesReadCounter", "MyGuardianTab_VisitCounter"))
+        }
+        assertEquals(1, found.size, "expected one active-messages lambda, found ${found.map { it.first.type }}")
+        val (owner, active) = found.single()
+        val insns = active.instructions()
+
+        // The one inserted call: invoke-static/range {vL .. vL} on the helper, then the stock
+        // Iterable -> set static on the same register, its move-result-object and return-object.
+        val hooks = insns.indices.filter { insns[it].methodRef()?.name == HIDE_MESSAGES_METHOD }
+        assertEquals(1, hooks.size, "expected one $HIDE_MESSAGES_METHOD call in the active messages")
+        val at = hooks.single()
+        val hook = insns[at]
+        val hookRef = hook.methodRef()!!
+        assertTrue(
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hookRef.definingClass == owner.type &&
+                hookRef.parameters() == listOf("Ljava/util/ArrayList;") && hookRef.returnType == "V" &&
+                (hook as RegisterRangeInstruction).registerCount == 1,
+            "the hook must be invoke-static/range {vL} ${owner.type}->$HIDE_MESSAGES_METHOD(ArrayList)V; found ${hook.opcode} $hookRef",
+        )
+        val list = (hook as RegisterRangeInstruction).startRegister
+        val toSet = insns[at + 1]
+        assertTrue(
+            toSet.opcode == Opcode.INVOKE_STATIC && toSet.methodRef()?.parameters() == listOf("Ljava/lang/Iterable;") &&
+                (toSet as FiveRegisterInstruction).registerC == list &&
+                insns[at + 2].opcode == Opcode.MOVE_RESULT_OBJECT && insns[at + 3].opcode == Opcode.RETURN_OBJECT &&
+                (insns[at + 2] as OneRegisterInstruction).registerA == (insns[at + 3] as OneRegisterInstruction).registerA,
+            "the hook must sit right before the stock toSet(v$list) return",
+        )
+        val add = insns.single { it.methodRef()?.let { r -> r.definingClass == "Ljava/util/ArrayList;" && r.name == "add" } == true }
+        assertEquals(list, (add as FiveRegisterInstruction).registerC, "the hook must filter the list the loop adds to")
+
+        // No branch still lands on the stock toSet call behind the hook (labels moved to the hook).
+        val addresses = insns.addresses()
+        val targets = insns.indices.mapNotNull { i -> (insns[i] as? OffsetInstruction)?.let { addresses[i] + it.codeOffset } }
+        assertTrue(addresses[at + 1] !in targets, "a branch skips the hook and jumps straight to the toSet return")
+
+        // The rest of the lambda is stock (the insert may widen a goto or move a payload NOP).
+        val stock = StockMethods.find(active) ?: error("no stock active-messages lambda")
+        fun List<Instruction>.shape() = filter { it.opcode != Opcode.NOP }.map {
+            if (it.opcode == Opcode.GOTO_16 || it.opcode == Opcode.GOTO_32) Opcode.GOTO else it.opcode
+        }
+        assertEquals(
+            stock.instructions().shape(),
+            insns.filterIndexed { i, _ -> i != at }.shape(),
+            "the active-messages lambda must be stock apart from the hook",
+        )
+
+        // The helper: private static (ArrayList)V, iterates the list and removes the ids whose
+        // ",name," is in the default-on categories' names.
+        val helper = owner.methods.single { it.name == HIDE_MESSAGES_METHOD }
+        assertTrue(
+            AccessFlags.STATIC.isSet(helper.accessFlags) && AccessFlags.PRIVATE.isSet(helper.accessFlags) &&
+                helper.parameters() == listOf("Ljava/util/ArrayList;") && helper.returnType == "V",
+            "$HIDE_MESSAGES_METHOD must be private static (ArrayList)V",
+        )
+        val expected = GUARDIAN_NAG_CATEGORIES.filter { it.default }.flatMap { it.names }
+        assertTrue("NotificationOnboardingModal" !in expected && "GooglePlayReviewFlow" in expected, "unexpected default categories")
+        val helperStrings = helper.strings()
+        assertEquals(
+            listOf(",", expected.joinToString(",", prefix = ",", postfix = ",")),
+            helperStrings,
+            "the helper must look ids up in the default-on names only",
+        )
+        val calls = helper.instructions().mapNotNull { it.methodRef()?.let { r -> "${r.definingClass}->${r.name}" } }
+        assertEquals(
+            listOf(
+                "Ljava/util/ArrayList;->iterator", "Ljava/util/Iterator;->hasNext", "Ljava/util/Iterator;->next",
+                "Ljava/lang/Enum;->name", "Ljava/lang/String;->concat", "Ljava/lang/String;->concat",
+                "Ljava/lang/String;->contains", "Ljava/util/Iterator;->remove",
+            ),
+            calls,
+            "the helper's calls",
+        )
+        val helperInsns = helper.instructions()
+        val p0 = helper.implementation!!.registerCount - 1
+        assertEquals(p0, (helperInsns[0] as FiveRegisterInstruction).registerC, "the helper iterates its parameter")
+        val remove = helperInsns.indexOfFirst { it.methodRef()?.name == "remove" }
+        val iterator = (helperInsns[1] as OneRegisterInstruction).registerA
+        assertEquals(iterator, (helperInsns[remove] as FiveRegisterInstruction).registerC, "remove() runs on the list's iterator")
+        val contains = helperInsns.indexOfFirst { it.methodRef()?.name == "contains" }
+        val result = (helperInsns[contains + 1] as OneRegisterInstruction).registerA
+        val skip = helperInsns[contains + 2]
+        assertTrue(
+            skip.opcode == Opcode.IF_EQZ && (skip as OneRegisterInstruction).registerA == result && remove == contains + 3,
+            "an id is removed only when its name is in the hidden list",
+        )
+        assertEquals(Opcode.RETURN_VOID, helperInsns.last().opcode, "the helper returns void")
     }
 
     /** The class's single concrete instance method returning V with exactly [parameters]. */

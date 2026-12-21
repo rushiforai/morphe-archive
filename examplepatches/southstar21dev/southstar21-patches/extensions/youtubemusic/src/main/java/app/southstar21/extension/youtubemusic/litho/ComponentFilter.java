@@ -14,10 +14,10 @@ public final class ComponentFilter {
 
     /**
      * Called by the patch for each component built, from Litho's threads, with its conversion
-     * context. True asks for its data ({@link #hide}).
+     * context and its component context. True asks for its data ({@link #hide}).
      */
-    public static boolean mayHide(Object context) {
-        boolean home = HomeShelvesPatch.mayHide(context);
+    public static boolean mayHide(Object context, Object componentContext) {
+        boolean home = HomeShelvesPatch.mayHide(context, componentContext);
         return PlayerTweaksPatch.mayHide(context) || home;
     }
 

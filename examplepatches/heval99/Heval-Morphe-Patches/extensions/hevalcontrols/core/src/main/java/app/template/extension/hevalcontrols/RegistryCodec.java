@@ -46,6 +46,10 @@ import java.util.Set;
  * as for any record. A page record without a valid class, or marked buildTimeOnly, is malformed and
  * skipped. Registries without pages are byte-for-byte what they were before.
  *
+ * <p>Optional fields fourteen and fifteen (added 2026-12-19) are the home group key ({@link Feature#group};
+ * an unknown key is ignored and the group is inferred) and the search keywords, escaped like the text
+ * fields. Registries without them are byte-for-byte what they were before.
+ *
  * <p>The decoder never throws: a malformed record is skipped, an unknown header version yields an
  * empty, unsupported registry (every hook then answers stock).
  */
@@ -63,6 +67,10 @@ public final class RegistryCodec {
     private static final int CALM_FIELD = 11;
     /** Index of the page class field of a page record. */
     private static final int PAGE_FIELD = 12;
+    /** Index of the optional home group field (2026-12-19). */
+    private static final int GROUP_FIELD = 13;
+    /** Index of the optional search keywords field (2026-12-19). */
+    private static final int KEYWORDS_FIELD = 14;
 
     /** Result of {@link #decode(String)}. */
     public static final class Result {
@@ -151,9 +159,12 @@ public final class RegistryCodec {
         String choice = fields.length > CHOICE_FIELD ? unescape(fields[CHOICE_FIELD]) : "";
         if (choice == null) choice = "";
         boolean calm = fields.length > CALM_FIELD && "1".equals(fields[CALM_FIELD]);
+        String group = fields.length > GROUP_FIELD ? fields[GROUP_FIELD] : "";
+        String keywords = fields.length > KEYWORDS_FIELD ? unescape(fields[KEYWORDS_FIELD]) : "";
+        if (keywords == null) keywords = "";
         return new Feature(id, name, description, category, defaultOn == 1, restart == 1, buildTime == 1, dependencies,
                 list ? Feature.KIND_LIST : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
-                pageClass);
+                pageClass, group, keywords);
     }
 
     private static int flag(String field) {

@@ -24,12 +24,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class LocketCameraZoomTest {
 
-    public static final class StateWithoutZ {
-    }
+    public static final class StateWithoutZ {}
 
     public static final class StateWithZ {
         public final Object Z;
@@ -63,6 +65,62 @@ class LocketCameraZoomTest {
         assertFalse(LocketCameraZoom.hasOpenSession(withoutZ));
     }
 
+    public static final class RatioValueA {
+        public final float a;
+
+        RatioValueA(float ratio) {
+            this.a = ratio;
+        }
+    }
+
+    public static final class RatioStateA {
+        public final AtomicReference<Object> i;
+        public final Object Z = new Object();
+
+        RatioStateA(Object value) {
+            this.i = new AtomicReference<>(value);
+        }
+    }
+
+    public static final class RatioControllerA {
+        public final Object i;
+
+        RatioControllerA(Object state) {
+            this.i = state;
+        }
+    }
+
+    public static final class RatioValueB {
+        public final float a;
+        public final int padding = 7;
+
+        RatioValueB(float ratio) {
+            this.a = ratio;
+        }
+    }
+
+    public static final class RatioStateB {
+        public final Object i;
+        public final Object Z = new Object();
+
+        RatioStateB(Object value) {
+            this.i = value;
+        }
+    }
+
+    public static final class RatioControllerB {
+        public final Object i;
+        public final String tag = "B";
+
+        RatioControllerB(Object state) {
+            this.i = state;
+        }
+    }
+
+    public static final class ControllerWithoutI {
+        public final Object other = new Object();
+    }
+
     @Test
     void captureUpdatesZoomBoundsForExistingController() {
         PolymorphicController controller = new PolymorphicController(new StateWithZ(new Object()));
@@ -73,5 +131,39 @@ class LocketCameraZoomTest {
         LocketCameraZoom.captureActive(controller, 0.5f, 10.0f);
         assertEquals(0.5f, LocketCameraZoom.capturedMinZoom(false));
         assertEquals(10.0f, LocketCameraZoom.capturedMaxZoom(false));
+    }
+
+    @Test
+    void currentRatioUsesPerClassFieldCachesAcrossMultipleControllerTypes() {
+        // First capture a class lacking field "i" to ensure a negative lookup does not poison others.
+        ControllerWithoutI noHolder = new ControllerWithoutI();
+        LocketCameraZoom.captureActive(noHolder, 1.0f, 2.0f);
+        assertTrue(Float.isNaN(LocketCameraZoom.currentRatio(false)));
+
+        // Controller A uses AtomicReference<RatioValueA>.
+        RatioControllerA ctrlA = new RatioControllerA(new RatioStateA(new RatioValueA(1.75f)));
+        LocketCameraZoom.captureActive(ctrlA, 1.0f, 5.0f);
+        assertEquals(1.75f, LocketCameraZoom.currentRatio(false), 1e-5f);
+
+        // Controller B uses a direct RatioValueB (distinct controller, state, and value classes).
+        RatioControllerB ctrlB = new RatioControllerB(new RatioStateB(new RatioValueB(3.25f)));
+        LocketCameraZoom.captureActive(ctrlB, 0.5f, 10.0f);
+        assertEquals(3.25f, LocketCameraZoom.currentRatio(false), 1e-5f);
+
+        // Switching back to Controller A still reads its own cached fields accurately.
+        LocketCameraZoom.captureActive(ctrlA, 1.0f, 5.0f);
+        assertEquals(1.75f, LocketCameraZoom.currentRatio(false), 1e-5f);
+    }
+
+    @Test
+    void pruneTrackedEnforcesMaxTrackedEvenWhenAllSessionsAreOpen() throws Exception {
+        for (int i = 0; i < 24; i++) {
+            PolymorphicController open = new PolymorphicController(new StateWithZ(new Object()));
+            LocketCameraZoom.capture(open, 1.0f, 4.0f);
+        }
+        Field trackedField = LocketCameraZoom.class.getDeclaredField("TRACKED");
+        trackedField.setAccessible(true);
+        List<?> tracked = (List<?>) trackedField.get(null);
+        assertTrue(tracked.size() <= 16, "Expected TRACKED <= 16, got " + tracked.size());
     }
 }

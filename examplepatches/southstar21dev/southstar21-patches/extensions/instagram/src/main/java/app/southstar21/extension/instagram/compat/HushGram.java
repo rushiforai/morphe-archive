@@ -24,8 +24,11 @@ final class HushGram {
     private static final String SETTING_CLASS = "app.hushgram.extension.shared.settings.Setting";
     private static final String PREFERENCES = "morphe_prefs";
 
-    private static Class<?> status;
-    private static boolean looked;
+    private static volatile Class<?> status;
+    private static volatile boolean looked;
+    private static volatile Boolean safeModeFile;
+    /** Its status methods, looked up once: they're asked on every focus and settings change. */
+    private static final java.util.Map<String, Method> methods = new java.util.concurrent.ConcurrentHashMap<>();
 
     private HushGram() {
     }
@@ -41,14 +44,26 @@ final class HushGram {
      */
     static boolean paused() {
         if (bool("hushgram_paused", false) || bool("hushgram_safe_mode", false)) return true;
+        return safeModeFile();
+    }
+
+    /**
+     * HushGram's safe mode file, looked for once per launch: safe mode lasts until a restart, and
+     * this runs on the main thread each time Instagram gets focus.
+     */
+    private static boolean safeModeFile() {
+        if (safeModeFile != null) return safeModeFile;
         Context context = Settings.applicationOrNull();
         if (context == null) return false;
+        boolean found;
         try {
             File dir = context.getExternalFilesDir(null);
-            return dir != null && new File(dir, "hushgram-safe-mode").exists();
+            found = dir != null && new File(dir, "hushgram-safe-mode").exists();
         } catch (Throwable t) {
-            return false;
+            found = false;
         }
+        safeModeFile = found;
+        return found;
     }
 
     /** Whether the HushGram patch behind {@code statusMethod} was applied. */
@@ -56,7 +71,11 @@ final class HushGram {
         Class<?> c = statusClass();
         if (c == null) return false;
         try {
-            Method method = c.getMethod(statusMethod);
+            Method method = methods.get(statusMethod);
+            if (method == null) {
+                method = c.getMethod(statusMethod);
+                methods.put(statusMethod, method);
+            }
             return Boolean.TRUE.equals(method.invoke(null));
         } catch (Throwable t) {
             return false;
@@ -124,11 +143,13 @@ final class HushGram {
 
     private static Class<?> statusClass() {
         if (!looked) {
+            Class<?> found;
             try {
-                status = Class.forName(STATUS_CLASS, false, HushGram.class.getClassLoader());
+                found = Class.forName(STATUS_CLASS, false, HushGram.class.getClassLoader());
             } catch (Throwable t) {
-                status = null;
+                found = null;
             }
+            status = found;
             looked = true;
         }
         return status;

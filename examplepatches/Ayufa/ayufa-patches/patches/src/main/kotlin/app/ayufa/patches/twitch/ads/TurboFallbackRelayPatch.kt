@@ -10,7 +10,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 @Suppress("unused")
 val turboFallbackRelayPatch = bytecodePatch(
     name = "Auto fallback relay",
-    description = "Adds the built-in on-device fallback relay for the Turbo playlist proxy. When the primary proxy is unreachable or loses Turbo, live playlists are relayed automatically, and playback returns to the primary once it recovers.",
+    description = "Adds the built-in on-device fallback relay and ad guard for the Turbo playlist proxy. When the primary proxy is unreachable or loses Turbo, live playlists are relayed automatically and playback returns to the primary once it recovers. If the primary playlist is about to serve an ad (ad marker or ad segment), playback switches to the alternate proxy path and the ad is swapped out on-device so it is never shown.",
     default = true,
 ) {
     category("Twitch")

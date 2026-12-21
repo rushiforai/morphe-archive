@@ -1,0 +1,69 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Launch delay",
+      "description": "Adds a subtle breathing countdown when opening the app fresh (or returning after a cooldown) to break autopilot scrolling.",
+      "default": false,
+      "category": "Detox",
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "delaySeconds",
+          "title": "Delay (seconds)",
+          "description": "How long to pause before revealing the app on launch.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 5,
+          "values": null
+        },
+        {
+          "key": "cooldownSeconds",
+          "title": "Cooldown (seconds)",
+          "description": "Time away from the app before the pause triggers again. Set to 0 to pause on every return.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 60,
+          "values": null
+        },
+        {
+          "key": "promptText",
+          "title": "Prompt text",
+          "description": "Short message displayed during the countdown.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Take a breath before scrolling",
+          "values": null
+        },
+        {
+          "key": "showOpenCount",
+          "title": "Show daily open count",
+          "description": "Displays how many times you've opened the app today.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "silenceAudio",
+          "title": "Silence audio during pause",
+          "description": "Pauses media audio focus and temporarily mutes media volume until the countdown ends.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockNetwork",
+          "title": "Block network during pause",
+          "description": "Best-effort block for standard Java/OkHttp requests until the countdown ends. Apps using custom native networking may bypass this.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

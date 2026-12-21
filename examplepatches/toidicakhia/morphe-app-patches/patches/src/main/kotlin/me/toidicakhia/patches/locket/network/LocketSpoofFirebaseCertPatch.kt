@@ -34,11 +34,9 @@ private const val CERT_SPOOF = "Lme/toidicakhia/extension/shared/CertSpoof;"
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
 
 @Suppress("unused")
-val locketSpoofFirebaseCertPatch = bytecodePatch(
-    name = "Spoof Firebase signing certificate",
+val locketSpoofFirebaseCertPatch = bytecodePatch(name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
-    default = true
-) {
+    default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
     extendWith("extensions/extension.mpe")
@@ -68,7 +66,7 @@ val locketSpoofFirebaseCertPatch = bytecodePatch(
                     invoke-static {v0}, $CERT_SPOOF->sha1FromHex(Ljava/lang/String;)[B
                     move-result-object v0
                     return-object v0
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

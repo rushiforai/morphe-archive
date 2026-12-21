@@ -125,6 +125,30 @@ class MyDialogPermissionsPatchTest {
     }
 
     @Test
+    fun `strips the vendor-rewritten AD_ID when GmsCore support ran first`() {
+        val doc = parse(
+            manifest18dot7dot3.replace(
+                AD_ID_LINE,
+                """<uses-permission android:name="app.revanced.android.gms.permission.AD_ID"/>""",
+            ),
+        )
+        val removed = MyDialogTelemetryPermissions.remove(doc)
+        assertEquals(6, removed.size)
+        val names = doc.permissionNames()
+        assertFalse(names.contains("app.revanced.android.gms.permission.AD_ID"))
+        assertFalse(names.contains("com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"))
+    }
+
+    @Test
+    fun `fails closed when both stock and vendor AD_ID are absent`() {
+        val doc = parse(manifest18dot7dot3.replace(AD_ID_LINE, ""))
+        val failure = runCatching {
+            MyDialogTelemetryPermissions.remove(doc, failClosed = true)
+        }.exceptionOrNull()
+        assertTrue("expected a fail-closed PatchException, got $failure", failure != null)
+    }
+
+    @Test
     fun `missing permission is tolerated when failClosed is off`() {
         val doc = parse(manifest18dot7dot3.replace(BIND_REFERRER_LINE, ""))
         MyDialogTelemetryPermissions.remove(doc, failClosed = false)

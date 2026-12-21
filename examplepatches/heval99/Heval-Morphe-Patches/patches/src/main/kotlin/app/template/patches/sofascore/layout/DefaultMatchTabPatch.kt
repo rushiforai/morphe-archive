@@ -7,7 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -101,7 +101,7 @@ val defaultMatchTabPatch = bytecodePatch(
         if (clobber >= 0) throw PatchException("$EVENT_ACTIVITY_CLASS->onCreate reuses the Bundle register v$bundle at $clobber, before the initialTab store")
         val at = storeIndex + 1
         onCreate.requireNoBranchTargetAt(at, "default match tab")
-        val scratch = onCreate.findFreeRegister(at, value, activity, bundle)
+        val scratch = onCreate.findFreeRegisterChecked(at, value, activity, bundle)
         onCreate.addInstructionsWithLabelsChecked(
             at,
             """

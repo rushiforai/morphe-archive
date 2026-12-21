@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 108" width="540" height="108">
+  <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+  <!-- The app icons' dogs, 108 units each. patches/src/main/resources/dogicons has each one as a 432 px WebP. -->
+  <defs>
+    <path id="dog" transform="translate(15.6 16.125) scale(.15)" fill-rule="evenodd" d="M 188 145.50 C 201 141.50 209 128 224 128 C 232 128 237 133 241 136 C 247 120 260 114 273 118 C 282 121 286 128 289 134 C 296 128 307 128 315 136 C 321 142 327 145 336 146 C 349 147 359 149 367 151 C 393 157 413 165 422 183 C 430 198 426 220 415 244 C 405 263 395 276 385 278 C 377 279 373 273 372 254 C 368 222 361 192 352 170 C 348.50 163.50 340.50 164.50 341.50 171.50 C 346.50 196 349.50 226 355 255 C 360 277 373 289 388 293 C 412 306 426 325 422 347 C 419 361 403 367 388 363 C 394 377 382 391 357 390 C 333 389 313 374 299 361 C 290 380 276 390 263 385 C 259 384 257 380 256 378 C 255 380 253 384 249 385 C 236 390 222 380 213 361 C 199 374 179 389 155 390 C 130 391 118 377 124 363 C 109 367 93 361 90 347 C 86 325 100 306 124 293 C 139 289 152 277 157 255 C 162.50 226 165.50 196 170.50 171.50 C 171.50 164.50 163.50 163.50 160 170 C 151 192 144 222 140 254 C 139 273 135 279 127 278 C 117 276 107 263 97 244 C 86 220 82 198 90 183 C 99 165 119 157 145 151 C 153 149 163 147 176 146 C 180 146 184 145.80 188 145.50 Z M 201 209 C 189.13 209 179.50 220.19 179.50 234 C 179.50 247.81 189.13 259 201 259 C 212.87 259 222.50 247.81 222.50 234 C 222.50 220.19 212.87 209 201 209 Z M 311 209 C 299.13 209 289.50 220.19 289.50 234 C 289.50 247.81 299.13 259 311 259 C 322.87 259 332.50 247.81 332.50 234 C 332.50 220.19 322.87 209 311 209 Z M 256 268 C 240.50 268 229 273 229 282 C 229 292 241.50 302 248.50 303.50 C 248 305.50 247.80 307.50 247.50 310 C 244.50 326.50 226 340 199 342 C 191 343 190 354 199 355 C 228 358 247 345 256 330 C 265 345 284 358 313 355 C 322 354 321 343 313 342 C 286 340 267.50 326.50 264.50 310 C 264.20 307.50 264 305.50 263.50 303.50 C 270.50 302 283 292 283 282 C 283 273 271.50 268 256 268 Z"/>
+    <clipPath id="dog-clip"><use href="#dog"/></clipPath>
+    <!-- The eyes, nose and mouth, which are holes in the dog. -->
+    <path id="face" transform="translate(15.6 16.125) scale(.15)" d="M 201 209 C 189.13 209 179.50 220.19 179.50 234 C 179.50 247.81 189.13 259 201 259 C 212.87 259 222.50 247.81 222.50 234 C 222.50 220.19 212.87 209 201 209 Z M 311 209 C 299.13 209 289.50 220.19 289.50 234 C 289.50 247.81 299.13 259 311 259 C 322.87 259 332.50 247.81 332.50 234 C 332.50 220.19 322.87 209 311 209 Z M 256 268 C 240.50 268 229 273 229 282 C 229 292 241.50 302 248.50 303.50 C 248 305.50 247.80 307.50 247.50 310 C 244.50 326.50 226 340 199 342 C 191 343 190 354 199 355 C 228 358 247 345 256 330 C 265 345 284 358 313 355 C 322 354 321 343 313 342 C 286 340 267.50 326.50 264.50 310 C 264.20 307.50 264 305.50 263.50 303.50 C 270.50 302 283 292 283 282 C 283 273 271.50 268 256 268 Z"/>
+    <clipPath id="face-clip"><use href="#face"/></clipPath>
+
+    <filter id="brand-inverted-shadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="1.15" stdDeviation="1.05" flood-color="#000" flood-opacity=".21"/>
+    </filter>
+
+    <linearGradient id="matte-dark-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2e36"/>
+      <stop offset=".5" stop-color="#282b32"/>
+      <stop offset="1" stop-color="#262930"/>
+    </linearGradient>
+    <filter id="raised-dark" x="-45%" y="-45%" width="190%" height="200%">
+      <feOffset in="SourceAlpha" dx="-1.6" dy="-1.7" result="hl-off"/>
+      <feGaussianBlur in="hl-off" stdDeviation="1.7" result="hl-blur"/>
+      <feFlood flood-color="#5d6577" flood-opacity=".62" result="hl-col"/>
+      <feComposite in="hl-col" in2="hl-blur" operator="in" result="hl"/>
+      <feOffset in="SourceAlpha" dx="4.0" dy="5.0" result="sh2-off"/>
+      <feGaussianBlur in="sh2-off" stdDeviation="4.0" result="sh2-blur"/>
+      <feFlood flood-color="#000" flood-opacity=".60" result="sh2-col"/>
+      <feComposite in="sh2-col" in2="sh2-blur" operator="in" result="sh2"/>
+      <feOffset in="SourceAlpha" dx="1.6" dy="2.0" result="sh1-off"/>
+      <feGaussianBlur in="sh1-off" stdDeviation="1.4" result="sh1-blur"/>
+      <feFlood flood-color="#000" flood-opacity=".82" result="sh1-col"/>
+      <feComposite in="sh1-col" in2="sh1-blur" operator="in" result="sh1"/>
+      <feMerge>
+        <feMergeNode in="hl"/>
+        <feMergeNode in="sh2"/>
+        <feMergeNode in="sh1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="crisp-dark" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="-.5" dy="-.5" stdDeviation=".22" flood-color="#7a8499" flood-opacity=".9"/>
+      <feDropShadow dx=".75" dy=".85" stdDeviation=".35" flood-color="#000" flood-opacity=".95"/>
+    </filter>
+
+    <linearGradient id="matte-light-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efefef"/>
+      <stop offset=".55" stop-color="#ebebeb"/>
+      <stop offset="1" stop-color="#e7e7e7"/>
+    </linearGradient>
+    <filter id="raised-light" x="-45%" y="-45%" width="190%" height="200%">
+      <feOffset in="SourceAlpha" dx="-1.6" dy="-1.7" result="hl-off"/>
+      <feGaussianBlur in="hl-off" stdDeviation="1.7" result="hl-blur"/>
+      <feFlood flood-color="#fff" flood-opacity=".95" result="hl-col"/>
+      <feComposite in="hl-col" in2="hl-blur" operator="in" result="hl"/>
+      <feOffset in="SourceAlpha" dx="4.0" dy="5.2" result="sh2-off"/>
+      <feGaussianBlur in="sh2-off" stdDeviation="4.0" result="sh2-blur"/>
+      <feFlood flood-color="#000" flood-opacity=".14" result="sh2-col"/>
+      <feComposite in="sh2-col" in2="sh2-blur" operator="in" result="sh2"/>
+      <feOffset in="SourceAlpha" dx="1.4" dy="1.8" result="sh1-off"/>
+      <feGaussianBlur in="sh1-off" stdDeviation="1.35" result="sh1-blur"/>
+      <feFlood flood-color="#000" flood-opacity=".21" result="sh1-col"/>
+      <feComposite in="sh1-col" in2="sh1-blur" operator="in" result="sh1"/>
+      <feMerge>
+        <feMergeNode in="hl"/>
+        <feMergeNode in="sh2"/>
+        <feMergeNode in="sh1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="crisp-light" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="-.5" dy="-.5" stdDeviation=".22" flood-color="#fff" flood-opacity="1"/>
+      <feDropShadow dx=".75" dy=".85" stdDeviation=".35" flood-color="#000" flood-opacity=".5"/>
+    </filter>
+
+    <radialGradient id="sakura-petal" cx="0" cy="0" r="10.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff69b4"/>
+      <stop offset=".28" stop-color="#ff79be"/>
+      <stop offset=".55" stop-color="#ff99cc"/>
+      <stop offset=".82" stop-color="#ffb5da"/>
+      <stop offset="1" stop-color="#ffc4e2"/>
+    </radialGradient>
+    <g id="flower">
+      <g fill="url(#sakura-petal)">
+        <path id="petal" d="M 0 0 C -4.1 -1.8 -5.2 -6.5 -2.4 -9.5 C -1.5 -10.3 -0.55 -9.3 0 -8.25 C 0.55 -9.3 1.5 -10.3 2.4 -9.5 C 5.2 -6.5 4.1 -1.8 0 0 Z"/>
+        <use href="#petal" transform="rotate(72)"/>
+        <use href="#petal" transform="rotate(144)"/>
+        <use href="#petal" transform="rotate(216)"/>
+        <use href="#petal" transform="rotate(288)"/>
+      </g>
+      <g stroke="#fff" stroke-linecap="round">
+        <g stroke-width=".48">
+          <path id="stamen-long" d="M 0 0 V -3.75"/>
+          <use href="#stamen-long" transform="rotate(72)"/>
+          <use href="#stamen-long" transform="rotate(144)"/>
+          <use href="#stamen-long" transform="rotate(216)"/>
+          <use href="#stamen-long" transform="rotate(288)"/>
+        </g>
+        <g stroke-width=".36" transform="rotate(36)">
+          <path id="stamen-short" d="M 0 0 V -2.65"/>
+          <use href="#stamen-short" transform="rotate(72)"/>
+          <use href="#stamen-short" transform="rotate(144)"/>
+          <use href="#stamen-short" transform="rotate(216)"/>
+          <use href="#stamen-short" transform="rotate(288)"/>
+        </g>
+      </g>
+      <g fill="#fff">
+        <circle cy="-3.85" r=".72"/>
+        <circle cy="-3.85" r=".72" transform="rotate(72)"/>
+        <circle cy="-3.85" r=".72" transform="rotate(144)"/>
+        <circle cy="-3.85" r=".72" transform="rotate(216)"/>
+        <circle cy="-3.85" r=".72" transform="rotate(288)"/>
+        <g transform="rotate(36)">
+          <circle cy="-2.75" r=".46"/>
+          <circle cy="-2.75" r=".46" transform="rotate(72)"/>
+          <circle cy="-2.75" r=".46" transform="rotate(144)"/>
+          <circle cy="-2.75" r=".46" transform="rotate(216)"/>
+          <circle cy="-2.75" r=".46" transform="rotate(288)"/>
+        </g>
+        <circle r="1.45"/>
+      </g>
+    </g>
+
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1024bc"/>
+      <stop offset=".16" stop-color="#223fe0"/>
+      <stop offset=".33" stop-color="#5c78f7"/>
+      <stop offset=".45" stop-color="#bccbff"/>
+      <stop offset=".52" stop-color="#ffffff"/>
+      <stop offset=".545" stop-color="#0b091c"/>
+      <stop offset=".63" stop-color="#151230"/>
+      <stop offset=".74" stop-color="#543680"/>
+      <stop offset=".85" stop-color="#b452ba"/>
+      <stop offset=".94" stop-color="#e695df"/>
+      <stop offset="1" stop-color="#fbd9fa"/>
+    </linearGradient>
+    <linearGradient id="chrome-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9cb5ff"/>
+      <stop offset=".44" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#6971a8"/>
+      <stop offset=".78" stop-color="#b687d8"/>
+      <stop offset="1" stop-color="#ffebff"/>
+    </linearGradient>
+    <radialGradient id="chrome-sheen" cx="75.2" cy="52.8" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".4" stop-color="#f2f3ff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="around-face" maskUnits="userSpaceOnUse" x="0" y="0" width="108" height="108">
+      <path fill="#fff" d="M0 0h108v108H0z"/>
+      <use href="#face" fill="#000"/>
+    </mask>
+    <filter id="galaxy-aura" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="2.8"/>
+    </filter>
+    <radialGradient id="flare-blue" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".25" stop-color="#d8f4ff" stop-opacity=".9"/>
+      <stop offset=".55" stop-color="#6fa6ff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#4262ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flare-white" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".28" stop-color="#fff6ff" stop-opacity=".95"/>
+      <stop offset=".58" stop-color="#d89eff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#9a64ff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="star-glint-sm">
+      <circle r="5.2" fill="url(#flare-blue)"/>
+      <g fill="#fff" opacity=".92" transform="rotate(8)">
+        <path d="M 0 -6.2 L .32 -.32 L 6.2 0 L .32 .32 L 0 6.2 L -.32 .32 L -6.2 0 L -.32 -.32 Z"/>
+        <path d="M 0 -4.0 L .2 -.2 L 4.0 0 L .2 .2 L 0 4.0 L -.2 .2 L -4.0 0 L -.2 -.2 Z" transform="rotate(45)" opacity=".75"/>
+      </g>
+      <circle r="1.15" fill="#fff"/>
+    </g>
+    <g id="star-glint-lg">
+      <circle r="7.4" fill="url(#flare-white)"/>
+      <g fill="#fff" opacity=".9">
+        <path d="M 0 -8.8 L .38 -.38 L 8.8 0 L .38 .38 L 0 8.8 L -.38 .38 L -8.8 0 L -.38 -.38 Z" transform="rotate(18)"/>
+        <path d="M 0 -6.0 L .26 -.26 L 6.0 0 L .26 .26 L 0 6.0 L -.26 .26 L -6.0 0 L -.26 -.26 Z" transform="rotate(63)" opacity=".72"/>
+      </g>
+      <circle r="1.95" fill="#fff"/>
+    </g>
+  </defs>
+
+  <svg id="brand_inverted" x="0" width="108" height="108">
+    <use href="#dog" fill="#6138ff" filter="url(#brand-inverted-shadow)"/>
+  </svg>
+
+  <svg id="matte_dark" x="108" width="108" height="108">
+    <g filter="url(#raised-dark)"><use href="#dog" fill="url(#matte-dark-fill)"/></g>
+    <g clip-path="url(#face-clip)">
+      <use href="#face" fill="#15171b" opacity=".55"/>
+      <use href="#dog" fill="#282b32" filter="url(#crisp-dark)"/>
+    </g>
+  </svg>
+
+  <svg id="matte_light" x="216" width="108" height="108">
+    <g filter="url(#raised-light)"><use href="#dog" fill="url(#matte-light-fill)"/></g>
+    <g clip-path="url(#face-clip)">
+      <use href="#face" fill="#b4b4b8" opacity=".6"/>
+      <use href="#dog" fill="#ebebeb" filter="url(#crisp-light)"/>
+    </g>
+  </svg>
+
+  <svg id="cherry_blossom" x="324" width="108" height="108">
+    <use href="#dog" fill="#fff"/>
+    <use href="#flower" transform="translate(71 38) rotate(-11)"/>
+  </svg>
+
+  <svg id="galaxy" x="432" width="108" height="108">
+    <g mask="url(#around-face)"><use href="#dog" fill="#4733ff" opacity=".62" filter="url(#galaxy-aura)"/></g>
+    <g clip-path="url(#dog-clip)">
+      <use href="#dog" fill="url(#chrome)"/>
+      <circle cx="75.2" cy="52.8" r="14" fill="url(#chrome-sheen)"/>
+      <use href="#dog" fill="none" stroke="#09061a" stroke-width="7.5" opacity=".46" transform="translate(-.28 -.28)"/>
+      <use href="#dog" fill="none" stroke="#ffffff" stroke-width="6.2" opacity=".64" transform="translate(.28 .28)"/>
+      <use href="#dog" fill="none" stroke="url(#chrome-rim)" stroke-width="4.6"/>
+    </g>
+    <use href="#star-glint-sm" transform="translate(32.8 41.8)"/>
+    <use href="#star-glint-lg" transform="translate(75.2 52.8)"/>
+  </svg>
+</svg>

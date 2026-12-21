@@ -34,7 +34,7 @@ public final class TimeSetting extends Setting {
     /** "22:30", or "10:30 PM" when the phone uses a 12-hour clock. */
     public static String format(int minutes) {
         int hour = minutes / 60, minute = minutes % 60;
-        Context context = Settings.contextOrNull();
+        Context context = Settings.applicationOrNull();
         if (context == null || DateFormat.is24HourFormat(context)) {
             return String.format(Locale.US, "%d:%02d", hour, minute);
         }

@@ -24,7 +24,7 @@ internal val CLEAN_SHARE_LINKS = HevalFeature(
     id = "sofascore.clean_share_links",
     name = "Clean shared links",
     description = "Removes tracking codes from image-share text and highlight links.",
-    category = SofascoreControlsCategory.BETTING,
+    category = SofascoreControlsCategory.PRIVACY,
     icon = "shield",
 )
 

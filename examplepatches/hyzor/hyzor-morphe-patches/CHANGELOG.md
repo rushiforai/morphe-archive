@@ -1,3 +1,39 @@
+## [1.22.6](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.5...v1.22.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **tools:** accept Nova versionName alias and APKMirror R2 redirects ([c65919a](https://github.com/hyzor/hyzor-morphe-patches/commit/c65919a7447e81fbb2f19614174b6de893df5b4a))
+* **tools:** pin APKMirror's R2 delivery host ([932ba5c](https://github.com/hyzor/hyzor-morphe-patches/commit/932ba5c29c426587b63e137548145637e3df1277))
+* **tools:** scope Nova alias and restrict R2 to downloads ([80cf6f5](https://github.com/hyzor/hyzor-morphe-patches/commit/80cf6f5b644bc1a0720e5146004f2f8b35b2e1f2))
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.8 ([c5f83c8](https://github.com/hyzor/hyzor-morphe-patches/commit/c5f83c8ebf877ce4f69cf0dcff0a2bbd2a5c9367))
+
+## [1.22.6-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.5...v1.22.6-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **tools:** accept Nova versionName alias and APKMirror R2 redirects ([c65919a](https://github.com/hyzor/hyzor-morphe-patches/commit/c65919a7447e81fbb2f19614174b6de893df5b4a))
+* **tools:** pin APKMirror's R2 delivery host ([932ba5c](https://github.com/hyzor/hyzor-morphe-patches/commit/932ba5c29c426587b63e137548145637e3df1277))
+* **tools:** scope Nova alias and restrict R2 to downloads ([80cf6f5](https://github.com/hyzor/hyzor-morphe-patches/commit/80cf6f5b644bc1a0720e5146004f2f8b35b2e1f2))
+
+### 🚀 Updated App Support
+
+* **nova:** support 9.0.8 ([c5f83c8](https://github.com/hyzor/hyzor-morphe-patches/commit/c5f83c8ebf877ce4f69cf0dcff0a2bbd2a5c9367))
+
+## [1.22.5](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.4...v1.22.5) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **nova:** enable internet-removal patch by default ([#167](https://github.com/hyzor/hyzor-morphe-patches/issues/167)) ([5d6bf17](https://github.com/hyzor/hyzor-morphe-patches/commit/5d6bf1742bd5fbdf83510b4c55353db9c7e489b3))
+
+## [1.22.5-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.4...v1.22.5-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **nova:** enable internet-removal patch by default ([#167](https://github.com/hyzor/hyzor-morphe-patches/issues/167)) ([5d6bf17](https://github.com/hyzor/hyzor-morphe-patches/commit/5d6bf1742bd5fbdf83510b4c55353db9c7e489b3))
+
 ## [1.22.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3...v1.22.4) (2026-12-20)
 
 ### 🐛 Bug Fixes

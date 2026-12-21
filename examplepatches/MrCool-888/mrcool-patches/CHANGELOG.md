@@ -1,3 +1,51 @@
+## [1.10.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.9.0...v1.10.0) (2026-12-20)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 032 ([c2cee78](https://github.com/MrCool-888/mrcool-patches/commit/c2cee78b256b54351d5c2db211a7f29edaa74272))
+* **WallpaperStudio:** support 1.0 build 013 ([c7ab78e](https://github.com/MrCool-888/mrcool-patches/commit/c7ab78eb52b3d36302d0950a742dfff61eda349e))
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** disable signature check for build 032 patches ([e310842](https://github.com/MrCool-888/mrcool-patches/commit/e3108427985fd440f8b765a626dad8e89bd49a2c))
+* **SmartLauncher:** keep Buds disconnected status on one line ([1ff3e72](https://github.com/MrCool-888/mrcool-patches/commit/1ff3e72fa6c0e62514732b8982826d384cb50780))
+* **SmartLauncher:** preserve Buds widget size in stacks ([681ac5d](https://github.com/MrCool-888/mrcool-patches/commit/681ac5d958f74121f2f4f333ea277263045a8981))
+* **WallpaperStudio:** unlock direct license preference checks ([8341571](https://github.com/MrCool-888/mrcool-patches/commit/8341571ebb2d517091829cc48f9bd65525538532))
+
+## [1.10.0-dev.5](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0-dev.4...v1.10.0-dev.5) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** keep Buds disconnected status on one line ([1ff3e72](https://github.com/MrCool-888/mrcool-patches/commit/1ff3e72fa6c0e62514732b8982826d384cb50780))
+
+## [1.10.0-dev.4](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0-dev.3...v1.10.0-dev.4) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** disable signature check for build 032 patches ([e310842](https://github.com/MrCool-888/mrcool-patches/commit/e3108427985fd440f8b765a626dad8e89bd49a2c))
+
+## [1.10.0-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-19)
+
+### ✨ New Features
+
+* **SmartLauncher:** support 6.6 build 032 ([c2cee78](https://github.com/MrCool-888/mrcool-patches/commit/c2cee78b256b54351d5c2db211a7f29edaa74272))
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** preserve Buds widget size in stacks ([681ac5d](https://github.com/MrCool-888/mrcool-patches/commit/681ac5d958f74121f2f4f333ea277263045a8981))
+
+## [1.10.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **WallpaperStudio:** unlock direct license preference checks ([8341571](https://github.com/MrCool-888/mrcool-patches/commit/8341571ebb2d517091829cc48f9bd65525538532))
+
+## [1.10.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.9.0...v1.10.0-dev.1) (2026-12-18)
+
+### ✨ New Features
+
+* **WallpaperStudio:** support 1.0 build 013 ([c7ab78e](https://github.com/MrCool-888/mrcool-patches/commit/c7ab78eb52b3d36302d0950a742dfff61eda349e))
+
 ## [1.9.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0...v1.9.0) (2026-12-16)
 
 ### ✨ New Features

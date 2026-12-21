@@ -70,7 +70,13 @@ internal object SofascoreControlsCategory {
     const val BETTING = "Betting and promotions"
     const val PROMO_SECTIONS = BETTING
     const val DISPLAY = "Look and feel"
-    const val PERFORMANCE = DISPLAY
+    const val PERFORMANCE = "Performance"
+
+    // Heval Controls 2.0 (2026-12-19): sections that the home screen files under Navigation and behaviour
+    // and Privacy. Only titles move; feature ids, and so saved choices, stay.
+    const val BEHAVIOUR = "Behaviour"
+    const val START = "Start screen"
+    const val PRIVACY = "Privacy"
 }
 
 /**

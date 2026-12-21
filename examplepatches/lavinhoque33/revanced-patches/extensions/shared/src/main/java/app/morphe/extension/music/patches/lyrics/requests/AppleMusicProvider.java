@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -11,6 +12,7 @@ import androidx.annotation.GuardedBy;
 import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
@@ -256,6 +258,37 @@ public final class AppleMusicProvider implements LyricsProvider {
             }
         }
         return null;
+    }
+
+    /** Reads public catalog metadata with the same anonymous web-player token used by the lyrics provider. */
+    public static JSONObject requestPublicCatalog(String path) throws IOException, JSONException {
+        String token;
+        synchronized (TOKEN_LOCK) {
+            if (cachedDevToken == null) cachedDevToken = fetchDevToken();
+            token = cachedDevToken;
+        }
+        if (token == null) throw new IOException("Apple Music catalog token unavailable");
+
+        HttpURLConnection connection = LyricsRequests.openConnection(API_BASE + path);
+        try {
+            connection.setRequestProperty("Authorization", "Bearer " + token);
+            connection.setRequestProperty("User-Agent", BROWSER_USER_AGENT);
+            connection.setRequestProperty("Origin", BROWSE_URL);
+            connection.setRequestProperty("Referer", BROWSE_URL + "/");
+            connection.setRequestProperty("Accept-Encoding", "gzip");
+            final int status = connection.getResponseCode();
+            if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                synchronized (TOKEN_LOCK) {
+                    if (token.equals(cachedDevToken)) cachedDevToken = null;
+                }
+            }
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Apple Music catalog HTTP " + status);
+            }
+            return LyricsRequests.parseGzipJsonObject(connection);
+        } finally {
+            connection.disconnect();
+        }
     }
 
     private static HttpURLConnection openApi(String url, String userToken) throws IOException {

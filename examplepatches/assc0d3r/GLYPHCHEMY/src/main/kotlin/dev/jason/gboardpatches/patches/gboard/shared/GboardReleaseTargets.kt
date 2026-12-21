@@ -66,6 +66,10 @@ internal fun gboardCompatibility18_8(): Compatibility = Compatibility(
             version = GBOARD_18_8_1_TARGET,
             isExperimental = false,
         ),
+        AppTarget(
+            version = GBOARD_18_8_3_RELEASE_TARGET,
+            isExperimental = false,
+        ),
     ),
 )
 
@@ -155,6 +159,10 @@ internal fun gboardCompatibility18_8_1(): Compatibility = Compatibility(
     targets = listOf(
         AppTarget(
             version = GBOARD_18_8_1_TARGET,
+            isExperimental = false,
+        ),
+        AppTarget(
+            version = GBOARD_18_8_3_RELEASE_TARGET,
             isExperimental = false,
         ),
     ),

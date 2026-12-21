@@ -29,5 +29,9 @@ plugins {
 settings {
     extensions {
         defaultNamespace = "app.morphe.extension"
+
+        // Must resolve to an absolute path (not relative), otherwise extension
+        // projects in subfolders fail to find the shared ProGuard configuration.
+        proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }

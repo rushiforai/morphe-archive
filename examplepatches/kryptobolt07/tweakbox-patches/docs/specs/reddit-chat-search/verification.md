@@ -1,7 +1,7 @@
 # Reddit — Chat Search verification
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-20`
 - **Verified:** `2026.50.0`
 - **Summary:** Acceptance expectations (X1–X14), standing checks (S1–S8), offline fixtures, and run-ID verification log.
 
@@ -38,6 +38,13 @@
 | S8 | English resources and patch naming | Resource and metadata review | Pass |
 
 ## Verification record
+
+2026-12-20 · I24, API 35, Reddit 2026.50.0. The signed-in chat index had no media. Temporary synthetic rows exercised the production adapter with 24 samples. At 1080 px the two 482 px columns had a 32 px gutter, heights from 271 to 633 px and one or two caption lines. Scrolling reused the grid. Real image delivery and visual comparison on arm64 remain open. The normal build was restored.
+
+- 2026-12-20 · I22 final · 2026.50.0 `20261220-153217-WflamR` streamed on API 35. Long-pressed the second of two grouped messages, marked unread, checked the Chats dot and reopened. The hierarchy showed the native NEW divider between the messages. Three time labels before and after, none on the second message. No crash. Both patches also validated on 2026.49.0 `20261220-153255-FvgYgB` without installing that build.
+
+- 2026-12-20 · API 35 x86_64 · 2026.50.0 · `20261220-152010-TvB7m5` and `20261220-152358-kprVuj`. I22 passed in direct chat. Long press showed the native action between Reply and Copy. Back showed a dot on the right room. Reopening cleared the dot and the second build displayed the marker on a grouped message. This first approach added a redundant author and timestamp, superseded by the native divider. No sent messages or account changes.
+- I23. Passive aggregate check found only sender positions and the account’s own receipts. The SDK also writes a row for the author when paging. Require a different reader on an outgoing event with a later timestamp. Never infer Seen from pagination, typing or self sync. Fixtures cover direct and grouped readers, duplicates and thread roots. No live peer receipt observed.
 
 - [2026.50.0 port](../../journal/2026-12-18-reddit-2026-50-port.md) · 2026-12-18. All seven patches validated together. Global search showed Chats and Messages. Back dismissed the keyboard then returned to Chats. All 11 default DEX hashes matched stock.
 

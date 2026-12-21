@@ -4,13 +4,13 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS
 import dev.jason.gboardpatches.patches.gboard.shared.childElements
-import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import org.w3c.dom.Element
 
 internal val gboardClipboardFeatureMarkerPatch = resourcePatch(
     description = "Mark the clipboard feature as present in the target APK, sharing the settings UI filter."
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
 
     finalize {
         applyClipboardFeatureMarker()

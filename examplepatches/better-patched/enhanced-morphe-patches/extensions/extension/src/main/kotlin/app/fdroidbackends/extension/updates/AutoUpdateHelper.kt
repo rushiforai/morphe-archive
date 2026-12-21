@@ -29,14 +29,8 @@ object AutoUpdateHelper {
         val shouldAutoInstall = when (cfg.installerType) {
             InstallerType.DHIZUKU ->
                 cfg.autoInstallOnDhizuku && DhizukuInstaller.isPermissionGranted(context)
-            InstallerType.SHIZUKU -> {
-                if (!cfg.autoInstallOnShizuku) {
-                    false
-                } else {
-                    ShizukuInstaller.ensureSuiInit(context)
-                    ShizukuInstaller.isShizukuAlive() && ShizukuInstaller.isShizukuGranted()
-                }
-            }
+            InstallerType.SHIZUKU ->
+                cfg.autoInstallOnShizuku && ShizukuInstaller.isActiveApiReady(context)
             else -> false
         }
         if (!shouldAutoInstall) return

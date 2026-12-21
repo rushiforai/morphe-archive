@@ -292,6 +292,10 @@ public final class QueueRuntime {
             }
             snapshot = invoke(state, "a\u0300");
         }
+        publishQueueChange(owner, state, snapshot, changedRows);
+    }
+
+    private static void publishQueueChange(Service owner, Object state, Object snapshot, boolean changedRows) {
         invoke(state, "a\u0302", new Class<?>[]{snapshot.getClass()}, snapshot);
         if (changedRows) invoke(owner, "a\u0317", new Class<?>[]{String.class}, "com.piyush.music.queuechanged");
     }
@@ -378,7 +382,8 @@ public final class QueueRuntime {
             if (!scoped(state, list)) return false;
             int next = nativeNext(helper, false);
             if ("NONE".equals(name(get(state, "a\u0307"))) && terminal(state) == 1) return false;
-            if (itemId(list, next) == playingOccurrence) {
+            long nextId = itemId(list, next);
+            if (QueueOrder.restoreTrackId(nextId) == QueueOrder.restoreTrackId(playingOccurrence)) {
                 // A manual edit can move the armed occurrence without changing its identity.
                 set(owner, "a\u0313", next);
                 return false;
@@ -417,6 +422,47 @@ public final class QueueRuntime {
             List<Object> playing = rows(state);
             return !scoped(state, playing) || QueueOrder.canReorder(playing, QueueRuntime::id, index(state), from, to);
         }
+    }
+
+    static boolean canPromote(Object row) {
+        Service owner = service;
+        if (owner == null || row == null) return false;
+        Object state = state(owner);
+        synchronized (state) {
+            return promotionTarget(state, row) >= 0;
+        }
+    }
+
+    static void promoteUpcoming(Object row, boolean includeEarlier) {
+        Service owner = service;
+        if (owner == null || row == null) return;
+        Object state = state(owner);
+        Object snapshot;
+        synchronized (state) {
+            int target = promotionTarget(state, row);
+            if (target < 0) return;
+            List<Object> playing = rows(state);
+            int start = QueueOrder.queueEnd(playing, QueueRuntime::id, index(state)) + 1;
+            IdentityHashMap<Object, Object> promoted = new IdentityHashMap<>();
+            QueueOrder.promoteUpcoming(playing, start, target, includeEarlier, old -> {
+                Object queued = withId(old, id(old) | QueueOrder.MANUAL_ENTRY);
+                promoted.put(old, queued);
+                return queued;
+            });
+            List<Object> original = original(state);
+            for (int i = 0; i < original.size(); i++) {
+                Object queued = promoted.get(original.get(i));
+                if (queued != null) original.set(i, queued);
+            }
+            snapshot = invoke(state, "a\u0300");
+        }
+        publishQueueChange(owner, state, snapshot, true);
+    }
+
+    private static int promotionTarget(Object state, Object row) {
+        List<Object> playing = rows(state);
+        return scoped(state, playing)
+                ? QueueOrder.promotionTarget(playing, QueueRuntime::id, index(state), id(row)) : -1;
     }
 
     public static boolean prepareReorder(Object state, int from, int to) {

@@ -14,25 +14,21 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 /**
  * The delegated-property reader behind Claude's internal-settings holder.
  *
- * Every internal flag is its own `Li90/g` delegate stored in a field on
- * `Li90/h`, and reads through `B(owner)`; when the holder's provider
+ * Every internal flag is its own `Li98/g` delegate stored in a field on
+ * `Li98/h`, and reads through `B(owner)`; when the holder's provider
  * reports "not internal", the constructor default is returned instead of
  * the GrowthBook value. The delegate holds a synthetic back-reference to
- * the holder in `Li90/g;->L`, so comparing the receiver against the
+ * the holder in `Li98/g;->L`, so comparing the receiver against the
  * holder field is an exact identity check.
  */
-internal object InternalSettingsFlagValueFingerprint : Fingerprint(
-    definingClass = "Li90/g;",
-    name = "B",
+internal object InternalSettingsFlagValueFingerprint : Fingerprint(definingClass = "Li98/g;", name = "B",
     parameters = listOf("Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "Ljava/lang/Object;", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 private fun forceInternalFlagSmali(delegateField: String, label: String): String =
     """
-        iget-object v0, p0, Li90/g;->L:Li90/h;
-        iget-object v0, v0, Li90/h;->$delegateField:Li90/g;
+        iget-object v0, p0, Li98/g;->L:Li98/h;
+        iget-object v0, v0, Li98/h;->$delegateField:Li98/g;
         if-ne p0, v0, :not_forced_$label
         sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
         return-object v0
@@ -48,10 +44,7 @@ private fun forceInternalFlagSmali(delegateField: String, label: String): String
  */
 context(_: BytecodePatchContext)
 internal fun forceInternalFlag(delegateField: String, label: String) {
-    InternalSettingsFlagValueFingerprint.match().method.addInstructions(
-        0,
-        forceInternalFlagSmali(delegateField, label)
-    )
+    InternalSettingsFlagValueFingerprint.match().method.addInstructions(0, forceInternalFlagSmali(delegateField, label))
 }
 
 /**

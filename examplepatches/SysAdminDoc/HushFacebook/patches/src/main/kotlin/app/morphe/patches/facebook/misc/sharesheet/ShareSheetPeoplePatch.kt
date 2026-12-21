@@ -5,15 +5,15 @@
 package app.morphe.patches.facebook.misc.sharesheet
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.media.progressbar.extendsType
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.search.branchTarget
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -84,7 +84,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val shareSheetPeoplePatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookShareSheetPeople()
     }
 }
@@ -96,7 +96,7 @@ internal val shareSheetPeoplePatch = patch {
  */
 internal data class PeopleRowAdd(val call: Int, val index: Int, val children: Int, val row: Int, val next: Int? = null)
 
-internal fun BytecodePatchContext.hookShareSheetPeople() {
+internal fun hookShareSheetPeople() {
     val bodies = methodsNaming(SHARE_BODY_ANCHOR) { it.name == RENDER }
     val body = bodies.singleOrNull() ?: refuse("expected one render loading \"$SHARE_BODY_ANCHOR\", found ${bodies.size}")
     // 585's helper returns a subclass of the component render returns.

@@ -64,8 +64,19 @@ public final class RamblerVoiceTranslateAndOfflineSelectorTest {
         public FakeMapAccessPointBuilder d() { return new FakeMapAccessPointBuilder(iconRes, pressKeyCode, pressKeyData, actions); }
     }
     public static final class FakeVoiceIconModule { public Context b; public int d; public final AtomicInteger refreshCalls = new AtomicInteger(); FakeVoiceIconModule(Context c, int m) { b = c; d = m; } public void a() { refreshCalls.incrementAndGet(); } }
-    public static final class FakeVoiceKeyData { public final int c; FakeVoiceKeyData(int c) { this.c = c; } }
-    public static final class FakeVoiceEvent { public final FakeVoiceKeyData[] b; FakeVoiceEvent(int c) { b = new FakeVoiceKeyData[]{new FakeVoiceKeyData(c)}; } }
+    public static final class FakeVoiceKeyData {
+        public final int c;
+        public final Object e;
+        FakeVoiceKeyData(int c) { this(c, null); }
+        FakeVoiceKeyData(int c, Object e) { this.c = c; this.e = e; }
+    }
+    public static final class FakeVoiceEvent {
+        public final FakeVoiceKeyData[] b;
+        public Object l;
+        FakeVoiceEvent(int c) { this(c, null); }
+        FakeVoiceEvent(int c, Object data) { b = new FakeVoiceKeyData[]{new FakeVoiceKeyData(c, data)}; }
+    }
+    public static final class FakeAccessPointMarker { public static final Object a = new Object(); }
     public static final class FakePrivateVoiceKeyData { private final int c; FakePrivateVoiceKeyData(int c) { this.c = c; } }
     public static final class FakePrivateVoiceEvent { private final FakePrivateVoiceKeyData[] b; FakePrivateVoiceEvent(int c) { b = new FakePrivateVoiceKeyData[]{new FakePrivateVoiceKeyData(c)}; } }
 
@@ -432,5 +443,82 @@ public final class RamblerVoiceTranslateAndOfflineSelectorTest {
         assertTrue(RamblerToolbarAccessPoint.shouldIncludeVoiceTranslate(ctx));
         RamblerVoiceTranslateSettings.writeEnabled(ctx, true);
         assertFalse(RamblerVoiceTranslateStripOverlay.shouldShowOverlayPill(ctx));
+    }
+
+    @Test public void ramblerPlusMicEventStampsAccessPointSourceWithoutSwallowing() {
+        RamblerEnhancementsSettings.setOfflineVoiceEnabledForTesting(true);
+        RamblerDynamicConfig.VOICE_TOOLBAR_EVENT_SOURCE_FIELD = "l";
+        RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_CLASS = FakeAccessPointMarker.class.getName();
+        RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD = "a";
+        RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD = "e";
+        RamblerVoiceToolbarRuntime.resetForTesting();
+
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS));
+        Map<String, Integer> drawables = new HashMap<>();
+        drawables.put("ic_voice_offline_hex_key", 0x7f088801);
+        Context resCtx = wrapWithDrawableIds(ctx, drawables);
+        FakeVoiceIconModule mod = new FakeVoiceIconModule(resCtx, 0x41);
+        Icon stockIcon = Icon.createWithResource(resCtx, 0x7f0805ec);
+        FakeAccessPointDef stockDef = new FakeAccessPointDef(0x7f0805ec, stockIcon, -10217, "extra");
+        FakeAccessPointDef rewrittenRp = (FakeAccessPointDef) RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stockDef);
+        assertNotSame(stockDef, rewrittenRp);
+        assertEquals(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_AGENTIC, rewrittenRp.pressKeyCode);
+        assertEquals(RamblerOfflineVoiceSelectorRuntime.RAMBLER_MIC_PRESS_MARKER, rewrittenRp.pressKeyData);
+        assertFalse(rewrittenRp.hasAction(FakeActionType.DOWN) || rewrittenRp.hasAction(FakeActionType.UP));
+
+        // Idle Mic PRESS tagged with RAMBLER_MIC_PRESS_MARKER stamps mua.a and passes through.
+        Object softKeySource = new Object();
+        FakeVoiceEvent rpEv = new FakeVoiceEvent(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_AGENTIC,
+                RamblerOfflineVoiceSelectorRuntime.RAMBLER_MIC_PRESS_MARKER);
+        rpEv.l = softKeySource;
+        assertFalse("Rambler+ idle mic -10217 must pass through to fhv.m(Lohe)", RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent(rpEv));
+        assertSame("Rambler+ idle mic -10217 must overwrite non-null SoftKeyView source with mua.a marker", FakeAccessPointMarker.a, rpEv.l);
+
+        // Active checkmark ("push_to_ramble") PRESS -10217 has null payload and must NOT stamp mua.a (prevents double fhv.C abort).
+        FakeVoiceEvent checkPressEv = new FakeVoiceEvent(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_AGENTIC, null);
+        checkPressEv.l = softKeySource;
+        assertFalse("Checkmark -10217 must pass through untouched", RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent(checkPressEv));
+        assertSame("Checkmark -10217 must NOT stamp mua.a marker", softKeySource, checkPressEv.l);
+
+        // Native DOWN (-10224) and UP (-10225) on checkmark must pass through without stamping mua.a.
+        for (int kc : new int[]{RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_DOWN, RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_UP}) {
+            FakeVoiceEvent duEv = new FakeVoiceEvent(kc, null);
+            duEv.l = softKeySource;
+            assertFalse(RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent(duEv));
+            assertSame(softKeySource, duEv.l);
+        }
+
+        // Standard mode with no DOWN/UP actions returns stockDef completely untouched (same instance).
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(resCtx, RamblerEnhancementsSettings.VOICE_MODE_STANDARD));
+        FakeWnv pressOnlyWnv = new FakeWnv(new Object[]{FakeActionType.PRESS, RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_START}, 1, false, null);
+        FakeAccessPointDef stdNoDownUp = new FakeAccessPointDef(0x7f0805ec, stockIcon, RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_START, null, pressOnlyWnv);
+        assertSame(stdNoDownUp, RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stdNoDownUp));
+
+        // Cache discriminator avoids stale entries across Offline -> Rambler+ -> Standard -> Rambler+.
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(resCtx, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE));
+        FakeAccessPointDef offDef = (FakeAccessPointDef) RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stockDef);
+        assertEquals(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_START, offDef.pressKeyCode);
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(resCtx, RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS));
+        FakeAccessPointDef rpDef2 = (FakeAccessPointDef) RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stockDef);
+        assertEquals(RamblerOfflineVoiceSelectorRuntime.RAMBLER_MIC_PRESS_MARKER, rpDef2.pressKeyData);
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(resCtx, RamblerEnhancementsSettings.VOICE_MODE_STANDARD));
+        FakeAccessPointDef stdDef2 = (FakeAccessPointDef) RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stockDef);
+        assertEquals("extra", stdDef2.pressKeyData);
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(resCtx, RamblerEnhancementsSettings.VOICE_MODE_RAMBLER_PLUS));
+        FakeAccessPointDef rpDef3 = (FakeAccessPointDef) RamblerOfflineVoiceSelectorRuntime.maybeRewriteVoiceAccessPoint(mod, stockDef);
+        assertEquals(RamblerOfflineVoiceSelectorRuntime.RAMBLER_MIC_PRESS_MARKER, rpDef3.pressKeyData);
+
+        FakeVoiceEvent stdEv = new FakeVoiceEvent(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_START);
+        stdEv.l = softKeySource;
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, RamblerEnhancementsSettings.VOICE_MODE_STANDARD));
+        assertFalse(RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent(stdEv));
+        assertSame("Standard -10042 must leave event source untouched", softKeySource, stdEv.l);
+
+        FakeVoiceEvent offEv = new FakeVoiceEvent(RamblerOfflineVoiceSelectorRuntime.VOICE_KEYCODE_AGENTIC,
+                RamblerOfflineVoiceSelectorRuntime.RAMBLER_MIC_PRESS_MARKER);
+        offEv.l = softKeySource;
+        assertTrue(RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE));
+        assertTrue("Offline -10217 must still be intercepted", RamblerOfflineVoiceSelectorRuntime.maybeInterceptVoiceEvent(offEv));
+        assertSame("Offline -10217 must not stamp mua.a marker", softKeySource, offEv.l);
     }
 }

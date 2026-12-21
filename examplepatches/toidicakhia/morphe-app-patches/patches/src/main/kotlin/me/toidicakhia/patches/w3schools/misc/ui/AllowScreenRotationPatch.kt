@@ -12,8 +12,7 @@ import org.w3c.dom.Element
 
 internal val VALID_ROTATION_MODES = setOf("unspecified", "fullSensor")
 
-internal fun isValidRotationMode(value: String?): Boolean =
-    value?.trim() in VALID_ROTATION_MODES
+internal fun isValidRotationMode(value: String?): Boolean = value?.trim() in VALID_ROTATION_MODES
 
 internal fun applyScreenRotationToManifest(doc: Document, mode: String): Boolean {
     var updated = false

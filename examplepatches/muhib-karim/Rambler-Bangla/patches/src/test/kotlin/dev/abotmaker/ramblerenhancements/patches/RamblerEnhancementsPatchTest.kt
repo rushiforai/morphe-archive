@@ -642,6 +642,30 @@ class RamblerEnhancementsPatchTest {
         installAgenticExtensionCaptureHook(agenticTargets); repeat(2) { installSpacebarTriggerHooks(agenticTargets, spTargets) }
         assertEquals(1, countMethodCalls(agenticTargets.contextConstructor, SPACEBAR_TRIGGER_TYPE, "onAgenticExtensionCreated"))
         assertEquals(1, countMethodCalls(spTargets.consumeEventMethod, SPACEBAR_TRIGGER_TYPE, "maybeHandleSpaceLongPress"))
+
+        val stdWfTargets = WaveformTargets(
+            "Lfkm;", drawableClass, dexVoidMethod("Lfkl;", "draw", listOf(TYPE_CANVAS), 4), dexVoidMethod("Lflb;", "attach", listOf(TYPE_VIEW, "Lfkl;"), 5),
+            dexVoidMethod("Lflb;", "speechLevel", listOf("I", "Lfkl;", TYPE_VIEW), 6, isStatic = true),
+            "e", "h", "l", "i", "j", "o", "Lflb;", "e",
+            dexVoidMethod("Lflb;", "start", emptyList(), 3), dexVoidMethod("Lflb;", "level", listOf("I"), 5),
+            dexVoidMethod("Lflb;", "processing", emptyList(), 5), dexVoidMethod("Lflb;", "done", emptyList(), 5), dexVoidMethod("Lflb;", "i", listOf("Z"), 6),
+            dexVoidMethod("Lknm;", "q", listOf(TYPE_CONTEXT, "I", "Z", TYPE_RUNNABLE), 18),
+            dexVoidMethod("Lknm;", "m", listOf("I"), 18),
+            dexVoidMethod("Lknm;", "c", listOf("Z", "Z"), 18),
+            dexVoidMethod("Lknm;", "j", emptyList(), 18),
+        )
+        repeat(2) { installStandardVoiceWaveformHooks(stdWfTargets) }
+        assertEquals(1, countMethodCalls(stdWfTargets.standardVoiceStartMethod!!, STANDARD_WAVEFORM_HOST_TYPE, "onStandardVoiceStart"))
+        assertEquals(1, countMethodCalls(stdWfTargets.standardVoiceLevelMethod!!, STANDARD_WAVEFORM_HOST_TYPE, "onStandardSpeechLevel"))
+        assertEquals(1, countMethodCalls(stdWfTargets.standardVoiceStopMethod!!, STANDARD_WAVEFORM_HOST_TYPE, "onStandardVoiceStop"))
+        assertEquals(1, countMethodCalls(stdWfTargets.standardVoiceDestroyMethod!!, STANDARD_WAVEFORM_HOST_TYPE, "onStandardVoiceStop"))
+
+        val baseApp = dexMutableClass("Leux;", superClass = "Landroid/app/Application;", methods = listOf(dexVoidMethod("Leux;", "onCreate", emptyList(), 2)))
+        val hiltApp = dexMutableClass("Lcom/google/android/apps/inputmethod/latin/HiltLatinApp;", superClass = "Leux;")
+        val byType = mapOf(baseApp.type to baseApp, hiltApp.type to hiltApp)
+        val mutables = mapOf(baseApp.type to baseApp, hiltApp.type to hiltApp)
+        repeat(2) { installXmlCacheGuardHook(byType) { mutables.getValue(it) } }
+        assertEquals(1, countMethodCalls(baseApp.methods.single(), XML_CACHE_GUARD_TYPE, "maybePurgeStaleCaches"))
     }
 
     @Test

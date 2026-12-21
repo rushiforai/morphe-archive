@@ -7,27 +7,19 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
  * V.getA(): master premium gate (all premium features read it).
- * Pinned by definingClass + Ljx <init>/invoke order — no obfuscated names.
+ * Pinned by definingClass + Kotlin property getter name; the lambda class it instantiates is renamed by R8 every release.
  * See analysis/swiftbackup/notes/offline-premium.md.
  */
 object PremiumGateFingerprint : Fingerprint(
     definingClass = "Lorg/swiftapps/swiftbackup/common/V;",
+    name = "getA",
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    filters = listOf(
-        methodCall(
-            definingClass = "Ljx;",
-            name = "<init>"
-        ),
-        methodCall(
-            definingClass = "Ljx;",
-            name = "invoke"
-        )
-    )
+    parameters = listOf()
 )
 
 /**
- * d45.a(): auth-state root (cached anon else Firebase user else null; null poisons intro + exit guards).
+ * Auth-state root (cached anon else Firebase user else null; null poisons intro + exit guards).
  * Pinned by MFirebaseUser return + V.getNon/getInstance order — no obfuscated names.
  * See analysis/swiftbackup/notes/offline-premium.md.
  */
@@ -48,7 +40,7 @@ object AuthStateRootFingerprint : Fingerprint(
 )
 
 /**
- * b45.a(): offline anon mint (pure local compute; same call real anon sign-in makes). Callee only, no standalone patch.
+ * Offline anon mint (pure local compute; same call real anon sign-in makes). Callee only, no standalone patch.
  * Pinned by two anon strings in smali order. See analysis/swiftbackup/notes/offline-premium.md.
  */
 object OfflineAnonMintFingerprint : Fingerprint(
@@ -62,7 +54,7 @@ object OfflineAnonMintFingerprint : Fingerprint(
 )
 
 /**
- * c64.j(Z): schedule-engine bridge (V.setA + AlarmReceiver toggle).
+ * Schedule-engine bridge (V.setA + AlarmReceiver toggle).
  * Pinned by V.setA + DECLARED_SYNCHRONIZED exact-match (SYNCHRONIZED would fail) — no obfuscated names.
  * See analysis/swiftbackup/notes/offline-premium.md.
  */

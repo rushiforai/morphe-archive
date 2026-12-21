@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -20,42 +21,38 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 private const val PACKAGE_MANAGER_TYPE = "Landroid/content/pm/PackageManager;"
 private const val HAS_SIGNING_CERT_DESCRIPTOR =
     "Landroid/content/pm/PackageManager;->hasSigningCertificate(Ljava/lang/String;[BI)Z"
-private val PACKAGE_GUARD_METHODS = setOf(
-    "getPackagesForUid",
-    "getPackageInfo",
-    "getApplicationInfo",
-    "resolveContentProvider",
-)
+private val PACKAGE_GUARD_METHODS = setOf("getPackagesForUid", "getPackageInfo",
+    "getApplicationInfo", "resolveContentProvider")
+private val UNCONDITIONAL_CONTROL_TRANSFER = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE,
+    Opcode.RETURN_OBJECT, Opcode.THROW, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 @Suppress("unused")
 val gnavUnlockHuaweiHealthPatch = bytecodePatch(
     name = "Unlock Huawei Health host",
     description = "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 
     dependsOn(gnavBypassIntegrityPatch)
 
     execute {
-        var totalPatched = 0
+        val candidateClasses = mutableListOf<ClassDef>()
         classDefForEach { cls ->
             val hasTarget = cls.methods.any { m ->
                 m.referencesString(HUAWEI_HEALTH_PACKAGE_NAME) &&
                     m.referencesDescriptorSubstring(HAS_SIGNING_CERT_DESCRIPTOR)
             }
-            if (!hasTarget) return@classDefForEach
-
+            if (hasTarget) candidateClasses.add(cls)
+        }
+        var totalPatched = 0
+        for (cls in candidateClasses) {
             val mutableClass = mutableClassDefBy(cls)
             for (method in mutableClass.methods) {
                 totalPatched += patchHuaweiHealthSigningMethod(method)
             }
         }
-        requireMinMatches(
-            "Huawei Health signing certificate checks",
-            totalPatched,
-            minRequired = 6,
-        )
+        requireMinMatches("Huawei Health signing certificate checks", totalPatched, minRequired = 6)
     }
 }
 
@@ -99,9 +96,15 @@ internal fun patchHuaweiHealthSigningMethod(method: MutableMethod): Int {
             )
         }
 
-        val isGuarded = (0 until callIdx).any { idx ->
-            val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
-            ref != null && ref.definingClass == PACKAGE_MANAGER_TYPE && ref.name in PACKAGE_GUARD_METHODS
+        var isGuarded = false
+        for (idx in (callIdx - 1) downTo 0) {
+            val insn = insns[idx]
+            if (insn.opcode in UNCONDITIONAL_CONTROL_TRANSFER) break
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref != null && ref.definingClass == PACKAGE_MANAGER_TYPE && ref.name in PACKAGE_GUARD_METHODS) {
+                isGuarded = true
+                break
+            }
         }
 
         if (isGuarded) {
@@ -109,8 +112,11 @@ internal fun patchHuaweiHealthSigningMethod(method: MutableMethod): Int {
         } else {
             val callCodeOffset = (0 until callIdx).sumOf { insns[it].codeUnits }
             val moveResultCodeOffset = callCodeOffset + insns[callIdx].codeUnits
+            val afterMoveResultOffset = moveResultCodeOffset + insns[moveResultIdx].codeUnits
             val inTryBlock = tryRanges.any { (start, end) ->
-                callCodeOffset in start until end && moveResultCodeOffset in start until end
+                callCodeOffset in start until end &&
+                    moveResultCodeOffset in start until end &&
+                    afterMoveResultOffset < end
             }
             if (!inTryBlock) {
                 throw PatchException(

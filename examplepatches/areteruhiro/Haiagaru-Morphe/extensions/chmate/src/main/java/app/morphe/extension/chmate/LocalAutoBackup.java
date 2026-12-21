@@ -57,9 +57,19 @@ final class LocalAutoBackup {
     }
     static void addButton(LinearLayout parent,Activity a){
         Button button=new Button(a);button.setText("ローカル自動バックアップ");
+        SettingsSection.searchForm(button, () -> form(a).body, label -> show(a,label));
         button.setOnClickListener(v->show(a));parent.addView(button);
     }
-    static void show(Activity a){
+    private static final class Form {
+        final LinearLayout body;
+        final Switch enabled;
+        final TextView destination, status;
+        final boolean[] savingToggle;
+        Form(LinearLayout body, Switch enabled, TextView destination, TextView status, boolean[] savingToggle) {
+            this.body=body;this.enabled=enabled;this.destination=destination;this.status=status;this.savingToggle=savingToggle;
+        }
+    }
+    private static Form form(Activity a){
         SharedPreferences p=prefs(a);
         LinearLayout body=new LinearLayout(a);body.setOrientation(1);
         int pad=(int)(16*a.getResources().getDisplayMetrics().density);body.setPadding(pad,pad,pad,pad);
@@ -102,14 +112,21 @@ final class LocalAutoBackup {
         TextView status=new TextView(a);long last=p.getLong("last",0);
         status.setText("前回成功："+(last==0?"未実行":BackupTime.display(last))+"\n"+p.getString("status",""));body.addView(status);
         Button now=new Button(a);now.setText("今すぐバックアップ");now.setOnClickListener(v->run(a.getApplicationContext()));body.addView(now);
-        ScrollView scroll=new ScrollView(a);scroll.addView(body);
-        HaiagaruDialog dialog=new HaiagaruDialog.Builder(a).setTitle("ローカル自動バックアップ").setView(scroll).setNegativeButton("戻る",null).create();
+        return new Form(body,enabled,destination,status,savingToggle);
+    }
+    static void show(Activity a){show(a,"");}
+    static void show(Activity a,String highlight){
+        SharedPreferences p=prefs(a);
+        Form form=form(a);
+        ScrollView scroll=new ScrollView(a);scroll.addView(form.body);
+        HaiagaruDialog dialog=new HaiagaruDialog.Builder(a).setTitle("ローカル自動バックアップ")
+                .setSettingHighlight(highlight).setView(scroll).setNegativeButton("戻る",null).create();
         Runnable refresh=()->{
             if(a.isFinishing()||a.isDestroyed())return;
-            destination.setText(destinationLabel(a));
-            savingToggle[0]=true;enabled.setChecked(p.getBoolean("enabled",false));savingToggle[0]=false;
+            form.destination.setText(destinationLabel(a));
+            form.savingToggle[0]=true;form.enabled.setChecked(p.getBoolean("enabled",false));form.savingToggle[0]=false;
             long latest=p.getLong("last",0);
-            status.setText("前回成功："+(latest==0?"未実行":BackupTime.display(latest))+"\n"+p.getString("status",""));
+            form.status.setText("前回成功："+(latest==0?"未実行":BackupTime.display(latest))+"\n"+p.getString("status",""));
             dialog.refresh();
         };
         SharedPreferences.OnSharedPreferenceChangeListener listener=(changed,key)->{

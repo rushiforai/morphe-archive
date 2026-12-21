@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.reels.CaptionRoom;
@@ -392,6 +393,7 @@ public final class ProgressBar {
     /** Ends every watch {@link #mounts} started, for tests, which share one process. */
     static void forgetWatchesForTests() {
         watches.clear();
+        releasedBar = null;
     }
 
     /** Facebook's footer lift in its place, for tests, where the stub has nothing behind it. */
@@ -599,16 +601,26 @@ public final class ProgressBar {
     @Nullable
     private static WeakReference<View> handingOver;
 
+    /** The registry making the current request, from {@link #asksHandOver}. */
+    private static WeakReference<Object> askingRegistry = new WeakReference<>(null);
+
     /**
-     * The scrubber the registry last picked for a reel on screen, as {@link #handsOver} saw it: its
-     * time label, its bar and the reel it was handed. {@link #noScrubber} hides that one.
+     * Each registry's last pick. Opening a Page reel starts another registry before its scrubber
+     * loads. Hiding the tab's bar then would block its passive look when Back resumes the tab.
      */
-    @Nullable
-    private static WeakReference<View> lastLabel;
-    @Nullable
-    private static WeakReference<View> lastBar;
-    @Nullable
-    private static String lastShown;
+    private static final Map<Object, Pick> lastPicks = new WeakHashMap<>();
+
+    private static final class Pick {
+        final WeakReference<View> label;
+        final WeakReference<View> bar;
+        @Nullable final String shown;
+
+        Pick(View label, @Nullable View bar, @Nullable String shown) {
+            this.label = new WeakReference<>(label);
+            this.bar = new WeakReference<>(bar);
+            this.shown = shown;
+        }
+    }
 
     /**
      * The reel length the bar info builder last logged, so a bar info built again for the same reel
@@ -655,9 +667,8 @@ public final class ProgressBar {
         handOvers.clear();
         scrubbers.clear();
         handingOver = null;
-        lastLabel = null;
-        lastBar = null;
-        lastShown = null;
+        askingRegistry.clear();
+        lastPicks.clear();
         lastBarInfo = null;
         barLengthMs = 0;
         missedHandOver = null;
@@ -863,7 +874,7 @@ public final class ProgressBar {
      * neither the reel's own nor the one it falls back on, just before it returns without handing
      * one over. The scrubber on screen then still holds the last reel, its bar and time stopped
      * where that reel was (#120). While the bar is kept, this hides the bar and time of the scrubber
-     * the last hand-over picked, as {@link #leftOnLastReel} does, until a reel takes it.
+     * this registry last picked, as {@link #leftOnLastReel} does, until a reel takes it.
      */
     public static void noScrubber() {
         try {
@@ -871,16 +882,15 @@ public final class ProgressBar {
             HookStatus.invoked(FAMILY);
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.bound(FAMILY, "reel registry");
-            WeakReference<View> labels = lastLabel;
-            View label = labels == null ? null : labels.get();
+            Pick pick = lastPicks.get(askingRegistry.get());
+            View label = pick == null ? null : pick.label.get();
             if (label == null) {
                 Logger.printDebug(() -> "Reel bar: Facebook's registry has no scrubber for the reel on screen, and none was picked before");
                 return;
             }
             HandOver over = handOvers.get(label);
             if (over == null) {
-                WeakReference<View> bars = lastBar;
-                over = new HandOver(bars == null ? null : bars.get(), lastShown, null);
+                over = new HandOver(pick.bar.get(), pick.shown, null);
                 handOvers.put(label, over);
             }
             hide(label, over);
@@ -938,6 +948,7 @@ public final class ProgressBar {
                                     @Nullable Object origin, @Nullable Integer key, int index) {
         try {
             currentAsk = null;
+            askingRegistry = new WeakReference<>(registry);
             if (handingHeld) return;
             if (!askingAgain) {
                 noPlayerAsk = null;
@@ -1143,9 +1154,7 @@ public final class ProgressBar {
             }
             // Facebook's registry saw the reel on screen and picked this scrubber for it (#738).
             ReelBarFollow.taken(label);
-            lastLabel = new WeakReference<>(label);
-            lastBar = new WeakReference<>(bar);
-            lastShown = shown;
+            lastPicks.put(askingRegistry.get(), new Pick(label, bar, shown));
             if (shown != null && shown.equals(held)) {
                 HandOver over = handOvers.remove(label);
                 if (over != null && showBarAgain(over)) {
@@ -1226,6 +1235,7 @@ public final class ProgressBar {
      */
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
+            takesReel(scrubber);
             if (label == null) {
                 noLabel(scrubber, "took a reel");
                 return;
@@ -1257,12 +1267,13 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
+            takesReel(scrubber);
             if (label == null) {
                 noLabel(scrubber, "loaded " + reelName(reel));
                 return;
             }
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
-            ReelBarFollow.taken(label);
+            ReelBarFollow.loaded(label);
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);
             Watch before = watches.get(label);
@@ -1445,6 +1456,7 @@ public final class ProgressBar {
             endReleaseAt = end ? SystemClock.uptimeMillis() : NO_END_RELEASE;
             Logger.printDebug(() -> "Reel bar: let go" + (end ? " at its end" : "") + " on " + bar.getClass().getName());
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
+            releasedBar = new ReleasedBar(scrubber, bar);
             Utils.runOnMainThreadDelayed(() -> updateAfterRelease(scrubber, bar), BAR_RELEASE_MS);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
@@ -1476,6 +1488,72 @@ public final class ProgressBar {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
+        }
+    }
+
+    // Search can report playback not ready on every update after a seek until the video
+    // loops. Its own playback position still advances. Follow just the last released bar.
+    private static final class ReleasedBar {
+        final WeakReference<Object> scrubber;
+        final WeakReference<View> bar;
+        final long after = SystemClock.uptimeMillis() + BAR_RELEASE_MS;
+        int previous = -1;
+        long movedAt;
+        boolean counted;
+
+        ReleasedBar(Object scrubber, View bar) {
+            this.scrubber = new WeakReference<>(scrubber);
+            this.bar = new WeakReference<>(bar);
+        }
+    }
+
+    @Nullable private static ReleasedBar releasedBar;
+
+    static void barPressed(View bar) {
+        if (releasedBar != null && releasedBar.bar.get() == bar) releasedBar = null;
+    }
+
+    private static void takesReel(@Nullable Object scrubber) {
+        if (releasedBar != null && releasedBar.scrubber.get() == scrubber) releasedBar = null;
+    }
+
+    /** Called on the main thread after the scroll and visibility guards, before the player test. */
+    public static boolean checkReleasedBar(Object scrubber) {
+        try {
+            ReleasedBar last = releasedBar;
+            if (last == null || last.scrubber.get() != scrubber) return false;
+            View bar = last.bar.get();
+            return bar != null && !bar.isPressed() && SystemClock.uptimeMillis() >= last.after
+                    && Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "released bar", failure);
+            return false;
+        }
+    }
+
+    /** Only an advancing position proves playback. Allow repeated samples of the same frame
+     * between ticks, but give a paused player its normal stop condition back. */
+    public static boolean movingAfterRelease(int positionMs) {
+        try {
+            ReleasedBar last = releasedBar;
+            if (last == null) return false;
+            int previous = last.previous;
+            last.previous = positionMs;
+            if (previous < 0 || positionMs < previous) {
+                last.movedAt = 0;
+                return false;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (positionMs == previous) return last.movedAt != 0 && now - last.movedAt < UPDATE_CHECK_MS;
+            last.movedAt = now;
+            if (!last.counted) {
+                last.counted = true;
+                HookStatus.counted(FAMILY, "Reel bar followed playback after a seek");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "playback position after release", failure);
+            return false;
         }
     }
 
@@ -2109,10 +2187,15 @@ public final class ProgressBar {
      * it, as Facebook has it. Facebook's playing layout leaves the caption no room for a bar, though,
      * so its last line sat on the kept one (emulator, 1080 by 2400: caption to 2158 over a bar from
      * 2101), and {@link #playingRoom} gives the caption and the buttons that room.
+     *
+     * <p>Over another tab with the comment box gone, 589 drops the corner speaker from the footer
+     * when it goes HIDDEN (#759). Keep that layout VISIBLE for the button. The time label still
+     * follows its own switch, as do speakers moved to the side column or the center controls.
      */
     public static boolean liftsFooter() {
         try {
-            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+            if (Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get() && !Settings.KEEP_PROGRESS_BAR_TIME.get()
+                    && !keepsCornerSpeaker()) {
                 HookStatus.invoked(FAMILY);
                 HookStatus.bound(FAMILY, "reel caption lift");
                 HookStatus.counted(FAMILY, FOOTER_LEFT_DOWN);
@@ -2123,6 +2206,12 @@ public final class ProgressBar {
             return false;
         }
         return keeps("reel caption lift", FOOTER_LIFTED);
+    }
+
+    private static boolean keepsCornerSpeaker() {
+        return Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() && !Settings.HIDE_REEL_SOUND_BUTTON.get()
+                && !Settings.REEL_SPEAKER_ABOVE_MENU.get() && !Settings.VIDEO_SPEAKER_ABOVE_PLAY.get()
+                && CommentSheetOptions.reelOverTab();
     }
 
     /**

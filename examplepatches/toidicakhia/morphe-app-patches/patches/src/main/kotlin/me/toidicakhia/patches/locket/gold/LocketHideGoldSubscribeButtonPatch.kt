@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketHideGoldButtonPatch = locketConfigTogglePatch(
-    name = "Hide Gold subscribe button",
+val locketHideGoldButtonPatch = locketConfigTogglePatch(name = "Hide Gold subscribe button",
     description = "Hides the Subscribe-to-Gold button in menus. Applies after restart.",
-    category = LocketCategories.GOLD,
-    markMethod = "markHideGoldButtonPatchApplied",
-)
+    category = LocketCategories.GOLD, markMethod = "markHideGoldButtonPatchApplied")

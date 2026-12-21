@@ -4,9 +4,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
+import java.util.*
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
-import java.util.*
 
 private const val HELPER = "Lme/toidicakhia/extension/calc991/Calc991Helper;"
 private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
@@ -18,11 +18,7 @@ private const val VM_STRINGS_RESOURCE = "calc991/vm-strings.tsv"
  * newlines, quotes and non-ASCII text. The resource format is one row per
  * field: `class descriptor<TAB>field name<TAB>base64(value)`.
  */
-private data class VmString(
-    val type: String,
-    val name: String,
-    val value: String
-)
+private data class VmString(val type: String, val name: String, val value: String)
 
 private fun readVmStrings(): List<VmString> {
     val stream = VmString::class.java.getResourceAsStream("/$VM_STRINGS_RESOURCE")
@@ -31,11 +27,8 @@ private fun readVmStrings(): List<VmString> {
         lines.filter { it.isNotBlank() }.map { line ->
             val parts = line.split('\t')
             require(parts.size == 3) { "Malformed VM string row: $line" }
-            VmString(
-                type = parts[0],
-                name = parts[1],
-                value = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8)
-            )
+            VmString(type = parts[0],
+                name = parts[1], value = String(Base64.getDecoder().decode(parts[2]), Charsets.UTF_8))
         }.toList()
     }
 }
@@ -52,7 +45,7 @@ private fun BytecodePatchContext.bakeVmStrings() {
             val field = mutableClass.fields.firstOrNull { it.name == vmString.name }
                 ?: error("VM string field not found: $type->${vmString.name}")
             field.initialValue = MutableStringEncodedValue(
-                ImmutableStringEncodedValue(vmString.value)
+                ImmutableStringEncodedValue(vmString.value),
             )
         }
     }
@@ -62,7 +55,7 @@ private fun BytecodePatchContext.bakeVmStrings() {
 val pairIpBypassPatch = bytecodePatch(
     name = "Bypass PairIP",
     description = "Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.",
-    default = true
+    default = true,
 ) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 
@@ -86,16 +79,10 @@ val pairIpBypassPatch = bytecodePatch(
         // Skip loading libpairipcore.so: executeVM() above is its only user.
         prependInstructions(PairIpVmStaticInitFingerprint, "return-void")
 
-        prependInstructions(
-            PairIpStartupLaunchFingerprint,
-            "invoke-static {}, $HELPER->initVmState()V"
-        )
+        prependInstructions(PairIpStartupLaunchFingerprint, "invoke-static {}, $HELPER->initVmState()V")
 
         // initVmState() is idempotent and makes sure the reflective handles
         // exist even if StartupLauncher never ran in this process.
-        prependInstructions(
-            PairIpSignatureCheckFingerprint,
-            "invoke-static {}, $HELPER->initVmState()V\nreturn-void"
-        )
+        prependInstructions(PairIpSignatureCheckFingerprint, "invoke-static {}, $HELPER->initVmState()V\nreturn-void")
     }
 }

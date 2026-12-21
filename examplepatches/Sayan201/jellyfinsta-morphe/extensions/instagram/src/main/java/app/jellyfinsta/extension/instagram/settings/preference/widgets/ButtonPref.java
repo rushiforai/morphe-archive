@@ -26,8 +26,9 @@ public class ButtonPref extends Preference {
         setOnPreferenceClickListener(preference -> {
             try {
                 String key = getKey();
-                if (Constants.FRAGMENT_ABOUT.equals(key)) {
-                    ActivityHook.startSettingsScreen(Constants.FRAGMENT_ABOUT, "jellyfinsta_category_about");
+                String titleKey = titleKeyForFragment(key);
+                if (titleKey != null) {
+                    ActivityHook.startSettingsScreen(key, titleKey);
                 }
             } catch (Exception e) {
                 Utils.showToastShort(e.getMessage());
@@ -51,8 +52,17 @@ public class ButtonPref extends Preference {
         String key = getKey();
         InstagramPreferenceStyle.bindText(this, view);
         InstagramPreferenceStyle.bindIcon(view, iconResourceNameForKey(key));
-        InstagramPreferenceStyle.setTrailingVisible(view, Constants.FRAGMENT_ABOUT.equals(key));
+        InstagramPreferenceStyle.setTrailingVisible(view, titleKeyForFragment(key) != null);
         InstagramPreferenceStyle.setPressedHighlightEnabled(view, false);
+    }
+
+    private static String titleKeyForFragment(String key) {
+        if (Constants.FRAGMENT_NAVIGATION.equals(key)) return "jellyfinsta_category_navigation";
+        if (Constants.FRAGMENT_VIDEO.equals(key)) return "jellyfinsta_category_video";
+        if (Constants.FRAGMENT_REFRESH.equals(key)) return "jellyfinsta_category_refresh";
+        if (Constants.FRAGMENT_MESSAGES.equals(key)) return "jellyfinsta_category_messages";
+        if (Constants.FRAGMENT_ABOUT.equals(key)) return "jellyfinsta_category_about";
+        return null;
     }
 
     public static String iconResourceNameForKey(String key) {

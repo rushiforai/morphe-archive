@@ -25,12 +25,10 @@ import android.graphics.Rect;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
-
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -38,11 +36,12 @@ public final class LocketVolumeZoom {
 
     private static final float EPSILON = 0.01f;
 
-    private LocketVolumeZoom() {
-    }
+    private LocketVolumeZoom() {}
 
     public static void apply(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+        if (activity == null
+                || activity.isFinishing()
+                || activity.isDestroyed()
                 || !LocketSettings.VOLUME_ZOOM.isApplied()) {
             return;
         }
@@ -90,7 +89,7 @@ public final class LocketVolumeZoom {
         static Window.Callback wrap(Activity activity, Window.Callback delegate) {
             return (Window.Callback) Proxy.newProxyInstance(
                     Window.Callback.class.getClassLoader(),
-                    new Class<?>[]{Window.Callback.class},
+                    new Class<?>[] {Window.Callback.class},
                     new WindowCallbackWrapper(activity, delegate));
         }
 
@@ -129,8 +128,7 @@ public final class LocketVolumeZoom {
 
         private boolean handleKeyEvent(KeyEvent event) {
             int keyCode = event.getKeyCode();
-            if (keyCode != KeyEvent.KEYCODE_VOLUME_UP
-                    && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
                 return false;
             }
             int action = event.getAction();
@@ -173,14 +171,12 @@ public final class LocketVolumeZoom {
             if (Float.isNaN(current)) {
                 current = LocketCameraControls.zoomRatio();
             }
-            float target = keyCode == KeyEvent.KEYCODE_VOLUME_UP
-                    ? nextStop(current, front) : prevStop(current, front);
+            float target = keyCode == KeyEvent.KEYCODE_VOLUME_UP ? nextStop(current, front) : prevStop(current, front);
             if (Float.isNaN(target)) {
                 return true;
             }
             boolean applied = LocketCameraZoom.applyRatio(target, front);
-            LocketLogger.d("LocketVolumeZoom",
-                    "Volume zoom to " + target + "x applied=" + applied);
+            LocketLogger.d("LocketVolumeZoom", "Volume zoom to " + target + "x applied=" + applied);
             return true;
         }
     }
@@ -194,7 +190,7 @@ public final class LocketVolumeZoom {
         if (!(max > 0) || Float.isNaN(max)) {
             max = LocketCameraControls.zoomMaxRatio();
         }
-        return new float[]{min, max};
+        return new float[] {min, max};
     }
 
     private static boolean inRange(float value, float min, float max) {

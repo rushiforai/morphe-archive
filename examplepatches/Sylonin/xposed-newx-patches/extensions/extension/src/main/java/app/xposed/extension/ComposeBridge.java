@@ -108,7 +108,7 @@ public final class ComposeBridge {
         throw notPatched();
     }
 
-    /** X's Affiliate badge item {@code (contentDescription, badgeImageUrl, onClickOpenUrl = null)}. */
+    /** X's Affiliate badge item {@code (contentDescription, badgeImageUrl)}, its other fields null. */
     public static Object affiliateBadge(String contentDescription, String url) {
         throw notPatched();
     }

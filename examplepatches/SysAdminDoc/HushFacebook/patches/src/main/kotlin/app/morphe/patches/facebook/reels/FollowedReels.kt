@@ -5,11 +5,16 @@
 package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.ads.sponsoredreels.COLLECTION
 import app.morphe.patches.facebook.ads.sponsoredreels.LIST
+import app.morphe.patches.facebook.ads.sponsoredreels.ReelPages
 import app.morphe.patches.facebook.ads.sponsoredreels.dropItemFirst
 import app.morphe.patches.facebook.ads.sponsoredreels.filterPageFirst
 import app.morphe.patches.facebook.ads.sponsoredreels.reelPages
@@ -19,9 +24,14 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * Only reels from accounts you follow, on the Reels tab (#349). Read from 585, 2026-11-02.
@@ -69,7 +79,7 @@ internal class FollowStatus(val method: Method, val instance: String) {
 }
 
 /** The follow status enum: the one Enum whose static initializer names both [CAN_FOLLOW] and [FOLLOWED]. */
-internal fun BytecodePatchContext.followStatusEnum(): String {
+internal fun followStatusEnum(): String {
     val found = classDefByStrings(FOLLOWED, StringComparisonType.EQUALS)
         .filter { it.superclass == ENUM && it.methods.any { method -> method.name == "<clinit>" && holdsString(method, CAN_FOLLOW) } }
         .map { it.type }.distinct()
@@ -81,7 +91,7 @@ internal fun BytecodePatchContext.followStatusEnum(): String {
  * The one instance method outside the extension answering the follow status enum for a model and a
  * boolean, and the static field of its own type its class keeps the instance in.
  */
-internal fun BytecodePatchContext.followStatus(): FollowStatus {
+internal fun followStatus(): FollowStatus {
     val status = followStatusEnum()
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(status)) { classDef ->
@@ -107,7 +117,7 @@ internal fun BytecodePatchContext.followStatus(): FollowStatus {
  * are used, as [app.morphe.patches.facebook.feed.aidetected.fillFinderStub] uses only its two: the
  * instance goes in the one the extension passes null in, and the boolean is passed as it came.
  */
-internal fun BytecodePatchContext.fillFollowStatusStub(status: FollowStatus) {
+internal fun fillFollowStatusStub(status: FollowStatus) {
     val stub = mutableClassDefBy(FOLLOW_STATUS_STUB_CLASS).methods.singleOrNull {
         it.name == FOLLOW_STATUS_STUB && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/Object;" &&
             it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Z")
@@ -128,7 +138,7 @@ internal fun BytecodePatchContext.fillFollowStatusStub(status: FollowStatus) {
  * Puts the followed-only filter on every way a page of reels enters the Reels list, with the reel
  * model's class beside it so the extension can find the model each item keeps.
  */
-internal fun BytecodePatchContext.keepFollowedReels() {
+internal fun keepFollowedReels() {
     val status = followStatus()
     fillFollowStatusStub(status)
     val pages = reelPages(PATCH)
@@ -137,6 +147,40 @@ internal fun BytecodePatchContext.keepFollowedReels() {
     pages.announcePage.filterPageFirst(model, ANNOUNCED_FOLLOWED_REEL_FILTER, PATCH)
     pages.itemInsert.dropItemFirst(model, FOLLOWED_REEL_FILTER, PATCH)
     pages.addPage.filterSectionsWithControllerFirst(model, FOLLOWED_REEL_SECTION_FILTER)
+    markInjectedVideo(pages)
+}
+
+internal const val INJECTED_VIDEO = "$FOLLOWED_REELS->injectedVideo($COLLECTION)V"
+
+/**
+ * #715. The controller installs the launch items through a private helper it also calls on a
+ * refresh. The helper passes them to the collection before ordinary paging begins. Mark the
+ * collection argument at this call only, before the shared page filters see it.
+ */
+internal fun markInjectedVideo(pages: ReelPages): MutableMethod {
+    val controller = mutableClassDefBy(pages.addPage.definingClass)
+    val update = controller.methods.filter {
+        holdsString(it, "VideoHomeDataControllerImpl.updateInjectedVideoStories") &&
+            it.parameterTypes.size == 2 && it.parameterTypes.last().toString() == LIST
+    }.singleOrPatchException("$PATCH: the controller's injected video update")
+    val params = listOf(update.parameterTypes.first().toString())
+    val target = update.readOnly().implementation!!.instructions.mapNotNull {
+        (it as? ReferenceInstruction)?.reference as? MethodReference
+    }.filter {
+        it.definingClass == controller.type && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == params
+    }.singleOrPatchException("$PATCH: the injected video helper")
+    val helper = controller.methods.filter {
+        it.name == target.name && it.returnType == target.returnType && it.parameterTypes.map(CharSequence::toString) == params
+    }.singleOrPatchException("$PATCH: the injected video helper body")
+    val code = helper.implementation!!.instructions.toList()
+    val at = code.indices.filter { i ->
+        val call = (code[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
+        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == pages.insertPage.definingClass &&
+            call.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(COLLECTION)
+    }.singleOrPatchException("$PATCH: the injected videos' collection insert")
+    val page = code[at].namedRegisters()[1]
+    helper.addInstruction(at, "invoke-static { v$page }, $INJECTED_VIDEO")
+    return helper
 }
 
 /**

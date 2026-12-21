@@ -34,6 +34,7 @@ public class MascotView extends View {
     private float size;
     private float baseInset;
     private boolean tapToPet = true;
+    private boolean hoverThrough;
 
     /** A step is posted (on the next frame or after a delay). */
     private boolean ticking;
@@ -68,10 +69,6 @@ public class MascotView extends View {
         invalidate();
     }
 
-    public float bodySize() {
-        return size;
-    }
-
     /** Space under the feet, px (e.g. so it stands on a line inside the view). */
     public void setBaseInset(float px) {
         if (px == baseInset) return;
@@ -94,6 +91,21 @@ public class MascotView extends View {
     public void setTapToPet(boolean tapToPet) {
         this.tapToPet = tapToPet;
         setClickable(tapToPet);
+    }
+
+    /**
+     * When true, touch exploration (TalkBack's hover) goes through it to what's under it. The
+     * overlay on the bar stands over the selected tab, and that tab should be found there; the
+     * mascot is still reached by swiping, with its actions.
+     */
+    public void setHoverThrough(boolean through) {
+        hoverThrough = through;
+    }
+
+    @Override
+    protected boolean dispatchHoverEvent(MotionEvent event) {
+        if (hoverThrough) return false;
+        return super.dispatchHoverEvent(event);
     }
 
     /** Asks for frames until the body settles; call after poking the body from outside. */
@@ -224,7 +236,7 @@ public class MascotView extends View {
 
     /** The system's animations are off (developer options or accessibility "remove animations"). */
     private boolean reducedMotion() {
-        if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return true;
+        if (!ValueAnimator.areAnimatorsEnabled()) return true;
         try {
             return Settings.Global.getFloat(getContext().getContentResolver(),
                     Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;

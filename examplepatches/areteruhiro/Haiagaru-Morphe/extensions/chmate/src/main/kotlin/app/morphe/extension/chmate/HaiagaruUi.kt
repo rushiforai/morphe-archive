@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
@@ -74,22 +75,35 @@ object HaiagaruUi {
     }
     @JvmStatic
     fun showForm(activity: HaiagaruComposeActivity, title: String, model: ViewGroup) {
-        activity.setContent { Theme { FormScreen(activity, title, model) } }
+        showForm(activity, title, model, "")
+    }
+    @JvmStatic
+    fun showForm(activity: HaiagaruComposeActivity, title: String, model: ViewGroup, highlight: String) {
+        activity.setContent { Theme { FormScreen(activity, title, model, highlight) } }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun FormScreen(activity: HaiagaruComposeActivity, title: String, model: ViewGroup) {
+    private fun FormScreen(activity: HaiagaruComposeActivity, title: String, model: ViewGroup, highlight: String) {
         var revision by remember { mutableIntStateOf(0) }
         @Suppress("UNUSED_VARIABLE") val refresh = revision
         val rows = settingsRows(model)
+        val list = rememberLazyListState()
+        LaunchedEffect(highlight) {
+            val index = rows.indexOfFirst { it.label == highlight }
+            if (highlight.isNotBlank() && index >= 0) list.scrollToItem(index)
+        }
         Scaffold(topBar = { TopAppBar(title = { Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }, navigationIcon = {
             IconButton(onClick = { activity.finish() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "戻る") }
         }) }) { insets ->
-            LazyColumn(Modifier.fillMaxSize().padding(insets).imePadding(), contentPadding = PaddingValues(16.dp),
+            LazyColumn(Modifier.fillMaxSize().padding(insets).imePadding(), state = list, contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(rows, key = { System.identityHashCode(it.control) }) { row ->
-                    Group { BoundSettingRow(row) { revision++ } }
+                    Group {
+                        CompositionLocalProvider(LocalSettingHighlight provides highlight) {
+                            BoundSettingRow(row) { revision++ }
+                        }
+                    }
                 }
             }
         }

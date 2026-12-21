@@ -50,33 +50,19 @@ public final class LocketBottomSheetChrome {
     private static final int DISMISS_VELOCITY_DP_PER_SEC = 600;
     private static final int DISMISS_MIN_VELOCITY_DRAG_DP = 24;
 
-    private LocketBottomSheetChrome() {
-    }
+    private LocketBottomSheetChrome() {}
 
     private static int dp(float density, float value) {
         return LocketUiKit.dp(density, value);
     }
 
-    public static void configureWindow(
-            Window window,
-            View backdrop,
-            View sheet,
-            int topMarginPx,
-            int baseBottomPadPx,
-            boolean includeIme
-    ) {
+    public static void configureWindow(Window window, View backdrop, View sheet, int topMarginPx,
+            int baseBottomPadPx, boolean includeIme) {
         configureWindow(window, backdrop, sheet, topMarginPx, baseBottomPadPx, includeIme, true);
     }
 
-    public static void configureWindow(
-            Window window,
-            View backdrop,
-            View sheet,
-            int topMarginPx,
-            int baseBottomPadPx,
-            boolean includeIme,
-            boolean applyLegacy
-    ) {
+    public static void configureWindow(Window window, View backdrop, View sheet, int topMarginPx, int baseBottomPadPx,
+            boolean includeIme, boolean applyLegacy) {
         if (window == null) {
             return;
         }
@@ -132,8 +118,7 @@ public final class LocketBottomSheetChrome {
     }
 
     @SuppressWarnings("deprecation")
-    public static void applyLegacyInsets(
-            View backdrop, View sheet, int topMarginPx, int baseBottomPadPx) {
+    public static void applyLegacyInsets(View backdrop, View sheet, int topMarginPx, int baseBottomPadPx) {
         if (backdrop == null || sheet == null) {
             return;
         }
@@ -152,12 +137,9 @@ public final class LocketBottomSheetChrome {
                 flp.topMargin = topMarginPx + insets.getSystemWindowInsetTop();
                 sheet.setLayoutParams(flp);
             }
-            sheet.setPadding(
-                    basePadLeft + insets.getSystemWindowInsetLeft(),
-                    basePadTop,
+            sheet.setPadding(basePadLeft + insets.getSystemWindowInsetLeft(), basePadTop,
                     basePadRight + insets.getSystemWindowInsetRight(),
-                    baseBottomPadPx + insets.getSystemWindowInsetBottom()
-            );
+                    baseBottomPadPx + insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
         backdrop.requestApplyInsets();
@@ -174,7 +156,8 @@ public final class LocketBottomSheetChrome {
         }
         sheetContainer.setTranslationY(dp(density, 48));
         sheetContainer.setAlpha(0f);
-        sheetContainer.animate()
+        sheetContainer
+                .animate()
                 .translationY(0f)
                 .alpha(1f)
                 .setDuration(190L)
@@ -190,7 +173,8 @@ public final class LocketBottomSheetChrome {
             return;
         }
         float distance = Math.max(dp(density, 64), sheetContainer.getHeight() * 0.35f);
-        sheetContainer.animate()
+        sheetContainer
+                .animate()
                 .translationY(distance)
                 .alpha(0f)
                 .setDuration(150L)
@@ -203,18 +187,16 @@ public final class LocketBottomSheetChrome {
                 .start();
     }
 
-    public static GradientDrawable buildSheetBackground(
-            float density, int bgColor, int strokeColor) {
+    public static GradientDrawable buildSheetBackground(float density, int bgColor, int strokeColor) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         float r = dp(density, 24);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0f, 0f, 0f, 0f});
+        bg.setCornerRadii(new float[] {r, r, r, r, 0f, 0f, 0f, 0f});
         bg.setStroke(dp(density, 1), strokeColor);
         return bg;
     }
 
-    public static LinearLayout buildCard(
-            Context context, float density, int bgColor, int strokeColor) {
+    public static LinearLayout buildCard(Context context, float density, int bgColor, int strokeColor) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
@@ -232,8 +214,7 @@ public final class LocketBottomSheetChrome {
         bg.setCornerRadius(dp(density, 2));
         grabber.setBackground(bg);
         grabber.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                dp(density, 38), dp(density, 4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(density, 38), dp(density, 4));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         lp.bottomMargin = dp(density, 8);
         grabber.setLayoutParams(lp);
@@ -253,25 +234,18 @@ public final class LocketBottomSheetChrome {
      * Builds a decorative drag grabber inside a touch-friendly container that supports
      * vertical swipe-down-to-dismiss on {@code sheetToDrag}.
      */
-    public static View buildGrabber(
-            Context context, float density, int color, View sheetToDrag, Runnable onDismiss) {
+    public static View buildGrabber(Context context, float density, int color, View sheetToDrag, Runnable onDismiss) {
         return buildGrabber(context, density, color, sheetToDrag, null, onDismiss);
     }
 
     /**
      * Builds a decorative drag grabber with an optional pre-animate swipe guard.
      */
-    public static View buildGrabber(
-            Context context,
-            float density,
-            int color,
-            View sheetToDrag,
-            SwipeDismissGuard beforeAnimateDismiss,
-            Runnable onDismiss) {
+    public static View buildGrabber(Context context, float density, int color, View sheetToDrag,
+            SwipeDismissGuard beforeAnimateDismiss, Runnable onDismiss) {
         FrameLayout handle = new FrameLayout(context);
         handle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        handle.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(density, 24)));
+        handle.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(density, 24)));
 
         View bar = new View(context);
         GradientDrawable bg = new GradientDrawable();
@@ -279,8 +253,7 @@ public final class LocketBottomSheetChrome {
         bg.setCornerRadius(dp(density, 2));
         bar.setBackground(bg);
         bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(
-                dp(density, 38), dp(density, 4), Gravity.CENTER);
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(dp(density, 38), dp(density, 4), Gravity.CENTER);
         handle.addView(bar, barLp);
 
         attachSwipeToDismiss(handle, sheetToDrag, density, beforeAnimateDismiss, onDismiss);
@@ -290,20 +263,15 @@ public final class LocketBottomSheetChrome {
     /**
      * Attaches a vertical swipe-down-to-dismiss gesture to a grabber or header view.
      */
-    public static void attachSwipeToDismiss(
-            View dragHandle, View sheetToDrag, float density, Runnable onDismiss) {
+    public static void attachSwipeToDismiss(View dragHandle, View sheetToDrag, float density, Runnable onDismiss) {
         attachSwipeToDismiss(dragHandle, sheetToDrag, density, null, onDismiss);
     }
 
     /**
      * Attaches a vertical swipe-down-to-dismiss gesture with an optional pre-animate guard.
      */
-    public static void attachSwipeToDismiss(
-            View dragHandle,
-            View sheetToDrag,
-            float density,
-            SwipeDismissGuard beforeAnimateDismiss,
-            Runnable onDismiss) {
+    public static void attachSwipeToDismiss(View dragHandle, View sheetToDrag, float density,
+            SwipeDismissGuard beforeAnimateDismiss, Runnable onDismiss) {
         if (dragHandle == null || sheetToDrag == null || onDismiss == null) {
             return;
         }
@@ -352,12 +320,10 @@ public final class LocketBottomSheetChrome {
                             recycleTracker();
                         }
                         boolean shouldDismiss = event.getActionMasked() == MotionEvent.ACTION_UP
-                                && shouldDismissForDrag(
-                                        currentDy, thresholdPx, yVelocity,
+                                && shouldDismissForDrag(currentDy, thresholdPx, yVelocity,
                                         minVelocityPx, minVelocityDragPx);
                         if (shouldDismiss) {
-                            boolean allow = beforeAnimateDismiss == null
-                                    || beforeAnimateDismiss.canDismissOnSwipe();
+                            boolean allow = beforeAnimateDismiss == null || beforeAnimateDismiss.canDismissOnSwipe();
                             if (allow) {
                                 animateDismiss(sheetToDrag, density, onDismiss);
                             } else {
@@ -367,7 +333,8 @@ public final class LocketBottomSheetChrome {
                             }
                         } else if (dragging) {
                             if (LocketUiKit.areAnimationsEnabled()) {
-                                sheetToDrag.animate()
+                                sheetToDrag
+                                        .animate()
                                         .translationY(0f)
                                         .setDuration(150L)
                                         .setInterpolator(new DecelerateInterpolator())
@@ -393,25 +360,13 @@ public final class LocketBottomSheetChrome {
         });
     }
 
-    static boolean shouldDismissForDrag(
-            float dyPx,
-            float thresholdPx,
-            float yVelocityPxPerSec,
-            float minVelocityPxPerSec,
-            float minVelocityDragPx
-    ) {
-        return dyPx >= thresholdPx
-                || (yVelocityPxPerSec >= minVelocityPxPerSec && dyPx >= minVelocityDragPx);
+    static boolean shouldDismissForDrag(float dyPx, float thresholdPx, float yVelocityPxPerSec,
+            float minVelocityPxPerSec, float minVelocityDragPx) {
+        return dyPx >= thresholdPx || (yVelocityPxPerSec >= minVelocityPxPerSec && dyPx >= minVelocityDragPx);
     }
 
-    public static View buildCloseButton(
-            Context context,
-            float density,
-            int textColor,
-            int bgColor,
-            String contentDescription,
-            Runnable onClose
-    ) {
+    public static View buildCloseButton(Context context, float density, int textColor, int bgColor,
+            String contentDescription, Runnable onClose) {
         int touchPx = dp(density, LocketUiKit.TOUCH_TARGET_DP);
         int visualPx = dp(density, 36);
         int iconPx = dp(density, 16);
@@ -441,17 +396,10 @@ public final class LocketBottomSheetChrome {
 
     @TargetApi(Build.VERSION_CODES.R)
     public static final class ModernInsets {
-        private ModernInsets() {
-        }
+        private ModernInsets() {}
 
-        public static void apply(
-                Window window,
-                View backdrop,
-                View sheet,
-                int topMarginPx,
-                int baseBottomPadPx,
-                boolean includeIme
-        ) {
+        public static void apply(Window window, View backdrop, View sheet, int topMarginPx,
+                int baseBottomPadPx, boolean includeIme) {
             window.setDecorFitsSystemWindows(false);
             final int types = WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout()
@@ -469,12 +417,8 @@ public final class LocketBottomSheetChrome {
                     flp.topMargin = topMarginPx + bars.top;
                     sheet.setLayoutParams(flp);
                 }
-                sheet.setPadding(
-                        basePadLeft + bars.left,
-                        basePadTop,
-                        basePadRight + bars.right,
-                        baseBottomPadPx + bars.bottom
-                );
+                sheet.setPadding(basePadLeft + bars.left, basePadTop,
+                        basePadRight + bars.right, baseBottomPadPx + bars.bottom);
                 return WindowInsets.CONSUMED;
             });
             backdrop.requestApplyInsets();

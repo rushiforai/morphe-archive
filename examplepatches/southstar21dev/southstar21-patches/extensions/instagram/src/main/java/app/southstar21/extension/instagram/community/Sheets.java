@@ -19,11 +19,12 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.List;
 import java.util.Locale;
 
 import app.southstar21.extension.instagram.liquidglass.Builds;
-import app.southstar21.extension.instagram.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.BottomSheet;
 
 /**
  * Community's sheets and dialogs: the first-open notice, the account question, signing in,
@@ -73,8 +74,13 @@ final class Sheets {
         return BottomSheet.present(ui.activity, content, ui.dark ? 0.45f : 0.3f, ui.dark, typing, onDismiss);
     }
 
+    /** The sheets {@link #after} closed: a second tap while one slides out runs nothing again. */
+    private final java.util.Set<Runnable> closed =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     /** Closes a sheet, then runs {@code next} once it's gone: a sheet never opens over one leaving. */
     void after(Runnable close, Runnable next) {
+        if (!closed.add(close)) return;
         close.run();
         if (next != null) ui.activity.getWindow().getDecorView().postDelayed(next, 300);
     }
@@ -106,11 +112,10 @@ final class Sheets {
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(4));
         t.setOnClickListener(v -> onClick.run());
-        app.southstar21.extension.instagram.settings.Fluid.press(t, 0.96f, 0.96f);
+        app.southstar21.extension.shared.settings.Fluid.press(t, 0.96f, 0.96f);
         return t;
     }
 
-    /** Are you sure: what happens, Cancel and the red button. {@code yes} runs once it's closed. */
     /** A question with two plain answers: {@code no} just closes, {@code yes} runs {@code then}. */
     void ask(String title, String message, String no, String yes, Runnable then) {
         LinearLayout card = sheetCard(title);
@@ -124,6 +129,7 @@ final class Sheets {
         close[0] = present(card, false, null);
     }
 
+    /** Are you sure: what happens, Cancel and the red button. {@code yes} runs once it's closed. */
     void confirm(String title, String message, String action, Runnable yes) {
         LinearLayout card = sheetCard(title);
         card.addView(centeredNote(message, 14, 8));
@@ -148,15 +154,15 @@ final class Sheets {
         boolean agreed = Api.consented();
         LinearLayout body = sheetCard(null);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        body.addView(tile(app.southstar21.extension.instagram.settings.Icons.Glyph.COMMUNITY, Ui.PURPLE));
+        body.addView(tile(app.southstar21.extension.shared.settings.Icons.Glyph.COMMUNITY, Ui.PURPLE));
         LinearLayout titleRow = new LinearLayout(ui.activity);
         titleRow.setGravity(Gravity.CENTER);
         titleRow.setPadding(0, ui.dp(14), 0, 0);
         titleRow.addView(ui.text("Community", 22, ui.text1, true));
-        TextView beta = app.southstar21.extension.instagram.settings.Fluid.betaBadge(ui.activity, ui.p);
+        TextView beta = app.southstar21.extension.shared.settings.Fluid.betaBadge(ui.activity, ui.p);
         LinearLayout.LayoutParams betaLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        betaLp.leftMargin = ui.dp(8);
+        betaLp.setMarginStart(ui.dp(8));
         titleRow.addView(beta, betaLp);
         body.addView(titleRow);
         body.addView(centeredNote("Glass themes made by other people. Try one on your bar, keep the ones you like.",
@@ -164,7 +170,7 @@ final class Sheets {
 
         LinearLayout glance = ui.panel();
         glance.addView(ui.infoRow("nocam", ui.text1, "Your Instagram account is never used", ui.text1,
-                "Not linked, read or sent.", null));
+                "Never linked, read or sent.", null));
         glance.addView(ui.hairline(Ui.indent(true)));
         glance.addView(ui.infoRow("cloud", ui.text1, "Themes come from the southstar21 Patches server", ui.text1,
                 "Adding one sends a random id made for this install, nothing about you.", null));
@@ -221,7 +227,7 @@ final class Sheets {
         LinearLayout content = new LinearLayout(ui.activity);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.addView(tile(app.southstar21.extension.instagram.settings.Icons.Glyph.SHIELD, Ui.ACCENT));
+        content.addView(tile(app.southstar21.extension.shared.settings.Icons.Glyph.SHIELD, Ui.ACCENT));
         TextView title = ui.text("Privacy", 24, ui.text1, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, ui.dp(12), 0, 0);
@@ -249,7 +255,7 @@ final class Sheets {
                 TextView pill = ui.pill("New", Ui.ACCENT);
                 LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT);
-                pillLp.leftMargin = ui.dp(8);
+                pillLp.setMarginStart(ui.dp(8));
                 h.addView(pill, pillLp);
             }
             content.addView(heading, fill());
@@ -265,7 +271,7 @@ final class Sheets {
                     end = ui.iconView("external", ui.text3, 18);
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18));
                     lp.gravity = Gravity.CENTER_VERTICAL;
-                    lp.leftMargin = ui.dp(8);
+                    lp.setMarginStart(ui.dp(8));
                     row.addView(end, lp);
                 }
                 panel.addView(row);
@@ -360,7 +366,7 @@ final class Sheets {
         LinearLayout body = new LinearLayout(ui.activity);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        body.addView(tile(app.southstar21.extension.instagram.settings.Icons.Glyph.BUG, Ui.RED));
+        body.addView(tile(app.southstar21.extension.shared.settings.Icons.Glyph.BUG, Ui.RED));
         TextView title = ui.text("Report a bug", 24, ui.text1, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, ui.dp(12), 0, 0);
@@ -373,10 +379,11 @@ final class Sheets {
                 + "Both talk to the southstar21 Patches server."), below(14));
         LinearLayout glance = ui.panel();
         glance.addView(ui.infoRow("globe", ui.text1, "A report becomes a public issue on GitHub", ui.text1,
-                "What you write and the phone details you leave on. You see all of it before it's sent.", null));
+                "What you write, screenshots you add, and the phone details and settings you leave on. You see "
+                        + "all of it before it's sent.", null));
         glance.addView(ui.hairline(Ui.indent(true)));
-        glance.addView(ui.infoRow("shield", ui.text1, "Your Instagram account is never used", ui.text1,
-                "Not linked, read or sent.", null));
+        glance.addView(ui.infoRow("nocam", ui.text1, "Your Instagram account is never used", ui.text1,
+                "Never linked, read or sent.", null));
         glance.addView(ui.hairline(Ui.indent(true)));
         glance.addView(ui.infoRow("octocat", ui.text1, "Your name only if you want it", ui.text1,
                 "Sign in with GitHub and turn on Mention me. Off by default.", null));
@@ -421,16 +428,16 @@ final class Sheets {
         LinearLayout logos = new LinearLayout(ui.activity);
         logos.setGravity(Gravity.CENTER_VERTICAL);
         ImageView bug = new ImageView(ui.activity);
-        bug.setImageDrawable(app.southstar21.extension.instagram.settings.PatchIcons.tile(
-                app.southstar21.extension.instagram.settings.Icons.Glyph.BUG, Ui.RED, ui.density, 34));
+        bug.setImageDrawable(app.southstar21.extension.instagram.ui.PatchIcons.tile(
+                app.southstar21.extension.shared.settings.Icons.Glyph.BUG, Ui.RED, ui.density, 34));
         logos.addView(bug, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
         ImageView plus = ui.iconView(Ui.PLUS_SMALL, ui.text3, 16);
         LinearLayout.LayoutParams plusLp = new LinearLayout.LayoutParams(ui.dp(16), ui.dp(16));
         plusLp.leftMargin = plusLp.rightMargin = ui.dp(8);
         logos.addView(plus, plusLp);
         ImageView people = new ImageView(ui.activity);
-        people.setImageDrawable(app.southstar21.extension.instagram.settings.PatchIcons.tile(
-                app.southstar21.extension.instagram.settings.Icons.Glyph.COMMUNITY, Ui.PURPLE, ui.density, 34));
+        people.setImageDrawable(app.southstar21.extension.instagram.ui.PatchIcons.tile(
+                app.southstar21.extension.shared.settings.Icons.Glyph.COMMUNITY, Ui.PURPLE, ui.density, 34));
         logos.addView(people, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
         box.addView(logos);
         TextView t = ui.text(title, 16, ui.text1, true);
@@ -447,8 +454,7 @@ final class Sheets {
 
     /** Its own panel: you can always leave, and where. */
     LinearLayout leaveCard() {
-        return leaveCard("Turn off bug reports and Community whenever you like, in your Profile tab. Nothing more "
-                + "is sent after that. Have an account? Delete it there too, with everything you shared.");
+        return leaveCard(Privacy.LEAVE_HOW);
     }
 
     LinearLayout leaveCard(String body) {
@@ -462,7 +468,7 @@ final class Sheets {
         FrameLayout badge = new FrameLayout(ui.activity);
         badge.setBackground(ui.round((color & 0x00FFFFFF) | (ui.dark ? 0x33000000 : 0x24000000), ui.dp(sizeDp / 2f)));
         ImageView i = new ImageView(ui.activity);
-        android.graphics.drawable.Drawable d = app.southstar21.extension.instagram.settings.PatchIcons.line(icon,
+        android.graphics.drawable.Drawable d = app.southstar21.extension.instagram.ui.PatchIcons.line(icon,
                 ui.dark && color == Ui.ACCENT ? ui.ink : color, ui.density, iconDp, 1.8f);
         i.setImageDrawable(d != null ? d : ui.icon(icon, color));
         badge.addView(i, new FrameLayout.LayoutParams(ui.dp(iconDp), ui.dp(iconDp), Gravity.CENTER));
@@ -506,7 +512,7 @@ final class Sheets {
                 ? new String[][]{{"Themes you added, and your builds"},
                 {"Your account and shared themes on the server. Delete them in Danger zone first if you want them gone."}}
                 : new String[][]{{"Themes you added, and your builds"}};
-        danger(app.southstar21.extension.instagram.settings.PatchIcons.line("stop", Ui.RED, ui.density, 28),
+        danger(app.southstar21.extension.instagram.ui.PatchIcons.line("stop", Ui.RED, ui.density, 28),
                 "Stop using Community?", "Community and bug reports both turn off. Nothing more is sent until you "
                         + "agree again.",
                 "Goes", goes, "Stays", stays, null, "Stop using", () -> {
@@ -521,11 +527,11 @@ final class Sheets {
     void deleteAccount(Runnable done) {
         Api.Account me = Api.account();
         if (me == null) return;
-        danger(app.southstar21.extension.instagram.settings.PatchIcons.line("trash", Ui.RED, ui.density, 28),
+        danger(app.southstar21.extension.instagram.ui.PatchIcons.line("trash", Ui.RED, ui.density, 28),
                 "Delete your account?", "This can't be undone.",
                 "Deleted for good", new String[][]{{"Your account, " + me.handle},
                         {"The themes you shared, and their ratings and adds"}, {"Your ratings of other themes"},
-                        {"Your bug reports. Their issues on GitHub say \"Removed by the reporter\"."}},
+                        {"Your bug reports. Their issues on GitHub say “Removed by the reporter”; screenshots may stay."}},
                 "Stays on this phone", new String[][]{{"Builds you saved, and themes you added from others"}},
                 "They leave the backups within 14 days. You're signed out once it's done.", "Delete for good",
                 () -> Api.deleteAccount((ok, error) -> {
@@ -585,7 +591,7 @@ final class Sheets {
             row.addView(m, lp);
             TextView t = ui.text(line[0], 14, ui.text1, false);
             t.setLineSpacing(0, 1.2f);
-            t.setPadding(ui.dp(12), 0, 0, 0);
+            t.setPaddingRelative(ui.dp(12), 0, 0, 0);
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             panel.addView(row);
         }
@@ -597,9 +603,9 @@ final class Sheets {
     // region Small parts
 
     /** A patch-style colored icon, 60dp, at the top of a sheet. */
-    ImageView tile(app.southstar21.extension.instagram.settings.Icons.Glyph glyph, int color) {
+    ImageView tile(app.southstar21.extension.shared.settings.Icons.Glyph glyph, int color) {
         ImageView icon = new ImageView(ui.activity);
-        icon.setImageDrawable(app.southstar21.extension.instagram.settings.PatchIcons.tile(glyph, color, ui.density, 60));
+        icon.setImageDrawable(app.southstar21.extension.instagram.ui.PatchIcons.tile(glyph, color, ui.density, 60));
         icon.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60)));
         return icon;
     }
@@ -645,7 +651,8 @@ final class Sheets {
     static String since() {
         long at = Api.agreedAt();
         if (at <= 0) return "";
-        return " on " + new java.text.SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(new java.util.Date(at));
+        // As the policy writes its own date: "7 December 2026".
+        return " on " + new java.text.SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(new java.util.Date(at));
     }
 
     // endregion
@@ -664,10 +671,10 @@ final class Sheets {
         for (String[] item : items) {
             LinearLayout row = new LinearLayout(ui.activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(ui.dp(18), ui.dp(10), ui.dp(16), ui.dp(10));
+            row.setPaddingRelative(ui.dp(18), ui.dp(10), ui.dp(16), ui.dp(10));
             row.addView(ui.iconView(item[1], ui.text1, 22));
             TextView t = ui.text(item[0], 15, ui.text1, true);
-            t.setPadding(ui.dp(14), 0, 0, 0);
+            t.setPaddingRelative(ui.dp(14), 0, 0, 0);
             row.addView(t);
             perks.addView(row);
         }
@@ -676,12 +683,12 @@ final class Sheets {
         View google = ui.iconButton("Continue with Google", ui.icon(Ui.GOOGLE, 0), Ui.OUTLINE,
                 () -> after(close[0], () -> signInWith("google", null)));
         body.addView(google, buttonBelow(16));
-        View github = ui.iconButton("Continue with GitHub", ui.icon(Ui.GITHUB, ui.dark ? 0xFF141414 : Color.WHITE),
+        View github = ui.iconButton("Continue with GitHub", ui.icon(Ui.GITHUB, ui.dark ? SystemColors.INK_ON_LIGHT : Color.WHITE),
                 Ui.BLACK, () -> after(close[0], () -> signInWith("github", null)));
         body.addView(github, buttonBelow(10));
         body.addView(textLink("Continue without an account", () -> close[0].run()));
         body.addView(centeredNote("You can still browse, try and add themes, but you'll miss the three above. "
-                + "Sign in any time from Profile in the gallery.", 12, 4));
+                + "Sign in any time from Community's Profile.", 12, 4));
         close[0] = present(body, false, null);
     }
 
@@ -759,7 +766,7 @@ final class Sheets {
                         });
                     };
             View b = ui.iconButton(google ? "Continue with Google" : "Continue with GitHub",
-                    google ? ui.icon(Ui.GOOGLE, 0) : ui.icon(Ui.GITHUB, ui.dark ? 0xFF141414 : Color.WHITE),
+                    google ? ui.icon(Ui.GOOGLE, 0) : ui.icon(Ui.GITHUB, ui.dark ? SystemColors.INK_ON_LIGHT : Color.WHITE),
                     google ? Ui.OUTLINE : Ui.BLACK, starts[i]);
             buttons.addView(b, buttonBelow(i == 0 ? 0 : 10));
         }
@@ -809,8 +816,12 @@ final class Sheets {
         GridLayout grid = new GridLayout(ui.activity);
         grid.setColumnCount(6);
         View[] cells = new View[Avatars.COUNT];
+        View[] taps = new View[Avatars.COUNT];
         for (int i = 0; i < Avatars.COUNT; i++) {
             FrameLayout cell = new FrameLayout(ui.activity);
+            cell.setContentDescription("Picture " + (i + 1));
+            cell.setSelected(i == me.avatar);
+            taps[i] = cell;
             // The ring goes on a square around the picture: the cell is as wide as its column.
             FrameLayout square = new FrameLayout(ui.activity);
             ImageView a = new ImageView(ui.activity);
@@ -821,7 +832,10 @@ final class Sheets {
             cell.setOnClickListener(v -> {
                 chosen[0] = index;
                 big.setImageDrawable(Avatars.drawable(index));
-                for (int k = 0; k < cells.length; k++) cells[k].setBackground(k == index ? ring() : null);
+                for (int k = 0; k < cells.length; k++) {
+                    cells[k].setBackground(k == index ? ring() : null);
+                    taps[k].setSelected(k == index);
+                }
             });
             square.setBackground(i == me.avatar ? ring() : null);
             cells[i] = square;
@@ -952,6 +966,10 @@ final class Sheets {
         if (onBar != null) builds.remove(onBar);
         else if (bar != null) onBar = new String[]{"My bar", bar};
         if (onBar != null) builds.add(0, onBar);
+        if (builds.isEmpty()) {
+            toast("Nothing to share yet. Save a build in the Glass garage first.");
+            return;
+        }
 
         LinearLayout card = sheetCard("Share a build");
         card.addView(centeredNote("Your bar as it is, or one of the builds you saved in the garage.", 14, 6));
@@ -963,11 +981,11 @@ final class Sheets {
             String[] b = builds.get(i);
             if (i > 0) list.addView(ui.hairline(20 + 72 + 12));
             LinearLayout row = ui.row(60);
-            Builds.Stage stage = Builds.stage(ui.activity, b[1], 360, ui.dp(10), false);
+            Builds.Stage stage = Builds.stage(ui.activity, b[1], Builds.barWidthDp(ui.activity), ui.dp(10), false);
             if (stage != null) row.addView(stage.view, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(42)));
             LinearLayout words = new LinearLayout(ui.activity);
             words.setOrientation(LinearLayout.VERTICAL);
-            words.setPadding(ui.dp(12), 0, 0, 0);
+            words.setPaddingRelative(ui.dp(12), 0, 0, 0);
             words.addView(ui.line(b[0], 16, ui.text1, true));
             if (b == onBar) {
                 TextView sub = ui.line("On your bar now", 13, ui.text2, false);
@@ -1002,13 +1020,13 @@ final class Sheets {
             return;
         }
         LinearLayout card = sheetCard("Share to Community");
-        Builds.Stage stage = Builds.stage(ui.activity, canonical, 360, ui.dp(20), false);
+        Builds.Stage stage = Builds.stage(ui.activity, canonical, Builds.barWidthDp(ui.activity), ui.dp(20), false);
         if (stage != null) card.addView(stage.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ui.dp(150)));
         if (stage != null) ((LinearLayout.LayoutParams) stage.view.getLayoutParams()).topMargin = ui.dp(16);
         TextView label = ui.text("Name", 14, ui.text2, false);
-        label.setTypeface(app.southstar21.extension.instagram.settings.Fluid.MEDIUM);
-        label.setPadding(ui.dp(18), ui.dp(18), 0, ui.dp(8));
+        label.setTypeface(app.southstar21.extension.shared.settings.Fluid.MEDIUM);
+        label.setPaddingRelative(ui.dp(18), ui.dp(18), 0, ui.dp(8));
         card.addView(label);
         EditText name = ui.field("Name your theme");
         name.setText(buildName);
@@ -1064,15 +1082,24 @@ final class Sheets {
         String[] reasons = {"It copies someone else's theme", "Its name is offensive", "It's broken or looks wrong",
                 "Something else"};
         Runnable[] close = new Runnable[1];
+        // One report at a time: the rows wait, dimmed, for the answer.
+        boolean[] sending = {false};
         for (int i = 0; i < reasons.length; i++) {
             if (i > 0) list.addView(ui.hairline(20));
             LinearLayout row = ui.row(52);
             row.addView(ui.line(reasons[i], 16, ui.text1, true));
             String reason = reasons[i];
-            row.setOnClickListener(v -> Api.report(theme.id, reason, (ok, err) -> {
-                close[0].run();
-                toast(err != null ? err : "Thanks. I'll take a look.");
-            }));
+            row.setOnClickListener(v -> {
+                if (sending[0]) return;
+                sending[0] = true;
+                list.setAlpha(0.5f);
+                Api.report(theme.id, reason, (ok, err) -> {
+                    sending[0] = false;
+                    list.setAlpha(1f);
+                    close[0].run();
+                    toast(err != null ? err : "Thanks. I'll take a look.");
+                });
+            });
             list.addView(row);
         }
         card.addView(list, below(14));

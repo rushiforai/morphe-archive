@@ -262,6 +262,15 @@ public final class RamblerBanglaAiAuditFixesTest {
         assertTrue(RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(delegate, 5));
         assertFalse(((RamblerAtMentionStripRuntime.NativeMentionTag) ((FakeCandidate) bundle.k.s.lastShown.get(0)).m).isContextSuggestion);
 
+        // When prioritizeContextChips is false, onNativeAppendTextCandidates must preserve stock slot 0 + bestCandidate
+        // while still blending up to 2 Bangla AI context chips into slots 1–2.
+        FakeCandidate bl0 = new FakeCandidate("ভাল", null, "stock0", 1), bl1 = new FakeCandidate("ভালবাসা", null, "stock1", 1);
+        assertTrue(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(delegate, Arrays.asList(bl0, bl1), bl0, false));
+        assertSame(bl0, bundle.k.s.lastShown.get(0));
+        assertSame(bl0, bundle.k.s.lastBest);
+        assertTrue("Blended strip must surface Bangla AI chip in slot 1",
+                bundle.k.s.lastShown.size() >= 2 && ((FakeCandidate) bundle.k.s.lastShown.get(1)).m instanceof RamblerAtMentionStripRuntime.NativeMentionTag t1 && t1.isContextSuggestion);
+
         RamblerBanglaAiSettings.writePrioritizeContextChips(app, true);
         assertTrue(RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(delegate, 5));
         assertTrue(((RamblerAtMentionStripRuntime.NativeMentionTag) ((FakeCandidate) bundle.k.s.lastShown.get(0)).m).isContextSuggestion);
@@ -269,6 +278,7 @@ public final class RamblerBanglaAiAuditFixesTest {
         FakeCandidate st0 = new FakeCandidate("ভাল", null, "stock0", 1), st1 = new FakeCandidate("ভালবাসা", null, "stock1", 1);
         assertTrue(RamblerAtMentionStripRuntime.onNativeAppendTextCandidates(delegate, Arrays.asList(st0, st1), st0, false));
         assertTrue(((RamblerAtMentionStripRuntime.NativeMentionTag) ((FakeCandidate) bundle.k.s.lastShown.get(0)).m).isContextSuggestion);
+        assertNull(bundle.k.s.lastBest);
 
         ic.setText("আমি বা"); ic.afterBuf.append("ংলা যাবে");
         FakeCandidate mid = new FakeCandidate("বাংলাদেশ", null, RamblerAtMentionStripRuntime.NativeMentionTag.contextSuggestion("বাংলাদেশ", 2), 1);
@@ -347,5 +357,22 @@ public final class RamblerBanglaAiAuditFixesTest {
         RamblerMuseStatsBridge.setBackendForTesting(new FakeMuseBackend("বাঙালী"));
         String dictProof = RamblerBanglaRewriteEngine.rewrite(app, "আমি __ENT_0__ এবং বাঙালী।", RamblerBanglaRewriteEngine.MODE_PROOFREAD).rewritten;
         assertTrue(dictProof.contains("__ENT_0__") && dictProof.contains("বাঙালী"));
+    }
+
+    @Test
+    public void onInputViewStartedImmediatelyShowsSmartRepliesOnEmptyChatField() {
+        FakeBundle bundle = new FakeBundle();
+        FakeDelegate delegate = new FakeDelegate(bundle);
+        bundle.onEffectiveTrue = () -> RamblerAtMentionStripRuntime.trySupplyNativeCandidatesFromDelegate(delegate, 5);
+        RecInputConn ic = new RecInputConn(app);
+        FakeImeService ime = ime(bundle, ic);
+        RamblerBanglaAiSettings.writeSmartRepliesEnabled(app, true);
+
+        RamblerAtMentionStripRuntime.onInputViewStarted(ime, ime.editorInfo);
+        idle();
+
+        assertFalse("Empty chat field should immediately render smart replies", bundle.k.s.lastShown.isEmpty());
+        Object firstTag = ((FakeCandidate) bundle.k.s.lastShown.get(0)).m;
+        assertTrue(firstTag instanceof RamblerAtMentionStripRuntime.NativeMentionTag tag && tag.isSmartReply);
     }
 }

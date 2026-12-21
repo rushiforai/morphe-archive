@@ -35,8 +35,7 @@ public final class FeatureIntSetting extends IntSetting {
         this.featureId = featureId;
     }
 
-    public FeatureIntSetting(String key, int defaultValue, int min, int max,
-                             PrefsProvider provider, String featureId) {
+    public FeatureIntSetting(String key, int defaultValue, int min, int max, PrefsProvider provider, String featureId) {
         super(key, defaultValue, min, max, provider);
         this.featureId = featureId;
     }

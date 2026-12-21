@@ -3,6 +3,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -60,7 +61,7 @@ class ViaplaySmokeTest {
     }
 
     @Test
-    fun `Viaplay patches disable telemetry and skip VOD ad breaks`() {
+    fun `Viaplay patches disable telemetry, skip VOD ad breaks and free the player rotation`() {
         val root = repoRoot()
         val apk = File(root, "apks/viaplay/base.apk")
 
@@ -72,8 +73,8 @@ class ViaplaySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.49.0",
-            patchNames = setOf("Disable telemetry", "Skip ads"),
+            version = "26.50.0",
+            patchNames = setOf("Disable telemetry", "Skip ads", "Allow free rotation"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -190,5 +191,72 @@ class ViaplaySmokeTest {
             insns.map { it.opcode },
             "${updater.label()} changed beyond the inserted AdGroup[] length read",
         )
+
+        // --- Allow free rotation ---
+
+        // In stock exactly two methods ask for sensorLandscape (6): VPPlayerActivity.onCreate and
+        // the TVE cell fragment's onCreate (found like the patch, by "bundle.pop.fragment"). Both
+        // now pass -1 (the tablet value) in the same register, and nothing else in them changed.
+        val isPlayerCreate: (Method) -> Boolean = {
+            it.definingClass == "Lcom/viaplay/android/vc2/activity/player/VPPlayerActivity;" && it.name == "onCreate" &&
+                it.params() == listOf("Landroid/os/Bundle;")
+        }
+        val isCellCreate: (Method) -> Boolean = {
+            it.name == "onCreate" && it.returnType == "V" && it.params() == listOf("Landroid/os/Bundle;") &&
+                "bundle.pop.fragment" in it.strings() && it.calls("Landroid/app/Activity;", "setRequestedOrientation")
+        }
+        val stockMethods = stockClasses.flatMap { it.methods }
+        assertEquals(
+            setOf(stockMethods.single("stock VPPlayerActivity.onCreate", isPlayerCreate).label(), stockMethods.single("stock cell onCreate", isCellCreate).label()),
+            stockMethods.filter { it.orientationLoads(6).isNotEmpty() }.map { it.label() }.toSet(),
+            "stock setRequestedOrientation(6) callers",
+        )
+        assertEquals(
+            emptyList<String>(),
+            methods.filter { it.orientationLoads(6).isNotEmpty() }.map { it.label() },
+            "methods still asking for sensorLandscape",
+        )
+        for ((what, predicate) in listOf("VPPlayerActivity.onCreate" to isPlayerCreate, "TVE cell onCreate" to isCellCreate)) {
+            val patched = methods.single(what, predicate)
+            val stock = stockMethods.single("stock $what", predicate)
+            val swapped = stock.orientationLoads(6).single()
+            val patchedInsns = patched.instructions()
+            val load = patchedInsns[swapped]
+            assertTrue(
+                load.opcode == Opcode.CONST_4 && (load as NarrowLiteralInstruction).narrowLiteral == -1 &&
+                    (load as OneRegisterInstruction).registerA == (stock.instructions()[swapped] as OneRegisterInstruction).registerA &&
+                    patched.orientationLoads(-1).contains(swapped),
+                "$what does not ask for -1 where stock asked for 6: ${load.opcode}\n$diagnostics",
+            )
+            assertEquals(stock.orientationLoads(-1).size + 1, patched.orientationLoads(-1).size, "$what: -1 requests")
+            assertEquals(
+                stock.instructions().map { it.viaplayShape() }.filterIndexed { index, _ -> index != swapped },
+                patchedInsns.map { it.viaplayShape() }.filterIndexed { index, _ -> index != swapped },
+                "$what changed beyond the orientation value",
+            )
+        }
     }
+}
+
+/** Indices of `const/4 vX, [value]` that feed the next instruction, a setRequestedOrientation(vX). */
+private fun Method.orientationLoads(value: Int): List<Int> {
+    val insns = instructions()
+    return insns.indices.filter { index ->
+        val call = insns.getOrNull(index + 1) ?: return@filter false
+        val ref = (call as? ReferenceInstruction)?.reference as? MethodReference
+        insns[index].opcode == Opcode.CONST_4 && (insns[index] as NarrowLiteralInstruction).narrowLiteral == value &&
+            ref?.name == "setRequestedOrientation" && ref.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+            (call as FiveRegisterInstruction).registerD == (insns[index] as OneRegisterInstruction).registerA
+    }
+}
+
+private fun Instruction.viaplayShape() = buildString {
+    append(opcode)
+    when (val insn = this@viaplayShape) {
+        is FiveRegisterInstruction -> append(" {${insn.registerC},${insn.registerD},${insn.registerE}}")
+        is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction -> append(" a=${insn.registerA} b=${insn.registerB}")
+        is OneRegisterInstruction -> append(" a=${insn.registerA}")
+    }
+    (this@viaplayShape as? ReferenceInstruction)?.let { append(" r=").append(it.reference) }
+    (this@viaplayShape as? NarrowLiteralInstruction)?.let { append(" #").append(it.narrowLiteral) }
 }

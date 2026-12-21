@@ -16,6 +16,7 @@ internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
 
     execute {
         mergeBundledExtension(this, "extensions/gboard-patches.rve")
+        mergeBundledExtension(this, "extensions/colorwheel.dex")
     }
 }
 

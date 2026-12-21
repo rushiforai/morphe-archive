@@ -114,7 +114,8 @@ final class SearchMerge {
 
     /** Puts back a row that could not be shown now, such as a comment whose post did not load. */
     void restore(List<Row> rows) {
-        for (Row row : rows) {
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            Row row = rows.get(i);
             shown.remove(row.id);
             if (row.live) live.add(0, row);
             else archive.add(row);
@@ -126,7 +127,30 @@ final class SearchMerge {
     }
 
     int ready() {
-        return sequence().size();
+        // Called before each source read. Count eligible rows without sorting or copying the buffers.
+        if (order == Order.LIVE_FIRST) {
+            int count = live.size();
+            if (liveDone) for (Row row : archive) if (archiveDone || row.time >= archiveFloor) count++;
+            return count;
+        }
+        if (order == Order.NEW) {
+            long floor = Math.max(liveDone ? Long.MIN_VALUE : liveFloor, archiveDone ? Long.MIN_VALUE : archiveFloor);
+            int count = 0;
+            for (Row row : live) if (row.time >= floor) count++;
+            for (Row row : archive) if (row.time >= floor) count++;
+            return count;
+        }
+        if (liveDone) return live.size() + archive.size();
+        if (live.isEmpty()) return 0;
+        long low = Long.MAX_VALUE;
+        for (Row row : live) low = Math.min(low, row.key(order));
+        int count = live.size();
+        for (Row row : archive) if (row.key(order) > low) count++;
+        return count;
+    }
+
+    int bufferedArchive() {
+        return archive.size();
     }
 
     /** The source to read next for this sort, or {@link Lane#NONE} when both are exhausted. */
@@ -140,7 +164,7 @@ final class SearchMerge {
                 if (!liveDone) return Lane.LIVE;
                 return archiveDone ? Lane.NONE : Lane.ARCHIVE;
             default:
-                if (!liveDone && live.isEmpty()) return Lane.LIVE;
+                if (!liveDone && (live.isEmpty() || archive.size() >= 200)) return Lane.LIVE;
                 if (!archiveDone) return Lane.ARCHIVE;
                 return liveDone ? Lane.NONE : Lane.LIVE;
         }

@@ -39,12 +39,19 @@ function prepareSource(sourceArg) {
     appearanceMarker + '\n      <UiLanguageSettingsSection />')
 
   const layout = 'mobile/app/_layout.tsx'
-  const layoutAppearanceImport = 'import { APPEARANCE_STORAGE_KEY, startMobileAppearance } from \'../src/theme/mobile-appearance\''
+  const layoutText = read(layout)
+  // 0.0.79 also imports the stored appearance key; 0.0.78 imports the start function alone.
+  const layoutAppearanceImport = layoutText.includes('APPEARANCE_STORAGE_KEY, startMobileAppearance')
+    ? 'import { APPEARANCE_STORAGE_KEY, startMobileAppearance } from \'../src/theme/mobile-appearance\''
+    : 'import { startMobileAppearance } from \'../src/theme/mobile-appearance\''
   edit(layout, 'import { loadMorpheFont } from \'../src/settings/morphe-font\'',
     layoutAppearanceImport,
     layoutAppearanceImport + '\nimport { loadMorpheFont } from \'../src/settings/morphe-font\'')
   // The saved selection lands under the splash like the appearance and language choices.
-  const layoutLanguageReady = 'const languageReady = startMobileUiLanguage(bootPreferences.then(([, language = null]) => language))'
+  // 0.0.79 waits for stored preferences before starting the language; 0.0.78 starts it directly.
+  const layoutLanguageReady = layoutText.includes('startMobileUiLanguage(bootPreferences')
+    ? 'const languageReady = startMobileUiLanguage(bootPreferences.then(([, language = null]) => language))'
+    : 'const languageReady = startMobileUiLanguage()'
   edit(layout, 'const morpheFontReady = loadMorpheFont()',
     layoutLanguageReady,
     layoutLanguageReady + '\nconst morpheFontReady = loadMorpheFont().catch(() => undefined)')

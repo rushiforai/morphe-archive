@@ -1,0 +1,1 @@
+import java.util.*;public class xoj {public final String id,url;public final Map<String,String> title;public xoj(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static xoj a(xoj old,Map<String,String> title){return new xoj(old.id,old.url,title);}}

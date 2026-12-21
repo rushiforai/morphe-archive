@@ -1,12 +1,14 @@
 name: Lint
 
-# Style checks. They never block a release.
+# Style checks and the Java lint report. They never block a release.
 
 on:
   push:
     paths:
       - '.github/workflows/**'
-      - '.github/ktlint-baseline.xml'
+      - '.github/actions/**'
+      - '.github/scripts/java-lint.init.gradle'
+      - '**.java'
       - '.editorconfig'
       - '**.kt'
       - '**.kts'
@@ -22,7 +24,10 @@ concurrency:
 env:
   # Not updated by Dependabot.
   ACTIONLINT_VERSION: 1.7.12
+  # SHA-256 of the downloads, for the versions above. Update with them.
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
   KTLINT_VERSION: 1.8.0
+  KTLINT_SHA256: a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75
 
 jobs:
   actionlint:
@@ -39,7 +44,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release download "v$ACTIONLINT_VERSION" -R rhysd/actionlint \
-            -p "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -O - | tar -xz -C "$RUNNER_TEMP" actionlint
+            -p "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -O "$RUNNER_TEMP/actionlint.tar.gz"
+          echo "$ACTIONLINT_SHA256  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color
 
   ktlint:
@@ -50,12 +57,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Style rules come from .editorconfig. Violations that were already there are listed in the
-      # baseline, so only new ones fail.
+      # Style rules come from .editorconfig.
       - name: Lint Kotlin
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release download "$KTLINT_VERSION" -R pinterest/ktlint -p ktlint -D "$RUNNER_TEMP"
+          echo "$KTLINT_SHA256  $RUNNER_TEMP/ktlint" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/ktlint"
-          git ls-files -z '*.kt' '*.kts' | xargs -0 "$RUNNER_TEMP/ktlint" --baseline=.github/ktlint-baseline.xml
+          git ls-files -z '*.kt' '*.kts' | xargs -0 "$RUNNER_TEMP/ktlint"
+
+  # A report only: the warnings are listed in the job summary and never fail the build.
+  javalint:
+    name: Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up the build
+        uses: ./.github/actions/setup
+        with:
+          gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
+
+      # javac -Xlint:all over the extensions' Java.
+      - name: Compile with all lint checks
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew --init-script .github/scripts/java-lint.init.gradle --console=plain --no-daemon --rerun-tasks \
+            :extensions:instagram:compileDebugJavaWithJavac :extensions:youtubemusic:compileDebugJavaWithJavac \
+            2>&1 | tee "$RUNNER_TEMP/javac.txt" || true
+          grep -q 'BUILD SUCCESSFUL' "$RUNNER_TEMP/javac.txt" || echo "::warning title=Java lint::The extensions did not compile, so the warning count is incomplete"
+          warnings=$(grep -cE '^/.*: warning:' "$RUNNER_TEMP/javac.txt" || true)
+          {
+            echo "## javac -Xlint:all"
+            echo
+            echo "$warnings warnings in the Java extensions."
+            echo
+            echo "| Category | Warnings |"
+            echo "|---|---|"
+            grep -E '^/.*: warning:' "$RUNNER_TEMP/javac.txt" | sed -E 's/.*warning: (\[([a-z-]+)\])?.*/\2/' | sort | uniq -c | sort -rn \
+              | awk '{ print "| " ($2 == "" ? "other" : $2) " | " $1 " |" }'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Java lint::$warnings javac warnings in the extensions"

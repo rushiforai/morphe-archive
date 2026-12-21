@@ -30,6 +30,8 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gbo
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.disablegifsstickers.gboardDisableGifsStickersFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.developeroptions.gboardDeveloperOptionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeAssetsPatch
@@ -73,6 +75,7 @@ import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplit
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardModePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorMagnifierFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.cursormagnifier.gboardCursorAnchorInfoBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.shiftcase.gboardShiftCaseFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureResourcePatch
@@ -117,6 +120,22 @@ val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
     dependsOn(gboardPatchesSettingsPatch,
         dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFeatureMarkerPatch,
         dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelResourcesPatch)
+}
+
+@Suppress("unused")
+val gboardEmojiKitchenBrowsePatch = gboardPublicResourcePatch(
+    featureId = "emoji_kitchen_browse",
+    name = "Emoji Kitchen Browse",
+    description = "Restore the Emoji Kitchen expand browse button, mix animation, share confirmation preview popup, and search language support.\n" +
+        "Восстанавливает кнопку обзора Emoji Kitchen, анимацию смешивания, окно предпросмотра перед отправкой и поддержку языков поиска.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+    dependsOn(
+        gboardPatchesExtensionCarrierPatch,
+        gboardEmojiKitchenBrowseFeatureMarkerPatch,
+        gboardEmojiKitchenBrowseFlagValuePatch,
+    )
 }
 
 @Suppress("unused")
@@ -520,6 +539,7 @@ val gboardCursorMagnifierPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardCursorMagnifierFeatureMarkerPatch,
         gboardSpacebarGestureBytecodePatch,
+        gboardCursorAnchorInfoBytecodePatch,
     )
 }
 
@@ -1076,6 +1096,7 @@ object GboardPublishedPatchCatalog {
         gboardAiWritingToolsPatch,
         gboardLanguageModelVersionsPatch,
         gboardKeypressHapticsPatch,
+        gboardEmojiKitchenBrowsePatch,
         gboardOcrScanTextPatch,
         gboardSettingsHomepagePatch,
         gboardPackageRenamePatch,
@@ -1149,3 +1170,4 @@ object GboardPublishedPatchCatalog {
         )
     }
 }
+

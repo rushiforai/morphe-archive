@@ -43,8 +43,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketUnsendMessagePatch = bytecodePatch(
     name = "Enable unsend message",
     description = "Shows Undo Send for your own chat messages within Locket's 24-hour window. " +
-            "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
-    default = true
+        "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
@@ -71,7 +71,7 @@ val locketUnsendMessagePatch = bytecodePatch(
                         invoke-static/range {v0 .. v1}, $SETTINGS->applyUnsendGate(Ljava/lang/String;Z)Z
                         move-result v1
                         move/16 p5, v1
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             } else {
                 // locals in 0..1 => p1 is v1..v2, p5 is v5..v6 (both < 16).
@@ -82,14 +82,18 @@ val locketUnsendMessagePatch = bytecodePatch(
                     BuilderInstruction35c(
                         Opcode.INVOKE_STATIC,
                         2,
-                        p1Reg, p5Reg, 0, 0, 0,
+                        p1Reg,
+                        p5Reg,
+                        0,
+                        0,
+                        0,
                         ImmutableMethodReference(
                             SETTINGS,
                             "applyUnsendGate",
                             listOf("Ljava/lang/String;", "Z"),
-                            "Z"
-                        )
-                    )
+                            "Z",
+                        ),
+                    ),
                 )
                 impl.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, p5Reg))
             }

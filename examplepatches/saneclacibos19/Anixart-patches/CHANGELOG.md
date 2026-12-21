@@ -1,3 +1,21 @@
+## [2.3.0](https://github.com/saneclacibos19/Anixart-patches/compare/v2.2.1...v2.3.0) (2026-12-20)
+
+### ✨ New Features
+
+* add Remove telemetry patch and fix third-party playback ([6f37a83](https://github.com/saneclacibos19/Anixart-patches/commit/6f37a834cbd5ec33f0f5e43d51db5e03623213e6))
+
+## [2.2.1](https://github.com/saneclacibos19/Anixart-patches/compare/v2.2.0...v2.2.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* hide remaining banner ad strip ([7c7aa90](https://github.com/saneclacibos19/Anixart-patches/commit/7c7aa903e25fc21a199d974b04cb08f8237bec2f))
+
+## [2.2.0](https://github.com/saneclacibos19/Anixart-patches/compare/v2.1.1...v2.2.0) (2026-12-20)
+
+### ✨ New Features
+
+* support Anixart 11.1 ([1eb7194](https://github.com/saneclacibos19/Anixart-patches/commit/1eb71940548ee4eb47da37b77d5e991ae1f8c4f2))
+
 ## [2.1.1](https://github.com/saneclacibos19/Anixart-patches/releases/tag/v2.1.1) (2026-11-23)
 
 * Compile the patch bundle for Java 17 so current Morphe versions can load it.

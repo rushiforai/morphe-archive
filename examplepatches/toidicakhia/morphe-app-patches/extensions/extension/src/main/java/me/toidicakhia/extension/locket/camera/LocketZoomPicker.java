@@ -17,41 +17,25 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Handles zoom picker for Locket.
+// Drives Locket's native Compose zoom button (Lhb2;.a) with custom zoom stops and zero polling.
 
 package me.toidicakhia.extension.locket.camera;
 
-import android.app.Activity;
-import android.app.Application;
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicReference;
-
-import me.toidicakhia.extension.locket.LocketFonts;
+import java.util.WeakHashMap;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
-import me.toidicakhia.extension.locket.ui.LocketUiKit;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
@@ -68,19 +52,49 @@ public final class LocketZoomPicker {
         }
     }
 
+    interface ClickAdapter {
+        Object wrap(Object rawOnClick);
+
+        boolean isWrapped(Object candidate);
+    }
+
+    private static final class MainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
+
     private static final String TAG = "LocketZoomPicker";
-    private static final String CONTAINER_TAG = "locket_zoom_picker";
-    private static final int PICKER_VIEWS_TAG_KEY = 0x5A017E01;
     static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f};
-    static final float LABEL_TEXT_SIZE_SP = 13f;
-    static final float LABEL_LETTER_SPACING = 0f;
-    static final float LABEL_X_SPACER_DP = 1f;
+    private static final float EPSILON = 0.01f;
+    private static final long PENDING_RATIO_MS = 500L;
+    private static final long POST_EXIT_ZOOM_DELAY_MS = 250L;
+
+    private static final Object WRAPPER_LOCK = new Object();
+    // Values are WeakReferences so wrapper->delegate->key never pins stock lambdas in memory.
+    private static final WeakHashMap<Object, WeakReference<Object>> CLICK_WRAPPERS = new WeakHashMap<>();
+
+    private static volatile ClickAdapter clickAdapterForTest;
+    private static volatile float lastAppliedRatio = Float.NaN;
+    private static volatile Boolean pendingUltrawideBound;
+    private static volatile long lastTapUptimeMs;
+    private static volatile boolean hasFacing;
+    private static volatile boolean lastFrontFacing;
+    private static volatile Runnable pendingPostExitZoom;
+
+    private static volatile Class<?> cachedCaptureUiClass;
+    private static volatile Field captureUiSendReadyField;
+    private static volatile Class<?> cachedZoomStateClass;
+    private static volatile Field zoomStateMinField;
+    private static volatile Field zoomStateMaxField;
+    private static volatile Field zoomStateRatioField;
+    private static volatile Constructor<?> zoomStateCtor;
+    private static volatile boolean kotlinUnitResolved;
+    private static volatile Object cachedKotlinUnit;
+
+    private LocketZoomPicker() {}
 
     public static float[] tapStops() {
-        if (me.toidicakhia.extension.locket.LocketSettings.ZOOM_TAP_STOPS.isApplied()
-                && !me.toidicakhia.extension.locket.LocketSettings.isPaused()) {
-            List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
-                    .getZoomTapStopsList();
+        if (LocketSettings.ZOOM_TAP_STOPS.isApplied() && !LocketSettings.isPaused()) {
+            List<Float> custom = LocketSettings.getZoomTapStopsList();
             if (!custom.isEmpty()) {
                 float[] stops = new float[custom.size()];
                 for (int i = 0; i < custom.size(); i++) {
@@ -92,494 +106,410 @@ public final class LocketZoomPicker {
         return OPTIONS;
     }
 
-    private static final float PREVIEW_INSET_DP = 24f;
-    private static final float TOUCH_TARGET_DP = 48f;
-    private static final float BUTTON_DIAMETER_DP = 34f;
-    private static final long POSITION_POLL_MS = 200L;
-    static final int PILL_BG_COLOR = 0x99000000;
-    static final int PILL_STROKE_COLOR = 0x44FFFFFF;
-
-    private static final float EPSILON = 0.01f;
-
-    private static final long PENDING_RATIO_MS = 500L;
-
-    private static boolean callbacksRegistered;
-    private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
-    private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
-    private static final AtomicReference<PickerViews> trackedViewsRef = new AtomicReference<>();
-    private static volatile boolean pollerPaused;
-    private static final Runnable POLL_RUNNABLE = LocketZoomPicker::pollEmbed;
-
-    private LocketZoomPicker() {
+    /**
+     * Triggers an immediate native Compose recomposition of {@code Lxk2;.a} and {@code Lhb2;.a}
+     * (called on Master Pause toggle or zoom state changes).
+     */
+    public static void refresh() {
+        if (LocketSettings.isPaused()) {
+            cancelPendingPostExitZoom();
+            lastAppliedRatio = Float.NaN;
+            pendingUltrawideBound = null;
+        }
+        LocketComposeBridge.notifyCameraChanged();
     }
 
-    public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
-            return;
-        }
-        View decorView = activity.getWindow().getDecorView();
-        if (!(decorView instanceof ViewGroup)) {
-            return;
-        }
-        ViewGroup decor = (ViewGroup) decorView;
-        registerLifecycleCallbacks(activity);
-        if (trackedActivityRef.get() == activity && trackedViewsRef.get() != null) {
-            return;
-        }
-        if (trackedActivityRef.get() != activity) {
-            clearTracked(null, trackedDecorRef.get());
-            trackedActivityRef = new WeakReference<>(activity);
-            trackedDecorRef = new WeakReference<>(decor);
-            pollerPaused = false;
-        }
+    // -------------------------------------------------------------------------
+    // Native Compose Hooks (Lxk2;.a visibility & Lhb2;.a state / mode / click)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Widens {@code Lxk2;.a}'s stock zoom button visibility predicate ({@code minZoom < 1.0 &&
+     * !sendReady}) so stock {@code Lhb2;.a} shows on every device with zoom stops whenever the
+     * viewfinder controls are active, falling back to {@code stockShowZoom} when paused.
+     */
+    public static boolean shouldShowNativeZoomButton(boolean stockShowZoom, Object captureUi) {
+        LocketComposeBridge.observeCameraTick();
         if (LocketSettings.isPaused()) {
-            return;
+            return stockShowZoom;
         }
-        decor.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            if (trackedActivityRef.get() != activity) {
-                return;
-            }
-            if (LocketSettings.isPaused()) {
-                return;
-            }
-            if (trackedViewsRef.get() != null) {
-                return;
-            }
-            PickerViews views = ensurePickerViews(activity, decor);
-            embedInPreview(activity, decor, views);
-        });
+        return !isSendReady(captureUi) && tapStops().length > 0;
     }
 
     /**
-     * Re-evaluates Master Pause state immediately (called when toggling pause in Extra settings).
+     * Resolves the {@code Lcb2;} zoom state passed into stock {@code Lhb2;.a}, substituting the
+     * effective/pending display ratio so Locket's native Compose text label stays synced across
+     * custom zoom stops and standalone ultrawide transitions with zero polling.
      */
-    public static void refresh() {
-        Activity activity = trackedActivityRef.get();
-        ViewGroup decor = trackedDecorRef.get();
-        if (activity == null || decor == null || activity.isFinishing() || activity.isDestroyed()) {
-            return;
+    public static Object resolveNativeZoomState(Object rawZoomState) {
+        LocketComposeBridge.observeCameraTick();
+        if (rawZoomState == null || LocketSettings.isPaused()) {
+            return rawZoomState;
         }
-        Runnable task = () -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
+        boolean frontFacing = LocketCameraControls.isFrontFacing();
+        noteFacing(frontFacing);
+        float[] parsed = readZoomStateFields(rawZoomState);
+        if (parsed == null) {
+            return rawZoomState;
+        }
+        float display = computeEffectiveDisplayRatio(frontFacing, parsed[2]);
+        if (Float.isNaN(display) || display <= 0f || Math.abs(display - parsed[2]) <= EPSILON) {
+            return rawZoomState;
+        }
+        Object updated = createZoomState(rawZoomState.getClass(), parsed[0], parsed[1], display);
+        return updated != null ? updated : rawZoomState;
+    }
+
+    /**
+     * Keeps stock {@code Lhb2;.a} in numeric text mode ({@code "1x"}, {@code "2x"}, etc.) while
+     * active, preserving stock icon mode when Master Pause is enabled.
+     */
+    public static boolean resolveNativeIconMode(boolean stockIconMode) {
+        return LocketSettings.isPaused() ? stockIconMode : false;
+    }
+
+    /**
+     * Wraps {@code Lhb2;.a}'s {@code p5} ({@code Function0 onClick}) with a cached direct
+     * {@code Function0} cycling {@link #tapStops()}, preserving Compose skip-equality.
+     */
+    public static Object wrapNativeZoomClick(Object rawOnClick, Object rawZoomState) {
+        if (rawOnClick == null || LocketSettings.isPaused()) {
+            return rawOnClick;
+        }
+        ClickAdapter adapter = resolveClickAdapter();
+        if (adapter.isWrapped(rawOnClick)) {
+            return rawOnClick;
+        }
+        synchronized (WRAPPER_LOCK) {
+            WeakReference<Object> cachedRef = CLICK_WRAPPERS.get(rawOnClick);
+            Object cached = cachedRef != null ? cachedRef.get() : null;
+            if (cached != null) {
+                return cached;
             }
-            if (LocketSettings.isPaused()) {
-                decor.removeCallbacks(POLL_RUNNABLE);
-                PickerViews existing = trackedViewsRef.get();
-                if (existing != null) {
-                    existing.cancelPendingPostExitZoom();
-                    if (existing.container.getVisibility() != View.GONE) {
-                        existing.container.setVisibility(View.GONE);
-                    }
+            try {
+                Object wrapped = adapter.wrap(rawOnClick);
+                if (wrapped == null || wrapped == rawOnClick) {
+                    return rawOnClick;
                 }
-                return;
+                CLICK_WRAPPERS.put(rawOnClick, new WeakReference<>(wrapped));
+                return wrapped;
+            } catch (Throwable error) {
+                LocketLogger.w(TAG, "Failed wrapping native zoom click", error);
+                return rawOnClick;
             }
-            PickerViews views = ensurePickerViews(activity, decor);
-            embedInPreview(activity, decor, views);
-        };
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            task.run();
-        } else {
-            decor.post(task);
         }
     }
 
-    private static void registerLifecycleCallbacks(Activity activity) {
-        Application application = activity.getApplication();
-        if (application == null) {
-            return;
-        }
-        synchronized (LocketZoomPicker.class) {
-            if (callbacksRegistered) {
-                return;
-            }
-            callbacksRegistered = true;
-        }
-        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override
-            public void onActivityResumed(Activity resumed) {
-                if (resumed == null || resumed != trackedActivityRef.get()) {
-                    return;
-                }
-                pollerPaused = false;
-                ViewGroup decor = trackedDecorRef.get();
-                if (decor != null && !resumed.isFinishing() && !resumed.isDestroyed()) {
-                    if (LocketSettings.isPaused()) {
-                        decor.removeCallbacks(POLL_RUNNABLE);
-                        return;
-                    }
-                    ensurePickerViews(resumed, decor);
-                    decor.removeCallbacks(POLL_RUNNABLE);
-                    decor.post(POLL_RUNNABLE);
-                }
-            }
-
-            @Override
-            public void onActivityPaused(Activity paused) {
-                if (paused == null || paused != trackedActivityRef.get()) {
-                    return;
-                }
-                pollerPaused = true;
-                ViewGroup decor = trackedDecorRef.get();
-                if (decor != null) {
-                    decor.removeCallbacks(POLL_RUNNABLE);
-                }
-            }
-
-            @Override
-            public void onActivityDestroyed(Activity destroyed) {
-                if (destroyed == null || destroyed != trackedActivityRef.get()) {
-                    return;
-                }
-                pollerPaused = true;
-                clearTracked(destroyed, trackedDecorRef.get());
-            }
-
-            @Override
-            public void onActivityCreated(Activity a, Bundle b) {
-            }
-
-            @Override
-            public void onActivityStarted(Activity a) {
-            }
-
-            @Override
-            public void onActivityStopped(Activity a) {
-            }
-
-            @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-            }
-        });
-    }
-
-    private static PickerViews ensurePickerViews(Activity activity, ViewGroup decor) {
-        PickerViews views = trackedViewsRef.get();
-        if (views != null) {
-            if (decor.getTag(PICKER_VIEWS_TAG_KEY) != views) {
-                decor.setTag(PICKER_VIEWS_TAG_KEY, views);
-            }
-            return views;
-        }
-        Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
-        if (tagged instanceof PickerViews) {
-            views = (PickerViews) tagged;
-            trackedViewsRef.set(views);
-            return views;
-        }
-        View existing = decor.findViewWithTag(CONTAINER_TAG);
-        if (existing != null) {
-            detach(existing);
-        }
-        views = new PickerViews(activity);
-        decor.setTag(PICKER_VIEWS_TAG_KEY, views);
-        trackedViewsRef.set(views);
-        return views;
-    }
-
-    private static void clearTracked(Activity activity, ViewGroup decor) {
-        if (decor != null) {
-            decor.removeCallbacks(POLL_RUNNABLE);
-            Object tagged = decor.getTag(PICKER_VIEWS_TAG_KEY);
-            if (tagged instanceof PickerViews) {
-                PickerViews taggedViews = (PickerViews) tagged;
-                taggedViews.cancelPendingPostExitZoom();
-                detach(taggedViews.container);
-            }
-            decor.setTag(PICKER_VIEWS_TAG_KEY, null);
-        }
-        PickerViews views = trackedViewsRef.getAndSet(null);
-        if (views != null) {
-            views.cancelPendingPostExitZoom();
-            detach(views.container);
-        }
-        if (activity == null || trackedActivityRef.get() == activity) {
-            trackedActivityRef.clear();
-            trackedDecorRef.clear();
+    static void setClickAdapterForTest(ClickAdapter adapter) {
+        clickAdapterForTest = adapter;
+        synchronized (WRAPPER_LOCK) {
+            CLICK_WRAPPERS.clear();
         }
     }
 
-    private static void pollEmbed() {
-        if (pollerPaused) {
-            return;
+    static void resetStateForTest() {
+        cancelPendingPostExitZoom();
+        lastAppliedRatio = Float.NaN;
+        pendingUltrawideBound = null;
+        lastTapUptimeMs = 0L;
+        hasFacing = false;
+        lastFrontFacing = false;
+        synchronized (WRAPPER_LOCK) {
+            CLICK_WRAPPERS.clear();
         }
-        Activity activity = trackedActivityRef.get();
-        ViewGroup decor = trackedDecorRef.get();
-        if (activity == null || decor == null) {
-            return;
-        }
-        if (activity.isFinishing() || activity.isDestroyed()) {
-            clearTracked(activity, decor);
-            return;
-        }
-        PickerViews views = ensurePickerViews(activity, decor);
-        embedInPreview(activity, decor, views);
+        clickAdapterForTest = null;
     }
 
-    private static final class PickerViews {
-        final FrameLayout container;
-        final LinearLayout trigger;
-        final TextView numberView;
-        final TextView suffixView;
+    private static ClickAdapter resolveClickAdapter() {
+        ClickAdapter override = clickAdapterForTest;
+        return override != null ? override : KotlinZoomClickAdapter.INSTANCE;
+    }
 
-        float lastAppliedRatio = Float.NaN;
-        Boolean pendingUltrawideBound;
-        long lastTapUptimeMs;
-
-        boolean hasFacing;
-        boolean lastFrontFacing;
-
-        float shownRatio = Float.NaN;
-        String appliedFontSignature;
-        Runnable pendingPostExitZoom;
-
-        PickerViews(Context context) {
-            float density = context.getResources().getDisplayMetrics().density;
-            container = new FrameLayout(context);
-            container.setTag(CONTAINER_TAG);
-            container.setVisibility(View.GONE);
-
-            appliedFontSignature = LocketFonts.activeFontSignature();
-            Typeface labelTypeface = LocketFonts.resolveUiTypeface(context, LocketFonts.WEIGHT_BOLD);
-            numberView = labelTextView(context, labelTypeface);
-            suffixView = labelTextView(context, labelTypeface);
-            suffixView.setText("x");
-
-            trigger = pill(context, density, numberView, suffixView);
-            trigger.setContentDescription(formatContentDescription(formatRatio(1.0f)));
-            LocketUiKit.setButtonRole(trigger);
-            trigger.setOnClickListener(ignored -> cycleToNext());
-            FrameLayout.LayoutParams triggerParams = new FrameLayout.LayoutParams(
-                    Math.round(TOUCH_TARGET_DP * density),
-                    Math.round(TOUCH_TARGET_DP * density));
-            triggerParams.gravity = Gravity.TOP | Gravity.END;
-            container.addView(trigger, triggerParams);
-        }
-
-        void setTriggerRatio(float ratio) {
-            numberView.setText(formatRatioNumber(ratio));
-            trigger.setContentDescription(formatContentDescription(formatRatio(ratio)));
-            shownRatio = ratio;
-        }
-
-        void cancelPendingPostExitZoom() {
-            if (pendingPostExitZoom != null) {
-                trigger.removeCallbacks(pendingPostExitZoom);
-                pendingPostExitZoom = null;
+    private static void cancelPendingPostExitZoom() {
+        Runnable pending = pendingPostExitZoom;
+        pendingPostExitZoom = null;
+        if (pending != null) {
+            try {
+                MainHandlerHolder.INSTANCE.removeCallbacks(pending);
+            } catch (Throwable ignored) {
             }
         }
+    }
 
-        void noteFacing(boolean frontFacing) {
-            if (hasFacing && lastFrontFacing != frontFacing) {
-                cancelPendingPostExitZoom();
-                lastAppliedRatio = Float.NaN;
-                pendingUltrawideBound = null;
-            }
-            hasFacing = true;
-            lastFrontFacing = frontFacing;
-        }
-
-        void cycleToNext() {
+    private static void noteFacing(boolean frontFacing) {
+        if (hasFacing && lastFrontFacing != frontFacing) {
             cancelPendingPostExitZoom();
-            boolean frontFacing = LocketCameraControls.isFrontFacing();
-            noteFacing(frontFacing);
-            boolean standalone = !frontFacing && LocketCameraControls.isStandaloneUltrawide();
-            boolean actualUwBound = !frontFacing && LocketCameraControls.isUltrawideBound();
-            boolean rapidTap = SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS;
-            boolean effectiveUwBound = (rapidTap && pendingUltrawideBound != null)
-                    ? pendingUltrawideBound.booleanValue()
-                    : actualUwBound;
+            lastAppliedRatio = Float.NaN;
+            pendingUltrawideBound = null;
+        }
+        hasFacing = true;
+        lastFrontFacing = frontFacing;
+    }
 
-            float minZoom = LocketCameraZoom.capturedMinZoom(frontFacing);
-            float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
-            if (Float.isNaN(minZoom) || Float.isNaN(maxZoom)
-                    || minZoom <= 0f || maxZoom <= 0f) {
+    static void cycleToNext() {
+        cancelPendingPostExitZoom();
+        boolean frontFacing = LocketCameraControls.isFrontFacing();
+        noteFacing(frontFacing);
+        boolean standalone = !frontFacing && LocketCameraControls.isStandaloneUltrawide();
+        boolean actualUwBound = !frontFacing && LocketCameraControls.isUltrawideBound();
+        boolean rapidTap = uptimeMsSafe() - lastTapUptimeMs <= PENDING_RATIO_MS;
+        boolean effectiveUwBound =
+                (rapidTap && pendingUltrawideBound != null) ? pendingUltrawideBound.booleanValue() : actualUwBound;
 
-                minZoom = LocketCameraControls.zoomMinRatio();
-                maxZoom = LocketCameraControls.zoomMaxRatio();
-            }
-            float basis = basisRatio(frontFacing);
-            ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound, tapStops());
-            if (step == null) {
-                LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
-                return;
-            }
-            if (step.useUltrawideLens && !effectiveUwBound) {
-                if (LocketCameraControls.invokeStockZoomToggle()) {
-                    lastAppliedRatio = step.displayRatio;
-                    pendingUltrawideBound = Boolean.TRUE;
-                    lastTapUptimeMs = SystemClock.uptimeMillis();
-                    setTriggerRatio(step.displayRatio);
-                } else {
-                    LocketLogger.d(TAG, "Zoom button could not toggle standalone ultrawide lens");
-                }
-                return;
-            }
-            if (!step.useUltrawideLens && effectiveUwBound) {
-                if (LocketCameraControls.invokeStockZoomToggle()) {
-                    lastAppliedRatio = step.targetRatio;
-                    pendingUltrawideBound = Boolean.FALSE;
-                    lastTapUptimeMs = SystemClock.uptimeMillis();
-                    setTriggerRatio(step.displayRatio);
-                    if (step.targetRatio > 1.0f + EPSILON) {
-                        final float targetAfterExit = step.targetRatio;
-                        final Runnable runnable = new Runnable() {
-                            @Override
-                            public void run() {
-                                if (pendingPostExitZoom == this) {
-                                    pendingPostExitZoom = null;
-                                }
-                                if (!LocketCameraControls.isFrontFacing()
-                                        && !LocketCameraControls.isUltrawideBound()) {
-                                    LocketCameraZoom.applyRatio(targetAfterExit, false);
-                                }
-                            }
-                        };
-                        pendingPostExitZoom = runnable;
-                        trigger.postDelayed(runnable, 250L);
-                    }
-                } else {
-                    LocketLogger.d(TAG, "Zoom button could not exit standalone ultrawide lens");
-                }
-                return;
-            }
-            if (LocketCameraZoom.applyRatio(step.targetRatio, frontFacing)) {
+        float minZoom = LocketCameraZoom.capturedMinZoom(frontFacing);
+        float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
+        if (Float.isNaN(minZoom) || Float.isNaN(maxZoom) || minZoom <= 0f || maxZoom <= 0f) {
+            minZoom = LocketCameraControls.zoomMinRatio();
+            maxZoom = LocketCameraControls.zoomMaxRatio();
+        }
+        float basis = basisRatio(frontFacing);
+        ZoomStep step = nextStep(basis, minZoom, maxZoom, standalone, effectiveUwBound, tapStops());
+        if (step == null) {
+            LocketLogger.d(TAG, "Zoom button has no ratio in the captured range");
+            return;
+        }
+        if (step.useUltrawideLens && !effectiveUwBound) {
+            if (LocketCameraControls.invokeStockZoomToggle()) {
                 lastAppliedRatio = step.displayRatio;
-                pendingUltrawideBound = null;
-                lastTapUptimeMs = SystemClock.uptimeMillis();
-                setTriggerRatio(step.displayRatio);
+                pendingUltrawideBound = Boolean.TRUE;
+                lastTapUptimeMs = uptimeMsSafe();
+                LocketComposeBridge.notifyCameraChanged();
             } else {
-                LocketLogger.d(TAG, "Zoom button has no usable controller (front="
-                        + frontFacing + ")");
+                LocketLogger.d(TAG, "Zoom button could not toggle standalone ultrawide lens");
             }
+            return;
         }
-
-        float basisRatio(boolean frontFacing) {
-            float current = LocketCameraZoom.currentRatio(frontFacing);
-            if (Float.isNaN(current)) {
-
-                current = LocketCameraControls.zoomRatio();
-            }
-            if (!Float.isNaN(lastAppliedRatio)) {
-                if (Float.isNaN(current)) {
-                    return lastAppliedRatio;
+        if (!step.useUltrawideLens && effectiveUwBound) {
+            if (LocketCameraControls.invokeStockZoomToggle()) {
+                lastAppliedRatio = step.targetRatio;
+                pendingUltrawideBound = Boolean.FALSE;
+                lastTapUptimeMs = uptimeMsSafe();
+                LocketComposeBridge.notifyCameraChanged();
+                if (step.targetRatio > 1.0f + EPSILON) {
+                    final float targetAfterExit = step.targetRatio;
+                    final Runnable runnable = new Runnable() {
+                        @Override
+                        public void run() {
+                            if (pendingPostExitZoom == this) {
+                                pendingPostExitZoom = null;
+                            }
+                            if (!LocketSettings.isPaused()
+                                    && !LocketCameraControls.isFrontFacing()
+                                    && !LocketCameraControls.isUltrawideBound()) {
+                                LocketCameraZoom.applyRatio(targetAfterExit, false);
+                                LocketComposeBridge.notifyCameraChanged();
+                            }
+                        }
+                    };
+                    pendingPostExitZoom = runnable;
+                    try {
+                        MainHandlerHolder.INSTANCE.postDelayed(runnable, POST_EXIT_ZOOM_DELAY_MS);
+                    } catch (Throwable ignored) {
+                    }
                 }
-                boolean rapidTap = SystemClock.uptimeMillis() - lastTapUptimeMs
-                        <= PENDING_RATIO_MS;
-                // 🐉 zoom-picker-95d1a2
-                if (rapidTap && Math.abs(current - lastAppliedRatio) > EPSILON) {
-                    return lastAppliedRatio;
-                }
-            }
-            return Float.isNaN(current) ? 1.0f : current;
-        }
-
-        void syncTriggerText(boolean frontFacing) {
-            noteFacing(frontFacing);
-            String fontSignature = LocketFonts.activeFontSignature();
-            if (!fontSignature.equals(appliedFontSignature)) {
-                appliedFontSignature = fontSignature;
-                Typeface tf = LocketFonts.resolveUiTypeface(
-                        trigger.getContext(), LocketFonts.WEIGHT_BOLD);
-                numberView.setTypeface(tf);
-                suffixView.setTypeface(tf);
-            }
-            boolean standaloneUwBound = !frontFacing
-                    && LocketCameraControls.isStandaloneUltrawide()
-                    && LocketCameraControls.isUltrawideBound();
-            if (pendingUltrawideBound != null) {
-                if (standaloneUwBound == pendingUltrawideBound.booleanValue()) {
-                    pendingUltrawideBound = null;
-                } else if (SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS) {
-                    return;
-                } else {
-                    pendingUltrawideBound = null;
-                }
-            }
-            float current = LocketCameraZoom.currentRatio(frontFacing);
-            if (Float.isNaN(current)) {
-                current = LocketCameraControls.zoomRatio();
-            }
-            float display;
-            if (standaloneUwBound) {
-                float raw = (Float.isNaN(current) || current <= 0f) ? 1.0f : current;
-                display = 0.5f * raw;
             } else {
-                display = current;
+                LocketLogger.d(TAG, "Zoom button could not exit standalone ultrawide lens");
             }
-            if (Float.isNaN(display)) {
-                if (numberView.getText().length() == 0) {
-                    setTriggerRatio(1.0f);
-                }
-                return;
-            }
-
-            if (display == shownRatio) {
-                return;
-            }
-            if (!Float.isNaN(lastAppliedRatio)
-                    && Math.abs(display - lastAppliedRatio) > EPSILON) {
-                if (SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS) {
-
-                    return;
-                }
-
-                lastAppliedRatio = Float.NaN;
-            }
-            String numberText = formatRatioNumber(display);
-            CharSequence currentNumberText = numberView.getText();
-            if (currentNumberText == null || !numberText.contentEquals(currentNumberText)) {
-                setTriggerRatio(display);
-            }
+            return;
         }
-
-        private static TextView labelTextView(Context context, Typeface typeface) {
-            TextView view = new TextView(context);
-            view.setTextColor(Color.WHITE);
-            view.setTypeface(typeface);
-            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_TEXT_SIZE_SP);
-            view.setIncludeFontPadding(false);
-            view.setSingleLine(true);
-            view.setLetterSpacing(LABEL_LETTER_SPACING);
-            view.setPadding(0, 0, 0, 0);
-            return view;
-        }
-
-        LinearLayout pill(Context context, float density, TextView number, TextView suffix) {
-            LinearLayout view = new LinearLayout(context);
-            view.setOrientation(LinearLayout.HORIZONTAL);
-            view.setGravity(Gravity.CENTER);
-            int inset = Math.round((TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) * density / 2f);
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(PILL_BG_COLOR);
-            circle.setStroke(Math.max(1, Math.round(density)), PILL_STROKE_COLOR);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(Color.WHITE);
-            view.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE),
-                    new InsetDrawable(circle, inset, inset, inset, inset),
-                    new InsetDrawable(mask, inset, inset, inset, inset)));
-            view.setClickable(true);
-            view.setFocusable(true);
-            LinearLayout.LayoutParams wrap = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            view.addView(number, wrap);
-            View spacer = new View(context);
-            int spacerPx = Math.max(1, Math.round(LABEL_X_SPACER_DP * density));
-            view.addView(spacer, new LinearLayout.LayoutParams(spacerPx, 1));
-            view.addView(suffix, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-            return view;
+        if (LocketCameraZoom.applyRatio(step.targetRatio, frontFacing)) {
+            lastAppliedRatio = step.displayRatio;
+            pendingUltrawideBound = null;
+            lastTapUptimeMs = uptimeMsSafe();
+            LocketComposeBridge.notifyCameraChanged();
+        } else {
+            LocketLogger.d(TAG, "Zoom button has no usable controller (front=" + frontFacing + ")");
         }
     }
+
+    private static float basisRatio(boolean frontFacing) {
+        float current = LocketCameraZoom.currentRatio(frontFacing);
+        if (Float.isNaN(current)) {
+            current = LocketCameraControls.zoomRatio();
+        }
+        if (!Float.isNaN(lastAppliedRatio)) {
+            if (Float.isNaN(current)) {
+                return lastAppliedRatio;
+            }
+            boolean rapidTap = uptimeMsSafe() - lastTapUptimeMs <= PENDING_RATIO_MS;
+            // 🐉 zoom-picker-95d1a2
+            if (rapidTap && Math.abs(current - lastAppliedRatio) > EPSILON) {
+                return lastAppliedRatio;
+            }
+        }
+        return Float.isNaN(current) ? 1.0f : current;
+    }
+
+    private static float computeEffectiveDisplayRatio(boolean frontFacing, float stockRatio) {
+        boolean standaloneUwBound =
+                !frontFacing && LocketCameraControls.isStandaloneUltrawide() && LocketCameraControls.isUltrawideBound();
+        long elapsed = uptimeMsSafe() - lastTapUptimeMs;
+        if (pendingUltrawideBound != null) {
+            if (standaloneUwBound == pendingUltrawideBound.booleanValue()) {
+                pendingUltrawideBound = null;
+            } else if (elapsed <= PENDING_RATIO_MS) {
+                return !Float.isNaN(lastAppliedRatio) ? lastAppliedRatio : stockRatio;
+            } else {
+                pendingUltrawideBound = null;
+            }
+        }
+        float current = LocketCameraZoom.currentRatio(frontFacing);
+        if (Float.isNaN(current)) {
+            current = stockRatio;
+        }
+        float display;
+        if (standaloneUwBound) {
+            float raw = (Float.isNaN(current) || current <= 0f) ? 1.0f : current;
+            display = 0.5f * raw;
+        } else {
+            display = current;
+        }
+        if (!Float.isNaN(lastAppliedRatio) && Math.abs(display - lastAppliedRatio) > EPSILON) {
+            if (elapsed <= PENDING_RATIO_MS) {
+                return lastAppliedRatio;
+            }
+            lastAppliedRatio = Float.NaN;
+        }
+        return display;
+    }
+
+    private static long uptimeMsSafe() {
+        try {
+            return SystemClock.uptimeMillis();
+        } catch (Throwable ignored) {
+            return System.currentTimeMillis();
+        }
+    }
+
+    private static boolean isSendReady(Object captureUi) {
+        if (captureUi == null) {
+            return false;
+        }
+        try {
+            Class<?> cls = captureUi.getClass();
+            Field field = captureUiSendReadyField;
+            if (cls != cachedCaptureUiClass) {
+                field = cls.getDeclaredField("j");
+                field.setAccessible(true);
+                captureUiSendReadyField = field;
+                cachedCaptureUiClass = cls;
+            }
+            return field != null && field.getType() == boolean.class && field.getBoolean(captureUi);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static float[] readZoomStateFields(Object zoomState) {
+        try {
+            Class<?> cls = zoomState.getClass();
+            if (cls != cachedZoomStateClass) {
+                Field a = cls.getDeclaredField("a");
+                Field b = cls.getDeclaredField("b");
+                Field c = cls.getDeclaredField("c");
+                a.setAccessible(true);
+                b.setAccessible(true);
+                c.setAccessible(true);
+                Constructor<?> ctor = cls.getDeclaredConstructor(float.class, float.class, float.class);
+                ctor.setAccessible(true);
+                zoomStateMinField = a;
+                zoomStateMaxField = b;
+                zoomStateRatioField = c;
+                zoomStateCtor = ctor;
+                cachedZoomStateClass = cls;
+            }
+            return new float[] {
+                zoomStateMinField.getFloat(zoomState),
+                zoomStateMaxField.getFloat(zoomState),
+                zoomStateRatioField.getFloat(zoomState)
+            };
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object createZoomState(Class<?> cls, float min, float max, float ratio) {
+        try {
+            Constructor<?> ctor = cls == cachedZoomStateClass ? zoomStateCtor : null;
+            if (ctor == null) {
+                ctor = cls.getDeclaredConstructor(float.class, float.class, float.class);
+                ctor.setAccessible(true);
+            }
+            return ctor.newInstance(min, max, ratio);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Lazy-loaded production adapter implementing {@code kotlin.jvm.functions.Function0} directly
+     * with zero {@code java.lang.reflect.Proxy} overhead.
+     */
+    private static final class KotlinZoomClickAdapter implements ClickAdapter {
+        static final ClickAdapter INSTANCE = new KotlinZoomClickAdapter();
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public Object wrap(Object rawOnClick) {
+            if (!(rawOnClick instanceof kotlin.jvm.functions.Function0)) {
+                return rawOnClick;
+            }
+            return new ZoomClickFunction0((kotlin.jvm.functions.Function0<Object>) rawOnClick);
+        }
+
+        @Override
+        public boolean isWrapped(Object candidate) {
+            return candidate instanceof ZoomClickFunction0;
+        }
+    }
+
+    private static final class ZoomClickFunction0 implements kotlin.jvm.functions.Function0<Object> {
+        final kotlin.jvm.functions.Function0<Object> delegate;
+
+        ZoomClickFunction0(kotlin.jvm.functions.Function0<Object> delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public Object invoke() {
+            if (LocketSettings.isPaused()) {
+                return delegate.invoke();
+            }
+            cycleToNext();
+            return resolveKotlinUnit();
+        }
+    }
+
+    private static Object resolveKotlinUnit() {
+        if (kotlinUnitResolved) {
+            return cachedKotlinUnit;
+        }
+        Object resolved = null;
+        try {
+            Class<?> unitClass = Class.forName("kotlin.Unit");
+            for (String fieldName : new String[] {"a", "INSTANCE"}) {
+                try {
+                    Field f = unitClass.getDeclaredField(fieldName);
+                    if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        resolved = f.get(null);
+                        if (resolved != null) {
+                            break;
+                        }
+                    }
+                } catch (NoSuchFieldException ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        cachedKotlinUnit = resolved;
+        kotlinUnitResolved = true;
+        return resolved;
+    }
+
+    // -------------------------------------------------------------------------
+    // Pure Zoom Stepping & Formatting Logic
+    // -------------------------------------------------------------------------
 
     static String formatContentDescription(String ratioText) {
         if (ratioText == null || ratioText.isEmpty()) {
@@ -588,21 +518,16 @@ public final class LocketZoomPicker {
         return "Zoom " + ratioText;
     }
 
-    public static ZoomStep nextStep(
-            float current,
-            float minZoom,
-            float maxZoom,
-            boolean standaloneUltrawide,
-            boolean ultrawideBound,
-            float[] stops) {
+    public static ZoomStep nextStep(float current, float minZoom, float maxZoom, boolean standaloneUltrawide,
+            boolean ultrawideBound, float[] stops) {
         if (stops == null || stops.length == 0) {
             return null;
         }
         float[] sorted = Arrays.copyOf(stops, stops.length);
         Arrays.sort(sorted);
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
-        boolean useStandaloneBranch = standaloneUltrawide
-                && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
+        boolean useStandaloneBranch =
+                standaloneUltrawide && (ultrawideBound || !knownRange || minZoom >= 1.0f - EPSILON);
 
         if (useStandaloneBranch && ultrawideBound) {
             for (float option : sorted) {
@@ -702,74 +627,5 @@ public final class LocketZoomPicker {
 
     static String formatRatio(float ratio) {
         return formatRatioNumber(ratio) + "x";
-    }
-
-    private static void embedInPreview(Activity activity, ViewGroup decor, PickerViews views) {
-        if (activity.isFinishing() || activity.isDestroyed()) {
-            clearTracked(activity, decor);
-            return;
-        }
-        if (LocketSettings.isPaused()) {
-            views.cancelPendingPostExitZoom();
-            if (views.container.getVisibility() != View.GONE) {
-                views.container.setVisibility(View.GONE);
-            }
-            decor.removeCallbacks(POLL_RUNNABLE);
-            return;
-        }
-
-        View host = LocketCameraControls.findPreviewHost(decor);
-        if (!(host instanceof FrameLayout)) {
-            detach(views.container);
-            views.container.setVisibility(View.GONE);
-        } else {
-            if (views.container.getParent() != host) {
-                detach(views.container);
-                float density = activity.getResources().getDisplayMetrics().density;
-                int targetInset = Math.round(
-                        (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
-                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                params.gravity = Gravity.TOP | Gravity.END;
-                params.setMarginStart(0);
-                params.topMargin = targetInset;
-                params.setMarginEnd(targetInset);
-                params.bottomMargin = 0;
-                views.container.setTag(CONTAINER_TAG);
-                ((ViewGroup) host).addView(views.container, params);
-
-                LocketCameraControls.setControlsVisible(true);
-            }
-            boolean show = LocketCameraControls.isControlsVisible();
-            int wantVisibility = show ? View.VISIBLE : View.GONE;
-            if (views.container.getVisibility() != wantVisibility) {
-                views.container.setVisibility(wantVisibility);
-            }
-            if (show) {
-                float density = activity.getResources().getDisplayMetrics().density;
-                int wantTop = Math.round(
-                        (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);
-                FrameLayout.LayoutParams params =
-                        (FrameLayout.LayoutParams) views.container.getLayoutParams();
-                if (params != null && params.topMargin != wantTop) {
-                    params.topMargin = wantTop;
-                    views.container.setLayoutParams(params);
-                }
-                views.syncTriggerText(LocketCameraControls.isFrontFacing());
-            }
-        }
-        if (!pollerPaused && !LocketSettings.isPaused()
-                && !activity.isFinishing() && !activity.isDestroyed()) {
-            decor.removeCallbacks(POLL_RUNNABLE);
-            decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
-        }
-    }
-
-    private static void detach(View view) {
-        Object parent = view.getParent();
-        if (parent instanceof ViewGroup) {
-            ((ViewGroup) parent).removeView(view);
-        }
     }
 }

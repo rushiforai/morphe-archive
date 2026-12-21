@@ -73,6 +73,8 @@ final class ShareGlassDrawable extends Drawable {
     private final Paint sheenPaint = new Paint();
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    /** A sibling's bounds as it shows, scaled and rotated, while recording what's below the sheet. */
+    private final RectF shown = new RectF();
     private final Matrix matrix = new Matrix();
     private LinearGradient sheenShader, rimShader;
     private boolean shadersDark;
@@ -151,6 +153,14 @@ final class ShareGlassDrawable extends Drawable {
         return sheet != null && drawnH > 0 ? sheet : null;
     }
 
+    /** What the backdrop recorded, so the sheet's glass never draws itself (see {@link RenderLoop}). */
+    private final RenderLoop.Recording loop = new RenderLoop.Recording("share sheet");
+
+    /** Whether {@code view} may draw the sheet's glass now: false where it would draw itself. */
+    boolean drawsIn(View view) {
+        return loop.drawIn(view);
+    }
+
     /**
      * The height of glass needed, from the sheet's top down to the bottom of the window: the
      * host draws what lies inside it, the {@link Strip} what lies below the container.
@@ -181,11 +191,14 @@ final class ShareGlassDrawable extends Drawable {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()
                 && host.getParent() instanceof ViewGroup) {
             record(w, h);
-            int save = canvas.save();
-            canvas.translate(b.left, b.top);
-            canvas.drawRenderNode(sheet);
-            canvas.restoreToCount(save);
-            return;
+            // Inside a view it recorded, it would draw itself until the renderer crashes.
+            if (loop.drawIn(host)) {
+                int save = canvas.save();
+                canvas.translate(b.left, b.top);
+                canvas.drawRenderNode(sheet);
+                canvas.restoreToCount(save);
+                return;
+            }
         }
         // No blur: an opaque material with the same shape.
         float r = cornerPx();
@@ -206,6 +219,7 @@ final class ShareGlassDrawable extends Drawable {
         if (backdrop == null) {
             backdrop = new RenderNode("ShareGlassBackdrop");
             sheet = new RenderNode("ShareGlass");
+            loop.nodes(backdrop, sheet);
         }
         float blur = BLUR_DP * frost * density;
         // What the blur reaches past the sheet's edges, limited to the window.
@@ -230,12 +244,14 @@ final class ShareGlassDrawable extends Drawable {
 
         backdrop.setPosition(0, 0, nw, nh);
         RecordingCanvas rc = backdrop.beginRecording(nw, nh);
+        loop.begin();
         try {
             rc.scale(SCALE, SCALE);
             rc.translate(-left, -top);
             recordBelow(rc, left, top, right, bottom);
             rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
         } finally {
+            loop.end();
             backdrop.endRecording();
         }
         int blurPx = Math.max(1, Math.round(blur * SCALE));
@@ -322,19 +338,21 @@ final class ShareGlassDrawable extends Drawable {
                 View child = p.getChildAt(i);
                 if (child == skip || child instanceof EdgeBlurView) continue;
                 if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f) continue;
-                float left = child.getLeft() + child.getTranslationX() - px;
-                float top = child.getTop() + child.getTranslationY() - py;
-                if (left >= maxX || left + child.getWidth() <= minX
-                        || top >= maxY || top + child.getHeight() <= minY) continue;
-                int save;
+                // Where it shows: its translation, and any scale or rotation, from its pivot.
+                float left = child.getLeft() - px;
+                float top = child.getTop() - py;
+                android.graphics.Matrix m = child.getMatrix();
+                shown.set(0, 0, child.getWidth(), child.getHeight());
+                if (!m.isIdentity()) m.mapRect(shown);
+                shown.offset(left, top);
+                if (shown.left >= maxX || shown.right <= minX || shown.top >= maxY || shown.bottom <= minY) continue;
+                int save = rc.save();
+                rc.translate(left, top);
+                if (!m.isIdentity()) rc.concat(m);
                 float alpha = child.getAlpha();
                 if (alpha < 1f) {
-                    save = rc.saveLayerAlpha(left, top, left + child.getWidth(), top + child.getHeight(),
-                            Math.round(alpha * 255f));
-                } else {
-                    save = rc.save();
+                    rc.saveLayerAlpha(0, 0, child.getWidth(), child.getHeight(), Math.round(alpha * 255f));
                 }
-                rc.translate(left, top);
                 drawWithoutSurfaces(rc, child);
                 rc.restoreToCount(save);
             }
@@ -391,6 +409,7 @@ final class ShareGlassDrawable extends Drawable {
      */
     private void drawWithoutSurfaces(RecordingCanvas rc, View v) {
         if (v instanceof SurfaceView) return;
+        RenderLoop.recorded(v);
         if (surfaces.isEmpty() || !(v instanceof ViewGroup) || !holdsSurface(v)) {
             v.draw(rc);
             return;
@@ -496,7 +515,7 @@ final class ShareGlassDrawable extends Drawable {
             if (b.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                     || !canvas.isHardwareAccelerated()) return;
             RenderNode sheet = glass.sheetNode();
-            if (sheet == null || !offsetIn(view, sheetHost, off)) return;
+            if (sheet == null || !offsetIn(view, sheetHost, off) || !glass.drawsIn(view)) return;
             float fade = Math.min(b.height() / 3f, FADE_DP * density);
 
             int save = canvas.saveLayer(b.left, b.top, b.right, b.bottom, null);
@@ -558,7 +577,7 @@ final class ShareGlassDrawable extends Drawable {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canvas.isHardwareAccelerated()
                     || !sheet.isAttachedToWindow()) return;
             RenderNode node = glass.sheetNode();
-            if (node == null) return;
+            if (node == null || !glass.drawsIn(sheet.getRootView())) return;
             Rect b = getBounds();
             container.getLocationInWindow(containerLoc);
             sheet.getLocationInWindow(sheetLoc);

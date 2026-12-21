@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/totto357/mini-games-patches/compare/v1.4.2...v1.5.0) (2026-12-21)
+
+### ✨ New Features
+
+* **linkex:** add PairIP bypass, ad block, screenshot unlock, and update/review prompt bypass patches ([31f2b4e](https://github.com/totto357/mini-games-patches/commit/31f2b4e3e80f015fcb201bb80bc5a9c0eaa9d8a6))
+
 ## [1.4.2](https://github.com/totto357/mini-games-patches/compare/v1.4.1...v1.4.2) (2026-10-15)
 
 ### 🐛 Bug Fixes

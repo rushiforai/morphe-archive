@@ -241,6 +241,91 @@ object Constants {
         formFactor = FormFactor.MOBILE,
     )
 
+    val COMPATIBILITY_KAIVPN = Compatibility(
+        name = "Kai VPN",
+        packageName = "com.virtupn.kai",
+        // Kai VPN ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x049172,
+        signatures = setOf(
+            // CN=Android, OU=Android, O=Google Inc. (release certificate of the .apks bundle)
+            "4e41012669600ab47daa060da49bda1a4abb120b6e03034329876bb6c5392db1",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patched methods are located by
+            // stable string constants and instruction shapes, so they usually survive updates.
+            AppTarget(
+                version = null,
+                minSdk = 32,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "26.10.3",
+                versionCode = 3,
+                minSdk = 32,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    val COMPATIBILITY_LJVIDEO = Compatibility(
+        name = "Lj Video Downloader",
+        packageName = "com.leavjenn.m3u8downloader",
+        // Lj Video Downloader ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x673AB7,
+        signatures = setOf(
+            // CN=Android, OU=Android, O=Google Inc. (release certificate of the .apks bundle)
+            "41c407d12e5370e3738850304d0c7b6f1f8d2e2378705258a3ced7f9176ed206",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patched methods are located by
+            // stable string constants and instruction shapes, so they usually survive updates.
+            AppTarget(
+                version = null,
+                minSdk = 24,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "1.1.79",
+                versionCode = 4202,
+                minSdk = 24,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
+    val COMPATIBILITY_ATVTOOLS = Compatibility(
+        name = "atvTools",
+        packageName = "dev.vodik7.atvtools",
+        // atvTools ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x26A69A,
+        signatures = setOf(
+            // CN=Android, OU=Android, O=Google Inc. (Play release certificate)
+            "27c97c3fe97f85b061ee5683cc95d4f024c35909a38d2f72965ecef2b013c672",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the patched methods are
+            // located by stable string constants and instruction shapes, so they
+            // usually survive updates.
+            AppTarget(
+                version = null,
+                minSdk = 26,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "1.3.2",
+                versionCode = 49,
+                minSdk = 26,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
     val COMPATIBILITY_ULTRASURF = Compatibility(
         name = "Ultrasurf VPN",
         packageName = "us.ultrasurf.mobile.ultrasurf",

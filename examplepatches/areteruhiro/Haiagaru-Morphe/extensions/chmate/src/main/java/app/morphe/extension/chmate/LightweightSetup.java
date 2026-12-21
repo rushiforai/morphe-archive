@@ -65,7 +65,7 @@ final class LightweightSetup {
     static void controls(Activity activity,LinearLayout root){
         Button apply=new Button(activity);apply.setText("広告削除だけの設定プリセットを適用");root.addView(apply);
         TextView help=new TextView(activity);
-        help.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能だけをONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。元の設定へ戻せます。再起動後に反映します。");root.addView(help);
+        help.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能、端末情報のみの投稿案内を非表示（242）をONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。元の設定へ戻せます。再起動後に反映します。");root.addView(help);
         Button restore=new Button(activity);restore.setText("プリセット適用前の設定に戻す");root.addView(restore);
         restore.setEnabled(activity.getSharedPreferences(STORE,0).contains(SNAPSHOT));
         apply.setOnClickListener(v->new HaiagaruDialog.Builder(activity).setTitle("広告削除だけの設定に変更")

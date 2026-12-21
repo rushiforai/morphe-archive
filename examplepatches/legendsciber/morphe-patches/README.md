@@ -9,7 +9,7 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.59.1](https://github.com/legendsciber/morphe-patches/releases/tag/v1.59.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;35 patches total
+> **[v1.60.0](https://github.com/legendsciber/morphe-patches/releases/tag/v1.60.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
 <details open>
 <summary>📦 Age Of War 2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -258,6 +258,21 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Solar Smash All Packages Purchased](#solar-smash-all-packages-purchased) | Every in-app purchase package reports as purchased: the all weapons pack, all planets pack, remove ads and unlock levels and achievements stay permanently owned and unlocked, without contacting Google Play. Banner, interstitial and rewarded ads are suppressed via the Remove Ads entitlement. |  |
+
+</details>
+
+<details open>
+<summary>📦 Stick War: Legacy&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2026.1.3480 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Stick War: Legacy Remove Google Play Requirement](#stick-war-legacy-remove-google-play-requirement) | Removes the mandatory PairIP startup, signature and Google Play license gates so Stick War: Legacy launches without Google Play services, while restoring its encrypted strings and reflected activity callbacks, and keeping the Unity player, asset packs and optional integrations intact. |  |
 
 </details>
 

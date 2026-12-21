@@ -9,7 +9,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -48,6 +50,7 @@ class Scores365SmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        val stock = patchedApkClasses(apk)
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
@@ -56,6 +59,7 @@ class Scores365SmokeTest {
             patchNames = setOf(
                 "Disable ads", "Enable Premium", "Disable update prompts", "GmsCore support", "Spoof signature",
                 "Spoiler-free mode", "Patch settings", "Hide competitions", "Hide countries", "AMOLED black",
+                "Themed icon", "Disable nags", "Hide main tabs",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -71,7 +75,11 @@ class Scores365SmokeTest {
         assertPatchSettingsEntry(classes)
         assertProfileShortcut(byType)
         assertHideLists(byType)
+        assertDisableNags(classes, stock)
+        assertHideMainTabs(classes, stock)
         assertAmoledBlack(workDir)
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground",
+            "ic_launcher.xml", "ic_launcher_round.xml")
     }
 
     /** AMOLED black: the five dark theme colors of the decoded values/colors.xml carry the AMOLED values. */
@@ -394,6 +402,177 @@ class Scores365SmokeTest {
     }
 
     private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringOrNull() }
+
+    private fun enumWith(classes: List<ClassDef>, names: List<String>): ClassDef = classes.single { cls ->
+        cls.superclass == "Ljava/lang/Enum;" && cls.methods.any { it.name == "<clinit>" && it.strings().containsAll(names) }
+    }
+
+    /** The patched opcodes with [inserted] (indexes into the patched list) removed equal the stock opcodes. */
+    private fun assertStockRemainder(stock: Method, patched: Method, inserted: Collection<Int>, label: String) {
+        assertEquals(
+            stock.instructions().map { it.opcode },
+            patched.instructions().filterIndexed { index, _ -> index !in inserted }.map { it.opcode },
+            "$label: the stock code around the hook changed",
+        )
+    }
+
+    /**
+     * Disable nags: the popup gate answers false at once for RateUs, TournamentPromotion and
+     * EncourageOnboarding (and runs its stock body for any other type), and the sorting popup's
+     * "already shown" flag reads as true right after it is loaded.
+     */
+    private fun assertDisableNags(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val names = listOf("RateUs", "TournamentPromotion", "EncourageOnboarding", "UpdateApp", "MyScoresSortingSwitch", "FollowPopup")
+        val popupType = enumWith(classes, names)
+        val clinit = popupType.method("<clinit>").instructions()
+        fun fieldOf(name: String): String {
+            val at = clinit.indexOfFirst { it.stringOrNull() == name }
+            return ((clinit.drop(at).first { it.opcode == Opcode.SPUT_OBJECT } as ReferenceInstruction).reference as FieldReference).name
+        }
+        val nagFields = listOf("RateUs", "TournamentPromotion", "EncourageOnboarding").map(::fieldOf)
+
+        val decisionKeys = listOf("MIN_DAYS_RATE_US_MSG", "WIZARD_POPUP_ACTIVATION", "EncourageMe", "my_scores_sorting_switch_popup_shown")
+        fun decisionIn(all: List<ClassDef>) = all.flatMap { it.methods }.single { it.returnType == "V" && it.strings().containsAll(decisionKeys) }
+        val decision = decisionIn(classes)
+        val gateRef = decision.instructions().mapNotNull { it.call() }
+            .filter { it.returnType == "Z" && it.parameterTypes.firstOrNull()?.toString() == popupType.type }
+            .distinctBy { "${it.definingClass}->${it.name}" }.single()
+        fun gateIn(all: List<ClassDef>) = all.single { it.type == gateRef.definingClass }.methods.single {
+            it.name == gateRef.name && it.parameterTypes.map(CharSequence::toString) == gateRef.parameterTypes.map(CharSequence::toString)
+        }
+        val gate = gateIn(classes)
+        val insns = gate.instructions()
+        val p0 = gate.p(0)
+        nagFields.forEachIndexed { i, field ->
+            val load = insns[i * 2]
+            val ref = (load as? ReferenceInstruction)?.reference as? FieldReference
+            check(load.opcode == Opcode.SGET_OBJECT && ref?.definingClass == popupType.type && ref.name == field) {
+                "popup gate check $i does not load ${popupType.type}->$field; got ${load.opcode} $ref"
+            }
+            val compare = insns[i * 2 + 1]
+            check(
+                compare.opcode == Opcode.IF_EQ && (compare as TwoRegisterInstruction).registerA == p0 &&
+                    compare.registerB == (load as OneRegisterInstruction).registerA && load.registerA < p0
+            ) { "popup gate check $i does not compare the type (p0 = v$p0) with a local" }
+        }
+        val gotoAt = nagFields.size * 2
+        val nagAt = gotoAt + 1
+        check(insns[gotoAt].opcode == Opcode.GOTO && insns.branchTarget(gotoAt) == nagAt + 2) { "popup gate: other types must jump to the stock body" }
+        nagFields.indices.forEach { i -> check(insns.branchTarget(i * 2 + 1) == nagAt) { "popup gate check $i does not jump to the false answer" } }
+        val falseValue = insns[nagAt]
+        check(
+            falseValue is NarrowLiteralInstruction && falseValue.narrowLiteral == 0 && insns[nagAt + 1].opcode == Opcode.RETURN &&
+                (insns[nagAt + 1] as OneRegisterInstruction).registerA == (falseValue as OneRegisterInstruction).registerA
+        ) { "popup gate: a nag type does not return false" }
+        assertStockRemainder(gateIn(stock), gate, (0 until nagAt + 2).toList(), "popup gate")
+
+        val decisionInsns = decision.instructions()
+        val keyAt = decisionInsns.indexOfFirst { it.stringOrNull() == "my_scores_sorting_switch_popup_shown" }
+        val readAt = (keyAt + 1..keyAt + 3).first { decisionInsns[it].call()?.name == "getBoolean" }
+        val flag = (decisionInsns[readAt + 1] as OneRegisterInstruction).registerA
+        val forced = decisionInsns[readAt + 2]
+        check(
+            decisionInsns[readAt + 1].opcode == Opcode.MOVE_RESULT && forced is NarrowLiteralInstruction && forced.narrowLiteral == 1 &&
+                (forced as OneRegisterInstruction).registerA == flag
+        ) { "the sorting popup flag (v$flag) is not forced to true after it is read" }
+        val branch = decisionInsns[readAt + 3]
+        check(branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == flag) { "the stock check of the sorting flag moved" }
+        assertStockRemainder(decisionIn(stock), decision, listOf(readAt + 2), "popup decision")
+    }
+
+    /**
+     * Hide main tabs: table() carries every tab's menu id, every return of the menu builder goes
+     * through filterMainTabs, the apply-tab method writes the visibleTab answer back to the selected
+     * tab field, and the deep link's tab id goes through selectableId before its Scores comparison.
+     */
+    private fun assertHideMainTabs(classes: List<ClassDef>, stock: List<ClassDef>) {
+        val mainTabs = "Lapp/template/extension/scores365/MainTabs;"
+        val dashboard = "Lcom/scores365/dashboard/MainDashboardActivity;"
+        val tabNames = listOf("SCORES", "PICKS", "MEDIA", "FOLLOWING", "MORE", "FIFTH_BTN", "SPECIAL", "SPECIAL_FIFTH", "BETTING_FIFTH_BTN")
+        val tabEnum = enumWith(classes, tabNames)
+        val extension = classes.single { it.type == mainTabs }
+
+        // The switches the hooks read exist in the extension (a switch that changes nothing would not).
+        val ids = app.template.patches.scores365.tabs.MAIN_TAB_FEATURES.map { it.id }
+        val extensionStrings = extension.methods.flatMap { it.strings() } + extension.fields.mapNotNull { (it.initialValue as? com.android.tools.smali.dexlib2.iface.value.StringEncodedValue)?.value }
+        assertTrue(extensionStrings.containsAll(ids), "MainTabs does not read every switch: ${ids - extensionStrings.toSet()}")
+
+        // table(): the literal loaded right before each const-string NAME in <clinit> is that tab's id.
+        val clinit = tabEnum.method("<clinit>").instructions()
+        val expected = tabNames.joinToString(";") { name ->
+            val at = clinit.indexOfFirst { it.stringOrNull() == name }
+            "$name=${(clinit[at - 1] as NarrowLiteralInstruction).narrowLiteral}"
+        }
+        val table = extension.method("table", emptyList()).instructions()
+        assertEquals(expected, table.first().stringOrNull(), "MainTabs.table()")
+        assertEquals(Opcode.RETURN_OBJECT, table[1].opcode, "MainTabs.table() return")
+
+        val keys = listOf("MainDashboardActivity.getMenuItems: picksTabEnabled=", "MOBILE_MENU_SCORES")
+        fun builderIn(all: List<ClassDef>) = all.single { it.type == dashboard }.methods.single {
+            it.returnType == "Ljava/util/ArrayList;" && it.parameterTypes.isEmpty() && it.strings().containsAll(keys)
+        }
+        val builder = builderIn(classes)
+        val insns = builder.instructions()
+        val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals(builderIn(stock).instructions().count { it.opcode == Opcode.RETURN_OBJECT }, returns.size, "menu builder returns")
+        for (ret in returns) {
+            val register = (insns[ret] as OneRegisterInstruction).registerA
+            val call = insns[ret - 2]
+            check(
+                call.opcode == Opcode.INVOKE_STATIC_RANGE && call.call()?.definingClass == mainTabs && call.call()?.name == "filterMainTabs" &&
+                    (call as RegisterRangeInstruction).startRegister == register && call.registerCount == 1 &&
+                    insns[ret - 1].opcode == Opcode.MOVE_RESULT_OBJECT && (insns[ret - 1] as OneRegisterInstruction).registerA == register
+            ) { "menu builder return at $ret (v$register) is not filtered" }
+        }
+        assertStockRemainder(builderIn(stock), builder, returns.flatMap { listOf(it - 2, it - 1) }, "menu builder")
+
+        fun applyIn(all: List<ClassDef>) = all.single { it.type == dashboard }.methods.single {
+            it.returnType == "V" && it.parameterTypes.isEmpty() && it.strings().containsAll(listOf("MOBILE_MENU_SCORES", "reported_landing_page"))
+        }
+        val apply = applyIn(classes)
+        val a = apply.instructions()
+        val read = a[0] as TwoRegisterInstruction
+        val selected = (a[0] as ReferenceInstruction).reference as FieldReference
+        val tab = read.registerA
+        check(a[0].opcode == Opcode.IGET_OBJECT && selected.type == tabEnum.type && read.registerB == apply.p(0)) { "apply-tab: the stock read of the selected tab moved" }
+        check(a[1].opcode == Opcode.INVOKE_STATIC && a[1].call()?.definingClass == mainTabs && a[1].call()?.name == "visibleTab" &&
+            (a[1] as FiveRegisterInstruction).registerCount == 1 && (a[1] as FiveRegisterInstruction).registerC == tab) { "apply-tab: visibleTab is not called with the selected tab (v$tab)" }
+        check(a[2].opcode == Opcode.MOVE_RESULT_OBJECT && (a[2] as OneRegisterInstruction).registerA == tab) { "apply-tab: visibleTab result" }
+        check(a[3].opcode == Opcode.CHECK_CAST && (a[3] as OneRegisterInstruction).registerA == tab &&
+            ((a[3] as ReferenceInstruction).reference as TypeReference).type == tabEnum.type) { "apply-tab: cast" }
+        val write = a[4] as TwoRegisterInstruction
+        check(a[4].opcode == Opcode.IPUT_OBJECT && write.registerA == tab && write.registerB == apply.p(0) &&
+            ((a[4] as ReferenceInstruction).reference as FieldReference).name == selected.name) { "apply-tab: the answer is not written back to ${selected.name}" }
+        assertStockRemainder(applyIn(stock), apply, listOf(1, 2, 3, 4), "apply-tab")
+
+        // The deep link(s): dashboard methods that read an eDashboardSection and now call selectableId.
+        val hooked = classes.single { it.type == dashboard }.methods.filter { m ->
+            m.instructions().any { it.call()?.let { ref -> ref.definingClass == "Lcom/scores365/entitys/eDashboardSection;" && ref.name == "create" } == true } &&
+                m.instructions().any { it.call()?.name == "selectableId" }
+        }
+        assertTrue(hooked.isNotEmpty(), "deep link: no dashboard method calls selectableId")
+        for (deepLink in hooked) assertDeepLink(deepLink, stock.single { it.type == dashboard }.method(deepLink.name, deepLink.parameterTypes.map(CharSequence::toString)), mainTabs)
+    }
+
+    private fun assertDeepLink(deepLink: Method, stockMethod: Method, mainTabs: String) {
+        val d = deepLink.instructions()
+        val hookAt = d.indexOfFirst { it.call()?.name == "selectableId" }
+        val compareAt = hookAt + 2
+        val selectAt = compareAt + 2
+        check(d[selectAt].call()?.name == "setSelectedItemId") { "deep link: setSelectedItemId does not follow the comparison" }
+        val id = (d[selectAt] as FiveRegisterInstruction).registerD
+        check(d[compareAt].opcode == Opcode.IF_EQ && id in listOf((d[compareAt] as TwoRegisterInstruction).registerA, (d[compareAt] as TwoRegisterInstruction).registerB)) {
+            "deep link: the stock comparison of the tab id moved"
+        }
+        check(d[hookAt].opcode == Opcode.INVOKE_STATIC && d[hookAt].call()?.definingClass == mainTabs && d[hookAt].call()?.name == "selectableId" &&
+            (d[hookAt] as FiveRegisterInstruction).registerC == id && d[hookAt + 1].opcode == Opcode.MOVE_RESULT &&
+            (d[hookAt + 1] as OneRegisterInstruction).registerA == id) { "deep link: selectableId is not applied to the tab id (v$id)" }
+        // Every branch (if-*, goto); switch payload offsets are not instruction targets here.
+        val jumps = d.indices.filter { d[it] is OffsetInstruction && d[it].opcode !in setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA) }
+        check(jumps.none { d.branchTarget(it) == compareAt }) { "deep link: a jump skips selectableId" }
+        check(jumps.any { d.branchTarget(it) == hookAt }) { "deep link: the jump to the comparison does not run selectableId" }
+        assertStockRemainder(stockMethod, deepLink, listOf(hookAt, hookAt + 1), "deep link ${deepLink.name}")
+    }
 
     private fun Method.isEntitlementGate(): Boolean =
         returnType == "Z" && parameterTypes.isEmpty() && implementation != null &&

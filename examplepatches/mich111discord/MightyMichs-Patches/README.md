@@ -42,7 +42,7 @@ Or
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.21.1](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.21.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;100 patches total
+> **[v1.24.0](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.24.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;102 patches total
 <details open>
 <summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
 <br>
@@ -65,13 +65,13 @@ Or
 | [HD media (Experimental)](#hd-media-experimental) | Forces local HD / original media quality gates. Server may still recompress. Soft-success. | • Prefer original quality |
 | [Keep deleted messages](#keep-deleted-messages) | Show messages that were deleted for everyone. Client-side only; already-wiped history cannot be restored. | • Highlight deleted messages |
 | [MicroG compatibility](#microg-compatibility) | Treats Google Play Services checks as successful so WhatsApp works better with microG. Does not replace microG itself. |  |
-| [Mods settings entry](#mods-settings-entry) | Placeholder: adds the MightyMich strings but does not inject a Settings row yet. Disabled by default so it cannot be mistaken for a working UI patch. |  |
-| [Mods settings resources](#mods-settings-resources) | Adds English strings for the planned MightyMich section in WhatsApp Settings. |  |
+| [Mods settings entry](#mods-settings-entry) | Reserves a MightyMich row in Settings. Full dialog wiring needs the settings-list fingerprint for this WhatsApp build. Off by default to avoid install issues. |  |
+| [Mods settings resources](#mods-settings-resources) | Adds English strings for the MightyMich section in WhatsApp Settings. |  |
 | [Raise linked devices limit (Experimental)](#raise-linked-devices-limit-experimental) | Raises client-side linked PC/Web device limit (option Max linked devices, default 10). Server may still cap companions. Soft-success on 2.26.48.x. | • Max linked devices |
 | [Read receipts](#read-receipts) | Blocks outgoing read receipts (blue ticks). Local read state is kept. |  |
 | [Remove Meta AI](#remove-meta-ai) | Hides Meta AI on the chats home screen (FAB / pill), related hub entry points, and common feature gates. Does not delete existing Meta AI chats. | • Aggressive hide |
 | [Spoof shared location (Experimental)](#spoof-shared-location-experimental) | Optional one-shot location pin helpers (lat/lng options). USE ONLY LAWFULLY AND ETHICALLY under local law. Soft-success. Live location not supported. | • Snapshot latitude<br>• Snapshot longitude |
-| [Typing indicator](#typing-indicator) | If enabled, others won't see when you are typing. |  |
+| [Typing indicator](#typing-indicator) | Adds an optional typing-indicator control. Stock behavior by default; enable in MightyMich settings to hide when you type. Soft-success. |  |
 | [Usage data](#usage-data) | Disables Falco analytics event logging and uploads. Leaves crash reporting and core WAM/registration telemetry alone. |  |
 | [View once media](#view-once-media) | Allow reopening and saving view once photos and videos. |  |
 
@@ -271,6 +271,22 @@ Or
 |----------|----------------|-----------|
 | [Remove Internet permission (Nova)](#remove-internet-permission-nova) | Removes INTERNET permission from Nova Launcher and disables network-only entry points so Nova does not crash. |  |
 | [Unlock Prime](#unlock-prime) | Unlocks Nova Launcher Prime by bypassing the static (isPrime) gate. WARNING: May cause crashes. |  |
+
+</details>
+
+<details open>
+<summary>📦 HiTV&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.1.1 | 🧪&nbsp;4.3.0 |
+| :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Remove Viewing/Download Restrictions](#remove-viewing-download-restrictions) | Relaxes client-side download and viewing login/pass gates. Soft-success; server limits may remain. |  |
+| [Unlock VIP](#unlock-vip) | Forces local VIP / member / premium and film-unlock gates. Soft-success on packed Flutter builds. |  |
 
 </details>
 
@@ -814,12 +830,12 @@ Or
 
 **🎯 Supported versions:**
 
-| 5.5.83 |
-| :---: |
+| 5.6.22 | 🧪&nbsp;hw_5.6.22 | 🧪&nbsp;5.5.83 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock VIP Features](#unlock-vip-features) | Unlocks VIP features in Wearfit Pro by forcing getIsVip() to return 1. |  |
+| [Unlock VIP](#unlock-vip) | Forces local VIP / member flags (isVip, isVipUser) so Wearfit Pro treats the account as subscribed. Soft-success on 5.6.22. |  |
 
 </details>
 

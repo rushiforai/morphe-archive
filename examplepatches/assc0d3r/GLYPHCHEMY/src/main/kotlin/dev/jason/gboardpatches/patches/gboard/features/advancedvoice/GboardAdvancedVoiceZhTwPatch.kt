@@ -35,6 +35,7 @@ internal val gboardAdvancedVoiceZhTwPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
+        if (GboardVersionBindings.voiceNativeReadiness.resolveOrNull(this) == null) return@execute
         // Resolve everything up front: a renamed class fails here with the binding name in the
         // message instead of producing an injected call that only breaks at runtime.
         val readiness = GboardVersionBindings.voiceNativeReadiness.resolve(this)

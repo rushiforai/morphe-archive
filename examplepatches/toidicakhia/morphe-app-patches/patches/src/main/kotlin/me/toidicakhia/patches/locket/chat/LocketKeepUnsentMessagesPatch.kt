@@ -38,8 +38,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 val locketKeepUnsentMessagesPatch = bytecodePatch(
     name = "Keep unsent messages",
     description = "Keeps the cached text of a chat message after the sender " +
-            "unsends it. The sender still sees the message removed.",
-    default = false
+        "unsends it. The sender still sees the message removed.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
@@ -52,30 +52,23 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
 
         val trueSites = body.indices.filter { index ->
             body[index].opcode == Opcode.SGET_OBJECT &&
-                    (body[index] as? ReferenceInstruction)
-                        ?.reference
-                        ?.toString()
-                        ?.contains("Ljava/lang/Boolean;->TRUE") == true
+                (body[index] as? ReferenceInstruction)
+                    ?.reference
+                    ?.toString()
+                    ?.contains("Ljava/lang/Boolean;->TRUE") == true
         }
         if (trueSites.size != 2) {
             throw PatchException(
-                "Expected 2 Boolean.TRUE reads in the direct-message mapper, " +
-                        "found ${trueSites.size}."
+                "Expected 2 Boolean.TRUE reads in the direct-message mapper, " + "found ${trueSites.size}.",
             )
         }
 
-        val falseReference = ImmutableFieldReference(
-            "Ljava/lang/Boolean;",
-            "FALSE",
-            "Ljava/lang/Boolean;"
-        )
+        val falseReference = ImmutableFieldReference("Ljava/lang/Boolean;", "FALSE", "Ljava/lang/Boolean;")
         for (index in trueSites) {
             // 🐉 keep-unsent-messages-72acf8
             val register = (body[index] as OneRegisterInstruction).registerA
-            implementation.replaceInstruction(
-                index,
-                BuilderInstruction21c(Opcode.SGET_OBJECT, register, falseReference)
-            )
+            implementation.replaceInstruction(index,
+                BuilderInstruction21c(Opcode.SGET_OBJECT, register, falseReference))
         }
 
         val applier = LocketGroupUpdateApplierFingerprint.matchSingle().method
@@ -85,15 +78,14 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
 
         val deletedSites = applierBody.indices.filter { index ->
             applierBody[index].opcode == Opcode.INSTANCE_OF &&
-                    (applierBody[index] as? ReferenceInstruction)
-                        ?.reference
-                        ?.toString()
-                        ?.contains("Lg47;") == true
+                (applierBody[index] as? ReferenceInstruction)
+                    ?.reference
+                    ?.toString()
+                    ?.contains("Lg47;") == true
         }
         if (deletedSites.size != 1) {
             throw PatchException(
-                "Expected 1 group messageDeleted branch in so6.invokeSuspend, " +
-                        "found ${deletedSites.size}."
+                "Expected 1 group messageDeleted branch in so6.invokeSuspend, " + "found ${deletedSites.size}.",
             )
         }
         val branchIndex = deletedSites.single()

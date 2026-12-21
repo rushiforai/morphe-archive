@@ -14,7 +14,8 @@ import java.util.List;
 final class DockSettings {
     /** Tabs that can be placed, by Reddit's tab names. Home first, as Reddit opens on it. */
     static final List<String> TABS = Arrays.asList(
-            "Home", "Communities", "Answers", "Games", "Post", "Chat", "UnifiedInbox", "Profile");
+            "Home", "Communities", "Answers", "Games", "Post", "Chat", "UnifiedInbox", "Profile",
+            "Settings", "Search", "Popular", "Latest", "News", "Explore", "History", "CustomFeeds", "Drafts");
     static final String HOME = "Home";
     /** Tabs that fit Reddit's bar with their labels. */
     static final int MAX_SHOWN = 6;
@@ -40,7 +41,11 @@ final class DockSettings {
     /** The saved layout, or Reddit's bar followed by the other tabs switched off. */
     static List<Tab> layout(Context context) {
         String saved = preferences(context).getString(LAYOUT, null);
-        List<Tab> tabs = saved == null ? defaults() : parse(saved);
+        return normalize(saved == null ? defaults() : parse(saved));
+    }
+
+    /** Appends missing tabs switched off, keeps Home on, and trims enabled tabs past {@link #MAX_SHOWN}. */
+    static List<Tab> normalize(List<Tab> tabs) {
         for (String name : TABS) if (find(tabs, name) == null) tabs.add(new Tab(name, false));
         Tab home = find(tabs, HOME);
         if (home != null) home.on = true;
@@ -51,7 +56,30 @@ final class DockSettings {
             if (shown < MAX_SHOWN) shown++;
             else tab.on = false;
         }
+        // Restore older layouts without stranding the user outside the editor.
+        if (!find(tabs, "Profile").on && !find(tabs, "Settings").on) {
+            if (shown == MAX_SHOWN) {
+                for (int i = tabs.size() - 1; i >= 0; i--) {
+                    Tab tab = tabs.get(i);
+                    if (tab != home && tab.on) {
+                        tab.on = false;
+                        break;
+                    }
+                }
+            }
+            find(tabs, "Profile").on = true;
+        }
         return tabs;
+    }
+
+    static boolean route(String name) {
+        return "Profile".equals(name) || "Settings".equals(name);
+    }
+
+    static boolean lastRoute(List<Tab> tabs, Tab selected) {
+        if (!route(selected.name)) return false;
+        for (Tab tab : tabs) if (tab != selected && tab.on && route(tab.name)) return false;
+        return true;
     }
 
     static boolean customized(Context context) {

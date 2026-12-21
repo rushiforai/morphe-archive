@@ -1,0 +1,177 @@
+name: Dev build
+
+# Builds an installable bundle and publishes it as a versioned prerelease
+# tagged `v<next patch>-dev.<N>` (for example `v1.15.8-dev.1`).
+# CI calls it automatically after a push to `dev` passes every job; it can
+# also be dispatched manually from any branch to test a change on a device
+# before it is merged and released from main.
+#
+# Every build gets its own tag and prerelease, so notes and assets stay tied to
+# the exact commit and older dev builds remain downloadable.
+#
+# Builds from `dev` also commit the new metadata to `patches-bundle.json` on
+# `dev`, the file Morphe Manager reads for a source's pre-release toggle.
+# Manual builds from other branches leave `dev` alone. The stable release is
+# untouched: this workflow never writes gradle.properties or the changelog, and
+# the dev releases stay prereleases so releases/latest keeps pointing at the
+# last stable bundle.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+  packages: read
+
+# Serialize: automatic and manual builds overlapping would race on the dev
+# release assets. Never cancel a running build, it may be mid-upload.
+concurrency:
+  group: dev-build
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    name: Build dev bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Compute dev version
+        id: version
+        run: |
+          base=$(sed -n 's/^version *= *//p' gradle.properties | head -n1 | tr -d '[:space:]')
+          if [[ ! "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::gradle.properties has no X.Y.Z version (got '$base')"
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$base"
+          # Same z=0..9 rule as the release workflow: after 1.15.9 comes 1.16.0.
+          if (( patch >= 9 )); then
+            minor=$((minor + 1))
+            patch=0
+          else
+            patch=$((patch + 1))
+          fi
+          # A prerelease of the next patch sorts above the last stable release
+          # and below the next one. Tail the highest existing dev build for this
+          # target version so the suffix restarts at .1 after a stable release.
+          base_version="$major.$minor.$patch"
+          latest=$(git ls-remote --tags --refs origin "refs/tags/v$base_version-dev.*" \
+            | awk -F. '$NF ~ /^[0-9]+$/ {print $NF}' | sort -n | tail -n1)
+          next=$(( ${latest:-0} + 1 ))
+          version="$base_version-dev.$next"
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Building $version (tag $tag) from $GITHUB_REF_NAME ($GITHUB_SHA)"
+
+      # Build first, then generate the list: generatePatchesList runs "jar" and
+      # would overwrite the bundle buildAndroid has already merged classes.dex
+      # into (see the comment in patches/build.gradle.kts).
+      - name: Build bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./gradlew clean :patches:buildAndroid -Pversion="$VERSION" --no-daemon
+          count=$(ls -1 patches/build/libs/patches-*.mpp | wc -l)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::expected exactly one patches-*.mpp, found $count"
+            ls -1 patches/build/libs
+            exit 1
+          fi
+          ./gradlew generatePatchesList -Pversion="$VERSION" --no-daemon
+          jq --arg v "$VERSION" '.version=$v' patches-list.json > patches-list.json.tmp
+          mv patches-list.json.tmp patches-list.json
+
+      - name: Write bundle metadata
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          asset_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-$VERSION.mpp"
+          source_url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-bundle-dev.json"
+          short_sha="${GITHUB_SHA:0:7}"
+          created=$(date -u +%Y-%m-%dT%H:%M:%S)
+          jq -n \
+            --arg v "$VERSION" \
+            --arg url "$asset_url" \
+            --arg created "$created" \
+            --arg desc "Dev build $VERSION from $GITHUB_REF_NAME at $short_sha" \
+            '{created_at: $created, description: $desc, download_url: $url,
+              signature_download_url: "", version: $v}' > patches-bundle-dev.json
+          {
+            echo "Dev build **$VERSION** built from \`$GITHUB_REF_NAME\` at [\`$short_sha\`](https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)."
+            echo
+            echo "> [!NOTE]"
+            echo "> Prerelease for on-device testing. Not a stable release; stable versions come from \`main\`."
+            echo
+            echo "**Add this source in Morphe Manager** (separate from the stable source):"
+            echo
+            echo '```'
+            echo "$source_url"
+            echo '```'
+            echo
+            echo "Bundle: \`patches-$VERSION.mpp\`"
+          } > dev-notes.md
+
+      - name: Publish dev release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease \
+            --title "$TAG" --notes-file dev-notes.md
+          # Metadata last: a manager fetching it never sees a dead bundle URL.
+          gh release upload "$TAG" \
+            "patches/build/libs/patches-$VERSION.mpp" \
+            patches-list.json \
+            patches-bundle-dev.json \
+            --clobber
+
+      # Morphe Manager reads patches-bundle.json from the dev branch for the
+      # pre-release channel of a source, so publish the new metadata there once
+      # the release assets exist. Only dev builds move the pre-release channel:
+      # a manual dispatch from another branch keeps its release-scoped
+      # patches-bundle-dev.json URL and leaves dev pointing at merged commits.
+      - name: Publish dev bundle metadata to dev branch
+        if: github.ref == 'refs/heads/dev'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # Drop the build's edits to tracked files so only the metadata commit
+          # reaches dev; the release assets were already uploaded above.
+          git checkout -- .
+          cp patches-bundle-dev.json patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          git commit -m "chore: Publish v$VERSION in patches-bundle.json [skip ci]"
+          git pull --rebase origin dev
+          git push origin HEAD:dev
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          {
+            echo "### Dev build $VERSION"
+            echo
+            echo "- tag: \`$TAG\`"
+            echo "- commit: \`$GITHUB_SHA\` (\`$GITHUB_REF_NAME\`)"
+            echo "- source: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/patches-bundle-dev.json"
+            echo "- release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          } >> "$GITHUB_STEP_SUMMARY"

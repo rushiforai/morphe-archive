@@ -18,14 +18,14 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg81/b0;",
+    definingClass = "Lg86/z;",
     name = "K",
     parameters = listOf(
-        "Lo84/b;",
+        "Lo92/b;",
         "Z",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
@@ -34,21 +34,16 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * failed task when Play services are unavailable, which callers handle;
  * the patch makes every request take that path.
  */
-private object PlayReviewRequestFingerprint : Fingerprint(
-    definingClass = "Lo91/p;",
-    name = "B",
-    parameters = emptyList(),
-    returnType = "Lo54/m;",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    strings = listOf("requestInAppReview (%s)")
-)
+private object PlayReviewRequestFingerprint : Fingerprint(definingClass = "Lo99/p;", name = "B",
+    parameters = emptyList(), returnType = "Lo62/m;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL), strings = listOf("requestInAppReview (%s)"))
 
 private fun reviewFailureSmali(): String =
     """
         new-instance v0, Lcom/google/android/play/core/review/ReviewException;
         const/4 v1, -0x1
         invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
-        invoke-static {v0}, Lo54/q;->G(Ljava/lang/Exception;)Lo54/m;
+        invoke-static {v0}, Lo62/q;->G(Ljava/lang/Exception;)Lo62/m;
         move-result-object v0
         return-object v0
     """.trimIndent()
@@ -56,9 +51,8 @@ private fun reviewFailureSmali(): String =
 @Suppress("unused")
 val claudeDisablePlayPromptsPatch = bytecodePatch(
     name = "Disable Play prompts",
-    description = "Stops the flexible in-app update prompt and the Play in-app " +
-            "review prompt from appearing.",
-    default = false
+    description = "Stops the flexible in-app update prompt and the Play in-app " + "review prompt from appearing.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 

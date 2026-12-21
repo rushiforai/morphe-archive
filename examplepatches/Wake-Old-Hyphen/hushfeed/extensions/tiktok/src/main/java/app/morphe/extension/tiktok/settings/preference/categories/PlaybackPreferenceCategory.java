@@ -36,10 +36,15 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         setTitle("Playback");
     }
 
+    private static boolean hasQualitySettings() {
+        return SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled
+                || SettingsStatus.videoGrayscaleEnabled || SettingsStatus.h264PlaybackEnabled;
+    }
+
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
-        return SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled
-                || SettingsStatus.h264PlaybackEnabled || SettingsStatus.playbackSpeedEnabled
+        return hasQualitySettings() || SettingsStatus.videoCoverDelayEnabled
+                || SettingsStatus.playbackSpeedEnabled
                 || SettingsStatus.autoAdvanceEnabled || SettingsStatus.videoFitEnabled
                 || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.fullScreenNextVideosEnabled
                 || SettingsStatus.storyControlsEnabled
@@ -89,10 +94,23 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     Settings.AUTO_ADVANCE_SEARCH));
         }
         if (SettingsStatus.fullScreenNextVideosEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Landscape"));
             addPreference(new TogglePreference(context, "Keep the next videos in full screen",
                     "Full screen opens with just your video on most pages, so there's nothing to "
                             + "swipe to. This brings the videos after it along.",
                     Settings.FULL_SCREEN_NEXT_VIDEOS));
+            addPreference(new TogglePreference(context, "Full screen button on vertical videos",
+                    "Open a vertical video in landscape. On For You, swipe up for wide videos.",
+                    Settings.FULL_SCREEN_BUTTON));
+            addPreference(new TogglePreference(context, "Clear display in landscape",
+                    "Hide controls right away. Tap the video and use the three-dot menu to turn this off.",
+                    Settings.FULL_SCREEN_CLEAR));
+            addPreference(new TogglePreference(context, "Choose a collection in landscape",
+                    "Pick a collection when you add a video to Favorites.",
+                    Settings.FULL_SCREEN_COLLECTIONS));
+            addPreference(new TogglePreference(context, "Black landscape menu",
+                    "Give the three-dot menu a solid black background.",
+                    Settings.FULL_SCREEN_BLACK_MENU));
         }
         // None of these is auto-advance, and under its heading they read as parts of it: each keeps
         // you on the video you're on, paused behind the comments, held or stopped at its end, or
@@ -212,6 +230,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Hides the chat messages that scroll over a LIVE's video. The comment box and "
                             + "the room's buttons stay.",
                     Settings.HIDE_LIVE_CHAT));
+            addPreference(new ChoicePreference(context, "Translate LIVE chat", Settings.LIVE_CHAT_TRANSLATION,
+                    new String[]{"TikTok default", "Automatic", "Manual only"},
+                    new String[]{"default", "always", "never"})
+                    .withNote("Reopen the LIVE to apply. Automatic uses TikTok's translator for new comments "
+                            + "in supported languages. You can still translate individual comments."));
             addPreference(new TogglePreference(context, "Offer full screen in more LIVEs",
                     "TikTok shows its full screen button only in LIVEs streamed from a computer or "
                             + "a shared screen. This shows it in every other LIVE with a wide video.",
@@ -346,6 +369,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Continue supported videos from where you stopped when you scroll back to them.",
                     Settings.RESUME_VIDEO_AFTER_SCROLL
             ));
+        }
+        if (SettingsStatus.videoCoverDelayEnabled) {
+            addPreference(new TogglePreference(context, "Delay video covers",
+                    "Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.",
+                    Settings.DELAY_VIDEO_COVERS));
         }
         // How the player itself behaves: the bar, the frame, the sound and what happens when you
         // leave. The bar rows were on App and the frame rows under Quality, which they aren't.
@@ -507,6 +535,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Opening TikTok or your messages no longer pauses music from another app. "
                             + "TikTok takes the sound while a video plays and gives it back when you leave the video.",
                     Settings.FOCUS_WAITS_FOR_VIDEO));
+            addPreference(new TogglePreference(context, "Keep music playing alongside TikTok",
+                    "Let other apps keep playing even when a video has sound. "
+                            + "This takes priority over waiting for a video to start.",
+                    Settings.MIX_AUDIO));
         }
         if (SettingsStatus.keepPulledSoundsEnabled) {
             addPreference(new TogglePreference(context, "Play sounds TikTok pulled",
@@ -658,8 +690,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                         Settings.SEE_THROUGH_LOCK_PROMPT));
             }
         }
-        if (SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled
-                || SettingsStatus.h264PlaybackEnabled) {
+        if (hasQualitySettings()) {
             addPreference(new SectionHeadingPreference(context, "Quality"));
         }
         if (SettingsStatus.playbackQualityEnabled) {
@@ -681,6 +712,16 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     Settings.PLAYBACK_BITRATE_LIMIT, limitLabels, limits)
                     .withNote("A video heavier than this plays a lighter version. "
                             + "If none fits, it plays its lightest one."));
+            addPreference(new TogglePreference(context, "Allow hardware decoding at startup",
+                    "Lets TikTok use your phone's video decoder from the first video. "
+                            + "It can still switch to software when needed.",
+                    Settings.HARDWARE_DECODE));
+        }
+        if (SettingsStatus.videoGrayscaleEnabled) {
+            addPreference(new TogglePreference(context, "Grayscale videos",
+                    "Plays feed and search videos in black and white. The controls keep their colors. "
+                            + "This can use more battery.",
+                    Settings.GRAYSCALE_VIDEOS));
         }
         if (SettingsStatus.sdrPlaybackEnabled) {
             addPreference(new TogglePreference(context, "Play SDR instead of HDR",

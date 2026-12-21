@@ -27,8 +27,8 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketFastCameraPatch = locketConfigTogglePatch(
     name = "Faster camera shutter",
     description = "Adds a Locket Extra switch between fast preview-frame capture and a full " +
-            "photo. The switch overrides Remote Config camera flags; fast capture may miss " +
-            "focus/exposure and loses HDR or low-light quality.",
+        "photo. The switch overrides Remote Config camera flags; fast capture may miss " +
+        "focus/exposure and loses HDR or low-light quality.",
     category = LocketCategories.CAMERA,
     markMethod = "markFastCameraPatchApplied",
     default = false,

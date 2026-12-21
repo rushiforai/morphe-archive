@@ -22,4 +22,13 @@ public interface Host {
 
     /** An empty page list, padded like the menu's. */
     LinearLayout list();
+
+    /** Opens the menu's Crash logs page. */
+    default void crashLogs() {
+    }
+
+    /** "None", or how many crashes are kept and when the latest was. */
+    default String crashLogsStatus() {
+        return null;
+    }
 }

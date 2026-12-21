@@ -558,6 +558,21 @@ public final class RAllFeedHelper {
         return top;
     }
 
+    /**
+     * Called when a bottom bar tab is tapped. The bar only belongs on Home: other tabs, and the avatar tab's
+     * account sheet, would be covered by it. It comes back when Home is tapped again, if it's still available.
+     * Refresh and Incognito (Reddit's Answers and Games tabs) keep the user on Home, so they leave it alone.
+     */
+    static void onBottomTabClicked(String tabName) {
+        Activity a = currentActivityRef.get();
+        if (a == null || !MAIN_ACTIVITY.equals(a.getClass().getName())) return;
+        if ("Home".equals(tabName)) {
+            main().post(() -> updateForwardBar(a));
+        } else if (!"Answers".equals(tabName) && !"Games".equals(tabName)) {
+            removeForwardBar(a);
+        }
+    }
+
     /** Shows or hides the floating "Forward to r/all" bar on Reddit's main screen. */
     private static void updateForwardBar(Activity activity) {
         if (!isForwardAvailable()) {

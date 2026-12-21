@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettings;
-import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /** Persistent settings for Liquid Glass keycaps. */
@@ -86,9 +85,6 @@ public final class GboardLiquidGlassSettings {
         if (ok) {
             CONFIG_VERSION.incrementAndGet();
             if (enabled) {
-                if (GboardKeyEffectsSettings.isEffectsMasterEnabled(context)) {
-                    GboardKeyEffectsSettings.writeEffectsMasterEnabled(context, false);
-                }
                 GboardFrostedGlassSettings.writeEnabledInternal(context, false);
                 GboardFrostedGlassSettings.writeAmoledBlackEnabled(context, false);
             }

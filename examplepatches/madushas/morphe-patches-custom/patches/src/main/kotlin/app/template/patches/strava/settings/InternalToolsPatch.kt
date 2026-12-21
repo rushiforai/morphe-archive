@@ -1,5 +1,7 @@
 package app.template.patches.strava.settings
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.strava.shared.COMPATIBILITY_STRAVA
 import app.template.patches.strava.shared.StravaTargets
@@ -74,6 +76,6 @@ val internalToolsPatch = bytecodePatch(
             targetKey = MORPHE_MASTER_SWITCH,
             fallback = true,
         )
-        println("Internal tools: master switch mirrored from $MORPHE_INTERNAL_PANELS")
+        patchLog("Internal tools: master switch mirrored from $MORPHE_INTERNAL_PANELS")
     }
 }

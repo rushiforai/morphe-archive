@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -36,18 +37,11 @@ public class HeaderDownloadStateTest {
         assertFalse(HeaderDownloadState.isSaved(false, true));
     }
 
-    @Test public void tapOnASavedStreamListOffersRemove() {
-        assertEquals(Tap.REMOVE, tap(STREAM, true, false, false, false));
-        assertEquals(Tap.REMOVE, tap(STREAM, true, false, true, false));
-    }
-
-    @Test public void tapOnARunningStreamDownloadOffersRemoveEvenBeforeAnythingIsKept() {
-        assertEquals(Tap.REMOVE, tap(STREAM, false, true, false, true));
-        assertEquals(Tap.REMOVE, tap(STREAM, false, true, true, true));
-    }
-
-    @Test public void tapOnAnIncompleteStreamListThatIsKeptOffersRemove() {
-        assertEquals(Tap.REMOVE, tap(STREAM, false, false, true, false));
+    @Test public void tapsControlTransfersWithoutStartingRemoval() {
+        assertEquals(Tap.MANAGE, tap(STREAM, true, false, false, false));
+        assertEquals(Tap.PAUSE, tap(STREAM, false, true, false, true));
+        assertEquals(Tap.PAUSE, tap(STREAM, false, true, true, true));
+        assertEquals(Tap.RESUME, tap(STREAM, false, false, true, false));
     }
 
     @Test public void tapOnARunningDownloadThatIsNotAStreamDownloadSaysInProgress() {
@@ -65,42 +59,14 @@ public class HeaderDownloadStateTest {
         assertEquals(Tap.DOWNLOAD, tap(DEVICE_FILES, true, false, true, false));
     }
 
-    @Test public void aSavedListWithCheckmarksOnShowsTheCheck() {
-        assertEquals(Look.CHECK, HeaderDownloadState.lookOf(true, true, Tap.REMOVE));
-        assertEquals(Look.CHECK, HeaderDownloadState.lookOf(true, true, Tap.DOWNLOAD));
-    }
-
-    @Test public void aListThatRemovesButIsNotSavedShowsTheRemoveIconNotTheArrow() {
-        // A running download, an interrupted one and one that lost a copy: the plain arrow must not remove.
-        assertEquals(Look.REMOVE_ICON, HeaderDownloadState.lookOf(true, false, Tap.REMOVE));
-        assertEquals(Look.REMOVE_ICON, HeaderDownloadState.lookOf(false, false, Tap.REMOVE));
-    }
-
-    @Test public void aSavedListWithCheckmarksOffShowsTheRemoveIconBecauseItsTapRemoves() {
-        assertEquals(Look.REMOVE_ICON, HeaderDownloadState.lookOf(false, true, Tap.REMOVE));
-    }
-
-    @Test public void aListWhoseTapDoesNotRemoveKeepsTheStockArrow() {
-        assertEquals(Look.STOCK, HeaderDownloadState.lookOf(true, false, Tap.DOWNLOAD));
-        assertEquals(Look.STOCK, HeaderDownloadState.lookOf(true, false, Tap.IN_PROGRESS));
-        assertEquals(Look.STOCK, HeaderDownloadState.lookOf(false, true, Tap.DOWNLOAD));
-    }
-
-    @Test public void theArrowIsNeverShownWhenTheTapRemoves() {
-        for (boolean streamCopy : new boolean[]{true, false}) {
-            for (int bits = 0; bits < 16; bits++) {
-                boolean saved = (bits & 1) != 0;
-                boolean streamRunning = (bits & 2) != 0;
-                boolean retained = (bits & 4) != 0;
-                boolean running = streamRunning || (bits & 8) != 0;
-
-                Tap tap = tap(streamCopy, saved && !running, streamRunning, streamCopy && retained, running);
-                for (boolean checkmarks : new boolean[]{true, false}) {
-                    Look look = HeaderDownloadState.lookOf(checkmarks, saved && !running, tap);
-                    if (tap == Tap.REMOVE) assertTrue(look != Look.STOCK);
-                    if (look == Look.REMOVE_ICON) assertEquals(Tap.REMOVE, tap);
-                }
-            }
+    @Test public void controlsCoverTheArrowAndRespectCompletedCheckVisibility() {
+        assertEquals(Look.CHECK, HeaderDownloadState.lookOf(true, true, Tap.MANAGE));
+        assertEquals(Look.CONTROL, HeaderDownloadState.lookOf(false, true, Tap.MANAGE));
+        for (boolean checks : new boolean[]{true, false}) {
+            assertEquals(Look.CONTROL, HeaderDownloadState.lookOf(checks, false, Tap.PAUSE));
+            assertEquals(Look.CONTROL, HeaderDownloadState.lookOf(checks, false, Tap.RESUME));
+            assertEquals(Look.STOCK, HeaderDownloadState.lookOf(checks, false, Tap.DOWNLOAD));
+            assertEquals(Look.STOCK, HeaderDownloadState.lookOf(checks, false, Tap.IN_PROGRESS));
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.morphe.patches.google.microg
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
@@ -68,6 +69,6 @@ val deviceComplianceRedirectPatch = bytecodePatch(
         check(skipped.any { (it as? ReferenceInstruction)?.reference.toString() == "Landroid/app/Activity;->finish()V" })
         // Both instructions occupy two code units: no relocation of branches/try ranges.
         method.replaceInstruction(index, BuilderInstruction20t(Opcode.GOTO_16, method.implementation!!.newLabelForIndex(targetIndex)))
-        println("[DeviceCompliance] Skipped local warning launch; certification state unchanged")
+        patchLogger.info("[DeviceCompliance] Skipped local warning launch; certification state unchanged")
     }
 }

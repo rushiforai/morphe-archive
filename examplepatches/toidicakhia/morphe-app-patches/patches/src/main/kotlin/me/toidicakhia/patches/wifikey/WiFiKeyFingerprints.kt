@@ -18,10 +18,10 @@ val WiFiKeySignatureCheckFingerprint = Fingerprint(
     name = "a",
     parameters = listOf(
         "Lcom/lantern/launcher/ui/MainActivityICS;",
-        "Lcom/lantern/launcher/ui/MainActivityICS\$onCreate\$3;"
+        "Lcom/lantern/launcher/ui/MainActivityICS\$onCreate\$3;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
 )
 
 /**
@@ -30,13 +30,9 @@ val WiFiKeySignatureCheckFingerprint = Fingerprint(
  * loading an ad, so forcing them off removes the ads while keeping the
  * app's own "ads disabled" paths (e.g. skipping straight into the app).
  */
-private fun adSwitchFingerprint(name: String) = Fingerprint(
-    definingClass = "Lcom/lantern/core/config/AdManagerConfig;",
-    name = name,
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+private fun adSwitchFingerprint(name: String) = Fingerprint(definingClass = "Lcom/lantern/core/config/AdManagerConfig;",
+    name = name, parameters = emptyList(),
+    returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 val WiFiKeyShowAccessAdFingerprint = adSwitchFingerprint("showAccessAd")
 val WiFiKeyShowBrowserAdFingerprint = adSwitchFingerprint("showBrowserAd")
@@ -64,10 +60,10 @@ val WiFiKeyAdLoadFingerprint = Fingerprint(
     parameters = listOf(
         "Ljava/lang/String;",
         "Landroid/view/ViewGroup;",
-        "Lcom/halo/wk/ad/listener/WkAdListener;"
+        "Lcom/halo/wk/ad/listener/WkAdListener;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
@@ -75,37 +71,23 @@ val WiFiKeyAdLoadFingerprint = Fingerprint(
  * certificates, but the bundled OkHttp copies can. The List overload
  * delegates to check$okhttp, so both are disabled.
  */
-val WiFiKeyOkHttpCertificatePinnerCheckFingerprint = Fingerprint(
-    definingClass = "Lokhttp3/CertificatePinner;",
-    name = "check",
-    parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+val WiFiKeyOkHttpCertificatePinnerCheckFingerprint = Fingerprint(definingClass = "Lokhttp3/CertificatePinner;",
+    name = "check", parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
-val WiFiKeyOkHttpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(
-    definingClass = "Lokhttp3/CertificatePinner;",
-    name = "check\$okhttp",
-    parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+val WiFiKeyOkHttpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(definingClass = "Lokhttp3/CertificatePinner;",
+    name = "check\$okhttp", parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 val WiFiKeyApplovinCertificatePinnerCheckFingerprint = Fingerprint(
-    definingClass = "Lcom/applovin/shadow/okhttp3/CertificatePinner;",
-    name = "check",
+    definingClass = "Lcom/applovin/shadow/okhttp3/CertificatePinner;", name = "check",
     parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 val WiFiKeyApplovinCertificatePinnerCheckOkHttpFingerprint = Fingerprint(
-    definingClass = "Lcom/applovin/shadow/okhttp3/CertificatePinner;",
-    name = "check\$okhttp",
+    definingClass = "Lcom/applovin/shadow/okhttp3/CertificatePinner;", name = "check\$okhttp",
     parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * WebView SSL errors show a warning dialog and only proceed after a tap.
@@ -117,31 +99,23 @@ val WiFiKeyWebViewSslErrorFingerprint = Fingerprint(
     parameters = listOf(
         "Landroid/webkit/WebView;",
         "Landroid/webkit/SslErrorHandler;",
-        "Landroid/net/http/SslError;"
+        "Landroid/net/http/SslError;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
  * AnalyticsConfig gates the built-in AnalyticsAgent: record/upload and the
  * mobile-data flush both consult these switches.
  */
-val WiFiKeyAnalyticsShowSwitchFingerprint = Fingerprint(
-    definingClass = "Lcom/lantern/core/config/AnalyticsConfig;",
-    name = "showSwitch",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
-)
+val WiFiKeyAnalyticsShowSwitchFingerprint = Fingerprint(definingClass = "Lcom/lantern/core/config/AnalyticsConfig;",
+    name = "showSwitch", parameters = emptyList(),
+    returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC))
 
-val WiFiKeyAnalyticsMobileUploadFingerprint = Fingerprint(
-    definingClass = "Lcom/lantern/core/config/AnalyticsConfig;",
-    name = "mobileUploadEnabled",
-    parameters = emptyList(),
-    returnType = "Z",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
-)
+val WiFiKeyAnalyticsMobileUploadFingerprint = Fingerprint(definingClass = "Lcom/lantern/core/config/AnalyticsConfig;",
+    name = "mobileUploadEnabled", parameters = emptyList(),
+    returnType = "Z", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC))
 
 /**
  * WkPayManager purchase entry point used by the WebView pay page
@@ -154,10 +128,10 @@ val WiFiKeyPurchaseFingerprint = Fingerprint(
     parameters = listOf(
         "Lcom/wifi/wkpay/bean/ProductInfo;",
         "Landroid/app/Activity;",
-        "Lcom/wifi/wkpay/listener/PurchaseListener;"
+        "Lcom/wifi/wkpay/listener/PurchaseListener;",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
 /**
@@ -187,13 +161,10 @@ val WiFiKeyGooglePlayServicesCheckFingerprint = Fingerprint(
  * by its error log literal.
  */
 val WiFiKeyPlayServicesEnsureFingerprint = Fingerprint(
-    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
-    name = "ensurePlayServicesAvailable",
-    parameters = listOf("Landroid/content/Context;", "I"),
-    returnType = "V",
+    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;", name = "ensurePlayServicesAvailable",
+    parameters = listOf("Landroid/content/Context;", "I"), returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    strings = listOf("GooglePlayServices not available due to error "),
-)
+    strings = listOf("GooglePlayServices not available due to error "))
 
 /**
  * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 5.6.7.
@@ -216,8 +187,7 @@ val WiFiKeyFrameworkCredentialProviderFingerprint = Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/os/Build\$VERSION;" &&
-                        reference.name == "SDK_INT"
+                reference.definingClass == "Landroid/os/Build\$VERSION;" && reference.name == "SDK_INT"
             } == true
         } == true
     },
@@ -241,13 +211,10 @@ val WiFiKeyFrameworkCredentialProviderFingerprint = Fingerprint(
  * (Intent) -> GetCredentialResponse signature.
  */
 val WiFiKeyCredentialResponseConversionFingerprint = Fingerprint(
-    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;",
-    name = "d",
-    parameters = listOf("Landroid/content/Intent;"),
-    returnType = "Landroidx/credentials/GetCredentialResponse;",
+    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;", name = "d",
+    parameters = listOf("Landroid/content/Intent;"), returnType = "Landroidx/credentials/GetCredentialResponse;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"),
-)
+    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"))
 
 /**
  * AndroidX credentials exception conversion
@@ -263,13 +230,11 @@ val WiFiKeyCredentialResponseConversionFingerprint = Fingerprint(
  * key literal and the (Intent) -> GetCredentialException signature.
  */
 val WiFiKeyCredentialExceptionConversionFingerprint = Fingerprint(
-    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;",
-    name = "c",
+    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;", name = "c",
     parameters = listOf("Landroid/content/Intent;"),
     returnType = "Landroidx/credentials/exceptions/GetCredentialException;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"),
-)
+    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"))
 
 /**
  * The single producer of the signing-certificate SHA-1 digest in 5.6.7
@@ -292,8 +257,7 @@ val WiFiKeyFirebaseCertDigestFingerprint = Fingerprint(
         } == true
         val readsSignatures = instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
-                        reference.name == "signatures"
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" && reference.name == "signatures"
             } == true
         } == true
         hasSha1Literal && readsSignatures

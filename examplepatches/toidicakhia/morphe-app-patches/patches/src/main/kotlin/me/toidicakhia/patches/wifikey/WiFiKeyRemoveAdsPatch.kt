@@ -7,31 +7,20 @@ import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeyRemoveAdsPatch = bytecodePatch(
-    name = "Remove ads",
+val wifiKeyRemoveAdsPatch = bytecodePatch(name = "Remove ads",
     description = "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
-    default = true
-) {
+    default = true) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
 
     execute {
         // Native slots: force every AdManagerConfig switch off so the app
         // takes its built-in ads-disabled paths.
-        listOf(
-            WiFiKeyShowAccessAdFingerprint,
-            WiFiKeyShowBrowserAdFingerprint,
-            WiFiKeyShowBrowserTabAdFingerprint,
-            WiFiKeyShowColdAdFingerprint,
-            WiFiKeyShowConBannerAdFingerprint,
-            WiFiKeyShowConSucAdFingerprint,
-            WiFiKeyShowDialogAdFingerprint,
-            WiFiKeyShowHotAdFingerprint,
-            WiFiKeyShowMineBannerAdFingerprint,
+        listOf(WiFiKeyShowAccessAdFingerprint, WiFiKeyShowBrowserAdFingerprint, WiFiKeyShowBrowserTabAdFingerprint,
+            WiFiKeyShowColdAdFingerprint, WiFiKeyShowConBannerAdFingerprint, WiFiKeyShowConSucAdFingerprint,
+            WiFiKeyShowDialogAdFingerprint, WiFiKeyShowHotAdFingerprint, WiFiKeyShowMineBannerAdFingerprint,
             WiFiKeyShowPointsBannerAdFingerprint,
-            WiFiKeyShowToolTabAdFingerprint,
-            WiFiKeyShowToolTabAd2Fingerprint
-        ).forEach { fingerprint ->
+            WiFiKeyShowToolTabAdFingerprint, WiFiKeyShowToolTabAd2Fingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly(false)
         }
 
@@ -49,7 +38,7 @@ val wifiKeyRemoveAdsPatch = bytecodePatch(
             invoke-interface {p3, v0, v1}, Lcom/halo/wk/ad/listener/WkAdListener;->onAdFailedToLoad(ILjava/lang/String;)V
             :wifikey_skip_fail
             return-void
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

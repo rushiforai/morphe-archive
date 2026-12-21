@@ -8,11 +8,8 @@ import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
 private const val VIP_EXPIRY = "2099-12-31"
 
 @Suppress("unused")
-val htNctUnlockVipPatch = bytecodePatch(
-    name = "Unlock VIP",
-    description = "Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.",
-    default = true
-) {
+val htNctUnlockVipPatch = bytecodePatch(name = "Unlock VIP",
+    description = "Unlocks paid VIP and base VIP features and reports a far-future VIP expiry.", default = true) {
     compatibleWith(HTNCT_COMPATIBILITY)
 
     execute {
@@ -24,26 +21,15 @@ val htNctUnlockVipPatch = bytecodePatch(
 
         // UserObject getters feed n06's preference sync and account UI. Keep
         // the in-memory user flags and expiry strings consistent with f90.
-        listOf(
-            HtNctUserVipGetIsVipFingerprint,
-            HtNctUserVipGetIsVipAliasFingerprint,
-            HtNctUserVipGetIsBaseVipFingerprint,
-            HtNctUserVipGetIsBaseVipAliasFingerprint,
-            HtNctUserVipGetIsPayVipFingerprint,
-            HtNctUserVipGetIsPayVipAliasFingerprint
-        ).forEach { fingerprint ->
+        listOf(HtNctUserVipGetIsVipFingerprint, HtNctUserVipGetIsVipAliasFingerprint,
+            HtNctUserVipGetIsBaseVipFingerprint, HtNctUserVipGetIsBaseVipAliasFingerprint,
+            HtNctUserVipGetIsPayVipFingerprint, HtNctUserVipGetIsPayVipAliasFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly(true)
         }
 
-        listOf(
-            HtNctUserVipExpireFingerprint,
-            HtNctUserVipExpireAliasFingerprint,
-            HtNctUserBaseVipTimeFingerprint,
-            HtNctUserBaseVipTimeAliasFingerprint,
-            HtNctUserPayVipTimeFingerprint,
-            HtNctUserPayVipTimeAliasFingerprint,
-            HtNctUserVipExpireEffectiveFingerprint
-        ).forEach { fingerprint ->
+        listOf(HtNctUserVipExpireFingerprint, HtNctUserVipExpireAliasFingerprint, HtNctUserBaseVipTimeFingerprint,
+            HtNctUserBaseVipTimeAliasFingerprint, HtNctUserPayVipTimeFingerprint,
+            HtNctUserPayVipTimeAliasFingerprint, HtNctUserVipExpireEffectiveFingerprint).forEach { fingerprint ->
             fingerprint.matchSingle().method.returnEarly(VIP_EXPIRY)
         }
     }

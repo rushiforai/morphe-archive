@@ -11,7 +11,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
-import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 private const val LINK_CLEANER_FEATURE_MARKER =
     "dev.jason.gboardpatches.feature.clipboard_link_cleaner"
@@ -19,7 +19,7 @@ private const val LINK_CLEANER_FEATURE_MARKER =
 internal val gboardClipboardLinkCleanerFeatureMarkerPatch = resourcePatch(
     description = "Mark clipboard link cleaning as available in the Gboard settings app.",
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
 
     finalize {
         applyFeatureMarker(LINK_CLEANER_FEATURE_MARKER)
@@ -29,7 +29,7 @@ internal val gboardClipboardLinkCleanerFeatureMarkerPatch = resourcePatch(
 internal val gboardClipboardLinkCleanerBytecodePatch = bytecodePatch(
     description = "Clean tracking parameters before Gboard processes copied links.",
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {

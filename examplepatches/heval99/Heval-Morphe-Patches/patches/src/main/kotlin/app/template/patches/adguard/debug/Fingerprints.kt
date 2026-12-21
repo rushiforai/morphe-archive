@@ -19,6 +19,14 @@ internal val FlmLoggerErrorFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/Throwable;"),
 )
 
+/** FlmLogger.warn(message): non-fatal library problems, such as a filter that could not be downloaded or parsed. */
+internal val FlmLoggerWarnFingerprint = Fingerprint(
+    definingClass = FLM_LOGGER,
+    name = "warn\$flm_release",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+)
+
 /** The three filter update calls; each returns the library's UpdateResult with its per-filter errors. */
 internal val UpdateFiltersFingerprint = Fingerprint(
     definingClass = FLM_ADAPTER_IMPL,

@@ -23,14 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LocketBookmarksStoreTest {
 
@@ -47,20 +46,27 @@ class LocketBookmarksStoreTest {
         LocketBookmarksStore.initDir(tmpDir);
 
         LocketHistoryMoment m = new LocketHistoryMoment(
-                "m1", "u1", "Lmao",
-                "https://firebasestorage.googleapis.com/a.jpg", "",
-                "hello", "", 1_700_000_000L, false, false);
+                "m1",
+                "u1",
+                "Lmao",
+                "https://firebasestorage.googleapis.com/a.jpg",
+                "",
+                "hello",
+                "",
+                1_700_000_000L,
+                false,
+                false);
 
         assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
-        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertTrue(LocketBookmarksStore.isBookmarkedFast("m1"));
         assertEquals(1, LocketBookmarksStore.getCount(null));
-        Set<String> uids = LocketBookmarksStore.getBookmarkedUidsSnapshot(null);
+        Set<String> uids = LocketBookmarksStore.getBookmarkedUidsFastSnapshot();
         assertTrue(uids.contains("m1"));
 
         // Verify reload from disk persists entry cleanly.
         LocketBookmarksStore.flushIoForTest();
         LocketBookmarksStore.initDir(tmpDir);
-        assertTrue(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertTrue(LocketBookmarksStore.isBookmarkedFast("m1"));
         List<LocketBookmarksStore.BookmarkEntry> list = LocketBookmarksStore.listBookmarks(null);
         assertEquals(1, list.size());
         assertEquals("m1", list.get(0).canonicalUid);
@@ -69,7 +75,7 @@ class LocketBookmarksStoreTest {
 
         // Toggle off removes it.
         assertFalse(LocketBookmarksStore.toggleBookmark(null, m));
-        assertFalse(LocketBookmarksStore.isBookmarked(null, "m1"));
+        assertFalse(LocketBookmarksStore.isBookmarkedFast("m1"));
         assertEquals(0, LocketBookmarksStore.getCount(null));
 
         // Path confinement rejects traversal and sibling prefix escapes.
@@ -81,18 +87,17 @@ class LocketBookmarksStoreTest {
     @Test
     void historyFilterDialogModeTogglesAndSummary() {
         assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
-        assertTrue(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertTrue(LocketHistoryFilterDialog.toggleBookmarksFeedMode());
         assertTrue(LocketHistoryBridge.getFilter().bookmarkedOnly);
         assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
 
-        LocketHistoryFilterDialog.applyFilter(null, "coffee", LocketHistoryFilterDialog.MEDIA_PHOTO,
+        LocketHistoryFilterDialog.applyFilter("coffee", LocketHistoryFilterDialog.MEDIA_PHOTO,
                 LocketHistoryFilterDialog.RANGE_7D, true);
-        assertEquals("\"coffee\" · Photos · 7 days · Bookmarked",
-                LocketHistoryFilterDialog.getActiveFilterSummary());
+        assertEquals("\"coffee\" · Photos · 7 days · Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
 
         LocketHistoryFilterDialog.clearSearchMode();
         assertEquals("Bookmarked", LocketHistoryFilterDialog.getActiveFilterSummary());
-        assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode(null));
+        assertFalse(LocketHistoryFilterDialog.toggleBookmarksFeedMode());
         assertEquals("All moments", LocketHistoryFilterDialog.getActiveFilterSummary());
     }
 
@@ -105,10 +110,8 @@ class LocketBookmarksStoreTest {
         assertFalse(s2.contains(":"));
 
         String prefix = "x".repeat(70);
-        assertNotEquals(
-                LocketBookmarksStore.sanitizeFileStem(prefix + "1"),
-                LocketBookmarksStore.sanitizeFileStem(prefix + "2")
-        );
+        assertNotEquals(LocketBookmarksStore.sanitizeFileStem(prefix + "1"),
+                LocketBookmarksStore.sanitizeFileStem(prefix + "2"));
         // Deterministic across repeated calls.
         assertEquals(s1, LocketBookmarksStore.sanitizeFileStem("a/b"));
     }
@@ -119,9 +122,16 @@ class LocketBookmarksStoreTest {
         LocketBookmarksStore.initDir(tmpDir);
 
         LocketHistoryMoment m = new LocketHistoryMoment(
-                "m42", "u1", "Lmao",
-                "https://firebasestorage.googleapis.com/42.jpg", "",
-                "sunset", "", 1_700_000_000L, false, false);
+                "m42",
+                "u1",
+                "Lmao",
+                "https://firebasestorage.googleapis.com/42.jpg",
+                "",
+                "sunset",
+                "",
+                1_700_000_000L,
+                false,
+                false);
 
         assertTrue(LocketBookmarksStore.toggleBookmark(null, m));
         assertTrue(LocketBookmarksStore.isBookmarkedFast("m42"));
@@ -131,7 +141,6 @@ class LocketBookmarksStoreTest {
         assertTrue(LocketBookmarksStore.removeBookmark(null, "m42"));
         assertFalse(LocketBookmarksStore.isBookmarkedFast("m42"));
         assertEquals(0, LocketBookmarksStore.getCountFast());
-        assertFalse(LocketBookmarksStore.isBookmarked(null, "m42"));
         assertEquals(0, LocketBookmarksStore.getCount(null));
 
         LocketBookmarksStore.flushIoForTest();
@@ -148,13 +157,27 @@ class LocketBookmarksStoreTest {
         assertEquals(0, LocketBookmarksStore.getCountFast());
 
         LocketHistoryMoment m1 = new LocketHistoryMoment(
-                "bm-1", "u1", "Lmao",
-                "https://firebasestorage.googleapis.com/1.jpg", "",
-                "first", "", 1_700_000_000L, false, false);
+                "bm-1",
+                "u1",
+                "Lmao",
+                "https://firebasestorage.googleapis.com/1.jpg",
+                "",
+                "first",
+                "",
+                1_700_000_000L,
+                false,
+                false);
         LocketHistoryMoment m2 = new LocketHistoryMoment(
-                "bm-2", "u2", "Alex",
-                "https://firebasestorage.googleapis.com/2.jpg", "",
-                "second", "", 1_700_000_100L, false, false);
+                "bm-2",
+                "u2",
+                "Alex",
+                "https://firebasestorage.googleapis.com/2.jpg",
+                "",
+                "second",
+                "",
+                1_700_000_100L,
+                false,
+                false);
 
         assertTrue(LocketBookmarksStore.toggleBookmark(null, m1));
         assertEquals(1, LocketBookmarksStore.getCountFast());

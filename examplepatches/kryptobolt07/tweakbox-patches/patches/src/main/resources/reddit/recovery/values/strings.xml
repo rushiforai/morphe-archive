@@ -60,4 +60,7 @@
     <string name="tweakbox_reddit_filter_comments_all">All comments</string>
     <string name="tweakbox_reddit_filter_flair">Post flair</string>
     <string name="tweakbox_reddit_filter_all_flairs">All flairs</string>
+    <string name="tweakbox_reddit_search_older">Search older results</string>
+    <string name="tweakbox_reddit_search_continue">More archived activity is available to search.</string>
+    <string name="tweakbox_reddit_search_load_more">Load more</string>
 </resources>

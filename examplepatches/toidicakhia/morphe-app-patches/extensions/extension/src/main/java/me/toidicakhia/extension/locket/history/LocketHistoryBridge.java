@@ -20,7 +20,6 @@ package me.toidicakhia.extension.locket.history;
 
 import android.os.Handler;
 import android.os.Looper;
-
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -34,7 +33,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -75,23 +73,17 @@ public final class LocketHistoryBridge {
 
         public FilterState(String query, int mediaType, long fromEpochSeconds, boolean bookmarkedOnly) {
             this.query = query == null ? "" : query.trim();
-            this.mediaType = (mediaType == MEDIA_PHOTOS || mediaType == MEDIA_VIDEOS)
-                    ? mediaType : MEDIA_ALL;
+            this.mediaType = (mediaType == MEDIA_PHOTOS || mediaType == MEDIA_VIDEOS) ? mediaType : MEDIA_ALL;
             this.fromEpochSeconds = Math.max(0L, fromEpochSeconds);
             this.bookmarkedOnly = bookmarkedOnly;
         }
 
         public boolean isActive() {
-            return !query.isEmpty()
-                    || mediaType != MEDIA_ALL
-                    || fromEpochSeconds > 0L
-                    || bookmarkedOnly;
+            return !query.isEmpty() || mediaType != MEDIA_ALL || fromEpochSeconds > 0L || bookmarkedOnly;
         }
 
         public boolean isSearchActive() {
-            return !query.isEmpty()
-                    || mediaType != MEDIA_ALL
-                    || fromEpochSeconds > 0L;
+            return !query.isEmpty() || mediaType != MEDIA_ALL || fromEpochSeconds > 0L;
         }
     }
 
@@ -117,8 +109,7 @@ public final class LocketHistoryBridge {
     private static final ConcurrentHashMap<Class<?>, WydAccessor> WYD_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, H4aAccessor> H4A_CACHE = new ConcurrentHashMap<>();
 
-    private LocketHistoryBridge() {
-    }
+    private LocketHistoryBridge() {}
 
     /**
      * Hooked in {@code Lhq7.<init>(List<Lqi7>)}. Indexes photo items for known friends & VIP
@@ -205,6 +196,10 @@ public final class LocketHistoryBridge {
         }
 
         boolean searchActive = LocketSettings.HISTORY_SEARCH_BOOKMARKS.isActive();
+        boolean vipActive = LocketSettings.VIP_AUTO_SAVE.isActive();
+        if (!searchActive && !vipActive) {
+            return rawPhotos;
+        }
         FilterState filter = searchActive ? activeFilter : EMPTY_FILTER;
         boolean filtering = filter.isActive();
         Set<String> bookmarkedUids;
@@ -360,11 +355,7 @@ public final class LocketHistoryBridge {
     }
 
     /** Pure-JVM testable filter matcher. */
-    public static boolean matchesFilter(
-            LocketHistoryMoment moment,
-            FilterState filter,
-            Set<String> bookmarkedUids
-    ) {
+    public static boolean matchesFilter(LocketHistoryMoment moment, FilterState filter, Set<String> bookmarkedUids) {
         if (moment == null) {
             return false;
         }
@@ -543,10 +534,8 @@ public final class LocketHistoryBridge {
             boolean isVideo = acc.isVideoField != null && acc.isVideoField.getBoolean(wl7);
             String videoUrl = acc.videoUrlField != null ? asString(acc.videoUrlField.get(wl7)) : "";
             String overlayText = acc.overlaysField != null ? extractOverlayText(acc.overlaysField.get(wl7)) : "";
-            return new LocketHistoryMoment(
-                    uid, authorUid, senderName, thumbUrl, videoUrl,
-                    caption, overlayText, dateSeconds, isOwn, isVideo
-            );
+            return new LocketHistoryMoment(uid, authorUid, senderName, thumbUrl, videoUrl, caption, overlayText,
+                    dateSeconds, isOwn, isVideo);
         } catch (Throwable ignored) {
             return null;
         }
@@ -687,18 +676,9 @@ public final class LocketHistoryBridge {
         final Field videoUrlField;
         final Field overlaysField;
 
-        private Wl7Accessor(
-                Field uidField,
-                Field authorUidField,
-                Field thumbUrlField,
-                Field captionField,
-                Field dateSecondsField,
-                Field senderNameField,
-                Field isOwnField,
-                Field isVideoField,
-                Field videoUrlField,
-                Field overlaysField
-        ) {
+        private Wl7Accessor(Field uidField, Field authorUidField, Field thumbUrlField, Field captionField,
+                Field dateSecondsField, Field senderNameField, Field isOwnField, Field isVideoField,
+                Field videoUrlField, Field overlaysField) {
             this.uidField = uidField;
             this.authorUidField = authorUidField;
             this.thumbUrlField = thumbUrlField;
@@ -722,22 +702,16 @@ public final class LocketHistoryBridge {
             Field j = findField(cls, "j");
             Field n = findField(cls, "n");
             Field p = findField(cls, "p");
-            if (a == null || a.getType() != String.class
-                    || e == null || e.getType() != long.class) {
+            if (a == null || a.getType() != String.class || e == null || e.getType() != long.class) {
                 return new Wl7Accessor(null, null, null, null, null, null, null, null, null, null);
             }
-            return new Wl7Accessor(
-                    a,
-                    b != null && b.getType() == String.class ? b : null,
+            return new Wl7Accessor(a, b != null && b.getType() == String.class ? b : null,
                     c != null && c.getType() == String.class ? c : null,
-                    d != null && d.getType() == String.class ? d : null,
-                    e,
+                    d != null && d.getType() == String.class ? d : null, e,
                     g != null && g.getType() == String.class ? g : null,
                     i != null && i.getType() == boolean.class ? i : null,
                     j != null && j.getType() == boolean.class ? j : null,
-                    n != null && n.getType() == String.class ? n : null,
-                    p
-            );
+                    n != null && n.getType() == String.class ? n : null, p);
         }
     }
 }

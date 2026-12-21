@@ -585,6 +585,7 @@
     <string name="gboard_patches_flag_patch_error_summary">The patch setting screen failed to load. Reopen Gboard settings and try again.</string>
     <string name="gboard_patches_flag_patch_section_feature">Feature</string>
     <string name="gboard_patches_emoji_size_title">Change emoji size</string>
+    <string name="gboard_patches_emoji_size_preview_setting">Emoji size setting</string>
         <string name="gboard_patches_emoji_kitchen_browse_title">Emoji Kitchen Browse</string>
         <string name="gboard_patches_emoji_kitchen_browse_summary">Browse and search Emoji Kitchen combinations directly from the keyboard.</string>
         <string name="gboard_patches_cursor_trackpad_title">Enable cursor trackpad mode</string>

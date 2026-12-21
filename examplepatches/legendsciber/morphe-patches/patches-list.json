@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.59.1",
+  "version": "1.60.0",
   "patches": [
     {
       "name": "Age Of War 2 Remove Ads",
@@ -694,6 +694,34 @@
           "targets": [
             {
               "version": "2.7.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Stick War: Legacy Remove Google Play Requirement",
+      "description": "Removes the mandatory PairIP startup, signature and Google Play license gates so Stick War: Legacy launches without Google Play services, while restoring its encrypted strings and reflected activity callbacks, and keeping the Unity player, asset packs and optional integrations intact.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.maxgames.stickwarlegacy",
+          "name": "Stick War: Legacy",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#9A6A38",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.1.3480",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

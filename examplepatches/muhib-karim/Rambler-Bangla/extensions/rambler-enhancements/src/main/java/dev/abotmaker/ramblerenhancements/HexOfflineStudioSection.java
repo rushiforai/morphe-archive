@@ -111,6 +111,11 @@ final class HexOfflineStudioSection {
 
             RamblerUiFactory.addSectionHeader(act, root, "Humming streaming & voice bar", pal);
             addHexBool(act, root, safHost, "Live typing preview (experimental)", "Off by default (matches Rambler+ clean insert). Shows partial words while speaking.", HexOfflineSettings.PREF_KEY_VAD_STREAMING, hex.vadStreaming);
+            addRowWithA11y(act, root, "Auto-stop on silence",
+                    hex.silenceAutoStopMs <= 0 ? "Never (Unlimited \u2014 stays open until you tap Stop)."
+                            : ("Stops automatically after " + (hex.silenceAutoStopMs / 1000) + "s of silence."),
+                    hex.silenceAutoStopMs <= 0 ? "Never" : ((hex.silenceAutoStopMs / 1000) + "s"),
+                    true, "Auto-stop on silence", () -> showAutoStopPicker(act, safHost));
             addBool(act, root, "Show offline controls overlay in header", "Display cancel, live partial text, and finish buttons over the waveform while dictating.", !hex.voiceOnlyBar,
                     show -> { HexOfflineSettings.writeBoolean(act, HexOfflineSettings.PREF_KEY_VOICE_ONLY_BAR, !show); safHost.refreshUi(); });
             addHexBool(act, root, safHost, "Dictation audio feedback sounds", "Play crisp start & commit tones when Offline dictation starts or inserts.", HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, hex.soundsEnabled);
@@ -334,6 +339,13 @@ final class HexOfflineStudioSection {
     private static void showLanguagePicker(RamblerEnhancementsActivity act, SafHost host) {
         RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act).setTitle("Dictation language")
                 .setItems(DICTATION_LANG_LABELS, (d, w) -> { HexOfflineSettings.writeLanguage(act, DICTATION_LANG_CODES[w]); host.refreshUi(); }).setNegativeButton("Cancel", null));
+    }
+
+    private static void showAutoStopPicker(RamblerEnhancementsActivity act, SafHost host) {
+        String[] labels = {"Never (Unlimited)", "5 seconds", "10 seconds", "20 seconds"};
+        int[] values = {0, 5000, 10000, 20000};
+        RamblerEnhancementsActivity.showTrackedDialog(act, new AlertDialog.Builder(act).setTitle("Auto-stop on silence")
+                .setItems(labels, (d, w) -> { HexOfflineSettings.writeInt(act, HexOfflineSettings.PREF_KEY_SILENCE_AUTO_STOP_MS, values[w]); host.refreshUi(); }).setNegativeButton("Cancel", null));
     }
 
     private static void runOfflineSelfCheck(RamblerEnhancementsActivity act) {

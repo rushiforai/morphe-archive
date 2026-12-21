@@ -23,11 +23,22 @@ import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -48,9 +59,31 @@ import java.util.List;
  * of the stock manifest when the patched app is mounted over the stock one with root.
  */
 public class NyandexSettingsActivity extends Activity {
+    private static final String SEARCH_QUERY_STATE = "nyandex_search_query";
+
     private LinearLayout content;
     private Palette palette;
     private Fonts fonts;
+
+    // Search: the toolbar turns into a search field, and the results take the place of the page.
+    private final SettingsSearch<View> search = new SettingsSearch<>();
+    /** The section and the subsection the page is adding settings to, for the results. */
+    private String section;
+    private String subsection;
+    /** The heading that waits for its description: the first paragraph under it. */
+    private SettingsSearch.Item<View> heading;
+    private ScrollView scroll;
+    private LinearLayout results;
+    private TextView toolbarTitle;
+    private View searchButton;
+    private View searchBox;
+    private EditText searchField;
+    private View clearButton;
+    private boolean searching;
+    /** Where the page was scrolled to before the results replaced it. */
+    private int pageScroll;
+    /** The system back gesture closes the search first; an OnBackInvokedCallback, Android 13+. */
+    private Object backCallback;
 
     /** Colors of the app's settings screen. */
     private static final class Palette {
@@ -113,6 +146,9 @@ public class NyandexSettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         fonts = new Fonts(this);
         styleWindow();
+        // The list stays above the keyboard while searching.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -125,9 +161,19 @@ public class NyandexSettingsActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), 0, dp(16), dp(32));
 
-        ScrollView scroll = new ScrollView(this);
+        results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        results.setPadding(dp(16), dp(8), dp(16), dp(32));
+        results.setVisibility(View.GONE);
+
+        LinearLayout pages = new LinearLayout(this);
+        pages.setOrientation(LinearLayout.VERTICAL);
+        pages.addView(content, matchWrap());
+        pages.addView(results, matchWrap());
+
+        scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
-        scroll.addView(content, new ViewGroup.LayoutParams(
+        scroll.addView(pages, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
@@ -154,12 +200,33 @@ public class NyandexSettingsActivity extends Activity {
             addFcensorSection();
             anySection = true;
         }
+        if (NyandexSettings.discordAvailable()) {
+            addDiscordSection();
+            anySection = true;
+        }
         if (!anySection) {
             addSectionHeader(NyandexSettings.text("Nothing to set up", "Настраивать нечего"));
             addParagraph(NyandexSettings.text(
                     "No patch with settings is applied.",
                     "Не применён ни один патч с настройками."));
+            // Nothing to search for.
+            search.clear();
+            searchButton.setVisibility(View.GONE);
+            return;
         }
+
+        String query = savedInstanceState == null ? null : savedInstanceState.getString(SEARCH_QUERY_STATE);
+        if (query != null) {
+            openSearch(false);
+            searchField.setText(query);
+            searchField.setSelection(query.length());
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (searching) outState.putString(SEARCH_QUERY_STATE, searchField.getText().toString());
     }
 
     /**
@@ -408,6 +475,60 @@ public class NyandexSettingsActivity extends Activity {
         setRowEnabled(badgeRow[0], NyandexSettings.preference(NyandexSettings.FCENSOR_ENABLED_KEY, true));
     }
 
+    private void addDiscordSection() {
+        addSectionHeader("Discord");
+        addParagraph(NyandexSettings.text(
+                "Shows the track that is playing in your Discord status.",
+                "Показывает трек, который сейчас играет, в вашем статусе Discord."));
+        final TextView status = addParagraph("");
+        final TextView[] button = new TextView[1];
+        final View[] switchRow = new View[1];
+        final Runnable refresh = () -> {
+            boolean loggedIn = NyandexSettings.discordFlag("isLoggedIn");
+            boolean app = NyandexSettings.discordFlag("isDiscordAppAvailable");
+            Object name = NyandexSettings.callDiscord("username", new Class<?>[0]);
+            if (loggedIn) {
+                status.setText(name == null
+                        ? NyandexSettings.text("Logged in to Discord.", "Вход в Discord выполнен.")
+                        : NyandexSettings.text("Logged in to Discord as ", "Вход в Discord выполнен: ") + name);
+            } else if (app) {
+                status.setText(NyandexSettings.text(
+                        "Through the Discord app on this phone, no login needed.",
+                        "Через приложение Discord на этом телефоне, вход не нужен."));
+            } else if (NyandexSettings.discordFlag("loginExpired")) {
+                status.setText(NyandexSettings.text("Discord ended the login. Log in again.",
+                        "Discord завершил вход. Войдите снова."));
+            } else {
+                status.setText(NyandexSettings.text("Not logged in to Discord.", "Вход в Discord не выполнен."));
+            }
+            setButtonText(button[0], loggedIn
+                    ? NyandexSettings.text("Log out of Discord", "Выйти из Discord")
+                    : NyandexSettings.text("Log in to Discord", "Войти в Discord"));
+            setRowEnabled(switchRow[0], loggedIn || app);
+        };
+        button[0] = addPillButton("", view -> {
+            if (NyandexSettings.discordFlag("isLoggedIn")) {
+                NyandexSettings.callDiscord("logout", new Class<?>[0]);
+                refresh.run();
+            } else {
+                NyandexSettings.callDiscord("login", new Class<?>[]{android.app.Activity.class, Runnable.class},
+                        this, refresh);
+            }
+        });
+        switchRow[0] = addSwitchRow(
+                NyandexSettings.text("Show the track in Discord", "Показывать трек в Discord"),
+                NyandexSettings.text("Show the playing track in your status",
+                        "Отображать играющий трек в вашем статусе"),
+                NyandexSettings.discordFlag("isEnabled"),
+                checked -> NyandexSettings.callDiscord("setEnabled", new Class<?>[]{boolean.class}, checked));
+        addParagraph(NyandexSettings.text(
+                "Login uses Discord's official authorization. The app gets access only to your status "
+                        + "and your account's name.",
+                "Вход через официальную авторизацию Discord. Приложению доступны только статус и имя "
+                        + "аккаунта."));
+        refresh.run();
+    }
+
     private void addBottomTabsSection() {
         addSectionHeader(NyandexSettings.text("Bottom bar", "Нижняя панель"));
         addParagraph(NyandexSettings.text(
@@ -563,12 +684,18 @@ public class NyandexSettingsActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(4), 0, dp(16), 0);
+        bar.setPadding(dp(4), 0, dp(4), 0);
 
         BackArrow back = new BackArrow(this, palette.primary);
         back.setContentDescription(NyandexSettings.text("Back", "Назад"));
         back.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, oval(Color.WHITE)));
-        back.setOnClickListener(view -> finish());
+        back.setOnClickListener(view -> {
+            if (searching) {
+                closeSearch(null);
+            } else {
+                finish();
+            }
+        });
         bar.addView(back, squareParams(dp(48), 0));
 
         TextView title = new TextView(this);
@@ -580,8 +707,282 @@ public class NyandexSettingsActivity extends Activity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         params.leftMargin = dp(12);
         bar.addView(title, params);
+        toolbarTitle = title;
+
+        searchBox = searchBox();
+        LinearLayout.LayoutParams boxParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        boxParams.leftMargin = dp(4);
+        boxParams.rightMargin = dp(12);
+        bar.addView(searchBox, boxParams);
+
+        ToolbarIcon open = new ToolbarIcon(this, palette.primary, ToolbarIcon.SEARCH);
+        open.setContentDescription(NyandexSettings.text("Search settings", "Поиск по настройкам"));
+        open.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, oval(Color.WHITE)));
+        open.setOnClickListener(view -> openSearch(true));
+        bar.addView(open, squareParams(dp(48), 0));
+        searchButton = open;
         return bar;
     }
+
+    // region Search
+
+    /** The search field of the toolbar: a pill like the page's buttons, with a clear button. */
+    private View searchBox() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setBackground(rounded(palette.button, dp(22)));
+        box.setVisibility(View.GONE);
+
+        EditText field = new EditText(this);
+        field.setBackground(null);
+        field.setPadding(dp(16), 0, dp(8), 0);
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT);
+        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        field.setHint(NyandexSettings.text("Search settings", "Поиск по настройкам"));
+        field.setTypeface(fonts.regular);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        field.setTextColor(palette.primary);
+        field.setHintTextColor(palette.secondary);
+        field.setHighlightColor(palette.dark ? 0x40FFFFFF : 0x33000000);
+        if (Build.VERSION.SDK_INT >= 29) {
+            GradientDrawable cursor = rounded(palette.primary, dp(1));
+            cursor.setSize(dp(2), dp(20));
+            field.setTextCursorDrawable(cursor);
+        }
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                clearButton.setVisibility(text.length() == 0 ? View.INVISIBLE : View.VISIBLE);
+                if (searching) showResults(text.toString());
+            }
+        });
+        // The results are already on the screen: the keyboard's search key only hides it.
+        field.setOnEditorActionListener((view, action, event) -> {
+            hideKeyboard();
+            return true;
+        });
+        box.addView(field, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        searchField = field;
+
+        ToolbarIcon clear = new ToolbarIcon(this, palette.primary, ToolbarIcon.CLEAR);
+        clear.setContentDescription(NyandexSettings.text("Clear", "Очистить"));
+        clear.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, oval(Color.WHITE)));
+        clear.setVisibility(View.INVISIBLE);
+        clear.setOnClickListener(view -> {
+            field.setText("");
+            showKeyboard();
+        });
+        box.addView(clear, squareParams(dp(40), 0));
+        clearButton = clear;
+        return box;
+    }
+
+    private void openSearch(boolean withKeyboard) {
+        if (searching) return;
+        searching = true;
+        toolbarTitle.setVisibility(View.GONE);
+        searchButton.setVisibility(View.GONE);
+        searchBox.setVisibility(View.VISIBLE);
+        if (Build.VERSION.SDK_INT >= 33 && backCallback == null) {
+            backCallback = BackGesture.intercept(this, () -> closeSearch(null));
+        }
+        if (withKeyboard) showKeyboard();
+    }
+
+    /** Back to the page as it was, or to the setting of the result that was tapped. */
+    private void closeSearch(View target) {
+        if (!searching) return;
+        searching = false;
+        hideKeyboard();
+        searchField.setText("");
+        searchField.clearFocus();
+        searchBox.setVisibility(View.GONE);
+        toolbarTitle.setVisibility(View.VISIBLE);
+        searchButton.setVisibility(View.VISIBLE);
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            BackGesture.release(this, backCallback);
+            backCallback = null;
+        }
+        showPage(target);
+    }
+
+    private void showKeyboard() {
+        searchField.requestFocus();
+        searchField.post(() -> {
+            InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT);
+        });
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(searchField.getWindowToken(), 0);
+    }
+
+    /** The results replace the page while there is something typed. */
+    private void showResults(String query) {
+        if (SettingsSearch.words(query).length == 0) {
+            showPage(null);
+            return;
+        }
+        if (results.getVisibility() != View.VISIBLE) {
+            pageScroll = scroll.getScrollY();
+            content.setVisibility(View.GONE);
+            results.setVisibility(View.VISIBLE);
+        }
+        results.removeAllViews();
+        for (SettingsSearch.Item<View> item : search.items()) {
+            item.setHidden(item.target.getVisibility() != View.VISIBLE);
+        }
+        List<SettingsSearch.Item<View>> found = search.find(query);
+        for (SettingsSearch.Item<View> item : found) addResult(item, query);
+        if (found.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText(NyandexSettings.text("Nothing found", "Ничего не найдено"));
+            empty.setTypeface(fonts.regular);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            empty.setTextColor(palette.secondary);
+            empty.setGravity(Gravity.CENTER_HORIZONTAL);
+            LinearLayout.LayoutParams params = matchWrap();
+            params.topMargin = dp(40);
+            results.addView(empty, params);
+        }
+        scroll.scrollTo(0, 0);
+    }
+
+    /** A result: the section, the title and the summary with the found words in the title color. */
+    private void addResult(final SettingsSearch.Item<View> item, String query) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(72));
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(palette.ripple), null, rounded(Color.WHITE, dp(16))));
+        row.setOnClickListener(view -> closeSearch(item.target));
+
+        if (!item.section.isEmpty()) {
+            TextView sectionView = new TextView(this);
+            sectionView.setText(item.section);
+            sectionView.setTypeface(fonts.regular);
+            sectionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            sectionView.setTextColor(palette.secondary);
+            sectionView.setPadding(0, 0, 0, dp(2));
+            row.addView(sectionView);
+        }
+        TextView titleView = new TextView(this);
+        titleView.setText(item.title());
+        titleView.setTypeface(fonts.medium);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        titleView.setTextColor(palette.primary);
+        row.addView(titleView);
+        if (!item.summary().isEmpty()) {
+            SpannableString summary = new SpannableString(item.summary());
+            int[] ranges = SettingsSearch.ranges(item.summary(), query);
+            for (int i = 0; i + 1 < ranges.length; i += 2) {
+                summary.setSpan(new ForegroundColorSpan(palette.primary), ranges[i], ranges[i + 1],
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            TextView summaryView = new TextView(this);
+            summaryView.setText(summary);
+            summaryView.setTypeface(fonts.regular);
+            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            summaryView.setTextColor(palette.secondary);
+            summaryView.setPadding(0, dp(2), 0, 0);
+            row.addView(summaryView);
+        }
+
+        LinearLayout.LayoutParams params = matchWrap();
+        params.leftMargin = -dp(16);
+        params.rightMargin = -dp(16);
+        results.addView(row, params);
+    }
+
+    /** The page again; scrolled where it was, or to the setting when a result was tapped. */
+    private void showPage(final View target) {
+        if (results.getVisibility() != View.VISIBLE) {
+            if (target != null) reveal(target);
+            return;
+        }
+        results.setVisibility(View.GONE);
+        results.removeAllViews();
+        content.setVisibility(View.VISIBLE);
+        final int restore = pageScroll;
+        // The page has no size until it is laid out again.
+        scroll.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                scroll.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                scroll.scrollTo(0, restore);
+                if (target != null) reveal(target);
+            }
+        });
+    }
+
+    /** Scroll to a setting and light it up for a moment. */
+    private void reveal(final View target) {
+        scroll.smoothScrollTo(0, Math.max(0, content.getTop() + target.getTop() - dp(24)));
+
+        // Rows already have room around the text; headings and buttons get some.
+        int room = target instanceof TextView ? dp(6) : 0;
+        final GradientDrawable light = rounded(palette.dark ? 0x33FFFFFF : 0x24000000, dp(16));
+        light.setBounds(0, target.getTop() - room, content.getWidth(), target.getBottom() + room);
+        content.getOverlay().add(light);
+        android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(255, 0);
+        fade.setStartDelay(700);
+        fade.setDuration(500);
+        fade.addUpdateListener(animation -> light.setAlpha((Integer) animation.getAnimatedValue()));
+        fade.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                content.getOverlay().remove(light);
+            }
+        });
+        fade.start();
+    }
+
+    /** Add a setting to the search, under the section the page is in. */
+    private SettingsSearch.Item<View> searchable(String title, String summary, View target) {
+        heading = null;
+        String where = section == null ? "" : subsection == null ? section : section + " · " + subsection;
+        return search.add(where, title, summary, target);
+    }
+
+    /** Change a button's text, on the page and in the search. */
+    @SuppressWarnings("unchecked")
+    private static void setButtonText(TextView button, String text) {
+        button.setText(text);
+        if (button.getTag() instanceof SettingsSearch.Item) {
+            ((SettingsSearch.Item<View>) button.getTag()).setTitle(text);
+        }
+    }
+
+    /** The system back gesture, where the app handles it with callbacks (Android 13+). */
+    private static final class BackGesture {
+        static Object intercept(Activity activity, final Runnable onBack) {
+            android.window.OnBackInvokedCallback callback = onBack::run;
+            activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return callback;
+        }
+
+        static void release(Activity activity, Object callback) {
+            activity.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(
+                    (android.window.OnBackInvokedCallback) callback);
+        }
+    }
+
+    // endregion
 
     /** A large heading, like "Коллекция" on the app's settings screen. */
     private void addSectionHeader(String text) {
@@ -594,6 +995,9 @@ public class NyandexSettingsActivity extends Activity {
         params.topMargin = content.getChildCount() == 0 ? dp(16) : dp(48);
         params.bottomMargin = dp(4);
         content.addView(header, params);
+        section = text;
+        subsection = null;
+        heading = search.add(NyandexSettings.text("Section", "Раздел"), text, null, header);
     }
 
     private void addSubheader(String text) {
@@ -605,6 +1009,9 @@ public class NyandexSettingsActivity extends Activity {
         LinearLayout.LayoutParams params = matchWrap();
         params.topMargin = dp(28);
         content.addView(header, params);
+        subsection = null;
+        heading = searchable(text, null, header);
+        subsection = text;
     }
 
     private TextView addParagraph(String text) {
@@ -618,6 +1025,11 @@ public class NyandexSettingsActivity extends Activity {
         params.topMargin = dp(6);
         params.bottomMargin = dp(6);
         content.addView(view, params);
+        // The first paragraph under a heading describes it.
+        if (heading != null && !text.isEmpty()) {
+            heading.setSummary(text);
+            heading = null;
+        }
         return view;
     }
 
@@ -654,6 +1066,7 @@ public class NyandexSettingsActivity extends Activity {
                 info.setClassName(Switch.class.getName());
             }
         });
+        searchable(title, subtitle, row);
         return row;
     }
 
@@ -695,6 +1108,7 @@ public class NyandexSettingsActivity extends Activity {
         params.leftMargin = -dp(16);
         params.rightMargin = -dp(16);
         content.addView(row, params);
+        heading = null;
         return row;
     }
 
@@ -713,6 +1127,7 @@ public class NyandexSettingsActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(12);
         content.addView(button, params);
+        button.setTag(searchable(text, null, button));
         return button;
     }
 
@@ -878,11 +1293,53 @@ public class NyandexSettingsActivity extends Activity {
         }
     }
 
+    /** The toolbar's magnifier and the cross that clears the search field, drawn like the back arrow. */
+    private static final class ToolbarIcon extends View {
+        static final int SEARCH = 0;
+        static final int CLEAR = 1;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float density;
+        private final int kind;
+
+        ToolbarIcon(Context context, int color, int kind) {
+            super(context);
+            this.kind = kind;
+            density = context.getResources().getDisplayMetrics().density;
+            paint.setColor(color);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth((kind == SEARCH ? 2.2f : 2f) * density);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            if (kind == SEARCH) {
+                float radius = 6.5f * density;
+                float x = cx - 1.5f * density;
+                float y = cy - 1.5f * density;
+                float edge = radius * 0.7071f;
+                canvas.drawCircle(x, y, radius, paint);
+                canvas.drawLine(x + edge, y + edge, cx + 8.5f * density, cy + 8.5f * density, paint);
+            } else {
+                float half = 5.5f * density;
+                canvas.drawLine(cx - half, cy - half, cx + half, cy + half, paint);
+                canvas.drawLine(cx - half, cy + half, cx + half, cy - half, paint);
+            }
+        }
+    }
+
     // endregion
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (searching) {
+            closeSearch(null);
+            return;
+        }
         finish();
     }
 

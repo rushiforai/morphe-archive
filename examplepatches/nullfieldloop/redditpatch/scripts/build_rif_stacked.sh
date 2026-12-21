@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds the single stacked Reddit (RIF) APK combining MorpheApp/morphe-patches v2.5.0
-# with redditpatch's RIF-specific companion bundle on Reddit 2026.49.0.
+# Builds the single stacked Reddit (RIF) APK combining MorpheApp/morphe-patches v2.6.0
+# with redditpatch's RIF-specific companion bundle on Reddit 2026.49.0, 2026.50.0 or 2026.51.0.
 #
 # PATCH_SET=manager (default): every default patch of both bundles plus MorpheApp's Clone app and app name, the way
 #   Morphe Manager applies them. Use this for on-device testing.
 # PATCH_SET=curated: only the patches listed below (--exclusive).
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MORPHE_JAR="${MORPHE_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.6.4-dev.1-all.jar}"
-MORPHE_MPP="${MORPHE_MPP:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-data/patches/MorpheApp-morphe-patches/v2.5.0__patches-2.5.0.mpp}"
+MORPHE_JAR="${MORPHE_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.7.0-all.jar}"
+MORPHE_MPP="${MORPHE_MPP:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-data/patches/MorpheApp-morphe-patches/v2.6.0__patches-2.6.0.mpp}"
 REDDITPATCH_VERSION="$(sed -n 's/^version *= *//p' "$REPO_ROOT/gradle.properties" | tr -d '[:space:]')"
 REDDITPATCH_MPP="${REDDITPATCH_MPP:-$REPO_ROOT/patches/build/libs/patches-$REDDITPATCH_VERSION.mpp}"
 INPUT_APKM="${INPUT_APKM:-/home/ramon/reddit/com.reddit.frontpage_2026.49.0-2649050_3arch_6dpi_23lang_019b073853f580d4ee34190ec4021ef8_apkmirror.com.apkm}"

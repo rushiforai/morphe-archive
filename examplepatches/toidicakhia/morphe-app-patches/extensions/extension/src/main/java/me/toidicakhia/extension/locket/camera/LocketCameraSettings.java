@@ -25,15 +25,13 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketCameraSettings {
 
-    private LocketCameraSettings() {
-    }
+    private LocketCameraSettings() {}
 
     public static Object adjust(Object settings) {
         if (settings == null) {
@@ -112,8 +110,8 @@ public final class LocketCameraSettings {
             if (!changed) {
                 return settings;
             }
-            me.toidicakhia.extension.locket.debug.LocketLogger.d(
-                    "LocketCameraSettings", "Adjusted resolved camera settings");
+            me.toidicakhia.extension.locket.debug.LocketLogger.d("LocketCameraSettings",
+                    "Adjusted resolved camera settings");
 
             Class<?>[] paramTypes = new Class<?>[fields.size()];
             for (int i = 0; i < fields.size(); i++) {
@@ -152,8 +150,7 @@ public final class LocketCameraSettings {
                 return resolution;
             }
             for (Object candidate : constants) {
-                if (dimension(type, candidate, "a") == 1920
-                        && dimension(type, candidate, "b") == 1440) {
+                if (dimension(type, candidate, "a") == 1920 && dimension(type, candidate, "b") == 1440) {
                     return candidate;
                 }
             }

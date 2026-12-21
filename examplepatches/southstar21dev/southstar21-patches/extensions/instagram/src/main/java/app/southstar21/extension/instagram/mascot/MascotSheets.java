@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -17,6 +18,7 @@ import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -27,13 +29,15 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.lang.ref.WeakReference;
 
-import app.southstar21.extension.instagram.settings.BottomSheet;
-import app.southstar21.extension.instagram.settings.Fluid;
-import app.southstar21.extension.instagram.settings.PatchIcons;
+import app.southstar21.extension.shared.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.settings.Settings;
-import app.southstar21.extension.instagram.settings.SettingsMenu;
+import app.southstar21.extension.instagram.menu.SettingsMenu;
 
 /**
  * The mascot's pieces of the settings look: the card at the top of its page (a live mascot
@@ -61,6 +65,18 @@ public final class MascotSheets {
         }
     }
 
+    /** "It lives on your tab bar", for the hello: where it lives now. */
+    private static String lives(Mascot.Home home) {
+        switch (home) {
+            case BUBBLE:
+                return "It lives in a bubble you can park anywhere";
+            case EDGES:
+                return "It walks along the edges of your screen";
+            default:
+                return "It lives on your tab bar";
+        }
+    }
+
     // region Page card
 
     /** The stage's height in the card: its bar floats over the first post, which ends just under the bar. */
@@ -85,8 +101,8 @@ public final class MascotSheets {
         card.setClipToOutline(true);
 
         // The mascot as it is now, live: tap it to pet it, and its eyes follow a finger on the stage.
-        MascotStudio.Stage stage = new MascotStudio.Stage(activity, p);
-        stage.setBackdrop(p.dark ? MascotStudio.Stage.DARK : MascotStudio.Stage.FEED);
+        MascotStage stage = new MascotStage(activity, p);
+        stage.setBackdrop(p.dark ? MascotStage.DARK : MascotStage.FEED);
         // The stage's own chip is for the studio's "Preview": this card puts its own at the top right.
         stage.setChip(null);
         stage.showStored();
@@ -104,20 +120,21 @@ public final class MascotSheets {
         live.setBackground(Fluid.pill(0x8C000000));
         live.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         FrameLayout.LayoutParams liveLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(activity, MascotStudio.Stage.CHIP_DP), Gravity.TOP | Gravity.END);
+                dp(activity, MascotStage.CHIP_DP), Gravity.TOP | Gravity.END);
         // All of it on the photo at the top right, as far in from its end as from the top.
-        liveLp.topMargin = dp(activity, MascotStudio.Stage.CHIP_INSET_DP);
-        liveLp.rightMargin = dp(activity, MascotStudio.Stage.PHOTO_SIDE_DP + MascotStudio.Stage.CHIP_INSET_DP);
+        liveLp.topMargin = dp(activity, MascotStage.CHIP_INSET_DP);
+        liveLp.setMarginEnd(dp(activity, MascotStage.PHOTO_SIDE_DP + MascotStage.CHIP_INSET_DP));
         stageWrap.addView(live, liveLp);
         LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(activity, STAGE_DP));
         stageLp.setMargins(dp(activity, STAGE_INSET_DP), dp(activity, STAGE_INSET_DP), dp(activity, STAGE_INSET_DP), 0);
-        card.addView(stageWrap, stageLp);
+        // The page's header shows the mascot now, large and live: the card keeps the way into the studio.
+        if (MascotPatch.SETTINGS.hero == null) card.addView(stageWrap, stageLp);
 
         // While it's hidden for an hour or tucked away: when it's back, and a way back now.
         LinearLayout away = new LinearLayout(activity);
         away.setGravity(Gravity.CENTER_VERTICAL);
-        away.setPadding(dp(activity, 18), dp(activity, 12), dp(activity, 12), dp(activity, 2));
+        away.setPaddingRelative(dp(activity, 18), dp(activity, 12), dp(activity, 12), dp(activity, 2));
         TextView awayText = Fluid.text(activity, "", 14, p.text, Typeface.DEFAULT);
         awayText.setLineSpacing(0, 1.15f);
         away.addView(awayText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -135,8 +152,15 @@ public final class MascotSheets {
         back.setPadding(dp(activity, 16), 0, dp(activity, 16), 0);
         LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(activity, 36));
-        backLp.leftMargin = dp(activity, 12);
+        backLp.setMarginStart(dp(activity, 12));
         away.addView(back, backLp);
+        // The pill is 36 dp tall; a touch anywhere in the line's height round it (50 dp or more)
+        // is on it.
+        away.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int pad = dp(activity, 8);
+            away.setTouchDelegate(new TouchDelegate(new Rect(back.getLeft() - pad, 0,
+                    Math.min(away.getWidth(), back.getRight() + pad), away.getHeight()), back));
+        });
         card.addView(away, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -144,7 +168,7 @@ public final class MascotSheets {
         // and a chevron at the end. The whole card opens it.
         LinearLayout foot = new LinearLayout(activity);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(dp(activity, 14), dp(activity, 12), dp(activity, 18), dp(activity, 14));
+        foot.setPaddingRelative(dp(activity, 14), dp(activity, 12), dp(activity, 18), dp(activity, 14));
         FrameLayout tile = new FrameLayout(activity);
         GradientDrawable tileBg = new GradientDrawable();
         tileBg.setColor(p.accent);
@@ -156,7 +180,7 @@ public final class MascotSheets {
         foot.addView(tile, new LinearLayout.LayoutParams(dp(activity, 44), dp(activity, 44)));
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        labels.setPadding(dp(activity, 14), 0, 0, 0);
+        labels.setPaddingRelative(dp(activity, 14), 0, 0, 0);
         TextView title = Fluid.text(activity, MascotPatch.SETTINGS.studioTitle, 16, p.text, Fluid.BOLD);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -167,9 +191,9 @@ public final class MascotSheets {
         labels.addView(where);
         foot.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ImageView chevron = new ImageView(activity);
-        chevron.setImageDrawable(PatchIcons.line("chev", p.dark ? 0xFF5A5A64 : p.off, density, 16, 2.4f));
+        chevron.setImageDrawable(PatchIcons.line("chev", p.dark ? SystemColors.CHEVRON_ON_DARK : p.off, density, 16, 2.4f));
         LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(dp(activity, 16), dp(activity, 16));
-        chevronLp.leftMargin = dp(activity, 10);
+        chevronLp.setMarginStart(dp(activity, 10));
         foot.addView(chevron, chevronLp);
         card.addView(foot);
 
@@ -202,7 +226,9 @@ public final class MascotSheets {
         card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
+                // Its settings, and its state (hidden, tucked) kept in the bookkeeping file.
                 Settings.addChangeListener(listener);
+                Settings.addStateChangeListener(listener);
                 // It may have come back or been hidden while the page was away.
                 update.run();
             }
@@ -211,6 +237,8 @@ public final class MascotSheets {
             public void onViewDetachedFromWindow(View v) {
                 SharedPreferences prefs = Settings.preferencesOrNull();
                 if (prefs != null) prefs.unregisterOnSharedPreferenceChangeListener(listener);
+                SharedPreferences state = Settings.stateOrNull();
+                if (state != null) state.unregisterOnSharedPreferenceChangeListener(listener);
             }
         });
 
@@ -237,7 +265,7 @@ public final class MascotSheets {
 
     /** The look sheets show: a soft fill for tiles, rows and fields on the sheet's card. */
     private static int inset(Fluid.Palette p) {
-        return p.dark ? 0xFF26262C : p.bg;
+        return p.dark ? SystemColors.TRACK_DARK : p.bg;
     }
 
     /**
@@ -256,8 +284,8 @@ public final class MascotSheets {
         // Takes the first focus itself, so the name field doesn't (and no keyboard comes up) until it's tapped.
         sheet.setFocusableInTouchMode(true);
         sheet.addView(BottomSheet.title(activity, p, "Meet your mascot"));
-        sheet.addView(BottomSheet.note(activity, p, "It lives on your tab bar and keeps you company. It never posts, "
-                + "never sends anything and naps when you do."));
+        sheet.addView(BottomSheet.note(activity, p, lives(MascotPatch.home()) + " and keeps you company. "
+                + "It never posts, never sends anything and naps when you do."));
 
         // The three, with the one it is now among them (it may be one of the studio's others).
         Mascot.Character now = MascotPatch.character();
@@ -289,7 +317,7 @@ public final class MascotSheets {
                 GradientDrawable ring = new GradientDrawable();
                 ring.setCornerRadius(dp(activity, 24) + ringGap);
                 ring.setColor(Color.TRANSPARENT);
-                if (on) ring.setStroke(Math.round(2.5f * density), p.accent);
+                if (on) ring.setStroke(Dims.dp(density, 2.5f), p.accent);
                 rings[k].setBackground(ring);
                 names[k].setTextColor(on ? p.accentInk : p.text);
                 rings[k].setContentDescription(offer[k].title + (on ? ", chosen" : ""));
@@ -440,7 +468,7 @@ public final class MascotSheets {
         head.addView(mascot, new LinearLayout.LayoutParams(dp(activity, 60), dp(activity, 60)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(activity, 14), 0, 0, 0);
+        words.setPaddingRelative(dp(activity, 14), 0, 0, 0);
         TextView title = Fluid.text(activity, MascotPatch.name(), 20, p.text, Fluid.BOLD);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -464,22 +492,22 @@ public final class MascotSheets {
         // Each row closes the menu, then does its thing once the sheet is gone (see below), so
         // what it opens doesn't fight the sheet's slide.
         Runnable[] chosen = new Runnable[1];
-        addRow(activity, p, rows, "hand", 0xFFFF9F0A, "Pet", null, close, chosen, () -> {
+        addRow(activity, p, rows, "hand", SystemColors.ORANGE, "Pet", null, false, close, chosen, () -> {
             MascotOverlay o = overlay(overlay);
             if (o != null) o.pet();
         });
-        addRow(activity, p, rows, "moon", 0xFF5E5CE6, "Nap until I come back", null, close, chosen, () -> {
+        addRow(activity, p, rows, "moon", SystemColors.INDIGO, "Take a nap", "Until your next touch", false, close, chosen, () -> {
             MascotOverlay o = overlay(overlay);
             if (o != null) o.nap();
         });
-        addRow(activity, p, rows, "timer", 0xFF8E8E93, "Hide for an hour", "It comes back on its own", close, chosen,
+        addRow(activity, p, rows, "timer", 0xFF8E8E93, "Hide for an hour", "It comes back on its own", false, close, chosen,
                 () -> {
                     MascotOverlay o = overlay(overlay);
                     if (o != null) o.hideForAnHour();
                 });
-        addRow(activity, p, rows, "rotate", 0xFF30B0C7, "Change mascot", null, close, chosen,
+        addRow(activity, p, rows, "rotate", SystemColors.TEAL_LIGHT, "Change mascot", null, true, close, chosen,
                 () -> MascotStudio.open(activity, MascotPatch.CHARACTER, null, null));
-        addRow(activity, p, rows, "tune", 0xFF636366, "Mascot settings", null, close, chosen,
+        addRow(activity, p, rows, "tune", 0xFF636366, "Mascot settings", null, true, close, chosen,
                 () -> SettingsMenu.showPatch(activity, MascotPatch.SETTINGS));
         LinearLayout.LayoutParams rowsLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -514,7 +542,8 @@ public final class MascotSheets {
     }
 
     private static void addRow(Activity activity, Fluid.Palette p, LinearLayout rows, String icon, int color,
-                               String name, String sub, Runnable[] close, Runnable[] chosen, Runnable action) {
+                               String name, String sub, boolean opens, Runnable[] close, Runnable[] chosen,
+                               Runnable action) {
         float density = activity.getResources().getDisplayMetrics().density;
         if (rows.getChildCount() > 0) {
             View div = new View(activity);
@@ -524,7 +553,7 @@ public final class MascotSheets {
         }
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(activity, 18), dp(activity, 6), dp(activity, 16), dp(activity, 6));
+        row.setPaddingRelative(dp(activity, 18), dp(activity, 6), dp(activity, 16), dp(activity, 6));
         row.setMinimumHeight(dp(activity, 56));
         FrameLayout tile = new FrameLayout(activity);
         GradientDrawable tileBg = new GradientDrawable();
@@ -537,7 +566,7 @@ public final class MascotSheets {
         row.addView(tile, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(activity, 14), 0, 0, 0);
+        words.setPaddingRelative(dp(activity, 14), 0, 0, 0);
         words.addView(Fluid.text(activity, name, 15, p.text, Fluid.BOLD));
         if (sub != null) {
             TextView s = Fluid.text(activity, sub, 13, p.sub, Typeface.DEFAULT);
@@ -545,9 +574,12 @@ public final class MascotSheets {
             words.addView(s);
         }
         row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        ImageView chevron = new ImageView(activity);
-        chevron.setImageDrawable(PatchIcons.line("chev", p.dark ? 0xFF5A5A64 : p.off, density, 14, 2.4f));
-        row.addView(chevron, new LinearLayout.LayoutParams(dp(activity, 14), dp(activity, 14)));
+        // A chevron only on the rows that open a page; the others just do their thing.
+        if (opens) {
+            ImageView chevron = new ImageView(activity);
+            chevron.setImageDrawable(PatchIcons.line("chev", p.dark ? SystemColors.CHEVRON_ON_DARK : p.off, density, 14, 2.4f));
+            row.addView(chevron, new LinearLayout.LayoutParams(dp(activity, 14), dp(activity, 14)));
+        }
         row.setContentDescription(sub == null ? name : name + ". " + sub);
         row.setClickable(true);
         row.setFocusable(true);

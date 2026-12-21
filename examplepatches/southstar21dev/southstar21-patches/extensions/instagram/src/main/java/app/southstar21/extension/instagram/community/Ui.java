@@ -28,9 +28,11 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.Locale;
 
-import app.southstar21.extension.instagram.settings.Fluid;
+import app.southstar21.extension.shared.settings.Fluid;
 
 /**
  * Community's look, from the menu's kit ({@link Fluid}): a flat page with a big title on the
@@ -42,7 +44,7 @@ final class Ui {
     static final int RED = 0xFFE5484D;
     static final int ORANGE = 0xFFE8590C;
     /** Community's own color, as on its row in the menu. */
-    static final int PURPLE = 0xFFAF52DE;
+    static final int PURPLE = SystemColors.PURPLE_LIGHT;
     static final int GOLD = 0xFFF5B000;
 
     /** The top row of a page under the status bar: its round buttons, over the glass band. As the menu's. */
@@ -65,18 +67,19 @@ final class Ui {
         this.density = activity.getResources().getDisplayMetrics().density;
         background = p.bg;
         card = p.card;
-        field = dark ? 0xFF26262C : 0xFFE9EAEE;
+        field = dark ? SystemColors.TRACK_DARK : SystemColors.TRACK_LIGHT;
         text1 = p.text;
         text2 = p.sub;
         text3 = dark ? 0xFF6E6E78 : 0xFF9A9AA4;
         divider = dark ? 0x14FFFFFF : 0x10000000;
-        pressed = dark ? 0x1AFFFFFF : 0x14000000;
+        // The menu's press, so a row feels the same on both.
+        pressed = dark ? 0x14FFFFFF : 0x1A78788C;
         inner = dark ? p.track : p.bg;
         ink = dark ? 0xFF9BA3F5 : ACCENT;
     }
 
     int dp(float value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 
     // region Text
@@ -113,7 +116,7 @@ final class Ui {
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 0f);
-            badgeLp.leftMargin = dp(8);
+            badgeLp.setMarginStart(dp(8));
             line.addView(Fluid.betaBadge(activity, p), badgeLp);
             box.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -132,7 +135,7 @@ final class Ui {
     View heading(String title, String action, Runnable onAction) {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(22), dp(6), dp(10));
+        row.setPaddingRelative(dp(16), dp(22), dp(6), dp(10));
         row.addView(line(title, 14, text2, false), new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         ((TextView) row.getChildAt(0)).setTypeface(Fluid.MEDIUM);
@@ -166,10 +169,9 @@ final class Ui {
 
     /** A solid card of the kit: rounded, a thin light edge, its rows' presses kept inside it. */
     LinearLayout card() {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
+        // As the menu's cards: a little room above the first row and below the last, inside them.
+        LinearLayout card = new Fluid.RowCard(activity, dp(4), dp(4));
         card.setBackground(Fluid.card(activity, p, 24));
-        card.setClipToOutline(true);
         return card;
     }
 
@@ -187,8 +189,8 @@ final class Ui {
         line.setBackgroundColor(divider);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.max(1, dp(1)));
-        lp.leftMargin = dp(indentDp);
-        lp.rightMargin = dp(20);
+        lp.setMarginStart(dp(indentDp));
+        lp.setMarginEnd(dp(20));
         line.setLayoutParams(lp);
         return line;
     }
@@ -206,7 +208,7 @@ final class Ui {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(minHeightDp));
-        row.setPadding(dp(20), dp(8), dp(18), dp(8));
+        row.setPaddingRelative(dp(20), dp(8), dp(18), dp(8));
         row.setBackground(highlight());
         return row;
     }
@@ -222,7 +224,7 @@ final class Ui {
         }
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(icon != null ? dp(14) : 0, 0, dp(8), 0);
+        words.setPaddingRelative(icon != null ? dp(14) : 0, 0, dp(8), 0);
         TextView n = line(name, 16, nameColor, true);
         words.addView(n);
         if (sub != null) {
@@ -246,14 +248,15 @@ final class Ui {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.TOP);
         row.setMinimumHeight(dp(56));
-        row.setPadding(dp(18), dp(13), dp(18), dp(13));
+        // Its icon lines up with iconRow's, and its words with the hairline under it.
+        row.setPaddingRelative(dp(20), dp(13), dp(18), dp(13));
         ImageView i = iconView(icon, iconColor, 22);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(22), dp(22));
         iconLp.topMargin = dp(1);
         row.addView(i, iconLp);
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(14), 0, 0, 0);
+        words.setPaddingRelative(dp(14), 0, 0, 0);
         words.addView(text(name, 16, nameColor, true));
         if (body != null) {
             TextView b = text("", 13, text2, false);
@@ -313,11 +316,11 @@ final class Ui {
     private int buttonColor(int kind) {
         switch (kind) {
             case SECONDARY:
-                return dark ? 0xFF2A2A31 : 0xFFE1E2E8;
+                return dark ? SystemColors.TRACK_DARK : SystemColors.TRACK_LIGHT;
             case OUTLINE:
                 return field;
             case BLACK:
-                return dark ? Color.WHITE : 0xFF141414;
+                return dark ? Color.WHITE : SystemColors.INK_ON_LIGHT;
             case DESTRUCTIVE:
                 return RED;
             default:
@@ -332,7 +335,7 @@ final class Ui {
             case CARD:
                 return text1;
             case BLACK:
-                return dark ? 0xFF141414 : Color.WHITE;
+                return dark ? SystemColors.INK_ON_LIGHT : Color.WHITE;
             default:
                 return Color.WHITE;
         }
@@ -348,7 +351,7 @@ final class Ui {
         b.addView(i, new LinearLayout.LayoutParams(dp(20), dp(20)));
         TextView t = text(label, 16, buttonInk(kind), true);
         t.setSingleLine(true);
-        t.setPadding(dp(10), 0, 0, 0);
+        t.setPaddingRelative(dp(10), 0, 0, 0);
         b.addView(t);
         b.setClickable(true);
         b.setContentDescription(label);
@@ -410,7 +413,7 @@ final class Ui {
      * so they match the buttons on its other pages.
      */
     Drawable topIcon(String kind) {
-        Drawable d = app.southstar21.extension.instagram.settings.PatchIcons.line(kind, p.icon, density, 21, 2.1f);
+        Drawable d = app.southstar21.extension.instagram.ui.PatchIcons.line(kind, p.icon, density, 21, 2.1f);
         return d != null ? d : icon(kind, p.icon);
     }
 
@@ -470,7 +473,7 @@ final class Ui {
         spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         box.addView(spinner, new LinearLayout.LayoutParams(dp(20), dp(20)));
         TextView t = text(what, 14, text2, false);
-        t.setPadding(dp(10), 0, 0, 0);
+        t.setPaddingRelative(dp(10), 0, 0, 0);
         box.addView(t);
         return box;
     }
@@ -594,7 +597,7 @@ final class Ui {
             for (View b : right) {
                 if (b == null) continue;
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
-                if (rightCount > 0) lp.leftMargin = dp(8);
+                if (rightCount > 0) lp.setMarginStart(dp(8));
                 tools.addView(b, lp);
                 rightCount++;
             }
@@ -641,7 +644,7 @@ final class Ui {
     static final String TROPHY = "trophy", PERSON = "person", SHARE = "share", STAR = "star", STAR_OUTLINE = "star_o",
             SEARCH = "search", COPY = "copy", FLAG = "flag", PLUS = "plus", GOOGLE = "google", GITHUB = "github",
             LINK = "link", SEND = "send", CHEVRON = "chevron", CHECK = "check", INFO = "info", SHIELD = "shield",
-            OUT = "out", TRASH = "trash", CLOSE = "close", PEOPLE = "people", PLUS_SMALL = "plus_s";
+            OUT = "out", TRASH = "trash", CLOSE = "close", PLUS_SMALL = "plus_s";
 
     Drawable icon(String kind, int color) {
         return new IconDrawable(kind, color);
@@ -650,12 +653,12 @@ final class Ui {
     /** Community's own icons; any other kind is one of the menu's line icons (shield, code, lock). */
     private static final java.util.Set<String> OWN = new java.util.HashSet<>(java.util.Arrays.asList(TROPHY, PERSON,
             SHARE, STAR, STAR_OUTLINE, SEARCH, COPY, FLAG, PLUS, GOOGLE, GITHUB, LINK, SEND, CHEVRON, CHECK, INFO,
-            SHIELD, OUT, TRASH, CLOSE, PEOPLE, PLUS_SMALL));
+            SHIELD, OUT, TRASH, CLOSE, PLUS_SMALL));
 
     ImageView iconView(String kind, int color, int sizeDp) {
         ImageView i = new ImageView(activity);
         Drawable line = OWN.contains(kind) ? null
-                : app.southstar21.extension.instagram.settings.PatchIcons.line(kind, color, density, sizeDp);
+                : app.southstar21.extension.instagram.ui.PatchIcons.line(kind, color, density, sizeDp);
         i.setImageDrawable(line != null ? line : icon(kind, color));
         i.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
         return i;
@@ -680,6 +683,11 @@ final class Ui {
             canvas.save();
             canvas.translate(b.exactCenterX() - size / 2f, b.exactCenterY() - size / 2f);
             canvas.scale(size / 24f, size / 24f);
+            // The chevron points the way the page goes on: back the other way right to left.
+            if (CHEVRON.equals(kind) && getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL) {
+                canvas.translate(24f, 0f);
+                canvas.scale(-1f, 1f);
+            }
             Path p = new Path();
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.7f);
@@ -707,15 +715,6 @@ final class Ui {
                     p.moveTo(5, 19.6f);
                     p.cubicTo(6, 15.6f, 8.8f, 14.2f, 12, 14.2f);
                     p.cubicTo(15.2f, 14.2f, 18, 15.6f, 19, 19.6f);
-                    break;
-                case PEOPLE:
-                    p.addCircle(9, 9, 3, Path.Direction.CW);
-                    p.addCircle(16.5f, 10, 2.4f, Path.Direction.CW);
-                    p.moveTo(3.5f, 19);
-                    p.cubicTo(4.3f, 16.2f, 6.4f, 14.7f, 9, 14.7f);
-                    p.cubicTo(11.6f, 14.7f, 13.7f, 16.2f, 14.5f, 19);
-                    p.moveTo(15, 14.6f);
-                    p.cubicTo(17.6f, 14.3f, 19.6f, 15.8f, 20.3f, 18.4f);
                     break;
                 case SHARE:
                     p.moveTo(12, 3.8f);
@@ -945,11 +944,4 @@ final class Ui {
     }
 
     // endregion
-
-    /** A frame with {@code child} centered in it. */
-    FrameLayout centered(View child, int wDp, int hDp) {
-        FrameLayout f = new FrameLayout(activity);
-        f.addView(child, new FrameLayout.LayoutParams(dp(wDp), dp(hDp), Gravity.CENTER));
-        return f;
-    }
 }

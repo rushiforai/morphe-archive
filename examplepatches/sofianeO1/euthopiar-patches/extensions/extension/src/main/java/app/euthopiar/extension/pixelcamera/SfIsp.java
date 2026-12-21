@@ -154,9 +154,21 @@ public final class SfIsp {
         String active = LogicalCamera.lastActive();
         boolean otherLens = "3".equals(active) || "4".equals(active);
         shotUsesIsp = otherLens || enoughLight(r);
+        fastShot = false;
+        synchronized (EARLY) {
+            fastCache = null;
+        }
+        // Nuovo scatto: la foto subito precedente non è più quella da aprire.
+        savedPhoto = null;
         if (!shotUsesIsp) {
             // Al buio niente RAW fuso: HDR+ non perde tempo a scriverlo e la foto resta quella di HDR+.
             Log.i(TAG, "poca luce (ISO " + iso(r) + "): resta la foto di HDR+");
+            return;
+        }
+        // Sviluppo veloce a 1x: il RAW arriva dall'uscita fisica allo scatto, HDR+ non deve scrivere il DNG.
+        fastShot = !otherLens && SfTele.fastEnabled() && SfTele.MAIN.configured() && "2".equals(active);
+        if (fastShot) {
+            Log.i(TAG, "sviluppo veloce: RAW dal sensore allo scatto, nessun DNG");
             return;
         }
         try {
@@ -190,6 +202,36 @@ public final class SfIsp {
             if (!shotUsesIsp) {
                 Log.i(TAG, "poca luce: sviluppo sull'ISP saltato");
                 return null;
+            }
+            String shotName = displayName(cr, jpegUri);
+            Log.i(TAG, "foto da sviluppare: " + shotName + " (" + jpegUri + ")");
+            if (shotName != null && shotName.contains(EARLY_SUFFIX)) return null;
+            // Foto subito: la copia di HDR+ di uno scatto veloce viene tolta (qui e non in AiEnhance, che nell'APK
+            // può stare in un altro dex e restare alla versione precedente).
+            if (dropHdrPhoto(ctx, jpegUri)) return null;
+            // HDR+ può scrivere più file per lo stesso scatto: per 30 s dopo lo scatto veloce ognuno prende la stessa
+            // immagine dello sviluppo veloce.
+            byte[] again = reuseFast();
+            if (again != null) {
+                Bitmap bmp = finish(toBitmap(again, W, H), null, W, H, origW, origH);
+                Log.i(TAG, "sviluppo veloce: stessa immagine messa anche in " + shotName);
+                return bmp;
+            }
+            if (fastShot) {
+                fastShot = false;
+                byte[] nv = waitEarly(6_000);
+                if (nv == null) {
+                    Log.w(TAG, "sviluppo veloce: nessun fotogramma sviluppato, resta la foto di HDR+");
+                    return null;
+                }
+                synchronized (EARLY) {
+                    fastCache = nv.clone();
+                    fastCacheAt = SystemClock.uptimeMillis();
+                }
+                Bitmap bmp = finish(toBitmap(nv, W, H), null, W, H, origW, origH);
+                Log.i(TAG, "foto dal sensore sviluppata dall'ISP, pronta " + (SystemClock.uptimeMillis() - t0)
+                        + " ms dopo il JPEG di HDR+ (" + (SystemClock.uptimeMillis() - fastRequestedAt) + " ms dallo scatto)");
+                return bmp;
             }
             String name = displayName(cr, jpegUri);
             if (name == null) return null;
@@ -242,46 +284,9 @@ public final class SfIsp {
                 Log.i(TAG, "RAW " + dr.w + "x" + dr.h + " dell'obiettivo " + active + (cfa == 3 ? " (BGGR, spostato di un pixel)" : "")
                         + " -> " + w + "x" + h);
             }
-            byte[] meta = dumpResult(ctx, result);
-            install(ctx);
-            suWrite(DIR + "/in.raw16", raw);
-            suWrite(DIR + "/result_meta.bin", meta);
-            String cmd = "LD_LIBRARY_PATH=/system/lib64 " + DIR + "/offline_isp mode=0 camera=2 w=" + w + " h=" + h
-                    + " in=" + DIR + "/in.raw16 resultmeta=" + DIR + "/result_meta.bin vtypes=" + DIR + "/vendor_tags.txt"
-                    + " meta=1 settings=4 reqframe=-1 keys=1 intent=2 scene=0 nr=1 bpsmode=37 " + OPLUS_TAGS
-                    + " cfgtags=1 addzero=0x80600002:24808 bpsgain=1.0 waitms=150 out=" + DIR + " outfile=" + DIR + "/out.nv";
-            String log = su(cmd, null, 20);
-            Log.i(TAG, "offline_isp:\n" + log);
-            byte[] nv12 = suRead(DIR + "/out.nv");
-            if (nv12 == null || nv12.length < w * h * 3 / 2 || !hasContent(nv12, w, h)) {
-                Log.w(TAG, "uscita ISP vuota");
-                return null;
-            }
-            Bitmap bmp = toBitmap(nv12, w, h);
-            if (teleCrop != null) {
-                Rect r = new Rect(teleCrop);
-                r.intersect(0, 0, cw, ch);
-                Bitmap c = Bitmap.createBitmap(bmp, r.left, r.top, r.width(), r.height());
-                if (c != bmp) bmp.recycle();
-                bmp = c;
-            } else if (cw != w || ch != h) {
-                Bitmap c = Bitmap.createBitmap(bmp, 0, 0, cw, ch);
-                if (c != bmp) bmp.recycle();
-                bmp = c;
-            }
-            if ((origW > origH) != (bmp.getWidth() > bmp.getHeight())) {
-                Matrix m = new Matrix();
-                m.postRotate(90);
-                Bitmap r = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
-                bmp.recycle();
-                bmp = r;
-            }
-            if (bmp.getWidth() != origW || bmp.getHeight() != origH) {
-                // Stesse dimensioni della foto di HDR+ (EXIF, gain map e miniature restano coerenti).
-                Bitmap sc = Bitmap.createScaledBitmap(bmp, origW, origH, true);
-                if (sc != bmp) bmp.recycle();
-                bmp = sc;
-            }
+            byte[] nv12 = runIsp(ctx, result, raw, w, h);
+            if (nv12 == null) return null;
+            Bitmap bmp = finish(toBitmap(nv12, w, h), teleCrop, cw, ch, origW, origH);
             Log.i(TAG, "foto sviluppata dall'ISP in " + (SystemClock.uptimeMillis() - t0) + " ms");
             return bmp;
         } catch (Throwable t) {
@@ -294,6 +299,302 @@ public final class SfIsp {
                 } catch (Throwable ignored) {
                 }
             }
+        }
+    }
+
+    /** Ritaglio (tele, o bordo aggiunto per l'allineamento), rotazione e dimensioni della foto di HDR+. */
+    private static Bitmap finish(Bitmap bmp, Rect teleCrop, int cw, int ch, int origW, int origH) {
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        if (teleCrop != null) {
+            Rect r = new Rect(teleCrop);
+            r.intersect(0, 0, cw, ch);
+            Bitmap c = Bitmap.createBitmap(bmp, r.left, r.top, r.width(), r.height());
+            if (c != bmp) bmp.recycle();
+            bmp = c;
+        } else if (cw != w || ch != h) {
+            Bitmap c = Bitmap.createBitmap(bmp, 0, 0, cw, ch);
+            if (c != bmp) bmp.recycle();
+            bmp = c;
+        }
+        if ((origW > origH) != (bmp.getWidth() > bmp.getHeight())) {
+            Matrix m = new Matrix();
+            m.postRotate(90);
+            Bitmap r = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+            bmp.recycle();
+            bmp = r;
+        }
+        if (bmp.getWidth() != origW || bmp.getHeight() != origH) {
+            // Stesse dimensioni della foto di HDR+ (EXIF, gain map e miniature restano coerenti).
+            Bitmap sc = Bitmap.createScaledBitmap(bmp, origW, origH, true);
+            if (sc != bmp) bmp.recycle();
+            bmp = sc;
+        }
+        return bmp;
+    }
+
+    /** RAW16 10 bit -> ISP (offline_isp come root) -> NV12, oppure null. Un solo sviluppo per volta. */
+    private static synchronized byte[] runIsp(Context ctx, CaptureResult result, byte[] raw, int w, int h) throws Exception {
+        byte[] meta = dumpResult(ctx, result);
+        install(ctx);
+        suWrite(DIR + "/in.raw16", raw);
+        suWrite(DIR + "/result_meta.bin", meta);
+        String cmd = "LD_LIBRARY_PATH=/system/lib64 " + DIR + "/offline_isp mode=0 camera=2 w=" + w + " h=" + h
+                + " in=" + DIR + "/in.raw16 resultmeta=" + DIR + "/result_meta.bin vtypes=" + DIR + "/vendor_tags.txt"
+                + " meta=1 settings=4 reqframe=-1 keys=1 intent=2 scene=0 nr=1 bpsmode=37 " + OPLUS_TAGS
+                + " cfgtags=1 addzero=0x80600002:24808 bpsgain=1.0 waitms=150 out=" + DIR + " outfile=" + DIR + "/out.nv";
+        String log = su(cmd, null, 20);
+        Log.i(TAG, "offline_isp:\n" + log);
+        byte[] nv12 = suRead(DIR + "/out.nv");
+        if (nv12 == null || nv12.length < w * h * 3 / 2 || !hasContent(nv12, w, h)) {
+            Log.w(TAG, "uscita ISP vuota");
+            return null;
+        }
+        return nv12;
+    }
+
+    // ---- Sviluppo veloce: il RAW dello scatto va all'ISP appena arriva, mentre HDR+ lavora ancora. ----
+
+    private static volatile boolean fastShot;
+    private static volatile long fastRequestedAt;
+    private static final Object EARLY = new Object();
+    private static byte[] earlyNv;
+    private static boolean earlyRunning;
+    private static long earlyAt;
+    private static android.os.Handler earlyWorker;
+
+    /** Un solo fotogramma per richiesta di scatto (l'app può riusare la richiesta: arrivava un secondo fotogramma). */
+    private static volatile boolean frameTaken;
+
+    /** La richiesta di scatto ha l'uscita RAW del sensore principale (da SfTele.onBuilder). */
+    static void onFastRequest() {
+        frameTaken = false;
+        fastRequestedAt = SystemClock.uptimeMillis();
+        synchronized (EARLY) {
+            earlyNv = null;
+            earlyRunning = true;
+            earlyAt = fastRequestedAt;
+        }
+        SfTele.MAIN.onFrame = SfIsp::onFastFrame;
+    }
+
+    private static void onFastFrame(byte[] raw) {
+        SfTele.MAIN.drop();
+        if (frameTaken) {
+            Log.i(TAG, "sviluppo veloce: secondo fotogramma della stessa richiesta ignorato");
+            return;
+        }
+        frameTaken = true;
+        if (!fastShot) {
+            // Scatto senza sviluppo veloce (poca luce, altro obiettivo): niente lavoro inutile sull'ISP.
+            synchronized (EARLY) {
+                earlyRunning = false;
+                EARLY.notifyAll();
+            }
+            return;
+        }
+        final CaptureResult result = last;
+        synchronized (EARLY) {
+            if (earlyWorker == null) {
+                android.os.HandlerThread t = new android.os.HandlerThread("EuthopiarIspFast");
+                t.start();
+                earlyWorker = new android.os.Handler(t.getLooper());
+            }
+        }
+        earlyWorker.post(() -> {
+            byte[] nv = null;
+            long t0 = SystemClock.uptimeMillis();
+            try {
+                Context ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+                if (ctx != null && result != null) nv = runIsp(ctx, result, raw, W, H);
+                else Log.w(TAG, "sviluppo veloce: manca " + (ctx == null ? "il contesto" : "il risultato di scatto"));
+            } catch (Throwable t) {
+                Log.e(TAG, "sviluppo veloce non riuscito: " + t);
+            }
+            Log.i(TAG, "sviluppo veloce: ISP " + (SystemClock.uptimeMillis() - t0) + " ms, "
+                    + (SystemClock.uptimeMillis() - fastRequestedAt) + " ms dallo scatto" + (nv == null ? " (fallito)" : ""));
+            if (nv != null && SfSettings.bool(SfSettings.ISP_SAVE_NOW, false)) saveNow(nv.clone());
+            synchronized (EARLY) {
+                earlyNv = nv;
+                earlyRunning = false;
+                EARLY.notifyAll();
+            }
+        });
+    }
+
+    /** Parte del nome delle copie salvate da "foto subito". */
+    static final String EARLY_SUFFIX = "_SUBITO";
+    private static final java.util.Set<Long> EARLY_IDS = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /** Copia salvata da "foto subito": il miglioramento dopo HDR+ non la deve prendere come una nuova foto. */
+    static boolean isEarlyCopy(long id) {
+        return EARLY_IDS.contains(id);
+    }
+
+    private static byte[] fastCache;
+    private static long fastCacheAt;
+
+    /** L'immagine dello sviluppo veloce dell'ultimo scatto, se di meno di 30 s fa. */
+    private static byte[] reuseFast() {
+        synchronized (EARLY) {
+            if (fastCache == null || SystemClock.uptimeMillis() - fastCacheAt > 30_000) return null;
+            return fastCache.clone();
+        }
+    }
+
+    /** Foto salvata da "foto subito" per l'ultimo scatto (resta: è la foto dello scatto). */
+    private static volatile Uri savedPhoto;
+    private static volatile long savedPhotoAt;
+
+    /** La foto subito dell'ultimo scatto, se salvata negli ultimi 20 s (per aprirla senza aspettare HDR+). */
+    static Uri readyFastPhoto() {
+        Uri u = savedPhoto;
+        return u != null && SystemClock.uptimeMillis() - savedPhotoAt < 20_000 ? u : null;
+    }
+
+    /**
+     * La foto di HDR+ di uno scatto con "foto subito": la foto dello scatto è già quella dell'ISP, quindi la copia di
+     * HDR+ viene cancellata. Restituisce true se l'ha cancellata.
+     */
+    static boolean dropHdrPhoto(Context ctx, Uri uri) {
+        if (uri == null || SAVED_TIMES.isEmpty()) return false;
+        try {
+            String name = displayName(ctx.getContentResolver(), uri);
+            if (name == null || name.contains(EARLY_SUFFIX)) return false;
+            // Il nome della foto di HDR+ porta l'ora dello scatto (UTC): PXL_aaaammgg_hhmmssmmm...
+            long shot = nameTime(name);
+            long match = -1;
+            synchronized (SAVED_TIMES) {
+                for (long t : SAVED_TIMES) if (shot > 0 && Math.abs(t - shot) <= 2_000) match = t;
+            }
+            if (match < 0) {
+                Log.i(TAG, "foto subito: " + name + " non è di uno scatto veloce, resta");
+                return false;
+            }
+            int n = ctx.getContentResolver().delete(uri, null, null);
+            Log.i(TAG, "foto subito: foto di HDR+ " + name + " tolta (" + n + ")");
+            return n > 0;
+        } catch (Throwable t) {
+            Log.w(TAG, "foto di HDR+ non tolta: " + t);
+            return false;
+        }
+    }
+
+    /** Ore degli scatti con foto subito (ms, ora del telefono), le ultime 20. */
+    private static final java.util.ArrayDeque<Long> SAVED_TIMES = new java.util.ArrayDeque<>();
+
+    /** Ora dello scatto dal nome della foto (PXL_aaaammgg_hhmmssmmm, UTC), o -1. */
+    static long nameTime(String name) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("PXL_(\\d{8}_\\d{9})").matcher(name);
+            if (!m.find()) return -1;
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyyMMdd_HHmmssSSS", java.util.Locale.US);
+            f.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return f.parse(m.group(1)).getTime();
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Dati essenziali della foto: data, telefono, esposizione (l'immagine è già ruotata). */
+    private static void writeExif(java.io.File f, long takenMs, CaptureResult r) {
+        try {
+            android.media.ExifInterface e = new android.media.ExifInterface(f.getAbsolutePath());
+            java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy:MM:dd HH:mm:ss", java.util.Locale.US);
+            String d = df.format(new java.util.Date(takenMs));
+            e.setAttribute(android.media.ExifInterface.TAG_DATETIME, d);
+            e.setAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL, d);
+            e.setAttribute(android.media.ExifInterface.TAG_DATETIME_DIGITIZED, d);
+            String off = new java.text.SimpleDateFormat("XXX", java.util.Locale.US).format(new java.util.Date(takenMs));
+            e.setAttribute(android.media.ExifInterface.TAG_OFFSET_TIME_ORIGINAL, off);
+            e.setAttribute(android.media.ExifInterface.TAG_MAKE, android.os.Build.MANUFACTURER);
+            e.setAttribute(android.media.ExifInterface.TAG_MODEL, android.os.Build.MODEL);
+            e.setAttribute(android.media.ExifInterface.TAG_ORIENTATION, "1");
+            if (r != null) {
+                Integer iso = r.get(CaptureResult.SENSOR_SENSITIVITY);
+                Long exp = r.get(CaptureResult.SENSOR_EXPOSURE_TIME);
+                Float fn = r.get(CaptureResult.LENS_APERTURE);
+                Float fl = r.get(CaptureResult.LENS_FOCAL_LENGTH);
+                if (iso != null) e.setAttribute(android.media.ExifInterface.TAG_ISO_SPEED_RATINGS, String.valueOf(iso));
+                if (exp != null) e.setAttribute(android.media.ExifInterface.TAG_EXPOSURE_TIME, String.valueOf(exp / 1e9));
+                if (fn != null) e.setAttribute(android.media.ExifInterface.TAG_F_NUMBER, String.valueOf(fn));
+                if (fl != null) e.setAttribute(android.media.ExifInterface.TAG_FOCAL_LENGTH, Math.round(fl * 1000) + "/1000");
+            }
+            e.saveAttributes();
+        } catch (Throwable t) {
+            Log.w(TAG, "dati EXIF della foto subito non scritti: " + t);
+        }
+    }
+
+    /** Foto subito: JPEG dell'immagine dell'ISP in galleria, ruotato come chiesto dall'app. */
+    private static void saveNow(byte[] nv) {
+        long t0 = SystemClock.uptimeMillis();
+        try {
+            Context ctx = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            Bitmap bmp = toBitmap(nv, W, H);
+            int rot = SfTele.MAIN.jpegOrientation;
+            if (rot % 360 != 0) {
+                Matrix m = new Matrix();
+                m.postRotate(rot);
+                Bitmap r = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                bmp.recycle();
+                bmp = r;
+            }
+            long takenMs = System.currentTimeMillis() - (SystemClock.uptimeMillis() - fastRequestedAt);
+            String name = "PXL_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmssSSS", java.util.Locale.US)
+                    .format(new java.util.Date(takenMs)) + EARLY_SUFFIX + ".jpg";
+            java.io.File tmp = java.io.File.createTempFile("euthopiar_subito", ".jpg", ctx.getCacheDir());
+            try (OutputStream os = new java.io.FileOutputStream(tmp)) {
+                bmp.compress(Bitmap.CompressFormat.JPEG, 95, os);
+            }
+            bmp.recycle();
+            writeExif(tmp, takenMs, last);
+            android.content.ContentValues v = new android.content.ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, "DCIM/Camera");
+            v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+            v.put(MediaStore.MediaColumns.DATE_TAKEN, takenMs);
+            ContentResolver cr = ctx.getContentResolver();
+            Uri u = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) throw new IllegalStateException("inserimento non riuscito");
+            EARLY_IDS.add(ContentUris.parseId(u));
+            try (OutputStream os = cr.openOutputStream(u); InputStream in = new java.io.FileInputStream(tmp)) {
+                byte[] buf = new byte[1 << 16];
+                int k;
+                while ((k = in.read(buf)) > 0) os.write(buf, 0, k);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            v.clear();
+            v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(u, v, null, null);
+            savedPhoto = u;
+            savedPhotoAt = SystemClock.uptimeMillis();
+            synchronized (SAVED_TIMES) {
+                SAVED_TIMES.addLast(takenMs);
+                while (SAVED_TIMES.size() > 20) SAVED_TIMES.removeFirst();
+            }
+            Log.i(TAG, "foto subito: " + name + " salvata in " + (SystemClock.uptimeMillis() - t0) + " ms, "
+                    + (SystemClock.uptimeMillis() - fastRequestedAt) + " ms dallo scatto");
+        } catch (Throwable t) {
+            Log.e(TAG, "foto subito non salvata: " + t);
+        }
+    }
+
+    /** L'immagine dello sviluppo veloce di questo scatto: aspetta se è ancora in corso (poi viene consumata). */
+    private static byte[] waitEarly(long maxWaitMs) throws InterruptedException {
+        long until = SystemClock.uptimeMillis() + maxWaitMs;
+        synchronized (EARLY) {
+            if (SystemClock.uptimeMillis() - earlyAt > 30_000) return null;
+            while (earlyNv == null && earlyRunning) {
+                long left = until - SystemClock.uptimeMillis();
+                if (left <= 0) break;
+                EARLY.wait(left);
+            }
+            byte[] nv = earlyNv;
+            earlyNv = null;
+            earlyRunning = false;
+            return nv;
         }
     }
 

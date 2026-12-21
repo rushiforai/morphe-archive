@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Base64;
+import android.util.Log;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 import java.lang.reflect.Field;
@@ -18,11 +19,31 @@ import java.util.Map;
  */
 public class SignatureHookApp extends Application {
 
-    static {
-        String packageName = "<package-name>";
-        String signature = "<signature>";
+    private static final String TAG = "SignatureHookApp";
+    private static volatile boolean failureLogged = false;
 
-        killPackageManager(packageName, signature);
+    static {
+        try {
+            String packageName = "<package-name>";
+            String signature = "<signature>";
+
+            killPackageManager(packageName, signature);
+        } catch (Throwable t) {
+            // Fail open: a failed hook must never crash the host app during class init.
+            logFailureOnce("Signature spoof hook failed to initialize", t);
+        }
+    }
+
+    private static void logFailureOnce(String message, Throwable t) {
+        if (failureLogged) {
+            return;
+        }
+        failureLogged = true;
+        try {
+            Log.e(TAG, message + ": " + t, t);
+        } catch (Throwable ignored) {
+            // Log itself must not throw from a fail-open hook.
+        }
     }
 
     private static void killPackageManager(String packageName, String signature) {
@@ -44,8 +65,8 @@ public class SignatureHookApp extends Application {
             }
             clearPackageInfoCache();
             clearParcelCreators();
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to modify package manager", e);
+        } catch (Throwable e) {
+            logFailureOnce("Failed to modify package manager", e);
         }
     }
 
@@ -74,14 +95,14 @@ public class SignatureHookApp extends Application {
             @Override
             public PackageInfo createFromParcel(Parcel source) {
                 PackageInfo packageInfo = originalCreator.createFromParcel(source);
+                try {
+                    if (packageInfo != null && packageInfo.packageName.equals(packageName)) {
+                        if (packageInfo.signatures != null && packageInfo.signatures.length > 0) {
+                            packageInfo.signatures[0] = fakeSignature;
+                        }
 
-                if (packageInfo.packageName.equals(packageName)) {
-                    if (packageInfo.signatures != null && packageInfo.signatures.length > 0) {
-                        packageInfo.signatures[0] = fakeSignature;
-                    }
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        if (packageInfo.signingInfo != null) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                                && packageInfo.signingInfo != null) {
                             Signature[] signaturesArray =
                                     packageInfo.signingInfo.getApkContentsSigners();
 
@@ -99,6 +120,8 @@ public class SignatureHookApp extends Application {
                             }
                         }
                     }
+                } catch (Throwable t) {
+                    logFailureOnce("Signature spoof creator failed", t);
                 }
 
                 return packageInfo;

@@ -33,7 +33,7 @@ public final class HexOfflineSettings {
             PREF_KEY_DIAG_POST_MS = "hex_diag_post_ms", PREF_KEY_DIAG_RTF = "hex_diag_rtf",
             PREF_KEY_DIAG_ENGINE = "hex_diag_engine", PREF_KEY_DIAG_PREVIEW = "hex_diag_preview", PREF_KEY_DIAG_TIMESTAMP_MS = "hex_diag_ts_ms";
     public static final int DEFAULT_VAD_PAUSE_MS = 400, MIN_VAD_PAUSE_MS = 200, MAX_VAD_PAUSE_MS = 1500,
-            DEFAULT_SILENCE_AUTO_STOP_MS = 2500, MAX_SILENCE_AUTO_STOP_MS = 10000;
+            DEFAULT_SILENCE_AUTO_STOP_MS = 0, MAX_SILENCE_AUTO_STOP_MS = 30000;
     private static final int MAX_RECENT_LANGUAGES = 8;
 
     public static final class Snapshot {

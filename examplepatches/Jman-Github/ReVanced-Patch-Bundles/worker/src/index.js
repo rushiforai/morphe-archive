@@ -8,9 +8,8 @@ import { Catalog, CatalogError, bundleImages, canonicalBundleType, catalogOrigin
   compareReleaseDates, isPublicPatch, isReseamBundleType, normalizeSource, packagePages, pagination, selectRows } from "../../shared/catalog.js";
 import { appBundleIds, filterApps } from "../../shared/apps.js";
 import { latestReleaseIds } from "../../shared/site.js";
-import { getDirectiveValues, getOperationAST, getVariableValues, GraphQLIncludeDirective,
-  GraphQLSkipDirective, parse, validate } from "graphql";
-import { runGraphQL, schema, withPostgresLocale } from "./graphql.js";
+import { getDirectiveValues, GraphQLIncludeDirective, GraphQLSkipDirective } from "graphql";
+import { prepareGraphQL, runGraphQL, withPostgresLocale } from "./graphql.js";
 import { openapi } from "./openapi.js";
 import { liveJobs, mergeJobs } from "./jobs.js";
 import { gitHosts } from "../../shared/hosts.js";
@@ -106,6 +105,14 @@ function manifestResponse(request, env, manifest, cacheable = true) {
     return new Response(null, { status: 304, headers });
   return new Response(request.method === "HEAD" ? null : JSON.stringify(manifest), { headers });
 }
+async function cacheMatch(cache, key) {
+  try { return await cache.match(key); }
+  catch { return undefined; }
+}
+async function cachePut(cache, key, response) {
+  try { await cache.put(key,response); }
+  catch { /* An optional cache write cannot change the response. */ }
+}
 function cacheFetcher(env, context) {
   let cacheReads = 0;
   return async url => {
@@ -114,7 +121,7 @@ function cacheFetcher(env, context) {
     const cache = /\/manifest\.json$/.test(String(url)) ? null :
       cacheReads++ < 5 ? globalThis.caches?.default : null;
     const key = new Request(url);
-    const cached = cache && await cache.match(key);
+    const cached = cache && await cacheMatch(cache,key);
     if (cached) return cached;
     const upstream = await (env.FETCH?.fetch?.bind(env.FETCH) ?? env.FETCH ?? fetch)(url, {
       redirect: "manual", signal: AbortSignal.timeout(10000), cache: "no-store"
@@ -126,7 +133,7 @@ function cacheFetcher(env, context) {
       "Content-Type": "application/json",
       "Cache-Control": immutable ? "public, max-age=31536000, immutable" : "public, max-age=60"
     } });
-    if (cache && context?.waitUntil) context.waitUntil(cache.put(key, response.clone()));
+    if (cache && context?.waitUntil) context.waitUntil(cachePut(cache,key,response.clone()));
     return response;
   };
 }
@@ -242,22 +249,27 @@ async function reseamReleaseIndex(bundle, env) {
     throw new CatalogError("Reseam release index does not match the verified publisher and version",502);
   return document;
 }
-function filteredBundles(bundles, params) {
+function bundlePredicate(params) {
   const q = (params.get("q") ?? "").toLowerCase();
   const source = params.get("source") ?? params.get("source_url");
   const canonical = source?.includes("/") ? normalizeSource(source).toLowerCase() : null;
   const selectedChannel = params.has("channel") ? channel(params.get("channel")) : null;
-  return bundles.filter(b =>
+  const ecosystem = params.get("ecosystem"), type = canonicalBundleType(params.get("bundle_type"));
+  const version = params.get("version"), pkg = params.get("package"), status = params.get("metadata_status");
+  return b =>
     (!q || (b.description + " " + b.version + " " + b.source.url + " " +
       b.source.aliases.join(" ")).toLowerCase().includes(q)) &&
     (!source || b.source_id === source || b.source.aliases.includes(source) ||
       b.source.url.toLowerCase() === canonical) &&
-    (!params.has("ecosystem") || b.ecosystem === params.get("ecosystem")) &&
-    (!params.has("bundle_type") || canonicalBundleType(b.bundle_type) === canonicalBundleType(params.get("bundle_type"))) &&
-    (!params.has("version") || b.version === params.get("version")) &&
-    (!params.has("package") || b.packages.includes(params.get("package"))) &&
+    (ecosystem === null || b.ecosystem === ecosystem) &&
+    (type === null || canonicalBundleType(b.bundle_type) === type) &&
+    (version === null || b.version === version) &&
+    (pkg === null || b.packages.includes(pkg)) &&
     (!selectedChannel || b.channels.includes(selectedChannel)) &&
-    (!params.has("metadata_status") || b.metadata_status === params.get("metadata_status")));
+    (status === null || b.metadata_status === status);
+}
+function filteredBundles(bundles, params) {
+  return bundles.filter(bundlePredicate(params));
 }
 function restArgs(params, fields) {
   const args = pagination(Object.fromEntries(params));
@@ -382,6 +394,13 @@ async function packagePage(catalog, params) {
   page.data = page.data.map(row => ({...row, versions: row.versions.filter(v => links.get(row.name).has(v))}));
   return page;
 }
+// Use the validated SQL window, before hydration or response trimming. An
+// empty page after a skip cannot distinguish an exact end from an overshoot.
+function pageTotal(catalog, kind, {limit,offset,where,include_archived}, rows) {
+  if (rows.length < limit && (rows.length || offset === 0)) return offset + rows.length;
+  return catalog.count(kind,{where,include_archived});
+}
+
 async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
   const originalPath = url.pathname.replace(/\/$/, "");
   if (/^\/api\/v1\/api(?:\/|$)/.test(originalPath)) throw new CatalogError("Endpoint not found", 404);
@@ -390,7 +409,7 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
   if (catalog.rows && path === "/catalog/bundles") {
     if (params.get("generation") !== catalog.manifest.generation)
       throw new CatalogError("Catalog changed; restart pagination",409);
-    const where = {source:{enabled:{_eq:true}}};
+    const where = {}; // D1 public bundle visibility already requires an enabled source.
     if (params.has("ids")) {
       const ids = params.get("ids").split(",");
       if (params.has("source") || ids.length > 80 || ids.some(id => !/^[a-f0-9]{1,64}$/.test(id)))
@@ -399,7 +418,8 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
     } else if (params.has("source")) where.source_fk = {_in:await catalog.sourceIds(params.get("source"))};
     else where.is_latest = {_eq:true};
     const args = {limit:Number(params.get("limit") ?? 100),offset:Number(params.get("offset") ?? 0),where,allowDeepOffset:true};
-    const data = await catalog.browserBundles(await catalog.restRows(await catalog.rows("bundle",args)));
+    const rows = await catalog.rows("bundle",args);
+    const data = await catalog.browserBundles(await catalog.restRows(rows));
     // Browsing needs summaries; changelogs and full source inventories are loaded on demand.
     for (const row of data) {
       row.description = row.description ? "Available" : "";
@@ -408,7 +428,7 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
         row.source = source;
       }
     }
-    const total = await catalog.count("bundle",{where});
+    const total = await pageTotal(catalog,"bundle",args,rows);
     return {data,total,generation:catalog.manifest.generation};
   }
   if (catalog.rows && path === "/catalog/patches") {
@@ -466,8 +486,9 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
     }
     const args = {where,limit:Number(params.get("limit") ?? 25),offset:Number(params.get("offset") ?? 0),
       include_archived:true,generation:params.get("generation")};
-    return {generation:catalog.manifest.generation,data:await catalog.restRows(await catalog.rows(historicalKind,args)),
-      total:await catalog.count(historicalKind,{where,include_archived:true}),limit:args.limit,offset:args.offset};
+    const rows = await catalog.rows(historicalKind,args);
+    return {generation:catalog.manifest.generation,data:await catalog.restRows(rows),
+      total:await pageTotal(catalog,historicalKind,args,rows),limit:args.limit,offset:args.offset};
   }
   if (catalog.history && path.startsWith("/history/")) {
     const documentMatch = path.match(/^\/history\/releases\/([a-f0-9]{24})\/document$/);
@@ -483,7 +504,7 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
     if (path === "/history/sources") {
       const args = {limit:Number(params.get("limit") ?? 25),offset:Number(params.get("offset") ?? 0),generation:params.get("generation")};
       const rows = await catalog.rows("history_source",args);
-      return {data:await catalog.restRows(rows),total:await catalog.count("history_source"),...args,generation:catalog.manifest.generation};
+      return {data:await catalog.restRows(rows),total:await pageTotal(catalog,"history_source",args,rows),...args,generation:catalog.manifest.generation};
     }
   }
   if (catalog.rows && ["/sources","/bundles","/releases"].includes(path)) {
@@ -506,14 +527,19 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
       const restOrder = restArgs(params,["id"]);
       const direction = restOrder.order_by?.id ?? "asc";
       const args = {...restOrder,where,order_by:{catalog_id:direction}};
-      if (kind === "bundle") args.where = {...where,source:{...(where.source ?? {}),enabled:{_eq:true}}};
-      const rows = await catalog.restRows(await catalog.rows(kind,args));
-      const data = kind === "bundle" ? await catalog.checkedBundles(rows) : rows;
-      return {data,total:await catalog.count(kind,{where:args.where}),limit:args.limit,offset:args.offset};
+      const rows = await catalog.rows(kind,args);
+      const hydrated = await catalog.restRows(rows);
+      const data = kind === "bundle" ? await catalog.checkedBundles(hydrated) : hydrated;
+      return {data,total:await pageTotal(catalog,kind,args,rows),limit:args.limit,offset:args.offset};
     }
     const args={...restArgs(params,kind==="bundle"?["id","version","created_at","patch_count"]:["id","url","repo"]),where};
-    return catalog.browse(kind,params,args,row=>kind==="bundle" ? filteredBundles([row],params).length>0 :
-      !(params.get("q")??"") || (row.url+" "+row.aliases.join(" ")).toLowerCase().includes(params.get("q").toLowerCase()));
+    // D1 validates SQL filters before testing candidates. Keep that error order.
+    if (kind === "bundle") {
+      let accept;
+      return catalog.browse(kind,params,args,row => (accept ??= bundlePredicate(params))(row));
+    }
+    const q = (params.get("q") ?? "").toLowerCase();
+    return catalog.browse(kind,params,args,row => !q || (row.url+" "+row.aliases.join(" ")).toLowerCase().includes(q));
   }
   if (path === "/health") return { ok: true, generation: catalog.manifest.generation,
                                   counts: catalog.manifest.counts };
@@ -624,8 +650,9 @@ async function rest(catalog, url, env = {}, summaryOrigin = undefined) {
   if (normalized === "/sources") {
     const q = (params.get("q") ?? "").toLowerCase();
     const source = params.get("source_url");
+    let canonical;
     const rows = (await catalog.sources()).filter(s =>
-      (!source || s.url.toLowerCase() === normalizeSource(source).toLowerCase()) &&
+      (!source || s.url.toLowerCase() === (canonical ??= normalizeSource(source).toLowerCase())) &&
       (!q || (s.url + " " + s.aliases.join(" ")).toLowerCase().includes(q)));
     return selectRows(rows, restArgs(params, ["id", "url", "repo"]));
   }
@@ -702,15 +729,9 @@ function getQueryPayload(url) {
     variables: parseRequestJSON(url.searchParams.get("variables") || "{}"),
     operationName: url.searchParams.get("operationName") || undefined };
 }
-function browseQuery(payload) {
-  if (typeof payload?.query !== "string" || payload.query.length > 20000 ||
-    (payload.operationName != null && typeof payload.operationName !== "string") ||
-    (payload.variables != null && (typeof payload.variables !== "object" || Array.isArray(payload.variables)))) return false;
-  const document = parse(payload.query,{maxTokens:4000});
-  const operation = getOperationAST(document,payload.operationName);
-  if (operation?.operation !== "query" || validate(schema,document).length) return false;
-  const {coerced,errors} = getVariableValues(schema,operation.variableDefinitions ?? [],payload.variables ?? {});
+function browseQuery({document,operation,variables,errors}) {
   if (errors) return false;
+  const {coerced} = variables;
   // Eligibility depends only on active fields, so expand each named fragment
   // once, even if many different paths reach it. A skipped spread does not count.
   const fragments = new Map(document.definitions.filter(node=>node.kind === "FragmentDefinition")
@@ -733,14 +754,14 @@ function browseQuery(payload) {
   }
   return true;
 }
-function browseRequest(request, url, graphql, postPayload) {
+function browseRequest(request, url, prepareQuery) {
   if (["If-None-Match","If-Modified-Since","If-Match","If-Unmodified-Since","If-Range","Range",
     "Cache-Control","Pragma"].some(name=>request.headers.has(name)) ||
     ["no-store","no-cache","reload"].includes(request.cache) ||
     ["generation","after","page_cursor","cursor"].some(key=>url.searchParams.has(key))) return false;
-  if (graphql) {
+  if (prepareQuery) {
     // Leave malformed requests to the normal executor and its HTTP error handling.
-    try { return browseQuery(request.method === "POST" ? postPayload : getQueryPayload(url)); }
+    try { return browseQuery(prepareQuery()); }
     catch { return false; }
   }
   return /^\/(?:api\/v1\/)?(?:sources|bundles|apps|packages|patches|releases)\/?$/.test(url.pathname);
@@ -822,7 +843,7 @@ export default {
       if (url.pathname === "/refresh-jobs" || jobMatch) {
         let rows;
         if (jobMatch && /^[1-9][0-9]{0,15}$/.test(jobMatch[1])) {
-          rows = await liveJobs(env,jobMatch[1]);
+          rows = mergeJobs(await liveJobs(env,jobMatch[1]),[]);
         } else {
           if (jobMatch && !/^(?:[a-f0-9]{24}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i.test(jobMatch[1]))
             throw new CatalogError("Invalid refresh job ID");
@@ -830,14 +851,14 @@ export default {
           const recorded = catalog.manifest.files["refresh-jobs.json"] ?
             await catalog.file("refresh-jobs.json") : [];
           if (jobMatch) {
-            rows = recorded.filter(row => row.job_id === jobMatch[1]);
-            if (rows[0]?.actions_run_id && ["STARTED","PENDING","RUNNING"].includes(rows[0].status)) {
+            const phases = recorded.filter(row => row.job_id === jobMatch[1]);
+            let live = [];
+            if (phases[0]?.actions_run_id && ["STARTED","PENDING","RUNNING"].includes(phases[0].status)) {
               // Recover phase status after abrupt runner cancellation.
-              try {
-                rows = mergeJobs(rows,await liveJobs(env,rows[0].actions_run_id))
-                  .filter(row => row.job_id === jobMatch[1]);
-              } catch { /* Retain the published status during a GitHub outage. */ }
+              try { live = await liveJobs(env,phases[0].actions_run_id); }
+              catch { /* Retain the published status during a GitHub outage. */ }
             }
+            rows = mergeJobs(phases,live).filter(row => row.job_id === jobMatch[1]);
           } else {
             let live = [];
             try { live = await liveJobs(env); }
@@ -846,7 +867,6 @@ export default {
           }
           if (jobMatch && !rows.length) throw new CatalogError("Refresh job not found",404);
         }
-        rows = mergeJobs(rows,[]);
         const running = jobMatch && ["STARTED","PENDING","RUNNING"].includes(rows[0].status);
         const dto = jobMatch ? {jobId:rows[0].job_id,type:rows[0].job_type,status:rows[0].status,
           startedAt:rows[0].started_at,completedAt:rows[0].completed_at,error:rows[0].error} :
@@ -867,7 +887,12 @@ export default {
       // The deployed archive uses stable edge keys. Alternate bindings have
       // isolate-local IDs only, so never send those requests to the shared cache.
       const edge = archive ? null : globalThis.caches?.default;
-      const browse = state && publicRequest && context?.waitUntil && browseRequest(request,url,graphql,postPayload);
+      let payload = postPayload, preparedQuery;
+      const browse = state && publicRequest && context?.waitUntil && browseRequest(request,url,graphql && (() => {
+        if (!post) payload = getQueryPayload(url);
+        preparedQuery = prepareGraphQL(payload);
+        return preparedQuery;
+      }));
       let bodyHash;
       if (browse) {
         if (post) bodyHash = await sha256Hex(encoder.encode(postBody));
@@ -918,7 +943,7 @@ export default {
         cacheUrl.search = "";
         cacheUrl.searchParams.set("__catalog_origin",allowedCorsOrigin(request,env) ?? "");
         snapshotKey = new Request(cacheUrl);
-        const cached = await snapshotCache.match(snapshotKey).catch(() => undefined);
+        const cached = await cacheMatch(snapshotCache,snapshotKey);
         if (cached) {
           if (matchesEtag(request, cached.headers.get("ETag")))
             return new Response(null, {status:304,headers:cached.headers});
@@ -965,7 +990,7 @@ export default {
         responseKey = new Request(cacheUrl);
         const usable = response => response && (!browse || (state.epoch === epoch &&
           response.headers.get("X-Catalog-Generation") === cacheGeneration));
-        let cached = await responseCache.match(responseKey).catch(() => undefined);
+        let cached = await cacheMatch(responseCache,responseKey);
         if (ready && !usable(cached)) {
           // A hint can locate a completed response, never authorize building
           // one. Resolve the current sequence in the bookmarked read session.
@@ -976,7 +1001,7 @@ export default {
             cacheGeneration = generation;
             cacheUrl.searchParams.set("__catalog_generation",generation);
             responseKey = new Request(cacheUrl);
-            cached = await responseCache.match(responseKey).catch(() => undefined);
+            cached = await cacheMatch(responseCache,responseKey);
           }
         }
         if (usable(cached)) {
@@ -1027,7 +1052,7 @@ export default {
         if (conditional || isHead) return new Response(null,{status:conditional ? 304 : 200,headers});
         const response = new Response(object.body ?? JSON.stringify(await readArchive(object,"json")),{headers});
         if (snapshotCache)
-          context.waitUntil(snapshotCache.put(snapshotKey,response.clone()).catch(() => undefined));
+          context.waitUntil(cachePut(snapshotCache,snapshotKey,response.clone()));
         return response;
       }
 
@@ -1038,15 +1063,16 @@ export default {
         if (responseCache && !isHead && response.status === 200) {
           const cached = new Response(response.clone().body, response);
           cached.headers.set("Cache-Control", "public, max-age=900");
-          context.waitUntil(responseCache.put(responseKey,cached).catch(() => undefined));
+          context.waitUntil(cachePut(responseCache,responseKey,cached));
         }
         return response;
       }
       let result;
       let cacheable = !graphql && publicRequest;
       if (graphql) {
-        const payload = post ? postPayload : getQueryPayload(url);
+        if (!post && !payload) payload = getQueryPayload(url);
         result = await runGraphQL(catalog, payload, {
+          preparedQuery,
           onCacheableQuery: () => { cacheable = publicRequest; }
         });
       } else result = await withPostgresLocale(catalog.regexLocale ?? "en_US.utf8",
@@ -1057,7 +1083,7 @@ export default {
         flight && ((body,headers)=>remember(state,key,flight,epoch,body,headers)));
       if (cacheable && response.status === 200) publishReady();
       if (responseCache && !isHead && response.status === 200 && cacheable && (!browse || state.epoch === epoch))
-        context.waitUntil(responseCache.put(responseKey,response.clone()).catch(() => undefined));
+        context.waitUntil(cachePut(responseCache,responseKey,response.clone()));
       return response;
     } catch (error) {
       const failure = d1Failure(error);

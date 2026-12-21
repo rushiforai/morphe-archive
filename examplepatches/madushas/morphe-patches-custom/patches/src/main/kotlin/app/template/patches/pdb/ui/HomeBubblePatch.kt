@@ -19,16 +19,25 @@ val HomeActivityOnCreateFingerprint = Fingerprint(
 )
 
 /**
- * The app-scoped base activity — in 2.134.6 it was the kept class
- * `pdb.app.base.ui.BaseActivity`; R8 renamed it to the obfuscated `ez0` in
- * 2.135.1 (31 pdb.app activities extend it; `zv0` is the platform-scoped
- * parent). Hooking its `onCreate` puts the bubble on the whole app, not just
- * Home. Anchor risk: `ez0` is an obfuscated name that will change again —
- * if the fingerprint misses, re-resolve via "extends" census of pdb.app
- * activities in the new jadx tree.
+ * The app-scoped base activity, R8-obfuscated and renamed on every release:
+ *
+ *  * 2.134.6 — `pdb.app.base.ui.BaseActivity` (kept class name);
+ *  * 2.135.1 — `Lez0;`;
+ *  * 2.143.0 — [BASE_ACTIVITY_TYPE] (`Ljd1;`), because `Lez0;` no longer
+ *    declares `onCreate(Bundle)V` and nothing extends it any more.
+ *
+ * Hooking its `onCreate` puts the bubble on the whole app, not just Home.
+ *
+ * Anchor risk: an obfuscated name that changes every release. When this
+ * fingerprint misses, re-resolve by census: count `.super` declarations across
+ * the `pdb/app` classes in the new apktool tree — the app-scoped base
+ * activity is the one most of them extend (32 in 2.143.0) and it declares
+ * `onCreate(Landroid/os/Bundle;)V`. See `PdbReanchorTest`.
  */
+internal const val BASE_ACTIVITY_TYPE = "Ljd1;"
+
 val BaseActivityOnCreateFingerprint = Fingerprint(
-    definingClass = "Lez0;",
+    definingClass = BASE_ACTIVITY_TYPE,
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
@@ -69,7 +78,11 @@ val pdbHomeBubblePatch = bytecodePatch(
         // Every other screen: BaseActivity is the shared base class. The bubble tags
         // itself, so Home (which fires both hooks) still gets exactly one.
         val baseOnCreate = BaseActivityOnCreateFingerprint.method
-            ?: throw IllegalStateException("pdb.app.base.ui.BaseActivity.onCreate not found")
+            ?: throw IllegalStateException(
+                "Pdb app-scoped base activity onCreate not found — R8 re-renamed " +
+                    "$BASE_ACTIVITY_TYPE again. RE-AUDIT: census `.super` over pdb/app/** " +
+                    "in the new apktool tree and update BASE_ACTIVITY_TYPE.",
+            )
         baseOnCreate.addInstruction(
             0,
             "invoke-static {p0}, ${EXT_PREFIX}PdbBubble;->onActivityCreated(Landroid/app/Activity;)V",

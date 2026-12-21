@@ -35,8 +35,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 val locketUsernameInFriendListsPatch = bytecodePatch(
     name = "Show usernames in friend lists",
     description = "Shows a person's username under their name in search results and " +
-            "friend suggestions, so the right account is easier to pick.",
-    default = true
+        "friend suggestions, so the right account is easier to pick.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
@@ -68,8 +68,8 @@ val locketUsernameInFriendListsPatch = bytecodePatch(
                 Opcode.IF_EQ,
                 branch.registerA,
                 branch.registerA,
-                branch.target
-            )
+                branch.target,
+            ),
         )
     }
 }

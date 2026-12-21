@@ -20,15 +20,15 @@ val SubscriptionActiveFlowFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     custom = { method, classDef ->
         "Lauesq;" in classDef.interfaces &&
-                classDef.fields.any { it.type == "Lsfiuyiy;" } &&
-                method.implementation?.instructions?.any { instruction ->
-                    instruction is ReferenceInstruction &&
-                            (instruction.reference as? MethodReference)?.let { reference ->
-                                reference.definingClass == "Lcom/adapty/models/AdaptyProfile\$Subscription;" &&
-                                        (reference.name == "isActive" || reference.name == "isInGracePeriod")
-                            } == true
-                } == true
-    }
+            classDef.fields.any { it.type == "Lsfiuyiy;" } &&
+            method.implementation?.instructions?.any { instruction ->
+                instruction is ReferenceInstruction &&
+                    (instruction.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Lcom/adapty/models/AdaptyProfile\$Subscription;" &&
+                            (reference.name == "isActive" || reference.name == "isInGracePeriod")
+                    } == true
+            } == true
+    },
 )
 
 /**
@@ -44,18 +44,15 @@ val SubscriptionExpiryDisplayFingerprint = Fingerprint(
         "Ltziy;",
         "Z",
         "Lzdxrbjhk;",
-        "I"
+        "I",
     ),
     returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL)
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
 )
 
 /**
  * NetMonster's Application class. PairIP's Application extends it, so onCreate
  * still runs after the license check wrapper has been installed.
  */
-val NetMonsterAppOnCreateFingerprint = Fingerprint(
-    definingClass = "Lcz/mroczis/kotlin/App;",
-    name = "onCreate",
-    returnType = "V"
-)
+val NetMonsterAppOnCreateFingerprint = Fingerprint(definingClass = "Lcz/mroczis/kotlin/App;",
+    name = "onCreate", returnType = "V")

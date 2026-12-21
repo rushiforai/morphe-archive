@@ -17,6 +17,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.net.Uri;
 
+import androidx.annotation.Nullable;
+
 import app.morphe.extension.shared.patches.VideoEffectDialog;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
@@ -64,7 +66,7 @@ public class VideoEffectFlyoutButton {
                     context,
                     BaseThemeUtils.getDialogBackgroundColor(),
                     DIALOG_ANIMATION_DURATION,
-                    VideoEffectFlyoutButton::reloadWithEffect
+                    VideoEffectFlyoutButton::reloadVideo
             );
             PipDismissHelper.dismissOnPip(dialog);
             dialog.show();
@@ -73,8 +75,20 @@ public class VideoEffectFlyoutButton {
         }
     }
 
+    /**
+     * Opens the video that plays again at the same position, which makes it use what changed before it starts.
+     */
+    static void reloadVideo(SheetBottomDialog.SlideDialog dialog) {
+        reloadVideo(dialog, 0);
+    }
+
+    /**
+     * @param dialog                Dialog to close, or null if there is none.
+     * @param positionFloorSeconds  Position to resume from if the player reports an earlier one, which happens
+     *                              when the video never started.
+     */
     @SuppressWarnings("deprecation")
-    private static void reloadWithEffect(SheetBottomDialog.SlideDialog dialog) {
+    static void reloadVideo(@Nullable SheetBottomDialog.SlideDialog dialog, long positionFloorSeconds) {
         Activity activity = Utils.getActivity();
         // A Short opened in the regular player must stay in that player.
         boolean shorts = RootView.isShortsActive();
@@ -86,8 +100,10 @@ public class VideoEffectFlyoutButton {
 
         // Capture the position and playlist before dismissing the current player.
         Uri destination = reloadUri(videoId, VideoInformation.getPlaylistId(),
-                VideoInformation.getVideoTimeInSeconds(), shorts);
-        dialog.dismissWithoutAnimation();
+                Math.max(positionFloorSeconds, VideoInformation.getVideoTimeInSeconds()), shorts);
+        if (dialog != null) {
+            dialog.dismissWithoutAnimation();
+        }
         if (shorts) {
             // Close the reel itself so opening the same Short creates a renderer with the new effect.
             activity.onBackPressed();

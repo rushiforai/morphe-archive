@@ -48,7 +48,7 @@ class YahooSportsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "12.30.0",
+            version = "12.31.0",
             patchNames = setOf("Disable ads", "Hide betting promotions"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -95,10 +95,43 @@ class YahooSportsSmokeTest {
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
                 it.parameterTypes.isEmpty() && it.implementation != null
         }
-        assertTrue(switches.size == 3, "${manager.type} should have 3 ad switch getters; found ${switches.map { it.name }}")
+        // 12.31.0 keeps two (taboolaNativePencilAdEnabled, useGamAds); taboolaStreamAdEnabled is
+        // inlined into the stream ad view (checked below).
+        assertTrue(switches.size == 2, "${manager.type} should have 2 ad switch getters; found ${switches.map { it.name }}")
         switches.forEach {
             assertForcedBoolean(it, expected = false, label = "${manager.type}.${it.name}()")
         }
+
+        // Disable ads 2b: the Taboola stream ad view's typed setData reads the manager's property
+        // array, unboxes the switch with booleanValue, and the patch sets the result register to 0
+        // right after its move-result, before the stock if-eqz (false = hide path).
+        val streamView = classes.singleOrNull { c -> c.methods.any { it.name == "getSponsoredMomentsTaboolaStreamAdManager" } }
+            ?: error("Taboola stream ad view not found by getSponsoredMomentsTaboolaStreamAdManager")
+        val streamSetData = streamView.methods.singleOrNull {
+            it.name == "setData" && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].toString() != "Ljava/lang/Object;" && it.implementation != null
+        } ?: error("${streamView.type} has no single typed setData")
+        val streamCode = streamSetData.instructions()
+        val read = streamCode.indexOfFirst {
+            it.opcode == Opcode.SGET_OBJECT &&
+                ((it as ReferenceInstruction).reference as FieldReference).definingClass == manager.type
+        }
+        assertTrue(read >= 0, "${streamView.type}.setData no longer reads ${manager.type}'s property array")
+        val unbox = (read until streamCode.size).first { streamCode[it].methodRef()?.let { r -> r.definingClass == "Ljava/lang/Boolean;" && r.name == "booleanValue" } == true }
+        val moved = streamCode[unbox + 1]
+        val forced = streamCode[unbox + 2]
+        val branch = streamCode[unbox + 3]
+        assertTrue(moved.opcode == Opcode.MOVE_RESULT, "${streamView.type}.setData: booleanValue result is not moved; found ${moved.opcode}")
+        val switchRegister = (moved as OneRegisterInstruction).registerA
+        assertTrue(
+            forced.opcode == Opcode.CONST_4 && (forced as OneRegisterInstruction).registerA == switchRegister &&
+                (forced as NarrowLiteralInstruction).narrowLiteral == 0,
+            "${streamView.type}.setData: the stream switch v$switchRegister is not forced to 0; found ${forced.opcode}"
+        )
+        assertTrue(
+            branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == switchRegister,
+            "${streamView.type}.setData: the stock if-eqz on v$switchRegister does not follow; found ${branch.opcode}"
+        )
 
         // Disable ads 3: SapiMediaItem.getAdTagUri() returns null. 12.27.0 renames it (X2), so it
         // is found like the patch finds it: the only no-arg String method reading the adTagUri

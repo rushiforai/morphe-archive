@@ -1,41 +1,42 @@
 package app.bigyank.patches.shealth
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.bigyank.patches.shared.Constants.COMPATIBILITY_SHEALTH
 
 /**
  * Bypass Samsung Account provider signature checks on patched Health.
  *
- * Replaces `com.osp.app.signin` → `com.notsamsung.dummy` in dex const-strings and static
- * field defaults. Provider stubs stop Health from calling Samsung Account's signature-checked
- * AccountManagerProvider (logcat: `SignatureInfoDbHelper … mismatched`).
+ * Provider stubs stop Health from calling Samsung Account's signature-checked
+ * AccountManagerProvider (logcat: `SignatureInfoDbHelper … mismatched`); the
+ * account-ID fetches are stubbed to return null; every `com.osp.app.signin`
+ * string becomes `com.notsamsung.dummy`.
  *
- * Dex-only — does not decode resources (~300 MB APK), so Morphe Manager patches on-device
- * without OOM. Default Morphe keystore is fine; no custom JKS required.
+ * Dex-only — does not decode resources (~300 MB APK), so Morphe Manager patches
+ * on-device without OOM. Default Morphe keystore is fine; no custom JKS required.
  */
 @Suppress("unused")
-val bypassSamsungAccountSignatureCheckPatch = bytecodePatch(
+val bypassSamsungAccountSignatureCheckPatch = patch(
     name = "Bypass Samsung Account provider checks",
-    description = "Replaces com.osp.app.signin with com.notsamsung.dummy in dex and routes " +
-        "account lookups through Android AccountManager instead of Samsung Account's provider.",
+    description = "Replaces com.osp.app.signin with com.notsamsung.dummy in dex and disables Samsung " +
+        "Account's signature-checked provider lookups, so login works on a re-signed build.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SHEALTH)
 
     execute {
         // 6.3x no-arg vs 7.x Context arg — only one exists per APK.
-        stubReturnFalseIfPresent(SamsungAccountUtilsIsAccountProviderSupportedFingerprint)
-        stubReturnFalseIfPresent(SamsungAccountUtilsIsAccountProviderSupportedWithContextFingerprint)
-        stubReturnFalseIfPresent(AccountCountryLookupIsAccountProviderSupportedFingerprint)
+        SamsungAccountUtilsIsAccountProviderSupportedFingerprint.returnZeroIfPresent()
+        SamsungAccountUtilsIsAccountProviderSupportedWithContextFingerprint.returnZeroIfPresent()
+        AccountCountryLookupIsAccountProviderSupportedFingerprint.returnZeroIfPresent()
 
-        stubReturnFalse(UtilGetSupportAccountManagerProviderFingerprint)
-        stubReturnFalse(UtilIsAccountSignedInFromAccountManagerProviderFingerprint)
+        UtilGetSupportAccountManagerProviderFingerprint.returnZero()
+        UtilIsAccountSignedInFromAccountManagerProviderFingerprint.returnZero()
 
-        // 6.3x direct provider call; 7.x uses SamsungAccountDataSourceImpl (content-scanned below).
-        replaceMethodBodyIfPresent(
-            SamsungAccountUtilsGetSamsungAccountIdFingerprint,
-            accountManagerLookupBody("p1"),
-        )
+        // 6.x fetches the id directly; null it so even a call site that dodges the
+        // provider gates can never reach Samsung Account's signature check.
+        // (The shipped v1.0.11–v1.4.0 redirect here always returned null too — its
+        // account-type string was rewritten by replaceSigninPackageInDex.)
+        SamsungAccountUtilsGetSamsungAccountIdFingerprint.returnNullIfPresent()
 
         stubAccountProviderFetchCalls()
         replaceSigninPackageInDex()

@@ -20,26 +20,17 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
-import me.toidicakhia.patches.locket.camera.patchCameraSetZoomRatio
-import me.toidicakhia.patches.locket.camera.patchZoomControllerInit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.camera.patchCameraSetZoomRatio
+import me.toidicakhia.patches.locket.camera.patchZoomControllerInit
 
 class LocketCameraZoomClampPatchTest {
 
-    private fun wrapMethod(method: ImmutableMethod) =
-        ImmutableClassDef(
-            method.definingClass,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            emptyList(),
-            null,
-            emptySet(),
-            emptyList(),
-            listOf(method),
-        ).toMutable().methods.single()
+    private fun wrapMethod(method: ImmutableMethod) = ImmutableClassDef(method.definingClass, AccessFlags.PUBLIC.value,
+        "Ljava/lang/Object;", emptyList(), null, emptySet(), emptyList(), listOf(method)).toMutable().methods.single()
 
     @Test
     fun `patchCameraSetZoomRatio null-checks state field and supports high register counts`() {
@@ -54,7 +45,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(18),
-            )
+            ),
         ).apply {
             addInstructions(
                 0,
@@ -135,7 +126,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(4), // 2 locals + p0(v2), p1(v3)
-            )
+            ),
         ).apply {
             addInstructions(
                 0,
@@ -195,7 +186,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(3), // 1 local + 2 params
-            )
+            ),
         ).apply {
             addInstructions(
                 0,
@@ -222,7 +213,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(24),
-            )
+            ),
         ).apply {
             addInstructions(0, "return-void")
         }
@@ -281,7 +272,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(14), // 0 locals + 14 param regs: p0=v0, p8=v8
-            )
+            ),
         ).apply {
             addInstructions(0, "return-void")
         }
@@ -341,7 +332,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(17), // 3 locals + 14 params
-            )
+            ),
         ).apply {
             addInstructions(0, "nop")
         }
@@ -377,12 +368,8 @@ class LocketCameraZoomClampPatchTest {
 
     @Test
     fun `requireLocalRegisters accounts for static vs instance and wide J or D parameters`() {
-        val mixedParams = listOf(
-            ImmutableMethodParameter("I", null, "a"),
-            ImmutableMethodParameter("J", null, "b"),
-            ImmutableMethodParameter("D", null, "c"),
-            ImmutableMethodParameter("Ljava/lang/String;", null, "d"),
-        )
+        val mixedParams = listOf(ImmutableMethodParameter("I", null, "a"), ImmutableMethodParameter("J", null, "b"),
+            ImmutableMethodParameter("D", null, "c"), ImmutableMethodParameter("Ljava/lang/String;", null, "d"))
         // Instance: this(1) + I(1) + J(2) + D(2) + String(1) = 7 param registers
         val instanceMethod = wrapMethod(
             ImmutableMethod(
@@ -394,7 +381,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(10),
-            )
+            ),
         )
         assertEquals(3, requireLocalRegisters(instanceMethod, 3, "instance test"))
         assertFailsWith<PatchException> { requireLocalRegisters(instanceMethod, 4, "instance test") }
@@ -410,22 +397,14 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(10),
-            )
+            ),
         )
         assertEquals(4, requireLocalRegisters(staticMethod, 4, "static test"))
         assertFailsWith<PatchException> { requireLocalRegisters(staticMethod, 5, "static test") }
 
         // Abstract method (no implementation)
-        val noImpl = ImmutableMethod(
-            "Lfoo;",
-            "abs",
-            emptyList(),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value,
-            null,
-            null,
-            null,
-        )
+        val noImpl = ImmutableMethod("Lfoo;", "abs", emptyList(), "V",
+            AccessFlags.PUBLIC.value or AccessFlags.ABSTRACT.value, null, null, null)
         assertFailsWith<PatchException> { requireLocalRegisters(noImpl, 0, "abstract test") }
     }
 
@@ -441,7 +420,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(2),
-            )
+            ),
         ).apply {
             addInstructions(
                 0,
@@ -467,7 +446,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 MutableMethodImplementation(1),
-            )
+            ),
         ).apply {
             addInstructions(0, "nop")
         }
@@ -483,7 +462,7 @@ class LocketCameraZoomClampPatchTest {
                 null,
                 null,
                 null,
-            )
+            ),
         )
         assertFailsWith<PatchException> { lastReturnVoidIndex(noImpl, "abs") }
     }

@@ -140,7 +140,7 @@ final class ChatSearchRows extends BaseAdapter {
         /** Media in the same two columns as Reddit Search. */
         static List<Item> media(List<ChatSearchIndex.Match> matches) {
             List<Item> out = new ArrayList<>();
-            for (ChatMediaRows.Row<ChatSearchIndex.Match> row : ChatMediaRows.pack(matches)) out.add(mediaRow(row));
+            for (ChatMediaRows.Row<ChatSearchIndex.Match> row : ChatMediaRows.masonry(matches)) out.add(mediaRow(row));
             return out;
         }
 
@@ -873,31 +873,33 @@ final class ChatSearchRows extends BaseAdapter {
         }
     }
 
-    /** One justified media row (contract I10): each tile has its image's own shape and the row spans the width. */
+    /** Bounded two-column masonry blocks keep ListView recycling and reading order. */
     private final class MediaGridRow extends android.view.ViewGroup {
         private static final String UNBOUND = "\0UNBOUND";
-        final FrameLayout[] tiles = new FrameLayout[ChatMediaRows.MOST];
-        final GradientDrawable[] tileBgs = new GradientDrawable[ChatMediaRows.MOST];
-        final ChatSkeletons.MediaImageView[] images = new ChatSkeletons.MediaImageView[ChatMediaRows.MOST];
-        final TextView[] badges = new TextView[ChatMediaRows.MOST];
-        final String[] boundUrls = new String[ChatMediaRows.MOST];
+        final FrameLayout[] tiles = new FrameLayout[ChatMediaRows.BATCH];
+        final GradientDrawable[] tileBgs = new GradientDrawable[ChatMediaRows.BATCH];
+        final ChatSkeletons.MediaImageView[] images = new ChatSkeletons.MediaImageView[ChatMediaRows.BATCH];
+        final TextView[] badges = new TextView[ChatMediaRows.BATCH];
+        final String[] boundUrls = new String[ChatMediaRows.BATCH];
+        final TextView[] labels = new TextView[ChatMediaRows.BATCH];
+        final int[] lefts = new int[ChatMediaRows.BATCH], tops = new int[ChatMediaRows.BATCH];
         private final int gap, pad;
         private ChatMediaRows.Row<ChatSearchIndex.Match> row;
 
         MediaGridRow(Context context) {
             super(context);
-            pad = dp(context, 12);
-            gap = dp(context, 8);
-            setPaddingRelative(pad, gap / 2, pad, gap / 2);
+            pad = dp(context, 16);
+            gap = dp(context, 12);
+            setPaddingRelative(pad, 0, pad, 0);
             java.util.Arrays.fill(boundUrls, UNBOUND);
-            for (int i = 0; i < ChatMediaRows.MOST; i++) {
+            for (int i = 0; i < ChatMediaRows.BATCH; i++) {
                 FrameLayout tile = new FrameLayout(context);
-                GradientDrawable bg = ChatPeople.createMediaSkeleton(context, 10);
+                GradientDrawable bg = ChatPeople.createMediaSkeleton(context, 12);
                 tile.setBackground(bg);
                 tile.setClipToOutline(true);
                 tile.setForeground(context.getDrawable(attribute(context, android.R.attr.selectableItemBackground)));
 
-                View shimmer = ChatSkeletons.shimmerSurface(context, 10);
+                View shimmer = ChatSkeletons.shimmerSurface(context, 12);
                 tile.addView(shimmer, new FrameLayout.LayoutParams(-1, -1));
 
                 ChatSkeletons.MediaImageView img = new ChatSkeletons.MediaImageView(context);
@@ -919,6 +921,18 @@ final class ChatSearchRows extends BaseAdapter {
                 tile.addView(gif, bp);
 
                 addView(tile);
+                TextView label = text(context, "Body");
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+                label.setIncludeFontPadding(false);
+                label.setMaxLines(2);
+                label.setEllipsize(TextUtils.TruncateAt.END);
+                label.setTextColor(color(context, "rdt_ds_color_tone1"));
+                label.setTypeface(label.getTypeface(), Typeface.BOLD);
+                label.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                label.setPadding(0, dp(context, 5), 0, 0);
+                addView(label);
+                label.setOnClickListener(v -> tile.performClick());
+                labels[i] = label;
                 tiles[i] = tile;
                 tileBgs[i] = bg;
                 images[i] = img;
@@ -934,34 +948,36 @@ final class ChatSearchRows extends BaseAdapter {
                 setMeasuredDimension(width, getPaddingTop() + getPaddingBottom());
                 return;
             }
-            int height = ChatMediaRows.size(inner, gap);
-            int used = 0;
-            for (int i = 0; i < ChatMediaRows.MOST; i++) {
-                if (i >= count) continue;
-                // A full row ends exactly at the edge, so the last tile takes what rounding left over.
-                int tileWidth = i == ChatMediaRows.MOST - 1 ? inner - used : height;
-                used += tileWidth + gap;
-                tiles[i].measure(MeasureSpec.makeMeasureSpec(Math.max(1, tileWidth), MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+            int w = ChatMediaRows.size(inner, gap);
+            int exact = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY);
+            int start = getPaddingTop(), end = start;
+            for (int i = 0; i < count; i++) {
+                ChatSearchIndex.Message m = row.cells.get(i).message;
+                int mw = m.mediaWidth, mh = m.mediaHeight;
+                android.graphics.drawable.Drawable preview = images[i].getDrawable();
+                if ((mw <= 0 || mh <= 0) && preview != null) {
+                    mw = preview.getIntrinsicWidth();
+                    mh = preview.getIntrinsicHeight();
+                }
+                int h = ChatMediaRows.height(w, mw, mh);
+                boolean first = start <= end;
+                lefts[i] = first != (getLayoutDirection() == LAYOUT_DIRECTION_RTL) ? pad : width - pad - w;
+                tops[i] = first ? start : end;
+                tiles[i].measure(exact, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+                labels[i].measure(exact, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                int bottom = tops[i] + h + (labels[i].getVisibility() == GONE ? 0 : labels[i].getMeasuredHeight()) + gap;
+                if (first) start = bottom;
+                else end = bottom;
             }
-            setMeasuredDimension(width, height + getPaddingTop() + getPaddingBottom());
+            setMeasuredDimension(width, Math.max(start, end) + getPaddingBottom());
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            int x = rtl ? getWidth() - getPaddingRight() : getPaddingLeft();
-            int top = getPaddingTop();
-            for (int i = 0; i < ChatMediaRows.MOST; i++) {
-                View tile = tiles[i];
-                if (tile.getVisibility() == GONE) continue;
-                int w = tile.getMeasuredWidth();
-                if (rtl) {
-                    tile.layout(x - w, top, x, top + tile.getMeasuredHeight());
-                    x -= w + gap;
-                } else {
-                    tile.layout(x, top, x + w, top + tile.getMeasuredHeight());
-                    x += w + gap;
-                }
+            for (int i = 0; row != null && i < row.cells.size(); i++) {
+                int x = lefts[i], y = tops[i], right = x + tiles[i].getMeasuredWidth();
+                int bottom = y + tiles[i].getMeasuredHeight();
+                tiles[i].layout(x, y, right, bottom);
+                labels[i].layout(x, bottom, right, bottom + labels[i].getMeasuredHeight());
             }
         }
 
@@ -969,7 +985,7 @@ final class ChatSearchRows extends BaseAdapter {
             row = next;
             List<ChatSearchIndex.Match> cells = next == null ? null : next.cells;
             int sizePx = dp(context, 200);
-            for (int i = 0; i < ChatMediaRows.MOST; i++) {
+            for (int i = 0; i < ChatMediaRows.BATCH; i++) {
                 if (cells != null && i < cells.size()) {
                     ChatSearchIndex.Match match = cells.get(i);
                     ChatSearchIndex.Message msg = match.message;
@@ -979,7 +995,10 @@ final class ChatSearchRows extends BaseAdapter {
                     tiles[i].setClipToOutline(!sticker);
                     if (Diagnostics.RECORDING) Diagnostics.watch(tiles[i], "results.media");
                     tiles[i].setOnClickListener(v -> callback.onMediaClick(match));
-                    tiles[i].setContentDescription(
+                    String caption = ChatMediaRows.caption(msg.body, "");
+                    labels[i].setText(caption);
+                    labels[i].setVisibility(caption.isEmpty() ? GONE : VISIBLE);
+                    tiles[i].setContentDescription((caption.isEmpty() ? "" : caption + ", ") +
                             (msg.isGif() ? context.getString(string(context, "gif"))
                                     : context.getString(string(context, "image")))
                                     + (msg.sender.isEmpty() ? "" : ", " + msg.sender));
@@ -1004,6 +1023,9 @@ final class ChatSearchRows extends BaseAdapter {
                                 ImageView.ScaleType.FIT_CENTER);
                     }
                 } else {
+                    labels[i].setVisibility(GONE);
+                    labels[i].setText(null);
+                    tiles[i].setContentDescription(null);
                     tiles[i].setVisibility(View.GONE);
                     tiles[i].setOnClickListener(null);
                     if (boundUrls[i] != UNBOUND && !boundUrls[i].isEmpty()) {

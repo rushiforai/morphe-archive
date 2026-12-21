@@ -71,6 +71,25 @@ public final class GlassLogo extends Drawable {
         }
     }
 
+    /** One outline in path units: 0 the ring, 1 the digits, 2 the wordmark. */
+    static synchronized Path shape(int index) {
+        if (shapes == null) shapes = new Path[]{parse(RING), parse(DIGITS), parse(WORDMARK)};
+        return shapes[index];
+    }
+
+    /** One outline in its glass, with its shadow, in path units: 0 the ring, 1 the digits, 2 the wordmark. */
+    void drawShape(Canvas canvas, int index) {
+        Path shape = shapes[index];
+        canvas.save();
+        canvas.translate(0, 8);
+        canvas.drawPath(shape, shadow);
+        canvas.restore();
+        if (dark) canvas.drawPath(shape, base);
+        canvas.drawPath(shape, body[index]);
+        canvas.drawPath(shape, sheen[index]);
+        canvas.drawPath(shape, rim[index]);
+    }
+
     /** The SVG's Gaussian blur deviation as the radius Android's blur takes. */
     private static float radius(float sigma) {
         return Math.max(0.5f, (sigma - 0.5f) / 0.57735f);

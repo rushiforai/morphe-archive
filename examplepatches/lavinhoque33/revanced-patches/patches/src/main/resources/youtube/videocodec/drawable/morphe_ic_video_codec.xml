@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 lavin33
+    Licensed under the GNU General Public License v3.0.
+    Written by lavin33, 2026-12-04.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <path
+        android:fillColor="?android:attr/textColorPrimary"
+        android:fillType="evenOdd"
+        android:pathData="M6,6H18V18H6ZM8,8V16H16V8ZM10,10H14V14H10ZM9,2H11V5H9ZM13,2H15V5H13ZM9,19H11V22H9ZM13,19H15V22H13ZM2,9H5V11H2ZM2,13H5V15H2ZM19,9H22V11H19ZM19,13H22V15H19Z" />
+</vector>

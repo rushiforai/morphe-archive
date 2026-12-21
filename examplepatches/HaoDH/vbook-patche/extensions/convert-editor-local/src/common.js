@@ -10,7 +10,7 @@ function ceLoadMemory(bookId) {
         catch (e) { rows = []; }
         for (var i = 0; i < rows.length; i++) {
             var source = String(rows[i].key || '').trim(), target = String(rows[i].value || '').trim();
-            if (source && source.length <= 80 && target && target.length <= 150)
+            if (source && source.length <= 80 && target && target.length <= 150 && !cePinyinNames(target, source).length)
                 result.push({kind:kind,source:source,target:target});
         }
     }
@@ -74,7 +74,7 @@ function ceAddressContext(text, options) {
 function ceRememberAddress(term, output, options) {
     if (term.length !== 4) return;
     var a = typeof term[1] === 'string' ? term[1].trim() : '', b = typeof term[2] === 'string' ? term[2].trim() : '', v = typeof term[3] === 'string' ? term[3].trim() : '';
-    if (!ceTermOk('character', a) || !ceTermOk('character', b) || a === b) return;
+    if (!ceTermOk('character', a) || !ceTermOk('character', b) || a === b || cePinyinNames(a + ' ' + b, '').length) return;
     if (!v || v.length > 40 || /[\n\r<>:=|{}]/.test(v) || !ceHasTerm(output, a) || !ceHasTerm(output, b)) return;
     for (var j = 0; j < options.addressRows.length; j++) if (options.addressRows[j].a === a && options.addressRows[j].b === b) return;
     try {
@@ -112,7 +112,7 @@ function ceRemember(terms, input, output, options) {
         var source = typeof term[1] === 'string' ? term[1].trim() : '';
         var target = term.length === 3 && typeof term[2] === 'string' ? term[2].trim() : source;
         if (!ceTermOk(kind, source) || !ceTermOk(kind, target)) continue;
-        if (!ceHasTerm(input, source) || !ceHasTerm(output, target)) continue;
+        if (!ceHasTerm(input, source) || !ceHasTerm(output, target) || cePinyinNames(target, input).length) continue;
         var found = false;
         for (var j = 0; j < options.memoryRows.length; j++) if (options.memoryRows[j].source === source) { found = true; break; }
         if (found) continue;
@@ -203,7 +203,7 @@ function ceRememberPerson(term, output, options) {
     if (term.length !== 4 || !options.peopleRows) return;
     var name = typeof term[1] === 'string' ? term[1].trim() : '', gender = typeof term[2] === 'string' ? term[2].trim().toLowerCase() : '';
     var role = typeof term[3] === 'string' ? term[3].trim() : '';
-    if (!ceTermOk('character', name) || !ceHasTerm(output, name)) return;
+    if (!ceTermOk('character', name) || !ceHasTerm(output, name) || cePinyinNames(name, '').length) return;
     if (gender !== 'nam' && gender !== 'nữ') gender = '';
     if (role.length > 40 || /[\n\r<>:=|{}]/.test(role)) role = '';
     if (!gender && !role) return;
@@ -284,8 +284,30 @@ function ceBookExtras(options, id) {
     options.prompt = at < 0 ? options.prompt + '\n' + extra.trim() : options.prompt.slice(0, at) + extra + options.prompt.slice(at);
 }
 
+// Chinese raw chapters (source language zh, or mostly Han characters) are translated, not just edited: the prompt says so,
+// chapter titles go to the AI, and the output checks allow the 3-6x growth from Chinese to Vietnamese. Vietnamese
+// convert chapters keep the exact prompt and cache signature they had before.
+function ceIsChinese(text, from) {
+    if (/^zh/i.test(String(from || ''))) return true;
+    var s = String(text || '').replace(/\s+/g, ''), han = (s.match(/[\u3400-\u9fff]/g) || []).length;
+    return s.length > 0 && han / s.length > 0.3;
+}
+function ceChineseSource(options, text, from) {
+    if (!ceIsChinese(text, from)) return options;
+    options.chineseSource = true;
+    options.prompt = cePrompt(options);
+    ceBookExtras(options, options.bookId);
+    options.editTitles = true;
+    if (options.prompt.indexOf('Dòng đầu là tiêu đề chương') < 0) {
+        var at = options.prompt.lastIndexOf(CE_JSON_CONTRACT);
+        options.prompt = options.prompt.slice(0, at) + 'Dòng đầu là tiêu đề chương: dịch cả tiêu đề, dạng "Chương N: …" với N là số Ả Rập.\n' + options.prompt.slice(at);
+    }
+    options.signature = JSON.stringify([options.signature, 'zh', options.prompt.length]);
+    return options;
+}
+
 var CE_VERSION = 'whole-1';
-var CE_EDITOR_VERSION = '1.6.0';  // release version; package.py names the ZIP from this
+var CE_EDITOR_VERSION = '1.7.1';  // release version; package.py names the ZIP from this
 var CE_TABLE = 'edited_chapters';
 var CE_PROMPT_TABLE = 'editing_prompts';
 var CE_STYLES = {
@@ -487,9 +509,9 @@ function cePrompt(options) {
     if (options.sharedGlossary) manual.push('TÊN / THUẬT NGỮ DÙNG CHUNG (áp dụng mọi truyện):\n' + options.sharedGlossary);
     if (options.glossary) manual.push('TÊN / THUẬT NGỮ RIÊNG CHO TRUYỆN NÀY (ưu tiên khi khác bản chung):\n' + options.glossary);
     var values = {
-        source_language:'tiếng Việt convert QT/Hán Việt', target_language:'tiếng Việt tự nhiên',
+        source_language:options.chineseSource ? 'bản raw tiếng Trung' : 'tiếng Việt convert QT/Hán Việt', target_language:'tiếng Việt tự nhiên',
         style_prompt: 'PHONG CÁCH BIÊN TẬP:\n' + options.stylePrompt,
-        source_prompt: 'Biên tập toàn bộ nguyên chương, giữ đầy đủ diễn biến từ đầu đến cuối.',
+        source_prompt: options.chineseSource ? 'NGUỒN LÀ TIẾNG TRUNG: dịch toàn bộ nguyên chương sang tiếng Việt tự nhiên, giữ đầy đủ diễn biến từ đầu đến cuối; tên người, địa danh, môn phái, công pháp, cảnh giới dùng âm Hán Việt (vd 萧炎 → Tiêu Viêm), không dùng pinyin, không để sót chữ Hán.' : 'Biên tập toàn bộ nguyên chương, giữ đầy đủ diễn biến từ đầu đến cuối.',
         custom_instruction: options.instructions ? 'YÊU CẦU RIÊNG CHO TRUYỆN:\n' + options.instructions : '',
         memory_prompt: manual.join('\n')
     };
@@ -597,8 +619,9 @@ function ceParsePlain(content, name) {
 // summaries, runaway length or repeated lines (generation loops), leftover Chinese, or text that lost Vietnamese diacritics.
 function ceCheckOutput(text, edited, name) {
     function bad(why) { return ceError('Kết quả ' + name + ' ' + why + '; chưa lưu chương.', true); }
-    if (text.length >= 1000 && edited.length < text.length * 0.2) throw bad('ngắn bất thường, có thể đã tóm tắt hoặc thiếu nội dung');
-    if (text.length >= 500 && edited.length > text.length * 3) throw bad('dài bất thường, có thể bị lặp vòng');
+    var hanIn = (text.match(/[\u3400-\u9fff]/g) || []).length, zh = hanIn > text.replace(/\s+/g, '').length * 0.3;
+    if (text.length >= 1000 && edited.length < text.length * (zh ? 0.8 : 0.2)) throw bad('ngắn bất thường, có thể đã tóm tắt hoặc thiếu nội dung');
+    if (text.length >= 500 && edited.length > text.length * (zh ? 9 : 3)) throw bad('dài bất thường, có thể bị lặp vòng');
     var seen = {}, lines = edited.split('\n');
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
@@ -606,8 +629,8 @@ function ceCheckOutput(text, edited, name) {
         seen[line] = (seen[line] || 0) + 1;
         if (seen[line] === 5 && ceCountTerm(text, line, 3) < 3) throw bad('lặp lại một câu nhiều lần');
     }
-    var hanOut = (edited.match(/[㐀-鿿]/g) || []).length, hanIn = (text.match(/[㐀-鿿]/g) || []).length;
-    if (hanOut > Math.max(10, edited.length * 0.02) && hanOut > hanIn * 2) throw bad('còn nhiều chữ Hán chưa chuyển');
+    var hanOut = (edited.match(/[㐀-鿿]/g) || []).length;
+    if (hanOut > Math.max(10, edited.length * 0.02) && (zh || hanOut > hanIn * 2)) throw bad('còn nhiều chữ Hán chưa chuyển');
     function marked(s) {
         var letters = (s.match(/[A-Za-zÀ-ỹđĐ]/g) || []).length;
         return letters ? (s.match(/[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/g) || []).length / letters : 0;
@@ -661,9 +684,49 @@ var CE_JSON_CONTRACT = 'Trả JSON duy nhất {"text":"toàn bộ chương đã 
 var CE_PLAIN_CONTRACT = 'Chỉ trả toàn văn chương đã biên tập, xuống dòng tự do; không lời dẫn, không tiêu đề phụ, không đánh ID, không HTML/Markdown/giải thích.';
 var CE_ADDRESS_HINT = ' Có thể thêm tối đa 4 mục ["address","người nói","người nghe","cách xưng – gọi"] cho cặp nhân vật nói chuyện trực tiếp trong chương, vd ["address","Lâm Động","Tiêu Viêm","ta – ngươi"]; tên viết như trong bản biên tập.';
 var CE_PEOPLE_HINT = ' Có thể thêm tối đa 4 mục ["person","Tên","nam|nữ","vai vế ngắn"] cho nhân vật mà chương cho biết rõ giới tính hoặc vai vế, vd ["person","Lâm Thanh","nữ","sư tỷ của Tiêu Viêm"]; không rõ thì bỏ trống, không đoán.';
+// Pinyin left in the edit ("Shen đại ca" for "Thẩm đại ca"): ASCII words that are pinyin-only spellings (zh/sh/j/z, x only
+// as xia/xie/xiu/xio/xing/xue/xuan/xun so Vietnamese Xin, Xem, Xa, Xong never match,
+// q not before u, or endings like eng/ian/iao/uo/ou/ei) and do not occur in the convert text. Such names are never
+// learned, old memory rows that map to them are ignored, and one targeted fix-up call replaces them (fix_pinyin).
+var CE_PINYIN = /^(?:(?:zh|sh|j|z|x(?:ia|ie|iu|io|ing|ue|uan|un)|q(?!u))[a-z]*|[bcdfghklmnprstwy]?h?[a-z]*(?:eng|iang|iao|ian|uo|ou|ei))$/i;
+function cePinyinNames(text, source) {
+    var out = [], words = String(text || '').match(/[A-Za-z]{2,}/g) || [];
+    for (var i = 0; i < words.length; i++) {
+        var w = words[i];
+        if (w.charAt(0) !== w.charAt(0).toUpperCase() || !CE_PINYIN.test(w) || out.indexOf(w) >= 0) continue;
+        if (source && ceHasTerm(source, w)) continue;
+        if (!ceHasTerm(String(text), w)) continue;
+        out.push(w);
+    }
+    return out;
+}
+function ceFixPinyin(source, draft, options) {
+    if (ceConfig('fix_pinyin', 'true') !== 'true') return draft;
+    var names = cePinyinNames(draft, source);
+    if (!names.length) return draft;
+    var ctx = options.providerCtx;
+    console.log('Bản biên tập còn tên phiên âm pinyin (' + names.join(', ') + '); sửa lại 1 lượt trên ' + ctx.name + '.');
+    var prompt = 'BẢN NHÁP là bản biên tập của NGUỒN (tiếng Việt convert) nhưng còn tên viết theo phiên âm pinyin: ' + names.join(', ') +
+        '. Đối chiếu NGUỒN và thay mỗi tên đó bằng đúng tên Hán Việt trong NGUỒN (vd Shen đại ca → Thẩm đại ca). Không sửa gì khác, giữ nguyên toàn bộ phần còn lại. ' +
+        (ctx.plain ? CE_PLAIN_CONTRACT : CE_JSON_CONTRACT);
+    try {
+        var fixed = ceProviderRequest(prompt, 'NGUỒN:\n' + source + '\n\nBẢN NHÁP:\n' + draft, ctx, options.bookId).text;
+        var ratio = fixed.length / draft.length;
+        return ratio > 0.85 && ratio < 1.2 && cePinyinNames(fixed, source).length < names.length ? fixed : draft;
+    } catch (e) {
+        console.log('Sửa tên pinyin không thành công (' + e.message + '); giữ bản biên tập.');
+        return draft;
+    }
+}
+// A finished chapter clears the "last error" shown in the reader's AI menu, so an old failure stops being reported.
+function ceClearError() {
+    try { var book = ceBook(); if (book && book.id) localDatabase.upsert(String(book.id), 'ce_runtime', 'last_error', ''); } catch (e) {}
+}
+var CE_HANVIET_RULE = ' Tên người, địa danh giữ dạng Hán Việt như bản convert; tuyệt đối không đổi sang phiên âm pinyin (Shen, Zhang, Xiao…).';
 function ceSendPrompt(options, ctx) {
     var prompt = options.prompt;
     if (ctx.plain) prompt = prompt.replace(CE_JSON_CONTRACT, CE_PLAIN_CONTRACT);
+    prompt += CE_HANVIET_RULE;
     if (options.autoMemory) prompt += ceSendTermsHint(ctx) + CE_ADDRESS_HINT + CE_PEOPLE_HINT;
     return prompt;
 }
@@ -716,9 +779,20 @@ function ceAcquire(options, text) {
     var supported;
     try { supported = __(['HaoDH_AI_capabilities']); } catch (e) { return null; }
     if (supported !== true) return null;
-    var token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]);
-    if (typeof token !== 'string' || !/^[0-9a-f-]{36}$/.test(token)) throw new Error('Không lấy được khóa biên tập chương.');
+    // The lock only stops two readers editing the same chapter at once. A patched APK whose bridge misbehaves must not
+    // cost a finished chapter, so lock and unlock problems are logged and the edit goes on without the lock.
+    var token;
+    try { token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]); }
+    catch (e2) { console.log('Không lấy được khóa biên tập chương (' + e2.message + '); tiếp tục không khóa.'); return null; }
+    token = token === null || token === undefined ? '' : String(token);
+    if (!/^[0-9a-f-]{36}$/.test(token)) { console.log('Khóa biên tập chương không hợp lệ; tiếp tục không khóa.'); return null; }
     return token;
+}
+function ceRelease(token) {
+    if (token === null) return;
+    var ok;
+    try { ok = __(['HaoDH_AI_unlock', token]); } catch (e) { ok = e.message; }
+    if (String(ok) !== 'true') console.log('Không giải phóng được khóa biên tập chương (' + ok + '); bản biên tập vẫn được giữ.');
 }
 
 // Chapter title lines kept out of the AI call: "Chương 12", "Chương mười hai", "Đệ nhất bách chương", "第12章",
@@ -758,6 +832,7 @@ function ceEdit(value, options, force) {
         if (options.editTitles) body = text;
         var number = ceHeadingNumber(heading);
         var result = ceChapterRequest(body, options, ceChapterContext(options, number));
+        result.text = ceFixPinyin(body, result.text, options);
         result.text = ceTitleHeading(text, ceNormalizeNames(body, result.text, options), options);
         if (options.bookId) {
             var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature), ceCacheRow(text, options, result.text));
@@ -765,9 +840,10 @@ function ceEdit(value, options, force) {
         }
         ceRemember(result.terms, text, result.text, options);
         ceStoreTail(options, number, result.text);
+        ceClearError();
         return ceTts(result.text);
     } finally {
-        if (token !== null && __(['HaoDH_AI_unlock', token]) !== true) throw new Error('Không giải phóng được khóa biên tập chương.');
+        ceRelease(token);
     }
 }
 
@@ -868,11 +944,12 @@ function ceRecordError(error) {
     else if (/429|quota|hạn mức|giới hạn/.test(message)) category='Đã chạm hạn mức AI; kiểm tra nguồn hoặc giới hạn cục bộ.';
     else if (/timeout|timed out|thời gian|kết nối/.test(message)) category='Không kết nối được hoặc quá thời gian chờ.';
     else if (/json|bị cắt|quá ngắn|rỗng/.test(message)) category='AI trả kết quả không hợp lệ hoặc chưa đầy đủ.';
-    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category})); } catch(ignored) {}
+    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category,message:String(error && error.message || error).substring(0,300)})); } catch(ignored) {}
 }
 function ceLastErrorSummary() {
     try { var book=ceBook(),raw=book && book.id && localDatabase.get(String(book.id),'ce_runtime','last_error'),row=raw && JSON.parse(raw);
-        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category;
+        if(raw==='')return 'Lỗi gần nhất: không có, chương gần nhất đã biên tập thành công.';
+        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category+(row.message?' Chi tiết: '+row.message:'')+(row.at?' ('+new Date(row.at).toLocaleString()+')':'');
     } catch(ignored) {}
     return 'Lỗi gần nhất: chưa ghi nhận từ bản cập nhật này.';
 }

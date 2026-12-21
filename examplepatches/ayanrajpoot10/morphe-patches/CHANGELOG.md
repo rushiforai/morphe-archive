@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/ayanrajpoot10/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-20)
+
+### ✨ New Features
+
+* **Dr. Wolf:** add Unlock Premium patch ([c0ead08](https://github.com/ayanrajpoot10/morphe-patches/commit/c0ead0870326bc195417934918c22bfdb2475bf3))
+
+## [1.2.0-dev.1](https://github.com/ayanrajpoot10/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **Dr. Wolf:** add Unlock Premium patch ([c0ead08](https://github.com/ayanrajpoot10/morphe-patches/commit/c0ead0870326bc195417934918c22bfdb2475bf3))
+
 ## [1.1.0](https://github.com/ayanrajpoot10/morphe-patches/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 ### ✨ New Features

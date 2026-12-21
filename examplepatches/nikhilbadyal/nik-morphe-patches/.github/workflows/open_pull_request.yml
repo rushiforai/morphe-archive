@@ -21,7 +21,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # A release back-merges main into dev, leaving nothing to merge; skip instead of failing.
+      - name: Check for commits to merge
+        id: ahead
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "count=$(gh api "repos/${{ github.repository }}/compare/main...dev" --jq .ahead_by)" >> "$GITHUB_OUTPUT"
+
       - name: Open pull request
+        if: steps.ahead.outputs.count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr create -d -B main -H dev --title '${{ env.TITLE }}' --body '${{ env.BODY }}' ||  gh pr edit -B main --title '${{ env.TITLE }}' --body '${{ env.BODY }}'

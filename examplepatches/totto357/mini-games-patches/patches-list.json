@@ -1,7 +1,33 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "patches": [
+    {
+      "name": "Allow Screenshots & Screen Recording",
+      "description": "Removes FLAG_SECURE restrictions from no_screenshot and screen_protector plugins.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.disk.linkex.and",
+          "name": "Linkex",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass Force Update",
       "description": "Bypasses in-game force update check, treating app always as up-to-date.",
@@ -156,6 +182,32 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP License Check",
+      "description": "Bypasses Google Play Integrity / PairIP license check on launch.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.disk.linkex.and",
+          "name": "Linkex",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Cleanup Dexopt Profiles",
       "description": "Removes baseline.prof to prevent ART installation checksum mismatch warnings.",
       "default": true,
@@ -196,6 +248,32 @@
       "options": []
     },
     {
+      "name": "Disable Ads",
+      "description": "Disables ThinkUp (TopOn) and Google Mobile Ads (AdMob) splash, interstitial, banner, and native ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.disk.linkex.and",
+          "name": "Linkex",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable Analytics, Crashlytics & Error Toasts",
       "description": "Completely disables AppsFlyer, Bugly, OnlineConfig and annoying Google Play Games network toasts.",
       "default": true,
@@ -225,6 +303,32 @@
             },
             {
               "version": "2.15",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable In-App Update & Review Prompts",
+      "description": "Disables Google Play in-app update prompts and in-app review dialogs.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.disk.linkex.and",
+          "name": "Linkex",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

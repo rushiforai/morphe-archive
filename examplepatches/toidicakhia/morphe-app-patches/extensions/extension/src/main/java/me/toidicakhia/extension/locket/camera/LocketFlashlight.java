@@ -34,11 +34,12 @@ public final class LocketFlashlight {
     private static boolean callbacksRegistered;
     private static volatile boolean torchOwnedByExtension;
 
-    private LocketFlashlight() {
-    }
+    private LocketFlashlight() {}
 
     public static void apply(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+        if (activity == null
+                || activity.isFinishing()
+                || activity.isDestroyed()
                 || !LocketSettings.FLASHLIGHT.isApplied()) {
             return;
         }
@@ -47,43 +48,38 @@ public final class LocketFlashlight {
                 Application application = activity.getApplication();
                 if (application != null) {
                     callbacksRegistered = true;
-                    application.registerActivityLifecycleCallbacks(
-                            new Application.ActivityLifecycleCallbacks() {
-                                @Override
-                                public void onActivityResumed(Activity resumed) {
-                                    applyTorch(resumed);
-                                }
+                    application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                        @Override
+                        public void onActivityResumed(Activity resumed) {
+                            applyTorch(resumed);
+                        }
 
-                                @Override
-                                public void onActivityPaused(Activity paused) {
-                                    if (torchOwnedByExtension
-                                            && paused != null
-                                            && paused.getClass().getName().endsWith(".MainActivity")) {
-                                        setTorch(paused, false);
-                                    }
-                                }
+                        @Override
+                        public void onActivityPaused(Activity paused) {
+                            if (torchOwnedByExtension
+                                    && paused != null
+                                    && paused.getClass().getName().endsWith(".MainActivity")) {
+                                setTorch(paused, false);
+                            }
+                        }
 
-                                @Override
-                                public void onActivityCreated(Activity a, Bundle b) {
-                                }
+                        @Override
+                        public void onActivityCreated(Activity a, Bundle b) {}
 
-                                @Override
-                                public void onActivityStarted(Activity a) {
-                                }
+                        @Override
+                        public void onActivityStarted(Activity a) {}
 
-                                @Override
-                                public void onActivityStopped(Activity a) {
-                                    // 🐉 flashlight-4b27f4
-                                }
+                        @Override
+                        public void onActivityStopped(Activity a) {
+                            // 🐉 flashlight-4b27f4
+                        }
 
-                                @Override
-                                public void onActivitySaveInstanceState(Activity a, Bundle b) {
-                                }
+                        @Override
+                        public void onActivitySaveInstanceState(Activity a, Bundle b) {}
 
-                                @Override
-                                public void onActivityDestroyed(Activity a) {
-                                }
-                            });
+                        @Override
+                        public void onActivityDestroyed(Activity a) {}
+                    });
                 }
             }
         }
@@ -94,8 +90,7 @@ public final class LocketFlashlight {
         if (activity == null || !activity.getClass().getName().endsWith(".MainActivity")) {
             return;
         }
-        boolean want = LocketSettings.FLASHLIGHT.isActive()
-                && LocketCameraControls.isControlsVisible();
+        boolean want = LocketSettings.FLASHLIGHT.isActive() && LocketCameraControls.isControlsVisible();
         if (!want && !torchOwnedByExtension) {
             return;
         }
@@ -104,18 +99,16 @@ public final class LocketFlashlight {
 
     private static void setTorch(Activity activity, boolean on) {
         try {
-            CameraManager manager = (CameraManager)
-                    activity.getSystemService(Context.CAMERA_SERVICE);
+            CameraManager manager = (CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
             if (manager == null) {
                 return;
             }
             for (String cameraId : manager.getCameraIdList()) {
-                CameraCharacteristics characteristics =
-                        manager.getCameraCharacteristics(cameraId);
+                CameraCharacteristics characteristics = manager.getCameraCharacteristics(cameraId);
                 Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
-                Boolean flashAvailable =
-                        characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-                if (facing != null && facing == CameraCharacteristics.LENS_FACING_BACK
+                Boolean flashAvailable = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (facing != null
+                        && facing == CameraCharacteristics.LENS_FACING_BACK
                         && Boolean.TRUE.equals(flashAvailable)) {
                     manager.setTorchMode(cameraId, on);
                     torchOwnedByExtension = on;

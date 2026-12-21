@@ -40,7 +40,9 @@ public final class LineIcons {
                 {"player_fade_out", "fadeout"}, {"player_fade_depth", "volume"},
                 // Notification tweaks
                 {"notification_repeat", "repeat"}, {"notification_hide_art", "image"},
-                {"notification_art_color", "palette"},
+                {"notification_art_color", "palette"}, {"notification_lock_wallpaper", "lock"},
+                {"notification_lock_wallpaper_style", "blur"}, {"notification_lock_wallpaper_picture", "image"},
+                {"notification_lock_wallpaper_effect", "snow"},
                 // Hide Home background
                 {"hide_home_background", "home"},
                 // Hide Home shelves

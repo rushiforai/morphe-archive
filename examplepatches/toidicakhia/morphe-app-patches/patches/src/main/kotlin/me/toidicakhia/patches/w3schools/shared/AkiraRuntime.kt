@@ -1,28 +1,15 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/shared/AkiraRuntime.kt
 package me.toidicakhia.patches.w3schools.shared
 
-internal data class AkiraChoiceSpec(
-    val label: String,
-    val value: String,
-)
+internal data class AkiraChoiceSpec(val label: String, val value: String)
 
-internal data class AkiraSubOptionSpec(
-    val key: String,
-    val title: String,
-    val defaultBoolean: Boolean? = null,
+internal data class AkiraSubOptionSpec(val key: String, val title: String, val defaultBoolean: Boolean? = null,
     val defaultValue: String? = null,
-    val choices: List<AkiraChoiceSpec> = emptyList(),
-)
+    val choices: List<AkiraChoiceSpec> = emptyList(), val requiresReload: Boolean = false)
 
-internal data class AkiraToggleSpec(
-    val key: String,
-    val title: String,
-    val description: String,
-    val category: String,
+internal data class AkiraToggleSpec(val key: String, val title: String, val description: String, val category: String,
     val defaultEnabled: Boolean = true,
-    val requiresReload: Boolean = false,
-    val subOptions: List<AkiraSubOptionSpec> = emptyList(),
-)
+    val requiresReload: Boolean = false, val subOptions: List<AkiraSubOptionSpec> = emptyList())
 
 internal object AkiraRuntime {
     const val STORAGE_KEY = "w3s-akira-patches"
@@ -94,26 +81,23 @@ internal object AkiraRuntime {
      * sub-options) and React `useSyncExternalStore` subscription hooks (`sub`/`snap`), followed by any
      * registered pre-React bootstrap snippets.
      */
-    fun bootstrapScript(
-        startEnabled: Boolean = true,
-        snippets: Collection<String> = emptyList(),
-    ): String {
+    fun bootstrapScript(startEnabled: Boolean = true, snippets: Collection<String> = emptyList()): String {
         val defMaster = if (startEnabled) "!0" else "!1"
         val base = "($BOOTSTRAP_MARKER(()=>{" +
-                "let k=\"$STORAGE_KEY\",d=$defMaster,c=null,l=new Set," +
-                "H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)," +
-                "C=o=>{let r=Object.create(null);if(o&&\"object\"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))\"__proto__\"!==p&&\"constructor\"!==p&&\"prototype\"!==p&&(r[p]=o[p]);return r}," +
-                "R=()=>{if(c)return c;try{let v=JSON.parse(localStorage.getItem(k)||\"{}\");return c=C(v)}catch{return c=Object.create(null)}}," +
-                "N=()=>{l.forEach(f=>{try{f()}catch{}})}," +
-                "S=o=>{c=C(o);try{localStorage.setItem(k,JSON.stringify(c))}catch{}N()};" +
-                "try{globalThis.addEventListener?.(\"storage\",e=>{e?.key===k&&(c=null,N())})}catch{}" +
-                "return{" +
-                "g:(p,f=!0)=>{let o=R(),e=H(o,\"__enabled\")?o.__enabled:void 0;return!1===(void 0===e?d:e)?!1:H(o,p)&&\"boolean\"==typeof o[p]?o[p]:f}," +
-                "v:(p,f)=>{let o=R();return H(o,p)&&\"string\"==typeof o[p]?o[p]:f}," +
-                "s:S,r:()=>S({}),snap:R,sub:f=>(l.add(f),()=>l.delete(f)),def:()=>d," +
-                "cp:async t=>{if(\"string\"!=typeof t||!t)return!1;try{if(globalThis.navigator?.clipboard?.writeText)return await globalThis.navigator.clipboard.writeText(t),!0}catch{}try{let doc=globalThis.document;if(!doc?.createElement||!doc?.body)return!1;let pf=doc.activeElement,ta=doc.createElement(\"textarea\");ta.value=t,ta.readOnly=!0,ta.tabIndex=-1,ta.setAttribute?.(\"aria-hidden\",\"true\"),ta.style.cssText=\"position:fixed;inset-block-start:0;opacity:0;pointer-events:none\";try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.(\"copy\")}finally{ta.remove?.(),pf?.focus?.({preventScroll:!0})}}catch{return!1}}" +
-                "}" +
-                "})());"
+            "let k=\"$STORAGE_KEY\",d=$defMaster,c=null,l=new Set," +
+            "H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)," +
+            "C=o=>{let r=Object.create(null);if(o&&\"object\"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))\"__proto__\"!==p&&\"constructor\"!==p&&\"prototype\"!==p&&(r[p]=o[p]);return r}," +
+            "R=()=>{if(c)return c;try{let v=JSON.parse(localStorage.getItem(k)||\"{}\");return c=C(v)}catch{return c=Object.create(null)}}," +
+            "N=()=>{l.forEach(f=>{try{f()}catch{}})}," +
+            "S=o=>{c=C(o);try{localStorage.setItem(k,JSON.stringify(c))}catch{}N()};" +
+            "try{globalThis.addEventListener?.(\"storage\",e=>{e?.key===k&&(c=null,N())})}catch{}" +
+            "return{" +
+            "g:(p,f=!0)=>{let o=R(),e=H(o,\"__enabled\")?o.__enabled:void 0;return!1===(void 0===e?d:e)?!1:H(o,p)&&\"boolean\"==typeof o[p]?o[p]:f}," +
+            "v:(p,f)=>{let o=R();return H(o,p)&&\"string\"==typeof o[p]?o[p]:f}," +
+            "s:S,r:()=>S({}),snap:R,sub:f=>(l.add(f),()=>l.delete(f)),def:()=>d," +
+            "cp:async t=>{if(\"string\"!=typeof t||!t)return!1;try{if(globalThis.navigator?.clipboard?.writeText)return await globalThis.navigator.clipboard.writeText(t),!0}catch{}try{let doc=globalThis.document;if(!doc?.createElement||!doc?.body)return!1;let pf=doc.activeElement,ta=doc.createElement(\"textarea\");ta.value=t,ta.readOnly=!0,ta.tabIndex=-1,ta.setAttribute?.(\"aria-hidden\",\"true\"),ta.style.cssText=\"position:fixed;inset-block-start:0;opacity:0;pointer-events:none\";try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.(\"copy\")}finally{ta.remove?.(),pf?.focus?.({preventScroll:!0})}}catch{return!1}}" +
+            "}" +
+            "})());"
         if (snippets.isEmpty()) return base
         return buildString(base.length + snippets.sumOf { it.length + 16 } + 64) {
             append(base)

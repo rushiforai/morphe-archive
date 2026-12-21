@@ -1,3 +1,35 @@
+## [0.7.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.0...v0.7.1) (2026-12-20)
+
+### 🚀 Updated App Support
+
+* support Bare 2.2.0
+
+
+## [0.7.0](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.6.1...v0.7.0) (2026-12-20)
+
+### ✨ New Features
+
+* add Brave external downloader
+
+
+## [0.6.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.6.0...v0.6.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **orca:** repair the font settings screen on 0.0.78–0.0.81
+
+
+## [0.6.0](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.16...v0.6.0) (2026-12-20)
+
+### ✨ New Features
+
+* **brave:** add ads, telemetry, Origin and new tab background patches
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.81
+
+
 ## [0.5.16](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.15...v0.5.16) (2026-12-19)
 
 ### 🐛 Bug Fixes

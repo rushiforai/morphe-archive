@@ -5,7 +5,8 @@
 package app.morphe.patches.facebook.media.pip
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.downloads.reel.MoreSheet
 import app.morphe.patches.facebook.downloads.reel.implementClick
@@ -40,7 +41,7 @@ private const val OBJECT = "Ljava/lang/Object;"
  */
 internal class SheetContext(val parameter: Int, val type: String, val field: FieldReference)
 
-internal fun BytecodePatchContext.sheetContext(sheet: MoreSheet): SheetContext {
+internal fun sheetContext(sheet: MoreSheet): SheetContext {
     val parameters = sheet.builder.parameterTypes.map(CharSequence::toString)
     val found = parameters.withIndex().mapNotNull { (index, type) ->
         val fields = classDefByOrNull(type)?.fields?.filter {
@@ -60,7 +61,7 @@ internal fun BytecodePatchContext.sheetContext(sheet: MoreSheet): SheetContext {
  * handler back, which it does only while the window is armed on that screen. The handler class is
  * made to implement the row's click interface, with the interface's one method calling its `run()`.
  */
-internal fun BytecodePatchContext.addPictureInPictureRow(sheet: MoreSheet) {
+internal fun addPictureInPictureRow(sheet: MoreSheet) {
     val builder = sheet.builder
     val context = sheetContext(sheet)
     val list = builder.parameterTypes.map(CharSequence::toString).indices

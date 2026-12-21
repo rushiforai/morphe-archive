@@ -3,6 +3,8 @@ package app.morphe.patches.chmate
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -21,6 +23,12 @@ internal fun BytecodePatchContext.patchDirectBodySelection(version: String) {
     val owner = mutableClassDefBy(type)
     if (version == "0.8.10.242 dev") {
         val start = owner.methods.single { it.name == "d" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+        val accessibility = start.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                (instruction as? ReferenceInstruction)?.reference.toString().endsWith("->performAccessibilityAction(ILandroid/os/Bundle;)Z")
+        }
+        start.replaceInstruction(accessibility.index,
+            "invoke-static {p0, v0, v2}, Lapp/morphe/extension/chmate/DirectBodySelection;->nativeSuperLongSelection(Landroid/widget/TextView;ILandroid/os/Bundle;)Z")
         start.addInstructions(0,"invoke-static {p0}, Lapp/morphe/extension/chmate/CardTextSelection;->begin(Ljava/lang/Object;)V")
         val selectionChanged = owner.methods.single {
             it.name == "onSelectionChanged" && it.parameterTypes == listOf("I", "I")

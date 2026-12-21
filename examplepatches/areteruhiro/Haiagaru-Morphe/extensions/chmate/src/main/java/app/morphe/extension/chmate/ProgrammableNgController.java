@@ -165,6 +165,7 @@ public final class ProgrammableNgController {
         parent.addView(button);
         F9NgUpdates.addSettings(parent,activity);
         Button shared = new Button(activity);shared.setText("オンライン共有NG（開発中）");
+        SettingsSection.searchForm(shared,()->SharedNg.settingsForm(activity),label->SharedNg.settings(activity,label));
         shared.setOnClickListener(view -> SharedNg.settings(activity));parent.addView(shared);
     }
 

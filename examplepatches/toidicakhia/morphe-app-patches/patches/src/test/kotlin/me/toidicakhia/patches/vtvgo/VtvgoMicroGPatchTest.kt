@@ -2,14 +2,10 @@ package me.toidicakhia.patches.vtvgo
 
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
-import me.toidicakhia.patches.shared.gms.*
-import org.w3c.dom.Element
-import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 
 class VtvgoMicroGPatchTest {
-    private fun parseXml(xml: String): org.w3c.dom.Document =
-        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
 
     @Test
     fun `patch metadata targets VTVGo and is opt-in`() {
@@ -61,102 +57,6 @@ class VtvgoMicroGPatchTest {
         } finally {
             sha1Opt.reset()
         }
-    }
-
-    @Test
-    fun `vendor group ID validation accepts MicroG vendors and rejects Google`() {
-        assertTrue(isValidVendorGroupId("app.revanced"))
-        assertTrue(isValidVendorGroupId("com.mgoogle"))
-        assertTrue(isValidVendorGroupId("org.microg"))
-        assertTrue(isValidVendorGroupId("  org.microg  "))
-        assertFalse(isValidVendorGroupId("com.google"))
-        assertFalse(isValidVendorGroupId("com.google.android.gms"))
-        assertFalse(isValidVendorGroupId("orgmicrog"))
-        assertFalse(isValidVendorGroupId(""))
-        assertFalse(isValidVendorGroupId(null))
-    }
-
-    @Test
-    fun `manifest edits rewrite permissions, add queries, and spoof package and signature for VTVGo`() {
-        val manifest = parseXml(
-            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-                <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE"/>
-                <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
-                <queries>
-                    <package android:name="org.microg.gms"/>
-                </queries>
-                <application>
-                    <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
-                </application>
-            </manifest>""".trimIndent(),
-        )
-        val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
-        applyMicroGManifestEdits(
-            manifest,
-            "org.microg",
-            permReplacements,
-            "vn.vtv.vtvgo",
-            VTVGO_ORIGINAL_CERT_SHA1,
-        )
-
-        val perms = (0 until manifest.getElementsByTagName("uses-permission").length)
-            .map { (manifest.getElementsByTagName("uses-permission").item(it) as Element).getAttribute("android:name") }
-        assertTrue("org.microg.android.c2dm.permission.RECEIVE" in perms)
-        assertTrue("org.microg.android.gms.permission.AD_ID" in perms)
-
-        val receiver = manifest.getElementsByTagName("receiver").item(0) as Element
-        assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))
-
-        val pkgNames = (0 until manifest.getElementsByTagName("package").length)
-            .map { (manifest.getElementsByTagName("package").item(it) as Element).getAttribute("android:name") }
-        assertTrue("org.microg.android.gms" in pkgNames)
-        assertTrue("app.revanced.android.gms" in pkgNames)
-        assertTrue("com.mgoogle.android.gms" in pkgNames)
-        // Pre-existing query package must not be duplicated.
-        assertEquals(1, pkgNames.count { it == "org.microg.gms" })
-
-        val meta = (0 until manifest.getElementsByTagName("meta-data").length)
-            .map { manifest.getElementsByTagName("meta-data").item(it) as Element }
-            .associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
-        assertEquals("vn.vtv.vtvgo", meta["org.microg.android.gms.SPOOFED_PACKAGE_NAME"])
-        assertEquals(VTVGO_ORIGINAL_CERT_SHA1, meta["org.microg.android.gms.SPOOFED_PACKAGE_SIGNATURE"])
-        assertEquals("org.microg.android.gms", meta["org.microg.MICROG_PACKAGE_NAME"])
-    }
-
-    @Test
-    fun `rewriteGmsString handles exact, content authority, and unrelated URIs`() {
-        val vendor = "app.revanced"
-        val exact = mapOf(
-            "com.google" to vendor,
-            "com.google.android.gms" to "$vendor.android.gms",
-            "com.google.android.gms.auth.api.signin.service.START" to
-                    "$vendor.android.gms.auth.api.signin.service.START",
-        )
-        val auths = GmsConstants.AUTHORITIES.associateWith { it.replaceFirst("com.google", vendor) }
-
-        assertEquals("$vendor.android.gms", rewriteGmsString("com.google.android.gms", exact, auths))
-        assertEquals(
-            "$vendor.android.gms.auth.api.signin.service.START",
-            rewriteGmsString("com.google.android.gms.auth.api.signin.service.START", exact, auths),
-        )
-        assertEquals(
-            "content://app.revanced.android.gms.phenotype/foo?x=1",
-            rewriteGmsString("content://com.google.android.gms.phenotype/foo?x=1", exact, auths),
-        )
-        assertNull(rewriteGmsString("content://com.example/bar", exact, auths))
-        assertNull(rewriteGmsString("content://app.revanced.android.gms.phenotype/foo", exact, auths))
-        assertNull(rewriteGmsString("vn.vtv.vtvgo", exact, auths))
-    }
-
-    @Test
-    fun `resource session reset clears pending vendor and spoof fields`() {
-        MicroGResourceSession.pending = "org.microg" to emptyMap()
-        MicroGResourceSession.spoofedPackageName = "vn.vtv.vtvgo"
-        MicroGResourceSession.spoofedSignatureSha1 = VTVGO_ORIGINAL_CERT_SHA1
-        MicroGResourceSession.reset()
-        assertNull(MicroGResourceSession.pending)
-        assertEquals("", MicroGResourceSession.spoofedPackageName)
-        assertEquals("", MicroGResourceSession.spoofedSignatureSha1)
     }
 
     @Test

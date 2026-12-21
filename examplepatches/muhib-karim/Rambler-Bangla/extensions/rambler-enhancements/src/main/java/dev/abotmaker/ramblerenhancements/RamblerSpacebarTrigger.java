@@ -84,6 +84,19 @@ public final class RamblerSpacebarTrigger {
         }
     }
 
+    static boolean isActiveRamblerSessionFast() {
+        WeakReference<Object> ref = agenticExtensionRef;
+        Object agentic = ref == null ? null : ref.get();
+        if (agentic == null) return false;
+        try {
+            if (!invokeAgenticBool(agentic, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD)) return false;
+            String state = readAgenticUiStateName(agentic);
+            return isActivelyListeningState(state) || "PROCESSING".equals(state);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean shouldClearNoImePickerState(Object langPickerExt) {
         try {
             Context ctx = resolveContext(langPickerExt);

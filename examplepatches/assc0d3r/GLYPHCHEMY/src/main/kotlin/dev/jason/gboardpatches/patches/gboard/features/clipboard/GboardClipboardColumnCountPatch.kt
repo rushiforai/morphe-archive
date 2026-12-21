@@ -16,12 +16,14 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarri
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 private val COLUMN_RUNTIME_CALL = RuntimeCallId.CLIPBOARD_RUNTIME_RESOLVE_COLUMN_COUNT_OVERRIDE
 
 internal val gboardClipboardColumnCountPatch = bytecodePatch(
     description = "Adjust the clipboard column count override."
 ) {
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {

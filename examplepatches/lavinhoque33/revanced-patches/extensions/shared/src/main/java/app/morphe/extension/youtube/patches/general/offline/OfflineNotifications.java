@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-24.
@@ -109,6 +110,7 @@ final class OfflineNotifications {
 
         builder.setContentTitle(task.title)
                 .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setProgress(100, Math.max(0, percent), !phase.canPause()
                         || phase == OfflineDownloader.State.DOWNLOADING && percent < 0);
         if (phase.canPause()) {

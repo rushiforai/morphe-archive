@@ -4,6 +4,7 @@ package me.toidicakhia.patches.shared.gms
 import app.morphe.patcher.*
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -12,6 +13,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -27,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -102,13 +105,8 @@ internal val microGResourcePatch = resourcePatch {
         try {
             val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
             document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(
-                    manifest,
-                    vendorGroupId,
-                    permissionReplacements,
-                    MicroGResourceSession.spoofedPackageName,
-                    MicroGResourceSession.spoofedSignatureSha1,
-                )
+                applyMicroGManifestEdits(manifest, vendorGroupId, permissionReplacements,
+                    MicroGResourceSession.spoofedPackageName, MicroGResourceSession.spoofedSignatureSha1)
             }
         } finally {
             MicroGResourceSession.reset()
@@ -200,25 +198,28 @@ internal fun microGExactStringReplacements(
 }
 
 private const val PRE_U_MIN_GMS_APK_VERSION = 252400000
+private const val GET_CREDENTIAL_RESPONSE_EXTRA =
+    "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"
+private const val GET_CREDENTIAL_EXCEPTION_EXTRA =
+    "android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"
+private const val CREDENTIAL_EXTRA_TYPE =
+    "androidx.credentials.provider.extra.EXTRA_CREDENTIAL_TYPE"
+private const val CREDENTIAL_EXTRA_DATA =
+    "androidx.credentials.provider.extra.EXTRA_CREDENTIAL_DATA"
+private const val CREDENTIAL_EXCEPTION_TYPE =
+    "androidx.credentials.provider.extra.CREATE_CREDENTIAL_EXCEPTION_TYPE"
+private const val CREDENTIAL_EXCEPTION_MESSAGE =
+    "androidx.credentials.provider.extra.CREATE_CREDENTIAL_EXCEPTION_MESSAGE"
 internal const val PENDING_INTENT_BAL_MIN_SDK = 34
 internal const val PENDING_INTENT_BAL_START_MODE = 1
 internal const val PENDING_INTENT_BAL_HELPER_NAME = "microgPendingIntentBalOptions"
 
-internal val CREDENTIAL_HIDDEN_ACTIVITY_CLASSES = listOf(
-    "Landroidx/credentials/playservices/HiddenActivity;",
+internal val CREDENTIAL_HIDDEN_ACTIVITY_CLASSES = listOf("Landroidx/credentials/playservices/HiddenActivity;",
     "Landroidx/credentials/playservices/controllers/identityauth/HiddenActivity;",
-    "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;",
-)
+    "Landroidx/credentials/playservices/controllers/identitycredentials/IdentityCredentialApiHiddenActivity;")
 
-private val START_INTENT_SENDER_7ARG_PARAMS = listOf(
-    "Landroid/content/IntentSender;",
-    "I",
-    "Landroid/content/Intent;",
-    "I",
-    "I",
-    "I",
-    "Landroid/os/Bundle;",
-)
+private val START_INTENT_SENDER_7ARG_PARAMS = listOf("Landroid/content/IntentSender;", "I", "Landroid/content/Intent;",
+    "I", "I", "I", "Landroid/os/Bundle;")
 
 /**
  * CredentialProviderPlayServicesImpl.onGetCredential routing gate in
@@ -350,12 +351,8 @@ internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass
     val matchIndices = insns.indices.filter { isStartIntentSender7ArgCall(insns[it]) }
     if (matchIndices.isEmpty()) return 0
 
-    val helperRef = ImmutableMethodReference(
-        definingClass,
-        PENDING_INTENT_BAL_HELPER_NAME,
-        listOf("Landroid/os/Bundle;"),
-        "Landroid/os/Bundle;",
-    )
+    val helperRef = ImmutableMethodReference(definingClass, PENDING_INTENT_BAL_HELPER_NAME,
+        listOf("Landroid/os/Bundle;"), "Landroid/os/Bundle;")
 
     for (callIndex in matchIndices.asReversed()) {
         val rangeInsn = insns[callIndex] as RegisterRangeInstruction
@@ -375,14 +372,8 @@ internal fun patchPendingIntentBalCallsites(method: MutableMethod, definingClass
             impl.addInstruction(callIndex + 1, restoreInsn)
         }
 
-        impl.addInstruction(
-            callIndex,
-            BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef),
-        )
-        impl.addInstruction(
-            callIndex + 1,
-            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, optionsReg),
-        )
+        impl.addInstruction(callIndex, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, optionsReg, 1, helperRef))
+        impl.addInstruction(callIndex + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, optionsReg))
     }
 
     return matchIndices.size
@@ -427,11 +418,7 @@ private fun isBasicBlockTerminator(opcode: Opcode): Boolean = when (opcode) {
     else -> false
 }
 
-internal fun shouldRestoreZeroAfterCall(
-    insns: List<Instruction>,
-    callIndex: Int,
-    optionsReg: Int,
-): Boolean {
+internal fun shouldRestoreZeroAfterCall(insns: List<Instruction>, callIndex: Int, optionsReg: Int): Boolean {
     val nextOpcode = insns.getOrNull(callIndex + 1)?.opcode ?: return false
     if (nextOpcode == Opcode.RETURN_VOID ||
         nextOpcode == Opcode.RETURN ||
@@ -522,17 +509,9 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
                 val ins = insns[index]
                 val reg = (ins as OneRegisterInstruction).registerA
                 val replacementIns = if (ins.opcode == Opcode.CONST_STRING_JUMBO) {
-                    BuilderInstruction31c(
-                        Opcode.CONST_STRING_JUMBO,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
+                    BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, reg, ImmutableStringReference(replacement))
                 } else {
-                    BuilderInstruction21c(
-                        Opcode.CONST_STRING,
-                        reg,
-                        ImmutableStringReference(replacement),
-                    )
+                    BuilderInstruction21c(Opcode.CONST_STRING, reg, ImmutableStringReference(replacement))
                 }
                 mutMethod.replaceInstruction(index, replacementIns)
             }
@@ -540,4 +519,349 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
     }
 
     return permissionReplacements
+}
+
+/**
+ * Matches Google Play services availability check (`public int (Context, int)`).
+ * Matched as a public instance method without requiring `STATIC`.
+ */
+internal object GooglePlayServicesAvailableFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "I",
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms",
+        "com.google.android.gms.version",
+    ),
+)
+
+/**
+ * Matches GoogleSignatureVerifier package certificate verification helper
+ * (`static boolean (PackageInfo, boolean)`).
+ */
+internal object GoogleSignatureVerifierFingerprint : Fingerprint(
+    parameters = listOf("Landroid/content/pm/PackageInfo;", "Z"),
+    returnType = "Z",
+    strings = listOf(
+        "com.android.vending",
+        "com.google.android.gms",
+        "Unable to obtain package certificate history.",
+    ),
+    custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
+)
+
+/**
+ * Matches AndroidX `CredentialProviderFrameworkImpl.isAvailableOnDevice()`.
+ */
+internal object FrameworkCredentialProviderAvailableFingerprint : Fingerprint(
+    name = "isAvailableOnDevice",
+    parameters = emptyList(),
+    returnType = "Z",
+    filters = listOf(
+        fieldAccess(definingClass = "Landroid/os/Build\$VERSION;", name = "SDK_INT"),
+        fieldAccess(type = "Landroid/credentials/CredentialManager;"),
+    ),
+)
+
+/**
+ * Matches AndroidX Credential Manager response intent conversion helper.
+ */
+internal object GetCredentialResponseFromIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Landroid/content/Intent;"),
+    strings = listOf(GET_CREDENTIAL_RESPONSE_EXTRA),
+)
+
+/**
+ * Matches AndroidX Credential Manager exception intent conversion helper.
+ */
+internal object GetCredentialExceptionFromIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Landroid/content/Intent;"),
+    strings = listOf(GET_CREDENTIAL_EXCEPTION_EXTRA),
+)
+
+/**
+ * Matches Firebase/GMS package SHA-1 certificate digest helper (`public static byte[] (Context, String)`).
+ */
+internal object FirebaseCertDigestFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "[B",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        if (instructions == null) {
+            false
+        } else {
+            var hasSha1String = false
+            var hasPackageInfoSignatures = false
+            for (instruction in instructions) {
+                val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
+                if (reference is StringReference && reference.string == "SHA1") {
+                    hasSha1String = true
+                } else if (
+                    reference is FieldReference &&
+                    reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
+                    reference.name == "signatures"
+                ) {
+                    hasPackageInfoSignatures = true
+                }
+                if (hasSha1String && hasPackageInfoSignatures) break
+            }
+            hasSha1String && hasPackageInfoSignatures
+        }
+    },
+)
+
+/**
+ * Verifies that [method] has at least [minRegisters] registers and that every smali parameter
+ * index in [smaliParamIndices] maps to a 4-bit register (`v0..v15`).
+ */
+internal fun requireMethodRegistersAndParamBelow16(
+    method: MutableMethod,
+    minRegisters: Int,
+    vararg smaliParamIndices: Int,
+) {
+    val descriptor = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+    val impl = method.implementation
+        ?: throw PatchException("Method $descriptor has no implementation")
+    if (impl.registerCount < minRegisters) {
+        throw PatchException(
+            "Method $descriptor has ${impl.registerCount} registers, expected at least $minRegisters",
+        )
+    }
+    val totalParamWords = (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
+        method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    for (index in smaliParamIndices) {
+        if (index !in 0 until totalParamWords) {
+            throw PatchException(
+                "Method $descriptor param p$index is out of bounds " +
+                    "(registerCount=${impl.registerCount}, totalParamWords=$totalParamWords)",
+            )
+        }
+        val reg = impl.registerCount - totalParamWords + index
+        if (reg !in 0..15) {
+            throw PatchException(
+                "Method $descriptor param p$index resolves to v$reg " +
+                    "(registerCount=${impl.registerCount}, totalParamWords=$totalParamWords), " +
+                    "which is outside 0..15",
+            )
+        }
+    }
+}
+
+/**
+ * Applies the standard MicroG-RE hooks (Play Services availability, signature verifier,
+ * Credential Manager framework bypass, routing gate + PendingIntent BAL opt-in, response/exception
+ * intent Bundle fallbacks), rewrites GMS string literals, and populates [MicroGResourceSession].
+ */
+context(patchContext: BytecodePatchContext)
+internal fun applyStandardMicroGHooks(
+    vendorGroupId: String,
+    spoofedPackageName: String,
+    spoofedSignatureSha1: String,
+) {
+    val normalizedVendor = vendorGroupId.trim()
+    if (!isValidVendorGroupId(normalizedVendor)) {
+        throw PatchException("Invalid GmsCore vendor group ID: '$normalizedVendor'.")
+    }
+    val normalizedSha1 = spoofedSignatureSha1.trim().lowercase()
+    if (!isValidSha1Hex(normalizedSha1)) {
+        throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")
+    }
+
+    GooglePlayServicesAvailableFingerprint.match().method.returnEarly(0)
+    injectGoogleSignatureVerifier(GoogleSignatureVerifierFingerprint.match().method, normalizedVendor)
+    FrameworkCredentialProviderAvailableFingerprint.match().method.returnEarly(false)
+    patchPlayServicesCredentialRouting()
+    resolveAndInjectCredentialResponseFromIntent(GetCredentialResponseFromIntentFingerprint.match().method)
+    resolveAndInjectCredentialExceptionFromIntent(GetCredentialExceptionFromIntentFingerprint.match().method)
+
+    val permissionReplacements = rewriteMicroGStrings(normalizedVendor)
+    MicroGResourceSession.pending = normalizedVendor to permissionReplacements
+    MicroGResourceSession.spoofedPackageName = spoofedPackageName
+    MicroGResourceSession.spoofedSignatureSha1 = normalizedSha1
+}
+
+/**
+ * Prepends a null-safe package check to the `GoogleSignatureVerifier` helper so the
+ * configured MicroG provider package (`$vendorGroupId.android.gms`) passes signature
+ * verification while every other package falls through to `:microg_orig`.
+ */
+internal fun injectGoogleSignatureVerifier(
+    method: MutableMethod,
+    vendorGroupId: String,
+) {
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 4, 0)
+    val gmsCorePackageName = "$vendorGroupId.android.gms"
+    method.addInstructions(
+        0,
+        """
+            if-eqz p0, :microg_orig
+            iget-object v0, p0, Landroid/content/pm/PackageInfo;->packageName:Ljava/lang/String;
+            const-string v1, "$gmsCorePackageName"
+            invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :microg_orig
+            const/4 v0, 0x1
+            return v0
+            :microg_orig
+            nop
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Structurally resolves the `(String, Bundle)` credential parser invoked inside [method]
+ * and prepends a `Build.VERSION.SDK_INT >= 34` guarded Bundle fallback for MicroG's
+ * `GetCredentialResponse` intent results.
+ */
+internal fun resolveAndInjectCredentialResponseFromIntent(method: MutableMethod) {
+    val responseType = method.returnType
+    val parserRef = method.implementation?.instructions
+        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
+        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.firstOrNull { ref ->
+            ref.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Landroid/os/Bundle;") &&
+                ref.returnType != "V" &&
+                ref.returnType != responseType
+        }
+        ?: throw PatchException("Failed to resolve Credential parser helper in getCredentialResponse")
+
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 3, 0)
+    val credentialBaseType = parserRef.returnType
+    method.addInstructions(
+        0,
+        """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x22
+            if-lt v0, v1, :microg_orig
+            const-string v0, "$GET_CREDENTIAL_RESPONSE_EXTRA"
+            const-class v1, Landroid/credentials/GetCredentialResponse;
+            invoke-virtual {p0, v0, v1}, Landroid/content/Intent;->getParcelableExtra(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+            move-result-object v0
+            if-nez v0, :microg_orig
+            const-string v0, "$GET_CREDENTIAL_RESPONSE_EXTRA"
+            invoke-virtual {p0, v0}, Landroid/content/Intent;->getBundleExtra(Ljava/lang/String;)Landroid/os/Bundle;
+            move-result-object v0
+            if-eqz v0, :microg_orig
+            const-string v1, "$CREDENTIAL_EXTRA_TYPE"
+            invoke-virtual {v0, v1}, Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v1
+            if-eqz v1, :microg_ret_null
+            const-string p0, "$CREDENTIAL_EXTRA_DATA"
+            invoke-virtual {v0, p0}, Landroid/os/Bundle;->getBundle(Ljava/lang/String;)Landroid/os/Bundle;
+            move-result-object v0
+            if-eqz v0, :microg_ret_null
+            invoke-static {v1, v0}, ${parserRef.definingClass}->${parserRef.name}(Ljava/lang/String;Landroid/os/Bundle;)$credentialBaseType
+            move-result-object v0
+            new-instance v1, $responseType
+            invoke-direct {v1, v0}, $responseType-><init>($credentialBaseType)V
+            return-object v1
+            :microg_ret_null
+            const/4 v0, 0x0
+            return-object v0
+            :microg_orig
+            nop
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Structurally resolves the `GetCredentialException` factory invoked inside [method]
+ * (handling both `(String, CharSequence)` and R8-swapped `(CharSequence, String)` orders)
+ * and prepends a `Build.VERSION.SDK_INT >= 34` guarded Bundle fallback.
+ */
+internal fun resolveAndInjectCredentialExceptionFromIntent(method: MutableMethod) {
+    val returnType = method.returnType
+    val factoryRef = method.implementation?.instructions
+        ?.filter { it.opcode == Opcode.INVOKE_STATIC }
+        ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        ?.firstOrNull { ref ->
+            val paramTypes = ref.parameterTypes.map { it.toString() }
+            ref.returnType == returnType &&
+                paramTypes.size == 2 &&
+                paramTypes.toSet() == setOf("Ljava/lang/CharSequence;", "Ljava/lang/String;")
+        }
+        ?: throw PatchException("Failed to resolve Credential exception helper in getCredentialException")
+
+    val invokeArgs = if (factoryRef.parameterTypes.first().toString() == "Ljava/lang/String;") {
+        "v1, v0"
+    } else {
+        "v0, v1"
+    }
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 3, 0)
+    val paramTypesDescriptor = factoryRef.parameterTypes.joinToString("")
+    method.addInstructions(
+        0,
+        """
+            sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+            const/16 v1, 0x22
+            if-lt v0, v1, :microg_orig
+            const-string v0, "$GET_CREDENTIAL_EXCEPTION_EXTRA"
+            const-class v1, Landroid/credentials/GetCredentialException;
+            invoke-virtual {p0, v0, v1}, Landroid/content/Intent;->getSerializableExtra(Ljava/lang/String;Ljava/lang/Class;)Ljava/io/Serializable;
+            move-result-object v0
+            if-nez v0, :microg_orig
+            const-string v0, "$GET_CREDENTIAL_EXCEPTION_EXTRA"
+            invoke-virtual {p0, v0}, Landroid/content/Intent;->getBundleExtra(Ljava/lang/String;)Landroid/os/Bundle;
+            move-result-object v0
+            if-eqz v0, :microg_orig
+            const-string v1, "$CREDENTIAL_EXCEPTION_TYPE"
+            invoke-virtual {v0, v1}, Landroid/os/BaseBundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v1
+            if-eqz v1, :microg_ret_null
+            const-string p0, "$CREDENTIAL_EXCEPTION_MESSAGE"
+            invoke-virtual {v0, p0}, Landroid/os/Bundle;->getCharSequence(Ljava/lang/String;)Ljava/lang/CharSequence;
+            move-result-object v0
+            invoke-static {$invokeArgs}, ${factoryRef.definingClass}->${factoryRef.name}($paramTypesDescriptor)$returnType
+            move-result-object v0
+            return-object v0
+            :microg_ret_null
+            const/4 v0, 0x0
+            return-object v0
+            :microg_orig
+            nop
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Prepends a pure-smali guard to [method] that returns the 20-byte SHA-1 digest decoded
+ * from [sha1Hex] when `p1` equals [packageName], and falls through to `:cert_original`
+ * (terminated with `nop`) with unmodified `p0`/`p1` for any other package.
+ *
+ * `p0` and `p1` are reused as scratch registers only after the package check passes and the
+ * spoof branch unconditionally returns `v0`.
+ */
+internal fun injectFirebaseCertSpoof(
+    method: MutableMethod,
+    packageName: String,
+    sha1Hex: String,
+) {
+    if (!isValidSha1Hex(sha1Hex)) {
+        throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")
+    }
+    requireMethodRegistersAndParamBelow16(method, minRegisters = 3, 0, 1)
+
+    val normalizedSha1 = sha1Hex.trim().uppercase()
+    val prologue = buildString {
+        appendLine("const-string v0, \"$packageName\"")
+        appendLine("invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z")
+        appendLine("move-result v0")
+        appendLine("if-eqz v0, :cert_original")
+        appendLine("const/16 p0, 0x14")
+        appendLine("new-array v0, p0, [B")
+        normalizedSha1.chunked(2).forEachIndexed { index, byteHex ->
+            appendLine("const/16 p0, 0x$byteHex")
+            appendLine("const/16 p1, 0x${index.toString(16)}")
+            appendLine("aput-byte p0, v0, p1")
+        }
+        appendLine("return-object v0")
+        appendLine(":cert_original")
+        append("nop")
+    }
+
+    method.addInstructions(0, prologue)
 }

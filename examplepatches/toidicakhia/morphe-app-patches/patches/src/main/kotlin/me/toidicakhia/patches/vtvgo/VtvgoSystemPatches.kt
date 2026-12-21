@@ -21,32 +21,24 @@ private const val KEEP_SCREEN_ON_METHOD = "vtvgoKeepScreenOn"
  * helper with its own registers is injected and called from onResume.
  */
 @Suppress("unused")
-val vtvgoKeepScreenAwakePatch = bytecodePatch(
-    name = "Keep screen awake",
+val vtvgoKeepScreenAwakePatch = bytecodePatch(name = "Keep screen awake",
     description = "Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout.",
-    default = true
-) {
+    default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     execute {
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_TYPE)
         val exists = mainActivityClass.methods.any { m ->
             m.name == KEEP_SCREEN_ON_METHOD &&
-                    m.parameterTypes.size == 1 &&
-                    m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
-                    m.returnType == "V"
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == "Landroid/app/Activity;" &&
+                m.returnType == "V"
         }
         if (!exists) {
-            val helperMethod = ImmutableMethod(
-                mainActivityClass.type,
-                KEEP_SCREEN_ON_METHOD,
-                listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, null)),
-                "V",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                MutableMethodImplementation(3),
-            ).toMutable()
+            val helperMethod = ImmutableMethod(mainActivityClass.type, KEEP_SCREEN_ON_METHOD,
+                listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, null)), "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null,
+                null, MutableMethodImplementation(3)).toMutable()
 
             helperMethod.addInstructions(
                 0,
@@ -65,9 +57,7 @@ val vtvgoKeepScreenAwakePatch = bytecodePatch(
 
         // Right after the invoke-super at index 0 (same anchor as the
         // video-quality patch), before the picture-in-picture early return.
-        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $MAIN_ACTIVITY_TYPE->$KEEP_SCREEN_ON_METHOD(Landroid/app/Activity;)V",
-        )
+        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {p0}, $MAIN_ACTIVITY_TYPE->$KEEP_SCREEN_ON_METHOD(Landroid/app/Activity;)V")
     }
 }

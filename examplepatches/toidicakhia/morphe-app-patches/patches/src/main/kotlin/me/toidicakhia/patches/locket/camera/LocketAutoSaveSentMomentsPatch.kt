@@ -33,8 +33,8 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketDraftMediaWriteFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketUploadBitmapWriteFingerprint
-import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -43,8 +43,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketAutoSaveSentMomentsPatch = bytecodePatch(
     name = "Auto-save sent moments",
     description = "Copies every photo moment you send into DCIM/Locket. " +
-            "Controlled by a Locket Extra switch (off by default).",
-    default = false
+        "Controlled by a Locket Extra switch (off by default).",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -78,6 +78,6 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
     }
     mutable.addInstructions(
         insertIndex,
-        "invoke-static/range {v$targetRegister .. v$targetRegister}, $SETTINGS->saveSentMomentPath(Ljava/nio/file/Path;)V"
+        "invoke-static/range {v$targetRegister .. v$targetRegister}, $SETTINGS->saveSentMomentPath(Ljava/nio/file/Path;)V",
     )
 }

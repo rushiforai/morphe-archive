@@ -9,4 +9,5 @@ message Format {
     string mimeType = 5;
     int32 width = 7; // Source aspect for Fullscreen video scale.
     int32 height = 8;
+    string qualityLabel = 26; // Quality list name of the video format, such as 1080p60.
 }

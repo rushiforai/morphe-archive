@@ -1,6 +1,11 @@
 package app.template.patches.wps
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.security.MessageDigest
 
 // Opcode-shape baseline of all 19 methods this patch can edit, from the verified
@@ -28,7 +33,10 @@ private val stockShapes = listOf(
     Triple("Lcn/wps/moffice/scan/a/common/MemberHelper\$Companion;", "c(Landroid/app/Activity;Ljava/lang/String;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;", "e18e25f9b4f733f72a643e25310fcdbd322496378e25da9f667aff98e649f4a7"),
  )
 
-private fun BytecodePatchContext.wpsShapesMatch(shapes: List<Triple<String, String, String>>): Boolean = try {
+private fun BytecodePatchContext.wpsShapesMatch(
+    shapes: List<Triple<String, String, String>>,
+    acceptPromoClutterEdits: Boolean = false,
+): Boolean = try {
     shapes.all { (owner, signature, expected) ->
         val cls = classDefByOrNull(owner) ?: return@all false
         val candidates = cls.methods.filter { method ->
@@ -36,17 +44,62 @@ private fun BytecodePatchContext.wpsShapesMatch(shapes: List<Triple<String, Stri
             descriptor == signature
         }.toList()
         if (candidates.size != 1) return@all false
-        val impl = candidates.single().implementation ?: return@all false
+        val method = candidates.single()
+        val impl = method.implementation ?: return@all false
+        val instructions = impl.instructions.toList()
         val text = buildString {
-            for (instruction in impl.instructions) append(instruction.opcode.name).append(':').append(instruction.codeUnits).append(';')
+            for (instruction in instructions) append(instruction.opcode.name).append(':').append(instruction.codeUnits).append(';')
         }
         val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-        digest == expected
+        digest == expected || (acceptPromoClutterEdits && method.isKnownPromoClutterReplacement(owner, signature))
     }
 } catch (_: Throwable) { false }
 
-internal fun BytecodePatchContext.wpsPremiumStockShapesMatch() = wpsShapesMatch(stockShapes)
+/**
+ * The ad/promo patch intentionally rewrites three methods that the premium
+ * legacy-state guard also fingerprints. Accept only its exact constant-body
+ * replacements here, while retaining the stock-shape checks for every other
+ * premium anchor. This allows a promo-only GinArena build to be upgraded by
+ * applying the full bundle, without accepting arbitrary modified WPS APKs.
+ */
+private fun com.android.tools.smali.dexlib2.iface.Method.isKnownPromoClutterReplacement(
+    owner: String,
+    signature: String,
+): Boolean {
+    val instructions = implementation?.instructions?.toList() ?: return false
+    return when {
+        owner == "Lcn/wps/moffice/MofficeDelegateImpl;" && signature == "isAdPrivilege()Z" ->
+            instructions.isBooleanReturnOf(1)
+        owner == "Lcn/wps/moffice/common/ADUtil;" && signature == "l()Z" ->
+            instructions.isBooleanReturnOf(1)
+        owner == "Lcn/wps/moffice/common/upgradetipsbar/UpgradeOrExpandTipsBarProcessor;" &&
+            signature == "e(Landroid/os/Bundle;Lcn/wps/moffice/common/tooltip/CheckShowCallback;)V" -> {
+            instructions.size == 3 &&
+                instructions[0].opcode == Opcode.CONST_4 &&
+                (instructions[0] as? NarrowLiteralInstruction)?.narrowLiteral == 0 &&
+                instructions[1].opcode == Opcode.INVOKE_INTERFACE &&
+                ((instructions[1] as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.definingClass == "Lcn/wps/moffice/common/tooltip/CheckShowCallback;" &&
+                        ref.name == "onResult" && ref.parameterTypes.map { it.toString() } == listOf("Z") &&
+                        ref.returnType == "V"
+                } == true &&
+                instructions[2].opcode == Opcode.RETURN_VOID
+        }
+        else -> false
+    }
+}
+
+private fun List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>.isBooleanReturnOf(value: Int): Boolean {
+    if (size != 2 || this[0].opcode != Opcode.CONST_4 || this[1].opcode != Opcode.RETURN) return false
+    val literal = this[0] as? NarrowLiteralInstruction ?: return false
+    val resultRegister = this[0] as? OneRegisterInstruction ?: return false
+    val returnRegister = this[1] as? OneRegisterInstruction ?: return false
+    return literal.narrowLiteral == value && resultRegister.registerA == returnRegister.registerA
+}
+
+internal fun BytecodePatchContext.wpsPremiumStockShapesMatch() =
+    wpsShapesMatch(stockShapes, acceptPromoClutterEdits = true)
 
 internal fun BytecodePatchContext.wpsMicrogStockShapesMatch() = wpsShapesMatch(listOf(
     Triple("Lcom/google/android/gms/common/GooglePlayServicesUtilLight;", "ensurePlayServicesAvailable(Landroid/content/Context;I)V", "80ff02cc3025414ba88ea1de4725a28c15daf73ba055fdaedfeec9f253a646b9"),

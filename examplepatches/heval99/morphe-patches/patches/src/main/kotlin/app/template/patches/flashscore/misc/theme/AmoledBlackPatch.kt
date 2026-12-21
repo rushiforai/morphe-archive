@@ -48,9 +48,13 @@ private val amoledColorsPatch = amoledBlackResourcePatch(
     // divider fill, so they get a night entry with the stock shade and stay visible: participant_logo_border
     // (#0f2d37) and fs_support_1 (#001e28; the settings divider style, which also keeps the table label and
     // the Switch surface variant at the stock shade).
+    // 2026-12-19: splash_screen_background gets a black night value too, so the launch screen (Theme.Flashscore.Splash
+    // and AppTheme's android:windowSplashScreenBackground, its only users; no code reads it) no longer flashes the
+    // stock navy (#001e28 through fs_secondary_1) before the black app. Light mode keeps the stock splash.
     added = mapOf(
         "participant_logo_border" to "#ff0f2d37",
         "fs_support_1" to "#ff001e28",
+        "splash_screen_background" to "#ff000000",
     ),
 )
 

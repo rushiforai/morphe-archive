@@ -10,7 +10,7 @@ internal val DISABLE_LIVE_MATCH_NOTIFICATION = HevalFeature(
     id = "fotmob.disable_live_match_notification",
     name = "Disable live match notification",
     description = "Turns off the ongoing live match notification.",
-    category = FotMobControlsCategory.POPUPS,
+    category = FotMobControlsCategory.NOTIFICATIONS,
     default = false,
 )
 

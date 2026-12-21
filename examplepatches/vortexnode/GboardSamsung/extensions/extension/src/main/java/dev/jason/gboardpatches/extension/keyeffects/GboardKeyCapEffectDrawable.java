@@ -86,15 +86,20 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
         }
         if (p < 0f) p = 0f;
 
-        View view = keyViewRef.get();
-        float density = view != null ? view.getResources().getDisplayMetrics().density : 3f;
-        float radius = resolveKeycapGeometry(getDrawable(), b, view, density,
-                hasInnerBackground, tempOutline, tempOutlineRect, keyRect);
+        try {
+            View view = keyViewRef.get();
+            float density = view != null ? view.getResources().getDisplayMetrics().density : 3f;
+            float radius = resolveKeycapGeometry(getDrawable(), b, view, density,
+                    hasInnerBackground, tempOutline, tempOutlineRect, keyRect);
 
-        drawKeyColorEffect(canvas, paint, clipPath, keyRect, radius,
-                mode, c1, c2, p, alphaScale, seed, density);
+            drawKeyColorEffect(canvas, paint, clipPath, keyRect, radius,
+                    mode, c1, c2, p, alphaScale, seed, density);
 
-        requestNextFrame();
+            requestNextFrame();
+        } catch (Throwable ignored) {
+            // Issue #83: prevent Android 11 / MIUI Key Colors draw crashes from restarting Gboard
+            active = false;
+        }
     }
 
     /**
@@ -210,13 +215,21 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
                 }
 
                 if (current instanceof GradientDrawable gd) {
-                    float[] radii = gd.getCornerRadii();
+                    float[] radii = null;
+                    try {
+                        radii = gd.getCornerRadii();
+                    } catch (Throwable ignored) {
+                        // Android 11 / MIUI GradientDrawable.getCornerRadii() throws NPE when mRadiusArray is null
+                    }
                     if (radii != null && radii.length >= 2 && Float.isFinite(radii[0]) && radii[0] >= 0f) {
                         if (resolvedRadius < 0f) resolvedRadius = radii[0];
                     } else {
-                        float r = gd.getCornerRadius();
-                        if (Float.isFinite(r) && r >= 0f && resolvedRadius < 0f) {
-                            resolvedRadius = r;
+                        try {
+                            float r = gd.getCornerRadius();
+                            if (Float.isFinite(r) && r >= 0f && resolvedRadius < 0f) {
+                                resolvedRadius = r;
+                            }
+                        } catch (Throwable ignored) {
                         }
                     }
                 }
@@ -238,9 +251,12 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
                         }
                     }
                 } else {
-                    Drawable active = current.getCurrent();
-                    if (active != null && active != current && tail < queue.length) {
-                        queue[tail++] = active;
+                    try {
+                        Drawable active = current.getCurrent();
+                        if (active != null && active != current && tail < queue.length) {
+                            queue[tail++] = active;
+                        }
+                    } catch (Throwable ignored) {
                     }
                 }
             }
@@ -563,10 +579,12 @@ public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
                 float inset = Math.max(0.75f, 0.9f * density);
                 RectF inner = new RectF(rect.left + inset, rect.top + inset,
                         rect.right - inset, rect.bottom - inset);
-                paint.setStrokeWidth(Math.max(1.5f, 1.8f * density));
-                paint.setColor(withAlpha(c1, clampAlpha(245 * fade * alphaScale)));
-                float innerRadius = radius <= 0.5f ? 0f : Math.max(0f, radius - inset);
-                canvas.drawRoundRect(inner, innerRadius, innerRadius, paint);
+                if (inner.width() > 0f && inner.height() > 0f) {
+                    paint.setStrokeWidth(Math.max(1.5f, 1.8f * density));
+                    paint.setColor(withAlpha(c1, clampAlpha(245 * fade * alphaScale)));
+                    float innerRadius = radius <= 0.5f ? 0f : Math.max(0f, radius - inset);
+                    canvas.drawRoundRect(inner, innerRadius, innerRadius, paint);
+                }
                 paint.setStyle(Paint.Style.FILL);
                 break;
             }

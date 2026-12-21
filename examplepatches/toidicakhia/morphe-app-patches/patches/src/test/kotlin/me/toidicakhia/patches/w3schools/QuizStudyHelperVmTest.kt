@@ -1,12 +1,12 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/QuizStudyHelperVmTest.kt
 package me.toidicakhia.patches.w3schools
 
+import kotlin.test.Test
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.quoteJs
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.runNodeVmTest
 import me.toidicakhia.patches.w3schools.learning.quizStudyHelperBootstrapSnippet
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
-import kotlin.test.Test
 
 class QuizStudyHelperVmTest {
     @Test
@@ -409,23 +409,23 @@ class QuizStudyHelperVmTest {
             renderPlayer().props.onShowAnswer();
             assert.deepStrictEqual(calls, [['w', ['a', 'b']]]);
 
-            // 3b. Missing single-select answer fields must not call g(undefined)
+            // 3b. Missing answer keys suppress onShowAnswer & Fill answer button completely
             calls.length = 0;
             box.ef = { type: 'multiple-choice', correctAnswers: [], options: ['a', 'b'] };
-            renderPlayer().props.onShowAnswer();
-            assert.deepStrictEqual(calls, [], 'Missing correctAnswer on multiple-choice must not call g(undefined)');
+            r = renderPlayer();
+            assert.strictEqual(r.props.onShowAnswer, undefined, 'Missing correctAnswer on multiple-choice must hide onShowAnswer');
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'span' && n.p?.children === 'Fill answer').length, 0);
 
-            calls.length = 0;
             box.ef = { type: 'locate-error-line' };
-            renderPlayer().props.onShowAnswer();
-            assert.deepStrictEqual(calls, [], 'Missing correctAnswer on locate-error-line must not call g(undefined)');
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'Missing correctAnswer on locate-error-line must hide onShowAnswer');
 
-            calls.length = 0;
             box.ef = { type: 'spot-the-error' };
-            renderPlayer().props.onShowAnswer();
-            assert.deepStrictEqual(calls, [], 'Missing correctTokenIndex on spot-the-error must not call g(undefined)');
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'Missing correctTokenIndex on spot-the-error must hide onShowAnswer');
 
-            // 4. fill-in-blank with short iI result OR equal-length array with empty slot fills via fallback AND calls W(null)
+            box.ef = { type: 'put-in-order', correctOrder: [] };
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'Empty correctOrder on put-in-order must hide onShowAnswer');
+
+            // 4. fill-in-blank with short iI result, empty slot, whitespace acceptedAnswers, correctAnswer fallback, and string options guard
             calls.length = 0;
             box.ef = {
               type: 'fill-in-blank',
@@ -441,14 +441,58 @@ class QuizStudyHelperVmTest {
             renderPlayer().props.onShowAnswer();
             assert.deepStrictEqual(calls, [['_', ['let', 'const']], ['W', null]]);
 
+            calls.length = 0;
+            box.ef = {
+              type: 'fill-in-blank',
+              options: [],
+              blanks: [
+                { acceptedAnswers: ['   ', 'var'] },
+                { acceptedAnswers: ['  '], correctAnswer: 'let' },
+              ],
+            };
+            box.iI = () => [];
+            renderPlayer().props.onShowAnswer();
+            assert.deepStrictEqual(calls, [['_', ['var', 'let']], ['W', null]]);
+
+            box.ef = {
+              type: 'fill-in-blank',
+              options: [],
+              blanks: [{ acceptedAnswers: ['   '] }],
+            };
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'Whitespace-only acceptedAnswers must hide onShowAnswer');
+
+            box.ef = {
+              type: 'fill-in-blank',
+              options: 'abc',
+              blanks: [{ correctOptionIndex: 0 }],
+            };
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'String options must not be indexed by correctOptionIndex');
+
             // 5. Post-submit wrong state (j = true): clears hasChecked U(false) + E(false) and fills answer without Try again wipe
             calls.length = 0;
             box.tO = 'wrong';
             box.j = true;
             box.A = false;
             box.ef = { type: 'multiple-choice', correctAnswers: [], correctAnswer: 1, options: ['a', 'b'] };
-            renderPlayer().props.onShowAnswer();
+            const validWrongHandler = renderPlayer().props.onShowAnswer;
+            validWrongHandler();
             assert.deepStrictEqual(calls, [['U', false], ['E', false], ['g', 1]]);
+
+            // Post-submit wrong state with missing answer keys must hide onShowAnswer AND stale handler must not wipe wrong feedback
+            calls.length = 0;
+            box.ef = { type: 'multiple-choice', correctAnswers: [], options: ['a', 'b'] };
+            r = renderPlayer();
+            assert.strictEqual(r.props.onShowAnswer, undefined, 'Post-submit wrong state without answer keys must hide Show answer');
+            assert.strictEqual(findNodes(r.footerTree, n => n.t === 'button' && n.p?.children === 'Show answer').length, 0);
+            validWrongHandler();
+            assert.deepStrictEqual(calls, [], 'Stale wrong-state handler must not clear U/E when answer keys are absent');
+
+            calls.length = 0;
+            box.ef = { type: 'fill-in-blank', options: 'abc', blanks: [{ correctOptionIndex: 0 }] };
+            box.iI = () => [];
+            assert.strictEqual(renderPlayer().props.onShowAnswer, undefined, 'Post-submit wrong fill-in-blank with string options must hide Show answer');
+            validWrongHandler();
+            assert.deepStrictEqual(calls, [], 'Stale wrong-state handler must not clear U/E for unfillable fill-in-blank');
 
             calls.length = 0;
             box.ef = {

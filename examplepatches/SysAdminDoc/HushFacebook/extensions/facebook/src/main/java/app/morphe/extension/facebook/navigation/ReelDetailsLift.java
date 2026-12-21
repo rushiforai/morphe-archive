@@ -92,10 +92,10 @@ public final class ReelDetailsLift {
     /** Counted each time a reel's details are lifted above the tab bar. */
     static final String LIFTED = "Reel details lifted above the tab bar";
 
-    /** Counted each time the footer of a reel Facebook gave no bar is lifted clear of the kept bar. */
-    public static final String ROOMED = "reel footer lifted clear of the kept bar on a reel with no bar";
+    /** Counted each time a reel's footer is lifted clear of the kept bar. */
+    public static final String ROOMED = "reel footer lifted clear of the kept bar";
 
-    /** How far above the kept bar's time the footer of a reel with no bar ends. */
+    /** How far above the kept bar or its time the footer ends. */
     static final float ROOM_GAP_DP = 4f;
 
     /** How deep under a part the lowest thing it draws is looked for. */
@@ -262,10 +262,9 @@ public final class ReelDetailsLift {
     }
 
     /**
-     * One frame of the room the kept bar needs over a reel Facebook gave no bar of its own. [page] is
-     * the reel the scrubber is on, or null when that reel has a bar of its own; [top] is the window
-     * top of the kept bar's time, or of the bar with the time off; [most] is how tall the two are
-     * together. The page's details rise until the lowest thing they draw, a button or text, ends
+     * One frame of the room the kept bar needs on [page], the reel the scrubber is on. [top] is
+     * the window top of the seek target, including the time on a reel Facebook gave no bar of its
+     * own. A zero [most] gives this page its lift back. The page's lowest button or text ends
      * {@link #ROOM_GAP_DP} above [top], by no more than [most] and that gap. A page the scrubber has
      * left keeps its lift while any of it shows, so its footer doesn't drop back mid-swipe, and gets
      * it back once it's gone.
@@ -292,13 +291,89 @@ public final class ReelDetailsLift {
         }
         if (lift == 0) wanted.clear();
         for (Map.Entry<View, Integer> entry : wanted.entrySet()) entry.setValue(lift);
-        if (page != null && (toldPage == null || toldPage.get() != page)) {
+        if (page != null && most > 0 && (toldPage == null || toldPage.get() != page)) {
             toldPage = new WeakReference<>(page);
             int end = lowest;
             int lifted = lift;
-            Logger.printDebug(() -> "Reel bar: a reel with no bar of its own, its footer ending at " + end
-                    + " and the kept bar's time from " + top + ", lifted " + lifted + " px");
+            Logger.printDebug(() -> "Reel bar: footer ending at " + end
+                    + " and the kept bar from " + top + ", lifted " + lifted + " px");
         }
+        applyRoom(page, true);
+    }
+
+    /**
+     * On 590 the two columns end together, 40 or 58 px above the time on the S22 (#690).
+     * A short reel's last button also covers the first 19 px of the corner speaker. Move the
+     * caption within the spare space under its column. When the first button starts at the top
+     * of its touch parent, lift the whole corner and put the speaker back independently.
+     */
+    public void alignColumns(View page, int timeTop) {
+        wanted.clear();
+        ViewGroup branch = branchOf(page);
+        if (branch != null) {
+            for (int i = 0; i < branch.getChildCount(); i++) {
+                View part = branch.getChildAt(i);
+                if (!(part instanceof ViewGroup) || !part.isShown() || part.getWidth() != branch.getWidth()) continue;
+                ViewGroup corner = (ViewGroup) part;
+                for (int j = 0; j < corner.getChildCount(); j++) {
+                    View child = corner.getChildAt(j);
+                    if (child instanceof ViewGroup && child.isShown() && child.getWidth() == corner.getWidth()
+                            && ((ViewGroup) child).getChildCount() == 2
+                            && alignRow(corner, (ViewGroup) child, timeTop)) break;
+                }
+                if (!wanted.isEmpty()) break;
+            }
+        }
+        applyRoom(page, false);
+    }
+
+    private boolean alignRow(ViewGroup corner, ViewGroup row, int timeTop) {
+        int half = row.getWidth() / 2;
+        int side = row.getChildAt(0).getWidth() < half ? 0 : 1;
+        View buttons = row.getChildAt(side);
+        View caption = row.getChildAt(1 - side);
+        if (!(buttons instanceof ViewGroup) || !(caption instanceof ViewGroup) || !buttons.isShown() || !caption.isShown()
+                || buttons.getRotation() != 0 || buttons.getWidth() <= 0 || buttons.getWidth() > half / 2
+                || buttons.getHeight() < 3 * buttons.getWidth() || caption.getWidth() <= half
+                || buttons.getBottom() != caption.getBottom()
+                || buttons.getLeft() != caption.getRight() && buttons.getRight() != caption.getLeft()) return false;
+
+        // CaptionRoom lets the last line hang below its column. Leave room for that too.
+        int end = caption.getBottom();
+        ViewGroup text = (ViewGroup) caption;
+        for (int i = 0; i < text.getChildCount(); i++) {
+            View block = text.getChildAt(i);
+            if (block.getVisibility() == View.VISIBLE) end = Math.max(end, caption.getTop() + block.getBottom());
+        }
+        row.getLocationInWindow(spot);
+        int bottom = spot[1] + Math.round(ViewLift.liftBy(corner, owner)) + end;
+        int gap = Math.round(ROOM_GAP_DP * row.getResources().getDisplayMetrics().density);
+        int drop = Math.max(0, Math.min(row.getHeight() - end, timeTop - gap - bottom));
+        int lift = 0;
+        for (int i = 0; i < corner.getChildCount(); i++) {
+            View speaker = corner.getChildAt(i);
+            if (!speaker.isShown() || !speaker.isClickable() || speaker.getWidth() != speaker.getHeight()) continue;
+            int mid = speaker.getLeft() + speaker.getWidth() / 2;
+            if (mid < buttons.getLeft() || mid >= buttons.getRight()) continue;
+            int overlap = row.getTop() + buttons.getBottom() - speaker.getTop();
+            if (overlap > 0 && overlap < speaker.getHeight() / 2) {
+                int room = Math.min(Math.max(0, buttons.getTop()), overlap);
+                if (room > 0) wanted.put(buttons, room);
+                lift = overlap - room;
+                if (lift > 0) {
+                    wanted.put(corner, lift);
+                    wanted.put(speaker, -lift);
+                }
+                break;
+            }
+        }
+        // The row moves with the corner. Both the drop and the compensation use its spare room.
+        int withinRow = Math.min(drop + lift, row.getHeight() - end);
+        if (withinRow > 0) wanted.put(caption, -withinRow);
+        return true;
+    }
+
+    private void applyRoom(@Nullable View page, boolean countLift) {
         Iterator<Map.Entry<View, int[]>> each = held.entrySet().iterator();
         while (each.hasNext()) {
             Map.Entry<View, int[]> entry = each.next();
@@ -325,7 +400,7 @@ public final class ReelDetailsLift {
             fill(entry.getKey(), entry.getValue());
         }
         wanted.clear();
-        if (fresh) HookStatus.counted(FamilyNames.PROGRESS_BAR, ROOMED);
+        if (fresh && countLift) HookStatus.counted(FamilyNames.PROGRESS_BAR, ROOMED);
     }
 
     /** Whether [part] is in [page], within the levels {@link #branchOf} goes down. */
@@ -401,6 +476,10 @@ public final class ReelDetailsLift {
      * #footerRoom} strip starts below the lift above the tab bar's, where that one ends.
      */
     private void fill(View part, int lift) {
+        if (lift <= 0) {
+            unfill(part);
+            return;
+        }
         Fill fill = fills.get(part);
         if (fill == null) {
             fill = new Fill();

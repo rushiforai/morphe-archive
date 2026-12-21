@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.9",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Auto claim coupons",
@@ -442,6 +442,38 @@
     },
     {
       "name": "Block telemetry",
+      "description": "Blocks Ring Publishing (Onet) tracking, Branch attribution, Sentry crash reporting, Bugsee screen recording and Firebase Analytics, and removes the advertising ID permissions. Push notifications are left on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.onet.poczta",
+          "name": "Onet",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2473,
+                "ARMEABI_V7A": 2473,
+                "X86_64": 2473,
+                "X86": 2473
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
       "description": "Blocks Singular attribution and analytics, Sentry crash reporting, Firebase Analytics, and the web app's trackers (WP statistics, Google Tag Manager and Analytics, Facebook, Gemius, Mux and Sentry), and removes the advertising ID permissions. Push notifications keep working.",
       "default": true,
       "category": null,
@@ -494,6 +526,38 @@
                 "ARMEABI_V7A": 87591,
                 "X86_64": 87591,
                 "X86": 87591
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Blocks WP statistics, the reports of opened and closed messages, the statistics identifier cookie, location statistics, the ad SDK's analytics, Survicate surveys, Firebase Analytics, Crashlytics and Performance, and removes the advertising ID permissions. Push notifications are left on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.wp.wppoczta",
+          "name": "WP Poczta",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 1402082630,
+                "ARMEABI_V7A": 1402082630,
+                "X86_64": 1402082630,
+                "X86": 1402082630
               },
               "isExperimental": false,
               "minSdk": null,
@@ -675,6 +739,29 @@
                 "ARMEABI_V7A": 165,
                 "X86_64": 165,
                 "X86": 165
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "pl.wp.wppoczta",
+          "name": "WP Poczta",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 1402082630,
+                "ARMEABI_V7A": 1402082630,
+                "X86_64": 1402082630,
+                "X86": 1402082630
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1955,6 +2042,38 @@
       "options": []
     },
     {
+      "name": "Hide premium promotions",
+      "description": "Hides the banner and the panel in the message list that advertise the paid premium mailbox. Premium can still be bought in the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.wp.wppoczta",
+          "name": "WP Poczta",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 1402082630,
+                "ARMEABI_V7A": 1402082630,
+                "X86_64": 1402082630,
+                "X86": 1402082630
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide product carousels",
       "description": "Removes the featured products, recommended products and product catalog starting page modules from the home screen.",
       "default": true,
@@ -2865,6 +2984,38 @@
     },
     {
       "name": "Remove ads",
+      "description": "Removes the ads in the mail list and messages, and tells the article pages that the reader has no ads. Paid articles stay paid.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.onet.poczta",
+          "name": "Onet",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2473,
+                "ARMEABI_V7A": 2473,
+                "X86_64": 2473,
+                "X86": 2473
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes the banner ads of the open.fm web app, the audio and video ads of its player and the Premium upsell banner, blocks header bidding and ad servers, and disconnects the Google Mobile Ads SDK from the WebView. Ads that a radio station puts into its own stream stay.",
       "default": true,
       "category": null,
@@ -2896,6 +3047,38 @@
       "options": []
     },
     {
+      "name": "Remove ads",
+      "description": "Removes the banner ads and sponsored links from the message list, removes the Pakiety (paid packages) tab from the bottom bar and stops the WP and Google ad SDKs from starting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.wp.wppoczta",
+          "name": "WP Poczta",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 1402082630,
+                "ARMEABI_V7A": 1402082630,
+                "X86_64": 1402082630,
+                "X86": 1402082630
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove map settings button",
       "description": "Removes the settings cog button from the map.",
       "default": true,
@@ -2914,6 +3097,38 @@
               "version": "26.11.0",
               "versionCodes": {
                 "ARM64_V8A": 6012229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip subscription screen",
+      "description": "Opens the app without the subscription offer that newer accounts cannot close, as older accounts do. The account is not marked as subscribed, so paid content stays paid.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.onet.poczta",
+          "name": "Onet",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFB800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2473,
+                "ARMEABI_V7A": 2473,
+                "X86_64": 2473,
+                "X86": 2473
               },
               "isExperimental": false,
               "minSdk": null,

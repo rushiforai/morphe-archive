@@ -1,8 +1,5 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -21,21 +18,20 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
-import org.junit.jupiter.api.Test
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
+import org.junit.jupiter.api.Test
 
 class HuaweiWearEngineSupportTest {
     @Test
     fun `uppercase SHA-256 constant matches release digest in uppercase hex`() {
         assertEquals(64, GNAV_SIGNATURE_SHA256_UPPER.length)
         assertTrue(GNAV_SIGNATURE_SHA256_UPPER.matches(Regex("^[0-9A-F]{64}$")))
-        assertEquals(
-            GNAV_SIGNATURE_SHA256.uppercase(Locale.ROOT),
-            GNAV_SIGNATURE_SHA256_UPPER,
-        )
+        assertEquals(GNAV_SIGNATURE_SHA256.uppercase(Locale.ROOT), GNAV_SIGNATURE_SHA256_UPPER)
         assertEquals("com.huawei.health", HUAWEI_HEALTH_PACKAGE_NAME)
     }
 
@@ -48,10 +44,7 @@ class HuaweiWearEngineSupportTest {
         val insns = method.implementation!!.instructions
         assertEquals(Opcode.CONST_STRING, insns[0].opcode)
         assertEquals(0, (insns[0] as OneRegisterInstruction).registerA)
-        assertEquals(
-            GNAV_PACKAGE_NAME,
-            ((insns[0] as ReferenceInstruction).reference as StringReference).string,
-        )
+        assertEquals(GNAV_PACKAGE_NAME, ((insns[0] as ReferenceInstruction).reference as StringReference).string)
 
         assertEquals(Opcode.MOVE_OBJECT_FROM16, insns[1].opcode)
         val moveInsn = insns[1] as TwoRegisterInstruction
@@ -77,10 +70,8 @@ class HuaweiWearEngineSupportTest {
 
         assertEquals(Opcode.CONST_STRING, insns[5].opcode)
         assertEquals(0, (insns[5] as OneRegisterInstruction).registerA)
-        assertEquals(
-            GNAV_SIGNATURE_SHA256_UPPER,
-            ((insns[5] as ReferenceInstruction).reference as StringReference).string,
-        )
+        assertEquals(GNAV_SIGNATURE_SHA256_UPPER,
+            ((insns[5] as ReferenceInstruction).reference as StringReference).string)
 
         assertEquals(Opcode.RETURN_OBJECT, insns[6].opcode)
         assertEquals(0, (insns[6] as OneRegisterInstruction).registerA)
@@ -90,10 +81,7 @@ class HuaweiWearEngineSupportTest {
 
         // Original body must remain intact right after the fallthrough label.
         assertEquals(Opcode.CONST_STRING, insns[8].opcode)
-        assertEquals(
-            "ORIGINAL_FP",
-            ((insns[8] as ReferenceInstruction).reference as StringReference).string,
-        )
+        assertEquals("ORIGINAL_FP", ((insns[8] as ReferenceInstruction).reference as StringReference).string)
         assertEquals(Opcode.RETURN_OBJECT, insns[9].opcode)
     }
 
@@ -151,12 +139,10 @@ class HuaweiWearEngineSupportTest {
         }
     }
 
-    private fun buildFingerprintHelperMethod(
-        registerCount: Int,
+    private fun buildFingerprintHelperMethod(registerCount: Int,
         accessFlags: Int = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
         parameterTypes: List<String> = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
-        returnType: String = "Ljava/lang/String;",
-    ): MutableMethod = MutableMethod(
+        returnType: String = "Ljava/lang/String;"): MutableMethod = MutableMethod(
         ImmutableMethod(
             "Lcom/huawei/wearengine/utils/b;",
             "a",

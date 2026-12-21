@@ -6,6 +6,13 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Turn on Hide tab sparkles under Tabs and navigation to stop the blue animation on Marketplace and other tabs. Your badge settings stay the same. (#690)
+* You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. (#635, #564)
+* Open the More menu on each archived story you want to review. With Delete your posts in bulk on, you can pick stories by date and confirm each deletion in Facebook. The list lasts until you leave the viewer. (#564, #635)
+* Turn on Local profile badge under News feed for a blue check beside your name. Only you see it on this phone. It doesn't verify your account. (#280)
+* With debug logging on, reports count group feed and grid requests handed to Facebook's network service. The count doesn't tell you who saw a post.
+* In Facebook Lite, double tap either side of a video to skip back or ahead. Short videos get a seek bar too. (#92, #451, D#619)
+* Lite can save a video with a direct MP4 link. Hold the left third of the video and tap Download video. (#92, #451, D#619)
 * Turn on Keep story order under Stories to stop new arrivals from pushing the stories you were about to open off to the right. Pull to refresh Home for a fresh order. (#715)
 * To find an older collection when saving a post or reel, turn on Sort saved collections A to Z in Reels and Watch. Facebook can still put a suggestion first. (#715)
 * Under Reels and Watch, `Reel buttons in a row` moves the side buttons above the caption. `Reel buttons in the accent color` colors the icons and counts in either layout. Both start off. (#735)
@@ -46,10 +53,15 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * `Keep reels below the camera`, right under `Hide the status bar`, stops the Reels tab below your phone's notch or punch hole, so the top of a reel isn't cut off by the camera. The other tabs still use the whole screen. It's off by default, which keeps reels running up to the top edge like before. (#745)
 * `Speed button on feed videos` puts its button in Facebook's full screen player too, in the top right corner beside the cast button, so changing the speed there doesn't take a trip through the player's gear menu. Live videos still play at their own pace. (#749)
 * `Times together on the seek bar` under Video and audio shows a feed video's time so far and its length side by side at the left end of its seek bar, like 0:03 / 2:27, the way Facebook's own player writes them, in place of one time at each end. It needs `Times on the seek bar` on and starts off. (#730)
-* `Slide along the tab bar` under the tab bar settings lets you move between tabs by sliding a finger sideways along the bar. The highlight follows your finger, including on the glass bar. Each tab opens as you reach it, and you stay on the one you let go on. A tap works as before. It's off by default. (#744)
+* Turn on `Slide along the tab bar` to open each tab as your finger reaches it. If you swipe across the page instead, the highlight follows the page until it settles. This works on the glass bar too. (#744)
 
 ### Changed
 
+* Group view diagnostics distinguish native logging from stream attempts. Neither count confirms delivery.
+* Debug reports now show how many group views reach the local queue after sampling. This count doesn’t tell you who appears in Seen by.
+* With debug logging on and Hold back analytics uploads off, reports show when Facebook asks to retry an upload. They list upload callbacks and job results separately.
+* Debug reports separate group feed queries from requests to record an impression or time spent viewing a post. The counts don’t identify viewers.
+* Debug reports now count requests to resume analytics separately from upload attempts. Neither count tells you how many uploads reached Facebook.
 * The description of `Following feed on Home` now mentions that Facebook sometimes leaves the Reels row out of this feed. (#145)
 * Hushfacebook supports Facebook 590.1.0.55.111 now, build 708024990 on 64-bit phones and 708024989 on 32-bit ones. 589.0.0.103.55 still works beside it, so you don't have to update Facebook before you patch. On a 64-bit phone with Android 9 or 10, take 590's build 708024988 and unpack it with Hush Unpacker first.
 * On Facebook 590, `Show the post date on reels` puts the date at the end of a reel's caption. Facebook 590 dropped the line under the author's name where the date used to go, so `Post date after the caption` only shows on 589, where there's still a choice to make.
@@ -69,6 +81,48 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Plain post text now uses the regular feed size on short posts and posts with a custom background.
+* Hiding the comment box now lets Facebook place the seek bar for that video. The 2x hint moves down too. Videos with a reply box keep their space. (#375)
+* The clock and thumb keep moving after you seek on a reel you swiped to in Search. (#575)
+* With anonymous viewing and Gray out watched stories on, the blue ring in Search now turns gray after you finish a Page’s stories. (#666)
+* A video you paused with the media controls stays paused when you leave Facebook or return from the lock screen. Losing audio focus also stops Facebook from restarting it in the background. (#455)
+* Turning rounded corners on or off now updates photos and videos already on screen. You no longer have to scroll away and back. (#690)
+* Pinching a playing reel could dim the picture without zooming in. The same playback problem kept Save photo and Recently watched previews from getting a frame. (#707, #715, #742)
+* Patching Facebook 590 takes less memory. In a desktop test with the 64-bit app and 135 patches, Morphe made 9,393 fewer copies of methods and held about 45 MiB less in memory before writing the app. On a Galaxy S22 Ultra, Morphe Manager 2.11.0 applied the 132 default patches in 44.3 seconds.
+* Hold back camera roll processing now names Facebook's cloud processing option so you can tell it apart from suggestions you see while browsing.
+* TalkBack now reads the name of a category even when only its edge is visible. Each settings switch has one labeled control.
+* If a Page opens a video story that's waiting for a tap, go back and tap the Page picture again. You can now choose between the story and the photo. (#651)
+* TalkBack now skips the last hidden hashtag before the “more” button on a collapsed reel caption.
+* `Hold back camera roll processing` now stops the run Facebook starts right after you opt in. Your choice in Facebook stays as you set it.
+* `Also hide posts labeled as AI` now covers posts and shares from Pages Facebook marks as AI-generated.
+* Turn on App icon in recent apps and go Home to update the card that's already open. (#697)
+* The gap above a reel's time stays consistent on short and long videos. More options also leaves room for the speaker. (#690, #759)
+* Scrolling down a profile or Page could throw you back to Home when the same post left the screen twice. (#760, #755)
+* Appear offline now applies as soon as Facebook connects, even if you haven't changed Active status. (#452)
+* On tablets, pausing the first reel leaves room between the speaker and the seek bar. (#531, #756)
+* Hide hashtags keeps the end of a link when an emoji comes right before the #. (#594)
+* Changing the app icon updates the card in recent apps even when you come back to the same screen. (#697)
+* On tablets with the tabs at the bottom, the seek bar leaves room for the speaker and stays clear of the tabs, even when it only appears on pause. (#531, #756)
+* When you open a Reel over Home, hiding the comment box no longer leaves a strip of the next video below the seek bar. (#758)
+* The speaker stays in reach when playback controls fade. Dragging along the seek bar just under it moves the video instead of trying to unmute it. (#759)
+* A Reel you tap in a group album can play even when it falls below your minimum view or comment count. The filters still apply as you swipe. (#715)
+* Hide hashtags in reel captions now catches tags after punctuation, between emoji and right next to each other. The emoji stay. (#594)
+* A warning from Facebook now lowers the daily limit even if you already started another countdown to delete posts. (#635)
+* On a tablet held sideways, the first portrait reel now fits the screen like the next one. (#531)
+* Sent request warnings fit on narrow screens in seven more languages. (#746)
+* Stop now works before the first post is deleted. The daily limit tops out at 50 and drops to 25 if Facebook refuses a deletion. (#635)
+* When you turn a tablet, Reels now resizes the videos it had already loaded. (#531)
+* The seek bar stays on the first reel after you change the tab bar on Android 15 and newer. It also stays put when you come back from a Page video. (#642)
+
+* Hide seen posts now skips watched reels in the row on Home. The other reels stay in order. (#754)
+
+* Hiding Up next keeps the next reel from showing through behind the progress bar. (#585)
+* Open a post in Saved or a collection and swipe past the last comment to reach the next item. Shorter cards stay in order, and Hide the reaction preview on posts works in both places. (#706)
+* Reel buttons can sit in a row and take the accent color even when More options is shorter than the other buttons. (#735)
+* When looking for places to apply a patch, the patcher skips making editable copies of methods it only needs to read.
+* Scrolling back to a post could close a group or take you back to the top of Home. A row that comes back into view now skips a media listener if Facebook has already closed it. (#755)
+* A reel's seek bar now leaves room for the Home gesture, even with the tabs at the top. It moves up if Facebook adds its tabs after the video opens. (#756)
+* `Hide posts you've already seen` now recognizes a post when Facebook changes its cache ID. It also checks for a watched video in a copied post. Unseen older posts still follow your age filter. (#757, #754)
 * `Default playback quality` recognizes tracks like `720p60` when a video or live stream lists its frame rate. (#722)
 * With `Open saved videos in the video player` on, the native Saved page now sends the video you tap to Facebook's video player. (#404)
 * With `Tap the bar to seek` on, a tap asks for the exact frame. On some reels playback jumped a couple of seconds behind the spot you tapped.

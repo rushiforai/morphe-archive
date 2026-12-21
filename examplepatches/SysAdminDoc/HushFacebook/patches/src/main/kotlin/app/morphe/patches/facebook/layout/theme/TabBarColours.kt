@@ -4,9 +4,12 @@
  */
 package app.morphe.patches.facebook.layout.theme
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
@@ -69,7 +72,7 @@ internal const val TAB_BAR_SELECTED = "Lapp/morphe/extension/facebook/theme/Sele
 private const val PATCH = "Selected tab colour"
 
 /** The patch contexts the hook went into already, so the second patch that wants it adds nothing. */
-private val hookedContexts: MutableSet<BytecodePatchContext> = Collections.newSetFromMap(WeakHashMap())
+private val hookedPackages: MutableSet<PackageMetadata> = Collections.newSetFromMap(WeakHashMap())
 
 private fun Instruction.called() = ((this as? ReferenceInstruction)?.reference as? MethodReference)
 
@@ -241,8 +244,8 @@ internal fun selectedTabColourReads(method: Method, colour: MethodReference): Li
  * class stores the provider in the layout's field and reads the colour the same way, so that
  * method, found by the field it writes ([storedProvider]), is the setter the colour is read in.
  */
-internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
-    if (this in hookedContexts) return {}
+internal fun selectedTabColourHook(): () -> Unit {
+    if (packageMetadata in hookedPackages) return {}
     val layout = classDefByOrNull(TAB_BAR_CONTAINER)
         ?: throw PatchException("$PATCH: this Facebook build has no $TAB_BAR_CONTAINER")
     val isAbstract = { type: String ->
@@ -283,7 +286,7 @@ internal fun BytecodePatchContext.selectedTabColourHook(): () -> Unit {
     if (sites != 1) {
         throw PatchException("$PATCH: expected one place that colours the line's Paint $paint, found $sites in ${lines.map { it.first }}")
     }
-    hookedContexts += this
+    hookedPackages += packageMetadata
     return {
         readers.forEach { (type, method) ->
             mutableClassDefBy(type).findMutableMethodOf(method).recolourSelectedTab(colour)

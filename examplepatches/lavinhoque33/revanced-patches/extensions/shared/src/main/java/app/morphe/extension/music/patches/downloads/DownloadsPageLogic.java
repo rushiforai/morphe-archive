@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-01.
@@ -27,8 +28,8 @@ import app.morphe.extension.music.patches.downloads.OfflineLibraryLogic.SourceRo
  * The page of the Library's Downloads chip with the stream copies in it, with no Android dependency. The app builds
  * that page itself from its own downloads and delivers it as a section list; the downloaded albums and playlists of
  * the stream copies are added to those bytes as a shelf of rows (with one more row, No Playlist, for the songs no
- * downloaded list holds; a song is never listed as a song of its own), and the app's empty state ("Music and podcasts you download will appear here") is taken
- * out when it is the only thing the page has. Everything is wire level, so the same code serves every version: the
+ * downloaded list holds). The Songs chip lists playable tracks from those sources, not loose songs. Only the
+ * stock empty state is removed. Everything is wire level, so the same code serves every version: the
  * field numbers of these messages are the same in all of them.
  *
  * <p>Section list: 1 repeated content item, 2 repeated continuation item, 6 chip row (never touched). Content item:
@@ -46,7 +47,8 @@ final class DownloadsPageLogic {
         /** The Playlists chip: the playlists, then No Playlist. */
         PLAYLISTS,
         /** The Albums chip. */
-        ALBUMS
+        ALBUMS,
+        SONGS
     }
 
     /** The commands the rows run when tapped; null leaves a row out. */
@@ -66,7 +68,8 @@ final class DownloadsPageLogic {
     }
 
     /** The texts of the shelf and rows; {@code songCount} formats a count of songs. */
-    record Labels(String sources, String noPlaylist, String untitled, IntFunction<String> songCount) {}
+    record Labels(String sources, String noPlaylist, String untitled, IntFunction<String> songCount,
+                  java.util.function.BiFunction<SourceRow, String, String> subtitle) {}
 
     /** The same rendered entries serve both surfaces; retained but unplayable entries do not open Library. */
     record Sections(List<byte[]> items, boolean playable) {}
@@ -163,8 +166,7 @@ final class DownloadsPageLogic {
     /**
      * What a request adds to its page. The Downloads chip asks with {@code DEFAULT}, and its sub-chips with
      * {@code PLAYLISTS} and {@code ALBUMS} followed by {@code _DOWNLOADED_SUBCHIP} on the device; both spellings of a
-     * chip get the same layout. The Songs sub-chip ({@code TRACKS}), podcasts and any token this does not know are
-     * left alone: no song of a stream copy is listed as a song.
+     * chip get the same layout. Leave podcasts and unknown chips to Music.
      */
     static Layout layoutOf(@Nullable String token) {
         if (token == null || !token.startsWith(TOKEN_PREFIX)) return Layout.NONE;
@@ -176,6 +178,7 @@ final class DownloadsPageLogic {
             case "DEFAULT" -> Layout.ALL;
             case "PLAYLISTS" -> Layout.PLAYLISTS;
             case "ALBUMS" -> Layout.ALBUMS;
+            case "TRACKS" -> Layout.SONGS;
             default -> Layout.NONE;
         };
     }
@@ -202,7 +205,7 @@ final class DownloadsPageLogic {
             if (!listsSource(layout, id)) continue;
             boolean owned = ownsStreamSource.test(id);
             if (online || source.availableCount() > 0 || owned) {
-                boolean playlist = OfflineBrowsePagesLogic.isPlaylistId(id);
+                boolean playlist = OfflineBrowsePagesLogic.isPlaylistId(id) || isAlbum(id) && owned;
                 byte[] row = sourceRow(source, labels, taps, covers, playlist, playlist && owned);
                 if (row != null) {
                     sourceRows.add(row);
@@ -220,6 +223,42 @@ final class DownloadsPageLogic {
         }
         addShelf(items, all ? labels.sources() : null, sourceRows);
         return new Sections(items, playable);
+    }
+
+    static Sections songSections(List<OfflineWatchNext.Item> songs, @Nullable SourceRow loose, Labels labels,
+                                 Taps taps, CoverOf covers) {
+        List<byte[]> rows = new ArrayList<>(songs.size() + 1);
+        for (var song : songs) {
+            String id = song.videoId();
+            ProtoWriter row = new ProtoWriter();
+            String cover = covers.of(id, song.thumbnailUrl());
+            if (cover != null && !cover.isEmpty()) row.message(ROW_IMAGE, image(cover));
+            row.message(ROW_TITLE, text(song.title().isEmpty() ? id : song.title()));
+            row.message(ROW_SUBTITLE, text(OfflineLibraryLogic.songSubtitle(song.artist(), song.durationMs())));
+            row.message(ROW_TAP, OnlineWatchCommand.build(id, OfflineReplayLogic.playlistId(OfflineReplay.LIBRARY_SONGS),
+                    rows.size()));
+            row.string(SONG_MARKER, id);
+            rows.add(row.toByteArray());
+        }
+        if (loose != null) {
+            byte[] row = sourceRow(loose, labels, taps, covers, true, false);
+            if (row != null) rows.add(row);
+        }
+        List<byte[]> items = new ArrayList<>(1);
+        addShelf(items, null, rows);
+        return new Sections(items, !rows.isEmpty());
+    }
+
+    private static final int SONG_MARKER = 500_000_003;
+    private static final byte[] SONG_TAG = new ProtoWriter().string(SONG_MARKER, "").toByteArray();
+
+    @Nullable
+    static String songId(@Nullable byte[] row) {
+        if (row == null) return null;
+        int start = row.length - 11 - SONG_TAG.length;
+        if (start < 0 || row[row.length - 12] != 11) return null;
+        for (int i = 0; i < SONG_TAG.length - 1; i++) if (row[start + i] != SONG_TAG[i]) return null;
+        return new String(row, row.length - 11, 11, StandardCharsets.US_ASCII);
     }
 
     static boolean listsSource(Layout layout, String sourceId) {
@@ -250,7 +289,7 @@ final class DownloadsPageLogic {
         if (tap == null) return null;
 
         String title = source.title().isEmpty() ? labels.untitled() : source.title();
-        String subtitle = labels.songCount().apply(source.songCount());
+        String subtitle = labels.subtitle().apply(source, labels.songCount().apply(source.songCount()));
         String coverUrl = covers.of(source.coverVideoId(), source.thumbnailUrl());
 
         ProtoWriter row = new ProtoWriter();
@@ -258,7 +297,10 @@ final class DownloadsPageLogic {
         row.message(ROW_TITLE, text(title));
         if (!subtitle.isEmpty()) row.message(ROW_SUBTITLE, text(subtitle));
         row.message(ROW_TAP, tap);
-        if (playlistCard) row.bool(ROW_PLAYLIST_CARD, ownedStream);
+        if (playlistCard) {
+            if (ownedStream && isAlbum(source.sourceId())) row.string(ROW_PLAYLIST_CARD - 1, source.sourceId());
+            row.bool(ROW_PLAYLIST_CARD, ownedStream);
+        }
         return row.toByteArray();
     }
 
@@ -291,6 +333,9 @@ final class DownloadsPageLogic {
                     sourceId = playlistTapSourceId(input);
                     input.skipRawBytes(input.getBytesUntilLimit());
                     input.popLimit(limit);
+                } else if (markerValue == 1 && tag == lengthDelimitedTag(ROW_PLAYLIST_CARD - 1)) {
+                    String id = input.readStringRequireUtf8();
+                    if (isAlbum(id)) sourceId = id;
                 } else if (!input.skipField(tag)) {
                     break;
                 }

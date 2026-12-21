@@ -40,7 +40,9 @@ object EntitlementInfosMapperFingerprint : Fingerprint(
  *
  * The resolver interface name is R8-owned and will change between app builds —
  * re-verify on every app update (8.61.0 used `Lfj/s;`, 8.63.0 `Lkj/s;`,
- * 9.0.0 `LOj/s;` and the lambda class moved `Vi/e$c` → `zj/e$c`). Everything
+ * 9.0.0 `LOj/s;` and the lambda class moved `Vi/e$c` → `zj/e$c`; 9.1.0 is
+ * unchanged from 9.0.0 — `Lzj/e$c;` with resolver `LOj/s;`, verified 2026-12-18).
+ * Everything
  * else the custom match keys on — one parameter, the `String([B, Charset)`
  * decode, the `resolve(String)` interface call — is behaviour, not naming.
  */

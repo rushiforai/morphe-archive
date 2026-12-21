@@ -50,6 +50,10 @@ public final class PersonalNgSubmissions {
     public static void changed(){if(context!=null&&prefs().getBoolean("consent",false)&&pending.compareAndSet(false,true))IO.schedule(()->{pending.set(false);collect();},1,TimeUnit.SECONDS);}
     static void addSettings(LinearLayout root,Activity activity){
         Button button=new Button(activity);button.setText("個人NGの送信設定・既存NGをまとめて送信");root.addView(button);
+        SettingsSection.searchForm(button,()->SettingsSection.searchLabels(activity,
+                "個人NGを運営の審査用に送信する","NGID","NGName（ワッチョイ上下4桁を含む）",
+                "NGワード","エッヂの記者ID（記者IDだけのNG・高度なNG）"),
+                label->showSettings(activity,false,null));
         button.setOnClickListener(v->showSettings(activity,false,null));
     }
     static boolean consented(){return context!=null&&prefs().getBoolean("consent",false);}

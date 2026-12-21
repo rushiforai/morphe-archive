@@ -138,6 +138,13 @@ TMP_DIRS = {
 
 ALLOWED_HOSTS = {
     "apkmirror": ("apkmirror.com",),
+    # APKMirror's download.php redirects the final file download to a presigned URL in
+    # APKMirror's Cloudflare R2 account; metadata requests stay on apkmirror.com. Pin the
+    # account host (the R2 subdomain) rather than all of r2.cloudflarestorage.com.
+    "apkmirror_download": (
+        "apkmirror.com",
+        "eb5e7388c3df147b74dd2379b7cf8323.r2.cloudflarestorage.com",
+    ),
     "apkpure": ("apkpure.com",),
     "apkpure_download": ("apkpure.com", "winudf.com"),
     "uptodown": ("uptodown.com", "uptodown.net"),
@@ -866,6 +873,30 @@ def previous_profiles(
     return None, [], notes
 
 
+NOVA_MARKETING_VERSION = re.compile(r"\d+\s*\((\d+(?:\.\d+)+)\)")
+
+
+def version_identities_match(
+    manifest_version: str, requested: str, package_name: str
+) -> bool:
+    """Compare a manifest versionName with the version the CLI targets.
+
+    Usually both are the same string. Nova Launcher's versionName is
+    `90800 (9.0.8)` while its target and `.tmp` folder use the marketing version
+    `9.0.8`; only for Nova's package does that parenthesised form match its
+    marketing version exactly. Otherwise only an exact trimmed match counts
+    (rank-based equality would treat `3.7.0b` and `3.7.0beta` as the same build).
+    """
+    manifest_version = manifest_version.strip()
+    requested = requested.strip()
+    if manifest_version == requested:
+        return True
+    if package_name != "com.teslacoilsw.launcher":
+        return False
+    match = NOVA_MARKETING_VERSION.fullmatch(manifest_version)
+    return bool(match and match.group(1) == requested)
+
+
 def _existing_artifacts_valid(
     files: list[Path], app: App, version: str
 ) -> tuple[list[Path], list[str]]:
@@ -882,10 +913,7 @@ def _existing_artifacts_valid(
         manifest_version = manifest.get("versionName", "").strip()
         if package != app.package:
             bad.append(f"{path}: package {package or '<missing>'} != {app.package}")
-        elif (
-            manifest_version != version.strip()
-            and compare_versions(manifest_version, version) != 0
-        ):
+        elif not version_identities_match(manifest_version, version, app.package):
             bad.append(f"{path}: version {manifest_version or '<missing>'} != {version}")
         else:
             valid.append(path)
@@ -1221,6 +1249,7 @@ def fetch_apkmirror_stock(
     ctx: "DownloadContext",
 ) -> tuple[Path, str]:
     allowed = ALLOWED_HOSTS["apkmirror"]
+    download_allowed = ALLOWED_HOSTS["apkmirror_download"]
     listing = LISTINGS.get(ctx.app.folder, Listing())
     if not listing.apkmirror:
         raise SourceUnavailable("no APKMirror listing configured")
@@ -1315,7 +1344,7 @@ def fetch_apkmirror_stock(
         "bundle" if is_bundle else "apk",
         "APKMirror",
         headers={**APKMIRROR_HEADERS, "Referer": download_page_url},
-        allowed_hosts=allowed,
+        allowed_hosts=download_allowed,
     )
     return destination, "APKMirror"
 
@@ -1882,7 +1911,7 @@ def verify_downloaded(
         )
     if not version_name:
         _reject_artifact(path, "AndroidManifest.xml has no versionName")
-    if version_name != ctx.version.strip():
+    if not version_identities_match(version_name, ctx.version, ctx.app.package):
         _reject_artifact(
             path,
             f"version mismatch: expected {ctx.version}, got {version_name}",

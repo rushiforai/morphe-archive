@@ -40,9 +40,8 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 @Suppress("unused")
 val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
-    description = "Adds the from_memory flag to reactions sent from History so they " +
-            "register for the recipient.",
-    default = true
+    description = "Adds the from_memory flag to reactions sent from History so they " + "register for the recipient.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FIXES)
@@ -64,10 +63,7 @@ val locketHistoryReactionPatch = bytecodePatch(
         if (launchIndex < 0) {
             throw PatchException("Could not locate the History reaction launch.")
         }
-        senderMethod.addInstruction(
-            launchIndex,
-            "invoke-static {}, $SETTINGS->markHistoryReactionContext()V"
-        )
+        senderMethod.addInstruction(launchIndex, "invoke-static {}, $SETTINGS->markHistoryReactionContext()V")
 
         val requestMethod = LocketReactToMomentRequestFingerprint.matchSingle().method
         requireLocalRegisters(requestMethod, 2, "history reaction request (kgc.<init>)")
@@ -84,7 +80,7 @@ val locketHistoryReactionPatch = bytecodePatch(
                 move-object/16 p5, v1
                 :stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

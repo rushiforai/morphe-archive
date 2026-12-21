@@ -4,10 +4,11 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
-import fr.josselinonduty.shared.prepend
+import fr.josselinonduty.shared.prependIf
 import fr.josselinonduty.shared.removeUsesPermissions
-import fr.josselinonduty.shared.returnFalse
 import fr.josselinonduty.snapchat.SNAPCHAT
+import fr.josselinonduty.snapchat.core.FEATURES
+import fr.josselinonduty.snapchat.core.featureFlagPatch
 import fr.josselinonduty.snapchat.snapBytecodePatch
 
 private const val SINGLE = "Lio/reactivex/rxjava3/core/Single;"
@@ -17,7 +18,6 @@ private const val SINGLE_JUST = "Lio/reactivex/rxjava3/internal/operators/single
 // ("Ads:Gate:isAdEnabled") consulted before ad items are inserted into
 // Stories / Spotlight / Chat feeds. Returning false disables ad insertion only;
 // unrelated feed logic lives in the neighbouring method.
-// Spec: S2.2.
 object AdEnabledGateFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("L", "L"),
@@ -28,7 +28,6 @@ object AdEnabledGateFingerprint : Fingerprint(
 // (subclasses Lji7;/Lli7;, driven by BlizzardV2DurableJob processor Lzs7;).
 // Structure: Set.isEmpty() early-out + ObservableFlatMapSingle fan-out.
 // Its own empty-set path returns Single.just(window): a clean success, so no retry storm.
-// Spec: S1.1.
 object BlizzardUploadFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = SINGLE,
@@ -44,7 +43,7 @@ object BlizzardUploadFingerprint : Fingerprint(
 )
 
 // Anchor (14.33.1.0: Ldeh;->buildAdRequest): ConversationAdsManagerDelegate, the JNI delegate the
-// native Friends/Chat feed calls to build the request for its sponsored row ("Primark · Publicité").
+// native Friends/Chat feed calls to build the request for its sponsored row.
 // Method name and types belong to the JNI interface, so they are not obfuscated.
 // Reporting NOTFOUND makes the native side drop the request, so no ad row is inserted.
 object ChatFeedAdRequestFingerprint : Fingerprint(
@@ -57,7 +56,6 @@ object ChatFeedAdRequestFingerprint : Fingerprint(
     custom = { _, classDef -> !AccessFlags.ABSTRACT.isSet(classDef.accessFlags) },
 )
 
-// Spec: S1.4. Anchor: <uses-permission> names (not obfuscated).
 private val removeAdIdPermissionsPatch = resourcePatch {
     compatibleWith(SNAPCHAT)
     execute {
@@ -71,14 +69,17 @@ private val removeAdIdPermissionsPatch = resourcePatch {
 
 val disableAdsPatch = snapBytecodePatch(
     name = "Disable ads",
-    description = "Blocks ad insertion (incl. chat feed sponsored rows), Blizzard analytics uploads and removes the advertising ID permissions.",
+    description = "Blocks ads and analytics uploads, and removes the advertising ID permissions.",
 ) {
-    dependsOn(removeAdIdPermissionsPatch)
+    dependsOn(removeAdIdPermissionsPatch, featureFlagPatch("ads"))
 
     execute {
-        AdEnabledGateFingerprint.method.returnFalse()
+        val blockAds = "$FEATURES->blockAds()Z"
 
-        ChatFeedAdRequestFingerprint.method.prepend(
+        AdEnabledGateFingerprint.method.prependIf(blockAds, "const/4 v0, 0x0\nreturn v0")
+
+        ChatFeedAdRequestFingerprint.method.prependIf(
+            blockAds,
             """
                 sget-object v0, Lcom/snapchat/client/messaging/CallbackStatus;->NOTFOUND:Lcom/snapchat/client/messaging/CallbackStatus;
                 invoke-virtual {p1, v0}, Lcom/snapchat/client/messaging/BuildAdRequestCallback;->onError(Lcom/snapchat/client/messaging/CallbackStatus;)V
@@ -86,7 +87,8 @@ val disableAdsPatch = snapBytecodePatch(
             """,
         )
 
-        BlizzardUploadFingerprint.method.prepend(
+        BlizzardUploadFingerprint.method.prependIf(
+            blockAds,
             """
                 new-instance v0, $SINGLE_JUST
                 invoke-direct {v0, p1}, $SINGLE_JUST-><init>(Ljava/lang/Object;)V

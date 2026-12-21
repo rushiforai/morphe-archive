@@ -1,11 +1,14 @@
 package app.southstar21.extension.instagram.liquidglass;
 
+import app.southstar21.extension.instagram.compat.Yields;
+
 import android.content.SharedPreferences;
 import android.graphics.Color;
 
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.shared.settings.SystemColors;
 
 /**
  * Everything about the bar's look that can be customized, read every frame by the bar and the
@@ -19,7 +22,7 @@ final class NavbarStyle {
     static final IntSetting OPACITY = new IntSetting("liquid_glass_opacity",
             "Opacity", "How much of the bar is material rather than see-through glass.", false,
             0, 100, "%", () -> 86)
-            .help("How solid the bar's material is. At 100% nothing behind the bar shows through; lower values let the feed show more. iOS Instagram sits around 86%.");
+            .help("How solid the bar's material is. Higher values hide more of what's behind the bar, lower values let the feed show more; in dark mode the very edge stays clearer (see Clear edge). iOS Instagram sits around 86%.");
     static final IntSetting VIBRANCY = new IntSetting("liquid_glass_vibrancy",
             "Vibrancy", "How much the glass boosts the colors behind it.", false,
             50, 200, "%", () -> 125)
@@ -39,16 +42,16 @@ final class NavbarStyle {
     static final IntSetting SHADOW = new IntSetting("liquid_glass_shadow",
             "Shadow", "The soft shadow under the bar.", false,
             0, 100, "%", () -> 50)
-            .help("The soft shadow the bar casts on the feed under it.");
+            .help("The soft shadow the bar casts on the feed under it. Needs Android 12 or newer.");
 
     // Stored by index: add new options at the end so a saved choice keeps its color.
     private static final int[] TINT_COLORS = {
-            0, 0xFF0A84FF, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF40C8E0, 0xFFFFFFFF,
+            0, SystemColors.BLUE, SystemColors.PURPLE, SystemColors.PINK, SystemColors.ORANGE, SystemColors.GREEN, 0xFF40C8E0, 0xFFFFFFFF,
             ChoiceSetting.CUSTOM_COLOR};
     static final ChoiceSetting TINT = new ChoiceSetting("liquid_glass_tint",
             "Tint", "A color mixed into the bar.", false,
             new String[]{"None", "Blue", "Purple", "Pink", "Orange", "Green", "Teal", "White", "Custom"},
-            TINT_COLORS, 0, 0xFF5E5CE6)
+            TINT_COLORS, 0, SystemColors.INDIGO)
             .help("Mixes a color into the bar: subtle in light mode, stronger in dark mode. White frosts "
                     + "the bar a lighter grey in dark mode. The last swatch opens a color wheel to pick any color.");
 
@@ -63,7 +66,8 @@ final class NavbarStyle {
     static final IntSetting BOTTOM_GAP = new IntSetting("liquid_glass_bottom_gap",
             "Bottom gap", "Space under the bar.", false,
             0, 40, "dp", () -> 8)
-            .help("Space between the bar and the bottom of the screen.");
+            .help("Space between the bar and the navigation buttons or the gesture handle below it, measured the "
+                    + "same way for both.");
     static final IntSetting ROUNDNESS = new IntSetting("liquid_glass_roundness",
             "Roundness", "100% is a full pill.", false,
             10, 100, "%", () -> 100)
@@ -151,6 +155,10 @@ final class NavbarStyle {
     /** The glass highlight moves as the phone tilts. */
     final boolean tiltLight;
     final boolean shrinkOnScroll;
+    /** Scroll hides the bar. Off means shrink, including when the choice was never stored. */
+    final boolean hideOnScroll;
+    /** Hide also hides the Android status bar. Off unless the user turns it on. */
+    final boolean hideStatusBar;
     /** Changes whenever any value does. */
     final int version;
 
@@ -191,7 +199,9 @@ final class NavbarStyle {
         selectionInsetDp = i(SELECTION_INSET);
         dropScale = i(DROP_SIZE) / 100f;
         shrunkScale = i(SHRUNK_SIZE) / 100f;
-        solid = b(LiquidGlassNavBarPatch.SOLID);
+        // The live bar is Solid while its glass stands down (see Yields); previews show what's picked.
+        solid = b(LiquidGlassNavBarPatch.SOLID)
+                || (overrides == null && Yields.yields(Yields.Part.GLASS_BAR));
         // The solid bar has none of the glass: its selection is the plain capsule.
         southstar21 = !solid && b(LiquidGlassNavBarPatch.SOUTHSTAR21_STYLE);
         glassyPill = !solid && b(LiquidGlassNavBarPatch.GLASSY_PILL);
@@ -199,12 +209,16 @@ final class NavbarStyle {
         edgeColors = i(LiquidGlassNavBarPatch.EDGE_COLORS) / 100f;
         haptics = b(LiquidGlassNavBarPatch.HAPTICS);
         switchAfterGlide = b(LiquidGlassNavBarPatch.SWITCH_AFTER_GLIDE);
-        tiltLight = !solid && b(LiquidGlassNavBarPatch.TILT_LIGHT);
+        // The glint only moves on Android 13+, where the motion sensor is read (see LiquidGlassLens).
+        tiltLight = !solid && b(LiquidGlassNavBarPatch.TILT_LIGHT)
+                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU;
         Integer tilt = overrides != null ? overrides.get(DEMO_TILT) : null;
         demoTilt = tilt != null ? tilt / 1000f : Float.NaN;
         Integer hole = overrides != null ? overrides.get(DEMO_VIDEO_HOLE) : null;
         demoVideoHole = hole != null && hole != 0;
         shrinkOnScroll = b(LiquidGlassNavBarPatch.SHRINK_ON_SCROLL);
+        hideOnScroll = choice(LiquidGlassNavBarPatch.SCROLL_ACTION) == LiquidGlassNavBarPatch.SCROLL_HIDE;
+        hideStatusBar = b(LiquidGlassNavBarPatch.HIDE_STATUS_BAR);
     }
 
     private int i(IntSetting setting) {
@@ -215,6 +229,13 @@ final class NavbarStyle {
     private boolean b(app.southstar21.extension.instagram.settings.BooleanSetting setting) {
         Integer value = overrides != null ? overrides.get(setting.key) : null;
         return value != null ? value != 0 : setting.get();
+    }
+
+    private int choice(ChoiceSetting setting) {
+        Integer value = overrides != null ? overrides.get(setting.key) : null;
+        int index = value != null ? value : setting.get();
+        if (index < 0 || index >= setting.labels.length) return setting.getDefault();
+        return index;
     }
 
     /** The current values. Cheap: rebuilt only after a setting changed. */
@@ -323,13 +344,10 @@ final class NavbarStyle {
 
     /**
      * The settings that make up the bar's look, which presets set and compare: the customize
-     * page's and the garage's settings, less Blur videos (how videos play, and it needs a restart).
+     * page's and the garage's settings.
      */
     static java.util.List<app.southstar21.extension.instagram.settings.Setting> lookSettings() {
-        java.util.List<app.southstar21.extension.instagram.settings.Setting> list =
-                new java.util.ArrayList<>(LiquidGlassNavBarPatch.SETTINGS.customizeSettings);
-        list.remove(LiquidGlassNavBarPatch.BLUR_VIDEOS);
-        return list;
+        return new java.util.ArrayList<>(LiquidGlassNavBarPatch.SETTINGS.customizeSettings);
     }
 
     private static NavbarStyle defaults;
@@ -380,7 +398,7 @@ final class NavbarStyle {
 
     /**
      * The glass material's color at {@code alpha}: iOS Instagram's near black rgb(12, 14, 17)
-     * in dark mode or white in light mode, with the tint mixed in.
+     * in dark mode or near white rgb(250, 250, 252) in light mode, with the tint mixed in.
      */
     int material(boolean dark, int alpha) {
         int r = dark ? 12 : 0xFA, g = dark ? 14 : 0xFA, b = dark ? 17 : 0xFC;

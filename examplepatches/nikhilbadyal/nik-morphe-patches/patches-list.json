@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Swift Backup Blacklist Limit",
@@ -16,6 +16,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,
@@ -42,6 +49,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,
@@ -72,6 +86,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.1.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -87,7 +108,9 @@
       "name": "Swift Backup Cloud WiFi Backups",
       "description": "Detects and restores existing WiFi backups from cloud storage when metadata is missing from the local database.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "org.swiftapps.swiftbackup",
@@ -97,6 +120,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,
@@ -113,7 +143,9 @@
       "name": "Swift Backup Local Cloud Metadata",
       "description": "Makes cloud backups work by keeping their metadata on persistent local storage and syncing to the connected cloud.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "org.swiftapps.swiftbackup",
@@ -123,6 +155,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,
@@ -150,6 +189,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.1.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -175,6 +221,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,
@@ -202,6 +255,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.1.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -227,6 +287,13 @@
           "appIconColor": "#1976D2",
           "signatures": null,
           "targets": [
+            {
+              "version": "5.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.1.0",
               "versionCodes": null,

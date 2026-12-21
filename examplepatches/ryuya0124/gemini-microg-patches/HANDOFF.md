@@ -341,3 +341,19 @@ Android 17 の文字アイコンはキャッシュなしで再現し、写真取
 - [Gemini 444 の版名変更、検出とエミュレーター検証](docs/testing/gemini-444.md)
 
 - [Task の進捗パネル修正と動画の縦横比の調査](docs/testing/task-panel-video.md)（0.3.28-dev.1、ローカル検証）
+
+## Morphe Manager 2.11.0 / 2.12.0-dev.6
+
+[MPP の読み込み、対応端末情報、警告とメモリの検証](docs/testing/manager-2.12.md)。0.3.29-dev.1 はローカル検証用。Manager から Gemini 361 が案内されても 444 の元 APK を選択できる。
+
+## v0.3.29
+
+[正式版の検証結果](docs/testing/manager-2.12.md#正式版-0329)。Manager 2.11.0 と 2.12.0-dev.7 で確認済み。未ログイン時の Discover 接続エラーは前版でも再現。
+
+## Discover のログイン案内
+
+[未ログイン時の再現条件と回帰確認](docs/testing/discover-signed-out.md)。ローカル 0.3.30-dev.1。純正アプリでも同じ拒否を確認し、既定パッチで純正のログイン案内へ誘導する。ログイン後のフィードは未検証。
+
+## v0.3.30
+
+[Discover 未ログイン案内の正式版確認](docs/testing/discover-signed-out.md#正式版-0330)。今後の Google アプリ対応では、既定の MicroG Account Permissions に含まれる Discover の描画処理を全入力で検出し、認証エラーとオフラインの表示を分けて確認する。

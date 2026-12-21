@@ -170,8 +170,13 @@ public final class IncognitoQuickToggleHelper {
         Object nux = nuxControllerRef.get();
         if (nux == null) return null;
         try {
-            Field dField = nux.getClass().getField("d");
-            return dField.get(nux);
+            // The coordinator's Session field (d in every build so far), found by type in case it gets renamed.
+            for (Field field : nux.getClass().getFields()) {
+                if ("com.reddit.session.Session".equals(field.getType().getName())) {
+                    return field.get(nux);
+                }
+            }
+            return null;
         } catch (Throwable ignored) {
             return null;
         }

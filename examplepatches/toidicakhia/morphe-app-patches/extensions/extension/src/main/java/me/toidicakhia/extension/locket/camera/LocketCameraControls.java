@@ -27,13 +27,11 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Locale;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 
@@ -80,8 +78,7 @@ public final class LocketCameraControls {
     private static volatile Field zoomMaxField;
     private static volatile Field zoomRatioField;
 
-    private LocketCameraControls() {
-    }
+    private LocketCameraControls() {}
 
     public static boolean isControlsVisible() {
         return controlsVisible && !reviewScreen;
@@ -208,12 +205,10 @@ public final class LocketCameraControls {
             Field minField = zoomMinField(type);
             Field maxField = zoomMaxField(type);
             Field ratioField = zoomRatioField(type);
-            float min = minField != null && minField.getType() == float.class
-                    ? minField.getFloat(zoom) : Float.NaN;
-            float max = maxField != null && maxField.getType() == float.class
-                    ? maxField.getFloat(zoom) : Float.NaN;
-            float ratio = ratioField != null && ratioField.getType() == float.class
-                    ? ratioField.getFloat(zoom) : Float.NaN;
+            float min = minField != null && minField.getType() == float.class ? minField.getFloat(zoom) : Float.NaN;
+            float max = maxField != null && maxField.getType() == float.class ? maxField.getFloat(zoom) : Float.NaN;
+            float ratio =
+                    ratioField != null && ratioField.getType() == float.class ? ratioField.getFloat(zoom) : Float.NaN;
             boolean minValid = !Float.isNaN(min) && !Float.isInfinite(min) && min > 0f;
             boolean maxValid = !Float.isNaN(max) && !Float.isInfinite(max) && max > 0f;
             boolean ratioValid = !Float.isNaN(ratio) && !Float.isInfinite(ratio) && ratio > 0f;
@@ -297,8 +292,7 @@ public final class LocketCameraControls {
         Object lambda = content;
         if ("dc3".equals(content.getClass().getSimpleName())) {
             Field key = contentKeyField(content.getClass());
-            if (key != null && key.getType() == int.class
-                    && key.getInt(content) != FLASH_CONTENT_KEY) {
+            if (key != null && key.getType() == int.class && key.getInt(content) != FLASH_CONTENT_KEY) {
                 return null;
             }
             Field inner = contentLambdaField(content.getClass());
@@ -321,9 +315,7 @@ public final class LocketCameraControls {
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        return uiState != null && "wm2".equals(uiState.getClass().getSimpleName())
-                ? uiState
-                : null;
+        return uiState != null && "wm2".equals(uiState.getClass().getSimpleName()) ? uiState : null;
     }
 
     private static void readUiState(Object lambda) throws Exception {
@@ -370,8 +362,7 @@ public final class LocketCameraControls {
             zoomRatio = ratio.getFloat(zoom);
         }
         if (zoomMinRatio != previousMin || zoomMaxRatio != previousMax) {
-            LocketLogger.d(TAG, "Lens zoom range " + zoomMinRatio + "-" + zoomMaxRatio
-                    + " at ratio " + zoomRatio);
+            LocketLogger.d(TAG, "Lens zoom range " + zoomMinRatio + "-" + zoomMaxRatio + " at ratio " + zoomRatio);
         }
     }
 
@@ -517,9 +508,7 @@ public final class LocketCameraControls {
         return PREVIEW_HOST_CLASS.equals(simpleName);
     }
 
-    static boolean shouldAllowRawSurfaceFallback(
-            boolean namedCameraObserved,
-            boolean historyActive) {
+    static boolean shouldAllowRawSurfaceFallback(boolean namedCameraObserved, boolean historyActive) {
         return !namedCameraObserved && !historyActive;
     }
 
@@ -535,12 +524,7 @@ public final class LocketCameraControls {
         return findPreviewView(root, exclude, outRect, 0L, 0L);
     }
 
-    static View findPreviewView(
-            View root,
-            View exclude,
-            Rect outRect,
-            long minNamedArea,
-            long minSurfaceArea) {
+    static View findPreviewView(View root, View exclude, Rect outRect, long minNamedArea, long minSurfaceArea) {
         if (root == null) {
             return null;
         }
@@ -666,9 +650,7 @@ public final class LocketCameraControls {
     }
 
     private static boolean isSurfaceView(View view) {
-        return view instanceof TextureView
-                || view instanceof SurfaceView
-                || view instanceof GLSurfaceView;
+        return view instanceof TextureView || view instanceof SurfaceView || view instanceof GLSurfaceView;
     }
 
     private static boolean hasPlayerAncestor(View view) {
@@ -694,9 +676,7 @@ public final class LocketCameraControls {
             return host;
         }
         View texture = findInTree(root, false, visibleRect);
-        return texture != null && texture.getParent() instanceof ViewGroup
-                ? (View) texture.getParent()
-                : null;
+        return texture != null && texture.getParent() instanceof ViewGroup ? (View) texture.getParent() : null;
     }
 
     private static View findInTree(View view, boolean hostOnly, Rect visibleRect) {
@@ -711,8 +691,8 @@ public final class LocketCameraControls {
         if (hostOnly) {
             matched = isHost;
         } else {
-            boolean allowRawSurface = shouldAllowRawSurfaceFallback(
-                    namedCameraViewObserved, LocketHistoryBridge.isHistoryScreenActive());
+            boolean allowRawSurface =
+                    shouldAllowRawSurfaceFallback(namedCameraViewObserved, LocketHistoryBridge.isHistoryScreenActive());
             matched = view instanceof TextureView
                     && !hasPlayerAncestor(view)
                     && (hasNamedCameraAncestor(view) || allowRawSurface);

@@ -1,3 +1,8 @@
+## [1.24.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-20)
+### 🔧 Improvements
+
+* Maintenance release.
+
 ## [1.23.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-18)
 ### ✨ New Features
 

@@ -1,22 +1,49 @@
 package app.southstar21.extension.youtubemusic.liquidglass;
 
 import android.app.Activity;
-import android.content.res.Resources;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.southstar21.extension.shared.settings.Dims;
+import java.util.Collections;
+import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.youtubemusic.Res;
+import app.southstar21.extension.youtubemusic.compat.Compatibility;
+
 /**
- * Liquid Glass patch for YouTube Music: entry point. The patch options are baked into the
- * methods below; there's no settings menu in YouTube Music yet.
+ * Liquid Glass patch for YouTube Music: entry point. The patch options (blur, refraction,
+ * style) are baked into the methods below; the settings menu only switches between
+ * lightweight and full glass.
  */
 @SuppressWarnings("unused")
 public final class LiquidGlassNavBarPatch {
     static final String TAG = "LiquidGlass";
 
-    private static final WeakHashMap<View, LiquidGlassController> installed = new WeakHashMap<>();
+    /**
+     * The bars the glass is on. Only the bars, weakly: a controller holds its bar, so as a value
+     * here it kept every old bar (and its activity) alive after the activity was recreated.
+     */
+    private static final Set<View> installed = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** Whether the glass stays off for this launch because Morphe Patches' glass bar is on; null until known. */
+    private static Boolean standDown;
+
+    /** Whether the glass stays off for this launch because Morphe Patches' own glass bar is on. */
+    public static boolean standingDown() {
+        return Boolean.TRUE.equals(standDown);
+    }
+
+    /**
+     * Whether the glass bar is in this YouTube Music and not standing down for Morphe Patches'
+     * own: the docked mini player and the settings that go with it. Before the main screen
+     * first shows, while that isn't known yet, true when the patch is in.
+     */
+    public static boolean active() {
+        return isIncluded() && !standingDown();
+    }
 
     /** Set once the glass bar is up: from then on the content runs on under the bar. */
     private static volatile boolean contentBehindBar;
@@ -33,7 +60,7 @@ public final class LiquidGlassNavBarPatch {
     }
 
     public static int refractionPercent() {
-        return 100;
+        return 60;
     }
 
     public static boolean southstar21Style() {
@@ -54,6 +81,8 @@ public final class LiquidGlassNavBarPatch {
 
     /** YouTube Music's tab bar once the glass is on it. */
     private static java.lang.ref.WeakReference<View> glassBar;
+    /** The player page the mini player glass is on: the player only docks once it is. */
+    private static java.lang.ref.WeakReference<View> glassPage;
     private static float density;
 
     /**
@@ -69,10 +98,12 @@ public final class LiquidGlassNavBarPatch {
     public static int miniPlayerHeight(int miniPlayer, int bar) {
         try {
             View view = glassBar == null ? null : glassBar.get();
+            View page = glassPage == null ? null : glassPage.get();
             // Not the bar's visibility: YouTube Music hides the bar while the full player is
             // open, and undocking for that redid the whole layout on every open and close. A
-            // hidden bar keeps its measured height; one with none has no row to dock in.
-            if (!contentBehindBar || view == null || bar < Math.round(40 * density)) {
+            // hidden bar keeps its measured height; one with none has no row to dock in. Nor
+            // without the mini player's glass: YouTube Music's own would lie over the tabs.
+            if (!contentBehindBar || view == null || page == null || bar < Dims.dp(density, 40)) {
                 Dock.resting = false;
                 return miniPlayer;
             }
@@ -85,22 +116,36 @@ public final class LiquidGlassNavBarPatch {
         }
     }
 
+    /**
+     * The top on screen of the glass bar above the docked player (title and buttons), or
+     * {@link Integer#MAX_VALUE} while it isn't shown: labels for the mini player go above it.
+     */
+    public static int songBarTop() {
+        return Dock.songBarTop;
+    }
+
     /** Called by YouTubeMusicHooks whenever the main activity gains or loses focus. */
     public static void onMainActivityReady(Activity activity) {
         try {
+            // Morphe Patches' own glass bar is on: theirs shows, and this one stays off (see
+            // Compatibility). Decided once per launch, like their setting, which applies on a
+            // restart: turned off from the menu, theirs stays on screen until then.
+            if (standDown == null) standDown = Compatibility.morpheGlassBarOn();
+            if (standDown) return;
             View bar = findView(activity, "pivot_bar");
-            if (!(bar instanceof ViewGroup) || installed.containsKey(bar)) return;
+            if (!(bar instanceof ViewGroup) || installed.contains(bar)) return;
             if (!(bar.getParent() instanceof ViewGroup)) return;
 
             LiquidGlassController controller = new LiquidGlassController((ViewGroup) bar, null, true);
             controller.install();
-            installed.put(bar, controller);
+            installed.add(bar);
             density = bar.getResources().getDisplayMetrics().density;
             glassBar = new java.lang.ref.WeakReference<>(bar);
+            glassPage = null;
             contentBehindBar = true;
             View layout = findView(activity, "watch_while_layout");
             if (layout != null) layout.requestLayout();
-            installMiniPlayer(activity, bar, controller.lens());
+            if (!installMiniPlayer(activity, bar, controller.lens())) retryMiniPlayer(activity, bar, controller.lens());
             Log.d(TAG, "Installed on " + bar);
         } catch (Throwable t) {
             // Never take the app down over a cosmetic patch.
@@ -108,23 +153,44 @@ public final class LiquidGlassNavBarPatch {
         }
     }
 
-    /** The mini player above the bar gets the same glass. */
-    private static void installMiniPlayer(Activity activity, View bar, View lens) {
+    /**
+     * The mini player above the bar gets the same glass. False if the player page isn't there
+     * yet: some layouts of YouTube Music's only inflate it when it's first needed.
+     */
+    private static boolean installMiniPlayer(Activity activity, View bar, View lens) {
         try {
             View page = findView(activity, "player_page");
-            int miniPlayerId = id(activity, "mini_player");
-            if (!(page instanceof ViewGroup) || miniPlayerId == 0) return;
-            new MiniPlayerGlass(activity, (ViewGroup) page, miniPlayerId, id(activity, "watch_fragment_container")).install(bar, lens);
+            int miniPlayerId = Res.id(activity, "mini_player");
+            if (!(page instanceof ViewGroup) || miniPlayerId == 0) return false;
+            int artId = Res.id(activity, "watch_fragment_container");
+            new MiniPlayerGlass(activity, (ViewGroup) page, miniPlayerId, artId).install(bar, lens);
+            // Without the album art's view there's nothing to dock: the mini player stays a glass
+            // card above the bar.
+            if (artId != 0) glassPage = new java.lang.ref.WeakReference<>(page);
+            // The player rests in the bar's row from now on.
+            View layout = findView(activity, "watch_while_layout");
+            if (layout != null) layout.requestLayout();
+            return true;
         } catch (Throwable t) {
             Log.e(TAG, "Failed to install mini player glass", t);
+            // Not tried again: it would fail the same way on every layout pass.
+            return true;
         }
     }
 
-    public static int id(Activity activity, String name) {
-        Resources res = activity.getResources();
-        // Resources keep the original package name even if the app was renamed (GmsCore support).
-        int id = res.getIdentifier(name, "id", "com.google.android.apps.youtube.music");
-        return id != 0 ? id : res.getIdentifier(name, "id", activity.getPackageName());
+    /** Tries again after each layout pass until the player page is there. */
+    private static void retryMiniPlayer(Activity activity, View bar, View lens) {
+        android.view.ViewTreeObserver observer = bar.getViewTreeObserver();
+        observer.addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                // A bar from an older activity: the new one has its own.
+                boolean stale = glassBar == null || glassBar.get() != bar;
+                if (stale || installMiniPlayer(activity, bar, lens)) {
+                    bar.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                }
+            }
+        });
     }
 
     /**
@@ -151,7 +217,7 @@ public final class LiquidGlassNavBarPatch {
     }
 
     static View findView(Activity activity, String name) {
-        int id = id(activity, name);
+        int id = Res.id(activity, name);
         return id == 0 ? null : activity.findViewById(id);
     }
 }

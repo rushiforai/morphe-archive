@@ -16,19 +16,12 @@ private val OVERVIEW_UPSELL_REGEX = Regex(
     """(\(0,$IDENT\.jsx\)\($IDENT,\{percent:$IDENT\}\),)($IDENT)(&&\(0,$IDENT\.jsx\)\($IDENT,\{\}\))""",
 )
 
-internal val UNLOCK_CURRICULUM_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_UNLOCK_CURRICULUM,
-    title = "Unlock curriculum map",
-    description = "Unlock sequential lessons, exercises, checkpoints, and milestones",
-    category = CATEGORY_LEARNING,
-    defaultEnabled = true,
-)
+internal val UNLOCK_CURRICULUM_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_UNLOCK_CURRICULUM,
+    title = "Unlock curriculum map", description = "Unlock sequential lessons, exercises, checkpoints, and milestones",
+    category = CATEGORY_LEARNING, defaultEnabled = true)
 
 internal fun unlockCurriculumRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        UNLOCK_CURRICULUM_TOGGLE.key,
-        UNLOCK_CURRICULUM_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(UNLOCK_CURRICULUM_TOGGLE.key, UNLOCK_CURRICULUM_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "UnlockCurriculumMap.availability",

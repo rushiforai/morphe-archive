@@ -18,6 +18,7 @@ FORBIDDEN_NAMES = {
 TEXT_PATTERNS = {
     'private-key': re.compile(r'BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY'),
     'github-token': re.compile(r'(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|gho_[A-Za-z0-9]{20,})'),
+    'google-api-key': re.compile(r'AIza[0-9A-Za-z_\-]{35}'),
     'bearer-token': re.compile(r'(?i)bearer\s+[A-Za-z0-9._~+/-]{24,}'),
     'email-address': re.compile(r'(?i)(?<![\w.+-])[a-z0-9.!#$%&\'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}(?![\w.-])'),
     'home-or-user-path': re.compile(r'(?:/home/[^/\s]+/|/Users/[^/\s]+/|[A-Za-z]:\\Users\\[^\s]+)'),

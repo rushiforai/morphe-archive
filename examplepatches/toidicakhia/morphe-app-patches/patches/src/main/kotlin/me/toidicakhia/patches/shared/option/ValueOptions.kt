@@ -36,10 +36,8 @@ import kotlin.reflect.KProperty
  * ListValue/TextValue validation.
  */
 
-private class TransformedStringProperty(
-    private val option: Option<String>,
-    private val transform: (String?) -> String?,
-) : ReadWriteProperty<Any?, String?> {
+private class TransformedStringProperty(private val option: Option<String>,
+    private val transform: (String?) -> String?) : ReadWriteProperty<Any?, String?> {
     override fun getValue(thisRef: Any?, property: KProperty<*>): String? = transform(option.value)
 
     override fun setValue(thisRef: Any?, property: KProperty<*>, value: String?) {

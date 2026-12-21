@@ -167,4 +167,76 @@ class LocketMotionPhotoTest {
         assertTrue(!src.contains("hasAppendedVideoTail"),
                 "Synchronous probeVideoLength must not invoke hasAppendedVideoTail");
     }
+
+    @Test
+    void parsesSelfClosingUltraHdrItemsIgnoringGainMapBeforeVideo() {
+        String ultraHdrXmp =
+                "<Container:Directory><rdf:Seq>"
+                        + "<rdf:li Item:Mime=\"image/jpeg\" Item:Semantic=\"Primary\" Item:PaddingLength=\"42\"/>"
+                        + "<rdf:li Item:Mime=\"image/jpeg\" Item:Semantic=\"GainMap\" Item:Length=\"55555\"/>"
+                        + "<rdf:li Item:Mime=\"video/mp4\" Item:Semantic=\"MotionPhoto\" Item:Length=\"777888\"/>"
+                        + "</rdf:Seq></Container:Directory>"
+                        + "GCamera:MotionPhoto=\"1\"";
+        assertEquals(777888L, LocketMotionPhoto.parseMicroVideoLength(ultraHdrXmp));
+    }
+
+    @Test
+    void rejectsNonLengthAttributeSuffixesInsideVideoItem() {
+        String xmp =
+                "<Container:Directory><rdf:Seq>"
+                        + "<rdf:li Item:Mime=\"video/mp4\" Item:Semantic=\"MotionPhoto\" Item:PaddingLength=\"999\"/>"
+                        + "</rdf:Seq></Container:Directory>";
+        assertEquals(-1L, LocketMotionPhoto.parseMicroVideoLength(xmp));
+    }
+
+    @Test
+    void extractWithFallbackRecoversWhenDeclaredLengthPointsToNonMp4() throws Exception {
+        byte[] prefix = new byte[]{
+                (byte) 0xFF, (byte) 0xD8,
+                0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+                0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+                (byte) 0xFF, (byte) 0xD9
+        };
+        byte[] mp4 = mp4Segment();
+        byte[] all = new byte[prefix.length + mp4.length];
+        System.arraycopy(prefix, 0, all, 0, prefix.length);
+        System.arraycopy(mp4, 0, all, prefix.length, mp4.length);
+
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("motion-fallback");
+        java.io.File out = dir.resolve("motion.mp4").toFile();
+        // Declared length of mp4.length + 10 starts in JPEG bytes (not an MP4 box).
+        long badDeclaredLength = mp4.length + 10L;
+        boolean ok = LocketMotionPhoto.extractWithFallback(
+                () -> new java.io.ByteArrayInputStream(all),
+                all.length,
+                badDeclaredLength,
+                out);
+        assertTrue(ok);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(
+                mp4, java.nio.file.Files.readAllBytes(out.toPath()));
+    }
+
+    @Test
+    void readJpegHeaderStopsAtSosAndEoiMarkers() throws Exception {
+        byte[] app1Payload = "XMP-HEADER".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+        int segLen = app1Payload.length + 2;
+        java.io.ByteArrayOutputStream jpeg = new java.io.ByteArrayOutputStream();
+        jpeg.write(0xFF);
+        jpeg.write(0xD8);
+        jpeg.write(0xFF);
+        jpeg.write(0xE1);
+        jpeg.write((segLen >> 8) & 0xFF);
+        jpeg.write(segLen & 0xFF);
+        jpeg.write(app1Payload);
+        jpeg.write(0xFF);
+        jpeg.write(0xDA); // SOS
+        byte[] entropy = new byte[4096];
+        java.util.Arrays.fill(entropy, (byte) 0x41);
+        jpeg.write(entropy);
+
+        byte[] header = LocketMotionPhoto.readJpegHeader(
+                new java.io.ByteArrayInputStream(jpeg.toByteArray()), 1024 * 1024);
+        int expectedLen = 2 + 2 + 2 + app1Payload.length + 2;
+        assertEquals(expectedLen, header.length);
+    }
 }

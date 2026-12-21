@@ -78,6 +78,15 @@ final class PlaylistPause {
         preferences.edit().clear().apply();
     }
 
+    static void dismiss(String id) {
+        cancelNotification(Utils.getContext(), id);
+    }
+
+    static void requestPause(String id) {
+        var job = StreamTransfers.list(id);
+        if (job != null) Utils.runOnBackgroundThread(() -> pause(Utils.getContext(), id, job.title()));
+    }
+
     private static void cancelNotification(Context context, String id) {
         NotificationManager manager = LocalDownloadManager.notificationManager(context);
         if (manager != null) manager.cancel(NOTIFICATION_TAG + id, NOTIFICATION_ID);
@@ -85,7 +94,11 @@ final class PlaylistPause {
 
     static Notification addPauseAction(Context context, Notification notification,
                                        String key, String title, int progress) {
-        if (!key.startsWith("playlist:")) return notification;
+        if (!key.startsWith("playlist:")) {
+            var job = StreamTransfers.single(key);
+            if (job == null || job.finished || job.stopped) return notification;
+            return addAction(context, notification, key, job.title(), false);
+        }
 
         String id = key.substring("playlist:".length());
         if (!PlaylistDownloads.isStreamRunning(id)) return notification;
@@ -94,6 +107,10 @@ final class PlaylistPause {
         if (progress < 0) return unbundled(context, notification, null);
 
         return addAction(context, notification, id, title, false);
+    }
+
+    static Notification retry(Context context, Notification notification, String id, String title) {
+        return addAction(context, notification, id, title, true);
     }
 
     private static synchronized void register(Context context) {
@@ -115,14 +132,23 @@ final class PlaylistPause {
     private static Notification addAction(Context context, Notification notification,
                                           String id, String title, boolean resume) {
         register(context);
-        String operation = resume ? "resume" : "pause";
+        boolean single = StreamTransfers.singles().contains(id);
+        String operation = (single ? "single-" : "") + (resume ? "resume" : "pause");
+        Notification.Action action = action(context, operation, id, title, label(resume));
+        if (!single) return unbundled(context, notification, action);
+        return Notification.Builder.recoverBuilder(context, notification).setGroup(GROUP)
+                .addAction(action).addAction(action(context, "single-cancel", id, title,
+                        context.getString(android.R.string.cancel))).build();
+    }
+
+    private static Notification.Action action(Context context, String operation, String id, String title, String text) {
         Uri data = new Uri.Builder().scheme("rvx-playlist-control").authority(operation)
                 .appendPath(id).build();
         Intent intent = new Intent(ACTION, data).setPackage(context.getPackageName())
                 .putExtra("token", TOKEN).putExtra("title", title);
         PendingIntent button = PendingIntent.getBroadcast(context, 0, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return unbundled(context, notification, new Notification.Action.Builder(null, label(resume), button).build());
+        return new Notification.Action.Builder(null, text, button).build();
     }
 
     /**
@@ -142,11 +168,16 @@ final class PlaylistPause {
     }
 
     @SuppressLint("NotificationPermission")
-    private static void showPaused(Context context, String id, String title) {
+    static void showPaused(Context context, String id, String title) {
         NotificationManager manager = LocalDownloadManager.notificationManager(context);
         if (manager == null || !manager.areNotificationsEnabled()) return;
 
-        String text = str("morphe_music_downloads_paused");
+        String record = StreamTransfers.singles().getString(id, "");
+        String text = str(switch (record.isEmpty() ? 'P' : Character.toUpperCase(record.charAt(0))) {
+            case 'F' -> "morphe_music_transfer_retry";
+            case 'Q' -> "morphe_music_downloads_waiting_for_connection";
+            default -> "morphe_music_downloads_paused";
+        });
         Notification notification = LocalDownloadManager.buildDownloadNotification(context, title, -1, false, text);
         manager.notify(NOTIFICATION_TAG + id, NOTIFICATION_ID, addAction(context, notification, id, title, true));
     }
@@ -174,7 +205,14 @@ final class PlaylistPause {
             String id = data.getLastPathSegment();
             if (id == null) return;
 
-            if ("pause".equals(data.getAuthority())) {
+            String operation = data.getAuthority();
+            if ("single-pause".equals(operation)) {
+                Utils.runOnBackgroundThread(() -> StreamTransfers.pause(id));
+            } else if ("single-resume".equals(operation) && StreamTransfers.singles().contains(id)) {
+                LocalDownloadManager.resumeSingle(id, false);
+            } else if ("single-cancel".equals(operation)) {
+                Utils.runOnBackgroundThread(() -> StreamTransfers.cancel(id));
+            } else if ("pause".equals(operation)) {
                 String title = intent.getStringExtra("title");
                 // Waiting for the mutation lock must not block the main thread, which delivers broadcasts.
                 Utils.runOnBackgroundThread(() -> pause(context, id, title == null ? "YouTube Music" : title));

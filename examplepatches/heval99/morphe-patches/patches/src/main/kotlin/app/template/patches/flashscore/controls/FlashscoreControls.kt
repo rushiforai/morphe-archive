@@ -35,6 +35,12 @@ internal object FlashscoreControlsCategory {
 
     /** The same title as Sofascore's "Hide competitions" section. */
     const val LEAGUES = "Leagues and countries"
+
+    // Heval Controls 2.0 (2026-12-19): sections the home screen files under Performance, Navigation and
+    // behaviour and Privacy. Only titles move; feature ids, and so saved choices, stay.
+    const val PERFORMANCE = "Performance"
+    const val BEHAVIOUR = "Behaviour"
+    const val PRIVACY = "Privacy"
 }
 
 /** True for `invoke-virtual setContentView(View)` on the activity. */

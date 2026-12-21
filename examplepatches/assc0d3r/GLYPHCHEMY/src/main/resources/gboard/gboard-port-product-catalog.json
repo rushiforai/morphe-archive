@@ -934,7 +934,37 @@
       ]
     },
     {
-      "feature_id": "enable_cursor_trackpad_mode",
+              "feature_id": "emoji_size",
+              "public_patch_name": "Change Emoji Size",
+              "feature_marker": "dev.jason.gboardpatches.feature.emoji_size",
+              "target_family_ids": [
+                "flag.reader"
+              ],
+              "migration_scope": "version-sensitive",
+              "consumer_files": [
+                "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojisize/GboardEmojiSizeFeatureMarkerPatch.kt",
+                "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojisize/GboardEmojiSizeFlagValuePatch.kt",
+                "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+                "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
+              ],
+              "contributions": [
+                {
+                  "contribution_id": "emoji_size.flag",
+                  "anchor_family_id": "flag_bool_getter",
+                  "phase": "after_stock_result",
+                  "order": 655,
+                  "required_bindings": [
+                    "flag_bool_getter",
+                    "flag_name_field"
+                  ],
+                  "runtime_calls": [
+                    "EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE"
+                  ]
+                }
+              ]
+            },
+            {
+              "feature_id": "enable_cursor_trackpad_mode",
       "public_patch_name": "Enable cursor trackpad mode",
       "feature_marker": "dev.jason.gboardpatches.feature.cursor_trackpad",
       "target_family_ids": [

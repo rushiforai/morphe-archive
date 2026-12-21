@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Black fullscreen side bars",
@@ -18,25 +18,107 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
               "version": "32.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Confirmed on a Pixel with Android 17."
             },
             {
               "version": "31.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": "30.7.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Classic home screen",
+      "description": "Uses Twitch's older home, browse and player screens (the ones tablets get) instead of the newer ones phones get. Needed by the Twitchster patches that change the Following tab and the Live tab.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Compact landscape home",
+      "description": "In landscape, hides the Following / Clips row, the section titles of the Following tab and the bottom bar, and adds a small menu button at the top right for Home, Browse, Activity, Profile and Twitchster's settings. Each part has a switch in the settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
             },
             {
               "version": null,
@@ -66,25 +148,39 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
               "version": "32.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Confirmed on a Pixel with Android 17."
             },
             {
               "version": "31.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": "30.7.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": null,
@@ -114,25 +210,73 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
               "version": "32.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Confirmed on a Pixel with Android 17."
             },
             {
               "version": "31.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": "30.7.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide following sidebar",
+      "description": "Removes the permanent \"Live Following Channels\" panel beside the home screen on wide screens and in landscape. Twitch then uses its narrow-screen layout: the navigation moves from the left edge to the bottom.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
             },
             {
               "version": null,
@@ -162,25 +306,237 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
               "version": "32.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Confirmed on a Pixel with Android 17."
             },
             {
               "version": "31.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": "30.7.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep top edge swipes for the system",
+      "description": "In landscape, swiping down from the top edge to open the notifications no longer also changes the volume or brightness when a swipe gesture patch is in use.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Confirmed on a Pixel with Android 17."
+            },
+            {
+              "version": "31.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "30.7.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Large live channel cards",
+      "description": "On the Following tab, shows each live channel as a large card with the picture on top instead of a compact row. With \"Live channels in columns\" this gives a grid of cards in landscape.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Live channels in columns",
+      "description": "On the Following tab, shows live channels several to a row in landscape and on wide screens instead of one per row. The number, six to start with, is chosen in Twitchster's settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Live tab",
+      "description": "Removes the Live tab from the top of Home and opens Home on Following instead. If another patch bundle has its own Live tab option, use only one of the two.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort Following by viewers",
+      "description": "The Following tab lists live channels with the most viewers first every time Twitch starts, instead of Twitch's recommended order.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
             },
             {
               "version": null,
@@ -210,25 +566,39 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
               "version": "32.0.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Confirmed on a Pixel with Android 17."
             },
             {
               "version": "31.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": "30.7.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
             },
             {
               "version": null,

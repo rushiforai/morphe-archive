@@ -7,7 +7,6 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -16,8 +15,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
  */
 @SuppressWarnings("unused")
 public final class LocketOledTheme {
-    private LocketOledTheme() {
-    }
+    private LocketOledTheme() {}
 
     /**
      * Runtime colour hook called from Locket's Compose color literals. Turns opaque

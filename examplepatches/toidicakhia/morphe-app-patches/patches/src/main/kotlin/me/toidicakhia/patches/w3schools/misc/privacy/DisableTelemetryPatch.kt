@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -99,12 +100,9 @@ val disableTelemetryPatch = bytecodePatch(
         description = "Stubs RevenueCat DiagnosticsTracker and EventsManager telemetry while preserving billing purchases.",
     )
 
-    val disableGoogleTagManager by booleanOption(
-        key = "disableGoogleTagManager",
-        default = true,
+    val disableGoogleTagManager by booleanOption(key = "disableGoogleTagManager", default = true,
         title = "Disable Google Tag Manager",
-        description = "Blocks WebView Google Tag Manager (googletagmanager.com/gtm.js) initialization in RootLayout.",
-    )
+        description = "Blocks WebView Google Tag Manager (googletagmanager.com/gtm.js) initialization in RootLayout.")
 
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch, disableTelemetryResourcePatch)
 
@@ -119,42 +117,44 @@ val disableTelemetryPatch = bytecodePatch(
         }
 
         if (metaEnabled) {
-            var metaMatched = 0
-            metaMatched += listOf(
+            val metaFlagsMatched = listOf(
                 FacebookAutoLogAppEventsEnabledFingerprint,
                 FacebookAdvertiserIdCollectionEnabledFingerprint,
                 FacebookCodelessSetupEnabledFingerprint,
                 FacebookImplicitPurchaseLoggingEnabledFingerprint,
-            ).count { it.stubReturnBoolean(false) }
+            ).count { fp -> fp.methodOrNull?.apply { returnEarly(false) } != null }
+            requireMinMatches("Meta SDK flags", metaFlagsMatched, minRequired = 2)
 
-            metaMatched += listOf(
+            val metaAaidMatched = listOf(
                 FacebookAndroidIdViaReflectionFingerprint,
                 FacebookAndroidIdViaServiceFingerprint,
-            ).count { it.stubReturnNull() }
+            ).count { fp -> fp.methodOrNull?.apply { returnEarly(null) } != null }
+            requireMinMatches("Meta AAID", metaAaidMatched, minRequired = 1)
 
-            metaMatched += listOf(
-                FacebookPublishInstallAsyncFingerprint,
-                FacebookAppEventsManagerStartFingerprint,
-                FacebookLogActivateAppEventFingerprint,
-                FacebookStartIapLoggingFingerprint,
+            val metaAppEventsMatched = listOf(FacebookPublishInstallAsyncFingerprint,
+                FacebookAppEventsManagerStartFingerprint, FacebookLogActivateAppEventFingerprint,
+                FacebookStartIapLoggingFingerprint).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            requireMinMatches("Meta AppEvents", metaAppEventsMatched, minRequired = 2)
+
+            val metaAdServicesMatched = listOf(
                 FacebookGpsAraEnableFingerprint,
                 FacebookGpsPaEnableFingerprint,
                 FacebookGpsTopicsEnableFingerprint,
                 FacebookInstallReferrerTryUpdateFingerprint,
-            ).count { it.stubVoid() }
-
-            requireMinMatches("Meta SDK telemetry", metaMatched, minRequired = 1)
+            ).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            requireMinMatches("Meta AdServices & InstallReferrer", metaAdServicesMatched, minRequired = 1)
         }
 
         if (rcEnabled) {
-            val rcMatched = listOf(
+            val rcDiagnosticsMatched = listOf(
                 RevenueCatDiagnosticsTrackEntryFingerprint,
                 RevenueCatDiagnosticsTrackNameMapFingerprint,
-                RevenueCatEventsTrackFingerprint,
-                RevenueCatEventsFlushFingerprint,
-            ).count { it.stubVoid() }
+            ).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            requireMinMatches("RevenueCat DiagnosticsTracker", rcDiagnosticsMatched, minRequired = 1)
 
-            requireMinMatches("RevenueCat telemetry", rcMatched, minRequired = 1)
+            val rcEventsMatched = listOf(RevenueCatEventsTrackFingerprint,
+                RevenueCatEventsFlushFingerprint).count { fp -> fp.methodOrNull?.apply { returnEarly() } != null }
+            requireMinMatches("RevenueCat EventsManager", rcEventsMatched, minRequired = 1)
         }
 
         if (gtmEnabled) {

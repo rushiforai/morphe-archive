@@ -1,6 +1,7 @@
 package app.southstar21.extension.youtubemusic;
 
 import android.app.Activity;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -15,25 +16,23 @@ public final class Pages {
     /** The Library on its downloads, where YouTube Music opens it while it thinks it's offline. */
     public static final String OFFLINE = "FEmusic_offline";
 
-    private static int fragmentTagId;
-    private static int containerId;
+    // Volatile: also read and set from Litho's threads (see top).
+    private static volatile int fragmentTagId;
+    private static volatile int containerId;
     /** The fragment container last found, so a layout pass doesn't look for it again. */
-    private static java.lang.ref.WeakReference<ViewGroup> container = new java.lang.ref.WeakReference<>(null);
+    private static volatile java.lang.ref.WeakReference<ViewGroup> container = new java.lang.ref.WeakReference<>(null);
     /** Fragment's mTag field, once found. */
-    private static java.lang.reflect.Field tagField;
-    private static java.lang.ref.WeakReference<Activity> containerActivity = new java.lang.ref.WeakReference<>(null);
+    private static volatile java.lang.reflect.Field tagField;
+    /** Whether reading mTag failed already (logged once). */
+    private static volatile boolean tagFieldFailed;
+    private static volatile java.lang.ref.WeakReference<Activity> containerActivity = new java.lang.ref.WeakReference<>(null);
 
     private Pages() {
     }
 
     private static void init(Activity activity) {
-        if (fragmentTagId == 0) fragmentTagId = id(activity, "fragment_container_view_tag");
-        if (containerId == 0) containerId = id(activity, "fragment_container");
-    }
-
-    private static int id(Activity activity, String name) {
-        int id = activity.getResources().getIdentifier(name, "id", "com.google.android.apps.youtube.music");
-        return id != 0 ? id : activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        if (fragmentTagId == 0) fragmentTagId = Res.id(activity, "fragment_container_view_tag");
+        if (containerId == 0) containerId = Res.id(activity, "fragment_container");
     }
 
     /** Whether pages can be told apart here. */
@@ -54,6 +53,35 @@ public final class Pages {
 
     /** The view of the page with this tag that shows, or null. */
     public static ViewGroup shown(Activity activity, String tag) {
+        ViewGroup container = container(activity);
+        if (container == null) return null;
+        for (int i = container.getChildCount() - 1; i >= 0; i--) {
+            View page = container.getChildAt(i);
+            if (!(page instanceof ViewGroup) || page.getVisibility() != View.VISIBLE) continue;
+            Object fragment = page.getTag(fragmentTagId);
+            if (fragment != null && tag.equals(tagOf(fragment))) return (ViewGroup) page;
+        }
+        return null;
+    }
+
+    /**
+     * The tag of the page on top (the last one that shows), or null if that can't be told. Only
+     * reads views, so it can be asked from Litho's threads while YouTube Music builds a page.
+     */
+    public static String top(Activity activity) {
+        ViewGroup container = container(activity);
+        if (container == null) return null;
+        for (int i = container.getChildCount() - 1; i >= 0; i--) {
+            View page = container.getChildAt(i);
+            if (page == null || page.getVisibility() != View.VISIBLE) continue;
+            Object fragment = page.getTag(fragmentTagId);
+            return fragment != null ? tagOf(fragment) : null;
+        }
+        return null;
+    }
+
+    /** The activity's fragment container, kept once found. */
+    private static ViewGroup container(Activity activity) {
         if (!available(activity)) return null;
         ViewGroup container = Pages.container.get();
         if (container == null || !container.isAttachedToWindow() || containerActivity.get() != activity) {
@@ -63,13 +91,7 @@ public final class Pages {
             Pages.container = new java.lang.ref.WeakReference<>(container);
             containerActivity = new java.lang.ref.WeakReference<>(activity);
         }
-        for (int i = container.getChildCount() - 1; i >= 0; i--) {
-            View page = container.getChildAt(i);
-            if (!(page instanceof ViewGroup) || page.getVisibility() != View.VISIBLE) continue;
-            Object fragment = page.getTag(fragmentTagId);
-            if (fragment != null && tag.equals(tagOf(fragment))) return (ViewGroup) page;
-        }
-        return null;
+        return container;
     }
 
     /** A fragment's tag: its mTag field (kept by name), or what its description says. */
@@ -82,8 +104,12 @@ public final class Pages {
             }
             Object tag = field.get(fragment);
             if (tag instanceof String) return (String) tag;
-        } catch (Throwable ignored) {
-            // Read it from the description below.
+        } catch (Throwable t) {
+            // Read it from the description below, which breaks if androidx changes its wording.
+            if (!tagFieldFailed) {
+                tagFieldFailed = true;
+                Log.w(YouTubeMusicHooks.TAG, "Fragment.mTag can't be read, reading the page from its description", t);
+            }
         }
         String text = String.valueOf(fragment);
         int start = text.lastIndexOf(" tag=");

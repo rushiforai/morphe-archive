@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/nikhilbadyal/nik-morphe-patches/compare/v1.0.2...v1.1.0) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **swiftbackup:** replace API 26 file move in local metadata store ([5dce6ff](https://github.com/nikhilbadyal/nik-morphe-patches/commit/5dce6ffde3c4cab4d7cf97659605a74b1317c102))
+
+### ✨ New Features
+
+* **swiftbackup:** support Swift Backup 5.1.1 ([0041725](https://github.com/nikhilbadyal/nik-morphe-patches/commit/004172524b579a764e2b2cdc5e2cb6a134eb1851))
+
 ## [1.0.2](https://github.com/nikhilbadyal/nik-morphe-patches/compare/v1.0.1...v1.0.2) (2026-11-07)
 
 ### 🐛 Bug Fixes

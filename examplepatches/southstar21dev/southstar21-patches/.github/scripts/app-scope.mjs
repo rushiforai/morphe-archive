@@ -16,13 +16,19 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-/** Folder name (under extensions/ and patches/.../patches/) to the app's name in Morphe Manager. */
-export const APPS = {
-    instagram: 'Instagram',
-    youtubemusic: 'YouTube Music',
-    // No Spotify patches any more, but commits that touched its folders are still in the history.
-    spotify: 'Spotify',
-};
+/**
+ * Folder name (under extensions/ and patches/.../patches/) to the app's name in Morphe Manager.
+ * Kept in apps.json, which the Instagram in-app changelog (buildSrc) reads too, to leave the
+ * other apps' lines out. No Spotify patches any more, but commits that touched its folders are
+ * still in the history.
+ */
+export const APPS = JSON.parse(readFileSync(new URL('./apps.json', import.meta.url), 'utf8'));
+
+/**
+ * Folders shared by more than one app (extensions/shared is compiled into both extensions), to the
+ * apps a change there reaches.
+ */
+export const SHARED = { shared: ['Instagram', 'YouTube Music'] };
 
 /** Types that make a release and so land in the changelog. */
 const RELEASED = new Set(['feat', 'fix', 'perf', 'bump']);
@@ -55,8 +61,12 @@ export function appsOfPaths(paths) {
     for (const path of paths) {
         const m = APP_PATH.exec(path);
         if (!m) continue;
+        if (SHARED[m[1]]) {
+            for (const shared of SHARED[m[1]]) apps.add(shared);
+            continue;
+        }
         const app = APPS[m[1]];
-        if (!app) throw new Error(`No app name for the folder "${m[1]}" (${path}): add it to APPS in .github/scripts/app-scope.mjs`);
+        if (!app) throw new Error(`No app name for the folder "${m[1]}" (${path}): add it to .github/scripts/apps.json`);
         apps.add(app);
     }
     return apps;

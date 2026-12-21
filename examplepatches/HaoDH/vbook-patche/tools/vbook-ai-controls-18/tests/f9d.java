@@ -1,0 +1,1 @@
+public interface f9d { Object getValue(); void setValue(Object value); }

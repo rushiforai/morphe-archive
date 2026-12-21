@@ -18,6 +18,7 @@ Yandex Music:
 - Material You theme
 - Hideable bottom bar tabs
 - Haptic feedback
+- Discord RPC
 - An in-app settings page
 - Telemetry removal
 
@@ -53,12 +54,12 @@ Only those versions are tested on.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.15.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.15.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.17.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.17.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**33 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Yandex Keyboard**](PATCHES.md#yandex-keyboard-ruyandexandroidkeyboard) | 15 | `132.6`, `132.9` | [`ru.yandex.androidkeyboard`](https://play.google.com/store/apps/details?id=ru.yandex.androidkeyboard) |
-| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 17 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
+| 2 | [**Yandex Music**](PATCHES.md#yandex-music-ruyandexmusic) | 18 | `2026.11.1 #171gpr`, `2026.11.2 #172.1gpr`, `2026.12.1 #176gpr` | [`ru.yandex.music`](https://play.google.com/store/apps/details?id=ru.yandex.music) |
 <!-- PATCHES_END -->
 
 ## Notes

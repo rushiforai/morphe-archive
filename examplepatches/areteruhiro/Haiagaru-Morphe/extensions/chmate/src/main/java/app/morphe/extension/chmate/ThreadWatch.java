@@ -100,10 +100,14 @@ public final class ThreadWatch {
         chain.setOnCheckedChangeListener((button,value)->FeatureSwitches.prefs(a).edit().putBoolean(NotificationNg.CHAIN_KEY,value).apply());
         android.widget.TextView chainHelp=new android.widget.TextView(a);chainHelp.setText("OFFでは、NGレスにアンカーしただけの別IDの返信は通知されます。ONにすると、連鎖NGの対象も通知から除外します。");box.addView(chainHelp);
         android.widget.Button button=new android.widget.Button(a);button.setText("スレの新着通知・書き込み後の自動監視");button.setAllCaps(false);box.addView(button);
+        SettingsSection.searchForm(button,()->SettingsSection.searchLabels(a,
+                "書き込み後に自動でスレを監視する","新規登録時：自分への返信だけ通知",
+                "新規登録時：返信通知後に確認を停止","確認間隔"),label->showDefaults(a,label));
         button.setOnClickListener(v->showDefaults(a));
         ThreadWatchManagement.addButton(box,a);
     }
-    static void showDefaults(Activity a){
+    static void showDefaults(Activity a){showDefaults(a,"");}
+    static void showDefaults(Activity a,String highlight){
         SharedPreferences p=RefreshTargets.prefs(a);
         android.widget.LinearLayout box=new android.widget.LinearLayout(a);box.setOrientation(1);
         android.widget.CheckBox auto=option(box,a,"書き込み後に自動でスレを監視する",p.getBoolean("watchAfterPosting",false));
@@ -112,7 +116,7 @@ public final class ThreadWatch {
         int[] duration={ThreadWatchManagement.defaultDuration(a)};ThreadWatchManagement.durationButton(box,a,duration);
         ThreadWatchManagement.addButton(box,a);
         Runnable enabled=()->{replies.setEnabled(auto.isChecked());stop.setEnabled(auto.isChecked());};enabled.run();auto.setOnCheckedChangeListener((v,b)->enabled.run());
-        HaiagaruDialog dialog=new HaiagaruDialog.Builder(a).setTitle("書き込み後の自動監視")
+        HaiagaruDialog dialog=new HaiagaruDialog.Builder(a).setTitle("書き込み後の自動監視").setSettingHighlight(highlight)
             .setMessage("投稿成功を確認したスレを自動登録します。以下は未登録スレの初期設定です。登録済みスレは『このスレの新着通知』の個別設定を優先し、上書きしません。停止後も次の書き込みで監視を再開し、個別の期限を更新します。初期OFFです。")
             .setView(box).setNeutralButton("確認間隔",null).setNegativeButton("キャンセル",null)
             .setPositiveButton("保存",(d,w)->{p.edit().putBoolean("watchAfterPosting",auto.isChecked()).putBoolean("watchAutoRepliesOnly",replies.isChecked()).putBoolean("watchAutoStopAfterReply",stop.isChecked()).apply();a.getSharedPreferences(PREFS+"_options",0).edit().putInt("durationMinutes",duration[0]).apply();if(auto.isChecked())permission(a);}).create();

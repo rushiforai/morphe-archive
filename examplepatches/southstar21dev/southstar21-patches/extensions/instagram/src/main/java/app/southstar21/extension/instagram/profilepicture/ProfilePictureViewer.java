@@ -1,5 +1,7 @@
 package app.southstar21.extension.instagram.profilepicture;
 
+import app.southstar21.extension.instagram.Background;
+
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -50,6 +52,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.southstar21.extension.shared.settings.ColorMath;
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Motion;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -58,8 +63,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Fullscreen viewer for a profile picture: shows the small picture straight away, swaps in
@@ -71,8 +74,7 @@ import java.util.concurrent.Executors;
  * by shrinking back into it.
  */
 final class ProfilePictureViewer {
-    private static final String TAG = "ViewProfilePicture";
-    private static final ExecutorService executor = Executors.newCachedThreadPool();
+    private static final String TAG = "southstar21/ViewProfilePicture";
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final int MAX_BYTES = 20 * 1024 * 1024;
     private static final int MAX_SIDE = 4096;
@@ -99,10 +101,15 @@ final class ProfilePictureViewer {
     private String mimeType;
     private boolean isFullSize;
     private boolean saving;
+    /** Which downloads are still on their way, and whether the full size one failed. */
+    private boolean smallPending;
+    private boolean fullSizePending;
+    private boolean fullSizeFailed;
+    /** The size of the picture shown, once one was downloaded. */
+    private String shownSize;
 
     /**
-     * @param anchor the view that was long pressed, which the picture opens from and closes
-     *               back into.
+     * @param anchor the profile's avatar, which the picture opens from and closes back into.
      */
     static void show(Activity activity, View anchor, String username, String smallUrl, String hdUrl) {
         new ProfilePictureViewer(activity, anchor, username).load(smallUrl, hdUrl);
@@ -240,8 +247,22 @@ final class ProfilePictureViewer {
             }
         };
         dialog.setContentView(root);
+        // Goes with the activity, if it's destroyed or recreated, instead of leaking its window.
+        View decor = activity.getWindow().getDecorView();
+        View.OnAttachStateChangeListener onActivityGone = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                if (dialog.isShowing()) dialog.dismiss();
+            }
+        };
+        decor.addOnAttachStateChangeListener(onActivityGone);
         // Never leave the avatar hidden, however the viewer goes away.
         dialog.setOnDismissListener(d -> {
+            decor.removeOnAttachStateChangeListener(onActivityGone);
             if (sourceImage != null) sourceImage.setAlpha(1f);
         });
         Window window = dialog.getWindow();
@@ -253,10 +274,8 @@ final class ProfilePictureViewer {
             window.setWindowAnimations(0);
             window.setStatusBarColor(Color.TRANSPARENT);
             window.setNavigationBarColor(Color.TRANSPARENT);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                window.getAttributes().layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            }
+            window.getAttributes().layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 window.setDecorFitsSystemWindows(false);
                 WindowInsetsController controller = window.getInsetsController();
@@ -322,17 +341,17 @@ final class ProfilePictureViewer {
 
         float fromTx = tx, fromTy = ty, fromScale = scale, fromCorner = corner, fromAlpha = stage.getAlpha();
         run(OPEN_MS, EMPHASIZED, t -> {
-            tx = lerp(fromTx, 0, t);
-            ty = lerp(fromTy, 0, t);
-            scale = lerp(fromScale, 1, t);
-            corner = lerp(fromCorner, 0, t);
-            stage.setAlpha(lerp(fromAlpha, 1, Math.min(1f, t * 2)));
+            tx = ColorMath.lerp(fromTx, 0, t);
+            ty = ColorMath.lerp(fromTy, 0, t);
+            scale = ColorMath.lerp(fromScale, 1, t);
+            corner = ColorMath.lerp(fromCorner, 0, t);
+            stage.setAlpha(ColorMath.lerp(fromAlpha, 1, Math.min(1f, t * 2)));
             background.setAlpha(Math.round(255 * t));
             applyStage();
         }, () -> stage.setClipToOutline(false));
 
         controls.setTranslationY(-dp(8));
-        controls.animate().alpha(1f).translationY(0).setStartDelay(OPEN_MS / 2).setDuration(220)
+        controls.animate().alpha(1f).translationY(0).setStartDelay(OPEN_MS / 2).setDuration(Motion.BASE)
                 .setInterpolator(STANDARD).start();
         progress.animate().alpha(1f).setStartDelay(OPEN_MS).setDuration(200).start();
     }
@@ -346,9 +365,9 @@ final class ProfilePictureViewer {
         image.resetZoom();
         image.fittedRect(pictureRect);
         controls.animate().cancel();
-        controls.animate().alpha(0f).setStartDelay(0).setDuration(120).start();
+        controls.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FAST).start();
         progress.animate().cancel();
-        progress.animate().alpha(0f).setStartDelay(0).setDuration(120).start();
+        progress.animate().alpha(0f).setStartDelay(0).setDuration(Motion.FAST).start();
         stage.setClipToOutline(true);
 
         float fromTx = tx, fromTy = ty, fromScale = scale, fromCorner = corner;
@@ -374,11 +393,11 @@ final class ProfilePictureViewer {
         corner = fromCorner;
 
         run(CLOSE_MS, STANDARD, t -> {
-            tx = lerp(fromTx, toTx, t);
-            ty = lerp(fromTy, toTy, t);
-            scale = lerp(fromScale, toScale, t);
-            corner = lerp(fromCorner, toCorner, t);
-            stage.setAlpha(lerp(fromAlpha, toAlpha, t));
+            tx = ColorMath.lerp(fromTx, toTx, t);
+            ty = ColorMath.lerp(fromTy, toTy, t);
+            scale = ColorMath.lerp(fromScale, toScale, t);
+            corner = ColorMath.lerp(fromCorner, toCorner, t);
+            stage.setAlpha(ColorMath.lerp(fromAlpha, toAlpha, t));
             background.setAlpha(Math.round(255 * fromBackground * (1 - t)));
             applyStage();
         }, () -> {
@@ -413,12 +432,12 @@ final class ProfilePictureViewer {
         float fromBackground = background.getAlpha() / 255f;
         float fromControls = controls.getAlpha();
         run(SETTLE_MS, STANDARD, t -> {
-            tx = lerp(fromTx, 0, t);
-            ty = lerp(fromTy, 0, t);
-            scale = lerp(fromScale, 1, t);
-            corner = lerp(fromCorner, 0, t);
-            background.setAlpha(Math.round(255 * lerp(fromBackground, 1, t)));
-            if (controls.getVisibility() == View.VISIBLE) controls.setAlpha(lerp(fromControls, 1, t));
+            tx = ColorMath.lerp(fromTx, 0, t);
+            ty = ColorMath.lerp(fromTy, 0, t);
+            scale = ColorMath.lerp(fromScale, 1, t);
+            corner = ColorMath.lerp(fromCorner, 0, t);
+            background.setAlpha(Math.round(255 * ColorMath.lerp(fromBackground, 1, t)));
+            if (controls.getVisibility() == View.VISIBLE) controls.setAlpha(ColorMath.lerp(fromControls, 1, t));
             applyStage();
         }, () -> stage.setClipToOutline(false));
     }
@@ -470,10 +489,6 @@ final class ProfilePictureViewer {
         });
         transition = animator;
         animator.start();
-    }
-
-    private static float lerp(float from, float to, float t) {
-        return from + (to - from) * t;
     }
 
     /** Where the avatar is, in the viewer's coordinates, or null if it's gone or off screen. */
@@ -540,17 +555,20 @@ final class ProfilePictureViewer {
     // region Loading
 
     private void load(String smallUrl, String hdUrl) {
+        smallPending = smallUrl != null && !smallUrl.equals(hdUrl);
+        fullSizePending = hdUrl != null;
         // The small picture is a few KB, so something shows while the full size one loads.
-        if (smallUrl != null && !smallUrl.equals(hdUrl)) fetch(smallUrl, false);
-        if (hdUrl != null) {
+        if (smallPending) fetch(smallUrl, false);
+        if (fullSizePending) {
             fetch(hdUrl, true);
         } else {
-            info.setText("Full size picture not available");
+            showInfo();
+            if (!smallPending) progress.setVisibility(View.GONE);
         }
     }
 
     private void fetch(String url, boolean fullSize) {
-        executor.execute(() -> {
+        Background.runLong(() -> {
             try {
                 Download download = download(url);
                 Bitmap bitmap = decode(download.data);
@@ -565,6 +583,7 @@ final class ProfilePictureViewer {
 
     private void onLoaded(Download download, Bitmap bitmap, boolean fullSize) {
         if (!dialog.isShowing()) return;
+        finished(fullSize);
         // The small picture can arrive after the full size one.
         if (isFullSize && !fullSize) return;
         isFullSize = fullSize;
@@ -572,23 +591,38 @@ final class ProfilePictureViewer {
         mimeType = download.mimeType;
         image.setPicture(bitmap);
         saveButton.setEnabled(true);
-        if (fullSize) progress.setVisibility(View.GONE);
-        info.setText(String.format(Locale.US, "%d × %d%s", bitmap.getWidth(), bitmap.getHeight(),
-                fullSize ? "" : "  ·  loading full size…"));
+        shownSize = String.format(Locale.US, "%d × %d", bitmap.getWidth(), bitmap.getHeight());
+        showInfo();
     }
 
     private void onFailed(boolean fullSize) {
         if (!dialog.isShowing()) return;
-        if (fullSize) {
-            progress.setVisibility(View.GONE);
-            if (bytes == null) {
-                info.setText("Couldn't load the picture");
-            } else {
-                info.setText(info.getText().toString().replace("  ·  loading full size…",
-                        "  ·  full size failed to load"));
-            }
-        } else if (!isFullSize && bytes == null) {
+        if (fullSize) fullSizeFailed = true;
+        finished(fullSize);
+        showInfo();
+    }
+
+    /** Notes a download as done, and stops the spinner once none is left. */
+    private void finished(boolean fullSize) {
+        if (fullSize) fullSizePending = false;
+        else smallPending = false;
+        if (!smallPending && !fullSizePending) progress.setVisibility(View.GONE);
+    }
+
+    /** The line under the picture: its size, and how the full size one is doing. */
+    private void showInfo() {
+        if (shownSize != null) {
+            String fullSize = isFullSize ? ""
+                    : fullSizePending ? ", loading full size…"
+                    : fullSizeFailed ? ", full size failed to load"
+                    : ", full size not available";
+            info.setText(shownSize + fullSize);
+        } else if (fullSizePending) {
             info.setText("Loading full size…");
+        } else if (!fullSizeFailed) {
+            info.setText("Full size picture not available");
+        } else if (!smallPending) {
+            info.setText("Couldn't load the picture");
         }
     }
 
@@ -656,7 +690,7 @@ final class ProfilePictureViewer {
         String mime = mimeType;
         String name = fileName(mime);
         Context app = activity.getApplicationContext();
-        executor.execute(() -> {
+        Background.runLong(() -> {
             boolean ok;
             try {
                 write(app, data, mime, name);
@@ -732,10 +766,10 @@ final class ProfilePictureViewer {
         if (controls.getVisibility() != View.VISIBLE) {
             controls.setAlpha(0f);
             controls.setVisibility(View.VISIBLE);
-            controls.animate().alpha(1f).setDuration(180).start();
+            controls.animate().alpha(1f).setDuration(Motion.SHORT).start();
         } else {
             // Invisible, not just transparent, so the buttons stop catching taps.
-            controls.animate().alpha(0f).setDuration(180)
+            controls.animate().alpha(0f).setDuration(Motion.SHORT)
                     .withEndAction(() -> controls.setVisibility(View.INVISIBLE)).start();
         }
     }
@@ -749,7 +783,7 @@ final class ProfilePictureViewer {
     }
 
     private int dp(float value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 
     private static FrameLayout.LayoutParams match() {
@@ -770,6 +804,10 @@ final class ProfilePictureViewer {
         private final ScaleGestureDetector scaler;
         private final GestureDetector gestures;
         private float scale = 1f;
+        private ValueAnimator zoomAnimator;
+        private final float[] zoomFrom = new float[9];
+        private final float[] zoomTarget = new float[9];
+        private final float[] zoomStep = new float[9];
         Runnable onTap;
         DragListener dragListener;
         private boolean dragging;
@@ -833,14 +871,15 @@ final class ProfilePictureViewer {
 
                 @Override
                 public boolean onDoubleTap(MotionEvent e) {
+                    Matrix target = new Matrix(zoom);
                     if (scale > 1.01f) {
-                        zoom.reset();
+                        target.reset();
                         scale = 1f;
                     } else {
-                        zoom.postScale(DOUBLE_TAP_SCALE, DOUBLE_TAP_SCALE, e.getX(), e.getY());
+                        target.postScale(DOUBLE_TAP_SCALE, DOUBLE_TAP_SCALE, e.getX(), e.getY());
                         scale = DOUBLE_TAP_SCALE;
                     }
-                    apply();
+                    zoomTo(target);
                     return true;
                 }
 
@@ -865,7 +904,37 @@ final class ProfilePictureViewer {
             base.mapRect(out);
         }
 
+        /**
+         * Moves the zoom to {@code target}. Scaling about a point moves the matrix's values in a
+         * straight line, so they're simply blended.
+         */
+        private void zoomTo(Matrix target) {
+            stopZoom();
+            zoom.getValues(zoomFrom);
+            target.getValues(zoomTarget);
+            zoomAnimator = ValueAnimator.ofFloat(0f, 1f);
+            zoomAnimator.setDuration(SETTLE_MS);
+            zoomAnimator.setInterpolator(STANDARD);
+            zoomAnimator.addUpdateListener(a -> {
+                float t = (float) a.getAnimatedValue();
+                for (int i = 0; i < 9; i++) zoomStep[i] = zoomFrom[i] + (zoomTarget[i] - zoomFrom[i]) * t;
+                zoom.setValues(zoomStep);
+                apply();
+            });
+            zoomAnimator.start();
+        }
+
+        /** Stops a double tap zoom where it is. */
+        private void stopZoom() {
+            if (zoomAnimator == null) return;
+            zoomAnimator.cancel();
+            zoomAnimator = null;
+            zoom.getValues(zoomStep);
+            scale = Math.max(1f, zoomStep[Matrix.MSCALE_X]);
+        }
+
         void resetZoom() {
+            stopZoom();
             zoom.reset();
             scale = 1f;
             apply();
@@ -925,6 +994,8 @@ final class ProfilePictureViewer {
         public boolean onTouchEvent(MotionEvent event) {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
+                // A new touch takes over from a double tap zoom still moving.
+                stopZoom();
                 dragging = false;
                 dragDy = 0;
                 flingVelocityY = 0;

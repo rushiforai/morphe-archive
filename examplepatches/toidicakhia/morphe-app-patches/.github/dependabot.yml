@@ -1,14 +1,18 @@
+# Dependency PRs target the integration branch. `main` is release-only and has
+# no CI, so dependency updates land through `dev`.
 version: 2
 updates:
   - package-ecosystem: github-actions
     labels: []
     directory: /
+    target-branch: dev
     schedule:
       interval: monthly
 
   - package-ecosystem: npm
     labels: []
     directory: /
+    target-branch: dev
     schedule:
       interval: monthly
     ignore:
@@ -19,5 +23,14 @@ updates:
   - package-ecosystem: gradle
     labels: []
     directory: /
+    target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # JUnit 6 requires Java 17, but the patches module targets Java 11.
+      - dependency-name: "org.junit.jupiter:junit-jupiter-api"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.junit.jupiter:junit-jupiter-engine"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.junit.platform:junit-platform-launcher"
+        update-types: ["version-update:semver-major"]

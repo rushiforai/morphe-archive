@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketDisableHistoryAdsPatch = locketConfigTogglePatch(
-    name = "Disable History ads",
+val locketDisableHistoryAdsPatch = locketConfigTogglePatch(name = "Disable History ads",
     description = "Forces Locket's History feed ads off. A Locket Extra switch can allow them again.",
-    category = LocketCategories.PRIVACY,
-    markMethod = "markHistoryAdsPatchApplied",
-)
+    category = LocketCategories.PRIVACY, markMethod = "markHistoryAdsPatchApplied")

@@ -8,6 +8,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
+import android.view.View;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -171,6 +172,8 @@ final class HeaderGlass {
     private final ArrayList<GlassButtonDrawable> drops;
 
     private RenderNode shared;
+    /** What the backdrop recorded, so a circle never draws itself (see {@link RenderLoop}). */
+    private final RenderLoop.Recording loop = new RenderLoop.Recording("header buttons");
     private RenderEffect blur;
     private int width, height;
     /** The shared backdrop has to be recorded again for this frame. */
@@ -232,17 +235,26 @@ final class HeaderGlass {
             // page (DST_OVER) and only lands there in a layer of its own. Without one the
             // see-through parts stay empty and the light glass showed them as dark gray.
             shared.setUseCompositingLayer(true, null);
+            loop.nodes(shared);
         }
-        if (!stale) return true;
+        // Also when dropped for a loop (see RenderLoop).
+        if (!stale && shared.hasDisplayList()) return true;
         stale = false;
         shared.setPosition(0, 0, width, height);
         RecordingCanvas rc = shared.beginRecording(width, height);
+        loop.begin();
         try {
             backdrop.draw(rc);
         } finally {
+            loop.end();
             shared.endRecording();
         }
         return true;
+    }
+
+    /** {@code button} no longer has one of these circles. */
+    void dropHost(View button) {
+        loop.dropHost(button);
     }
 
     /**
@@ -254,6 +266,9 @@ final class HeaderGlass {
     boolean draw(Canvas canvas, GlassButtonDrawable self) {
         float r = self.diameter / 2f;
         if (r < 1f || !ensureBackdrop()) return false;
+        // A button inside the page it records (Instagram moved the header, say) would draw its
+        // circle into itself until the renderer crashes: a flat circle then.
+        if (self.getCallback() instanceof View && !loop.drawIn((View) self.getCallback())) return false;
         syncLook();
         Rect b = self.getBounds();
         float si = Math.max(0.5f, self.scaleValue());

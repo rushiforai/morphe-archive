@@ -1,0 +1,15 @@
+{
+  "version": "1.3.7/code41",
+  "nativeHooks": 27,
+  "addedDeclarations": 2,
+  "reviewed": [
+    "Q1 load: continuation v7/result v8; commit v8; metadata protection uses fresh v40",
+    "Startup: reader v9/index v11/bookmark v4/progress v5-v6; restore reader v11/request v7",
+    "Menu early render uses new callback registers v4/p12 and v3/p13; preserve native close/recompose",
+    "Storage deletion keeps actual native key and raw-retention behavior",
+    "Raw result constructor requires csa; translated result constructor String/ArrayList and field a",
+    "Parser constructor/tree builder mappings corrected by native fields and constructors; actual body getter N0",
+    "Explicit reader navigation stays authoritative; native r1/s1 and choose explicit branch retained",
+    "TTS provider signature reordered; lookahead consumes actual metadata count v1"
+  ]
+}

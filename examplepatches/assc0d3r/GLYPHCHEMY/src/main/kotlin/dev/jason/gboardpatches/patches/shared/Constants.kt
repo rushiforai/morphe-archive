@@ -38,4 +38,43 @@ internal object Constants {
             ),
         ),
     )
+
+    val COMPATIBILITY_GBOARD_RELEASE = Compatibility(
+        name = "Gboard Release",
+        packageName = GboardTargetAdmission.packageName,
+        apkFileType = GboardTargetAdmission.apkFileType,
+        appIconColor = 0x1A73E8,
+        signatures = GboardTargetAdmission.signatures,
+        // Release-only targets (beta features like clipboard, dictation, etc. don't work on release)
+        targets = listOf(
+            AppTarget(
+                version = GBOARD_18_8_3_RELEASE_TARGET,
+                isExperimental = false,
+            ),
+        ),
+    )
+
+    val COMPATIBILITY_GBOARD_BETA = Compatibility(
+        name = "Gboard Beta",
+        packageName = GboardTargetAdmission.packageName,
+        apkFileType = GboardTargetAdmission.apkFileType,
+        appIconColor = 0x1A73E8,
+        signatures = GboardTargetAdmission.signatures,
+        // Beta/upload targets only - for patches that only work on beta/upload variants
+        // (clipboard, dictation, etc. have different class structures on release)
+        targets = listOf(
+            AppTarget(
+                version = GBOARD_18_8_1_TARGET,
+                isExperimental = false,
+            ),
+            AppTarget(
+                version = GBOARD_18_8_3_TARGET,
+                isExperimental = false,
+            ),
+            AppTarget(
+                version = GBOARD_18_8_3_RELEASE_TARGET,
+                isExperimental = false,
+            ),
+        ),
+    )
 }

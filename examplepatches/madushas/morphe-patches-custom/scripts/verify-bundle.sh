@@ -6,7 +6,7 @@ cd "$ROOT"
 
 # Tests and other JAR-producing tasks must precede the final Android build. Otherwise the
 # deliverable can be a JVM-only JAR with no classes.dex for Morphe Manager to import.
-./gradlew :patches:test :patches:check
+./gradlew :patches:test :patches:check :extensions:extension:testDebugUnitTest
 # buildAndroid is rerun explicitly: after a generator or jar-producing task it can otherwise
 # leave an incremental MPP without classes.dex, which Morphe Manager cannot use.
 ./gradlew :patches:buildAndroid --rerun

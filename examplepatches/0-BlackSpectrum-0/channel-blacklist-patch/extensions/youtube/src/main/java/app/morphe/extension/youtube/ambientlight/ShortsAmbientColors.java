@@ -52,7 +52,10 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.ui.TranslucentDrawable;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.shared.NavigationBar;
+import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
 
 /**
@@ -75,7 +78,19 @@ public final class ShortsAmbientColors {
     private static final int ALPHA_FAR = 0x90;
     /** A black background this dark is one the glow is drawn over. */
     private static final int MAX_DARK_CHANNEL = 0x20;
+    /**
+     * A video smaller than this part of its full height was made small by a panel over the
+     * Shorts, such as the comments, whose background is not a bar of the video.
+     */
+    private static final float MIN_SHOWN_HEIGHT_FRACTION = 0.9f;
     private static final String[] BAR_ID_NAMES = {"appbar_layout", "toolbar_container"};
+    /**
+     * The dark fades over the top of a Short, which darken the top bar. Some start at the top of
+     * the window, under the status bar, others below the status bar.
+     */
+    private static final int SCRIM_TOP_ID = ResourceUtils.getIdentifier(ResourceType.ID, "reel_scrim_top");
+    private static final int SCRIM_VERTICAL_TOP_ID = ResourceUtils.getIdentifier(ResourceType.ID, "reel_scrim_vertical_top");
+    private static final int SCRIM_SHORTS_WHILE_TOP_ID = ResourceUtils.getIdentifier(ResourceType.ID, "reel_scrim_shorts_while_top");
 
     private static final PorterDuffXfermode SRC_ATOP = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
 
@@ -96,6 +111,10 @@ public final class ShortsAmbientColors {
     private static final Rect videoRect = new Rect();
     /** When the video last moved, as while the Shorts are swiped. Its bars are not known then. */
     private static long movedTime;
+    /** If the video is seen in its full size, and not hidden by another page or made small by a panel. */
+    private static boolean videoShown;
+    /** The height of the video when no panel is over it, in a window of the width given. */
+    private static int fullVideoHeight, fullVideoWindowWidth;
     /** The black bars of the video itself, of its height, which the glow is drawn over. */
     private static float topBarFraction, bottomBarFraction;
     /** Worker thread. */
@@ -167,17 +186,21 @@ public final class ShortsAmbientColors {
     private static WeakReference<View> observedRef = new WeakReference<>(null);
     private static final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
         try {
+            if (!open) return true;
             View video = videoRef.get();
-            if (open && video != null && video.isAttachedToWindow()) {
+            if (video != null && video.isAttachedToWindow()) {
                 if (!getWindowRect(video).equals(videoRect)) {
                     // The glow of the bars would be drawn over the picture of the other Short.
                     movedTime = SystemClock.uptimeMillis();
                     videoRect.set(windowRect);
-                    if (topBarFraction != 0 || bottomBarFraction != 0) {
-                        topBarFraction = bottomBarFraction = 0;
-                        invalidateAll();
-                    }
+                    topBarFraction = bottomBarFraction = 0;
+                    // The glow goes on from where the video is now.
+                    invalidateAll();
                 }
+                if (statusBarLight != null) statusBarLight.updateTopScrim();
+                updateVideoShown(video);
+            } else {
+                updateVideoShown(null);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "onPreDraw failure", ex);
@@ -195,6 +218,14 @@ public final class ShortsAmbientColors {
         if (initialized) return;
         initialized = true;
         ShortsPlayerState.getOnChange().addObserver(open -> Utils.runOnMainThread(() -> setOpen(open)));
+        // The Shorts player is closed only some time after another page is shown.
+        NavigationBar.addOnNavigationButtonChangedListener(button -> Utils.runOnMainThread(() -> {
+            if (button == NavigationButton.SHORTS) {
+                if (!open && ShortsPlayerState.isOpen()) setOpen(true);
+            } else if (button != null && open) {
+                setOpen(false);
+            }
+        }));
         if (ShortsPlayerState.isOpen()) Utils.runOnMainThread(() -> setOpen(true));
     }
 
@@ -205,9 +236,43 @@ public final class ShortsAmbientColors {
      */
     private static Rect getWindowRect(View view) {
         view.getLocationInWindow(windowLocation);
+        float scaleX = 1, scaleY = 1;
+        for (View parent = view; parent != null;
+             parent = parent.getParent() instanceof View next ? next : null) {
+            scaleX *= parent.getScaleX();
+            scaleY *= parent.getScaleY();
+        }
         windowRect.set(windowLocation[0], windowLocation[1],
-                windowLocation[0] + view.getWidth(), windowLocation[1] + view.getHeight());
+                windowLocation[0] + Math.round(view.getWidth() * scaleX),
+                windowLocation[1] + Math.round(view.getHeight() * scaleY));
         return windowRect;
+    }
+
+    /**
+     * The glow is drawn only while the video is seen in its full size. Once it is seen again, as
+     * when the panel over it is closed, the glow fades in.
+     *
+     * @param video The video, whose window rect is {@link #videoRect}, or null if none is seen.
+     */
+    private static void updateVideoShown(@Nullable View video) {
+        boolean shown = false;
+        if (video != null && video.isAttachedToWindow() && video.isShown()) {
+            final int windowWidth = video.getRootView().getWidth();
+            if (windowWidth != fullVideoWindowWidth) {
+                fullVideoWindowWidth = windowWidth;
+                fullVideoHeight = 0;
+            }
+            fullVideoHeight = Math.max(fullVideoHeight, videoRect.height());
+            shown = videoRect.height() >= fullVideoHeight * MIN_SHOWN_HEIGHT_FRACTION;
+        }
+        if (shown == videoShown) return;
+        videoShown = shown;
+        if (shown && hasColors) {
+            fromTop = toTop & 0x00FFFFFF;
+            fromBottom = toBottom & 0x00FFFFFF;
+            fadeStart = SystemClock.uptimeMillis();
+        }
+        invalidateAll();
     }
 
     private static boolean isSettled() {
@@ -218,6 +283,8 @@ public final class ShortsAmbientColors {
         open = isOpen && Settings.SHORTS_AMBIENT_MODE.get();
         handler.removeCallbacks(tickRunnable);
         resetLastBars = true;
+        videoShown = false;
+        fullVideoHeight = 0;
         if (open) {
             ticks = 0;
             handler.postDelayed(tickRunnable, START_DELAY_MS);
@@ -265,7 +332,7 @@ public final class ShortsAmbientColors {
     }
 
     private static boolean isInactive() {
-        return !open || !hasColors || !ShortsPlayerState.isOpen();
+        return !open || !hasColors || !videoShown || !ShortsPlayerState.isOpen();
     }
 
     private static void tick() {
@@ -298,12 +365,17 @@ public final class ShortsAmbientColors {
                          parent = parent.getParent() instanceof View view ? view : null) {
                         wrapBackground(parent);
                     }
-                    if (ticks++ % BACKGROUND_SCAN_TICKS == 0) wrapBackgrounds(decor, centerX, 0);
+                    final boolean scan = ticks++ % BACKGROUND_SCAN_TICKS == 0;
+                    if (scan) wrapBackgrounds(decor, centerX, 0);
                     wrapStatusBarScrims(decor);
                     addStatusBarOverlay(decor);
+                    statusBarLight.findTopScrim(decor, scan);
                     addVideoOverlay(video);
+                    updateVideoShown(video);
                     // A Short that is still moving is read once it stopped.
                     if (!captureInFlight && isSettled()) capture(video);
+                } else {
+                    updateVideoShown(null);
                 }
             }
         } catch (Exception ex) {
@@ -670,6 +742,15 @@ public final class ShortsAmbientColors {
         }
     }
 
+    /** The top of the picture of the video, below its own black bars once it stopped moving. */
+    private static int pictureTop(int videoTop, int videoBottom) {
+        return videoTop + (isSettled() ? Math.round((videoBottom - videoTop) * topBarFraction) : 0);
+    }
+
+    private static int pictureBottom(int videoTop, int videoBottom) {
+        return videoBottom - (isSettled() ? Math.round((videoBottom - videoTop) * bottomBarFraction) : 0);
+    }
+
     /**
      * Draws the glow above and below the picture of the video, in a canvas whose origin is at the
      * window position given.
@@ -682,10 +763,8 @@ public final class ShortsAmbientColors {
         final float fraction = fraction();
         final int top = mix(fromTop, toTop, fraction);
         final int bottom = mix(fromBottom, toBottom, fraction);
-        final boolean settled = isSettled();
-        final int height = videoBottom - videoTop;
-        final int pictureTop = videoTop + (settled ? Math.round(height * topBarFraction) : 0);
-        final int pictureBottom = videoBottom - (settled ? Math.round(height * bottomBarFraction) : 0);
+        final int pictureTop = pictureTop(videoTop, videoBottom);
+        final int pictureBottom = pictureBottom(videoTop, videoBottom);
 
         canvas.save();
         canvas.clipRect(bounds);
@@ -722,14 +801,20 @@ public final class ShortsAmbientColors {
         }
     }
 
-    /** The status bar, black with the glow of the top of the video. */
-    private static final class StatusBarLight extends Drawable {
+    /**
+     * The status bar, black with the glow of the top of the video. The glow goes on from where it
+     * is below the status bar, as on the top bar of older targets, which is above the video.
+     * The fade the app draws over the top of the Short, which darkens the top bar, goes on over it,
+     * as this overlay covers the part under the status bar.
+     */
+    private static final class StatusBarLight extends TranslucentDrawable {
         private final WeakReference<View> decorRef;
         private final Paint paint = new Paint(Paint.DITHER_FLAG);
-        @Nullable
-        private LinearGradient cachedShader;
-        private int cachedInset = -1;
-        private int cachedColor;
+        private final BarShaderCache shaders = new BarShaderCache();
+        /** The fade over the top of the Short shown, and where and how strong it was last seen. */
+        private WeakReference<View> scrimRef = new WeakReference<>(null);
+        private int scrimTop;
+        private float scrimAlpha;
 
         StatusBarLight(View decor) {
             decorRef = new WeakReference<>(decor);
@@ -749,29 +834,96 @@ public final class ShortsAmbientColors {
             paint.setShader(null);
             paint.setColor(Color.BLACK);
             canvas.drawRect(bounds.left, 0, bounds.right, inset, paint);
-            if (cachedShader == null || inset != cachedInset || top != cachedColor) {
-                cachedInset = inset;
-                cachedColor = top;
-                cachedShader = new LinearGradient(0, inset, 0, 0,
-                        withAlpha(top, ALPHA_NEAR), withAlpha(top, ALPHA_FAR), Shader.TileMode.CLAMP);
-            }
-            paint.setShader(cachedShader);
+            paint.setShader(shaders.top(Math.max(inset, pictureTop(videoRect.top, videoRect.bottom)), top));
             canvas.drawRect(bounds.left, 0, bounds.right, inset, paint);
+            drawTopScrim(canvas, bounds, inset);
             if (fraction < 1f && fromTop != toTop) invalidateSelf();
         }
 
-        @Override
-        public void setAlpha(int alpha) {
+        private void drawTopScrim(Canvas canvas, Rect bounds, int inset) {
+            View scrim = scrimRef.get();
+            Drawable background = scrim == null ? null : scrim.getBackground();
+            if (background == null || scrimAlpha <= 0) return;
+            Rect rect = getWindowRect(scrim);
+            if (rect.top > inset) return;
+            final int save = canvas.saveLayerAlpha(bounds.left, 0, bounds.right, inset,
+                    Math.round(scrimAlpha * 255));
+            canvas.clipRect(bounds.left, 0, bounds.right, inset);
+            canvas.translate(rect.left, 0);
+            // A fade that starts below the status bar goes on over it with its top row, stretched.
+            if (rect.top > 0) {
+                canvas.save();
+                canvas.scale(1, rect.top);
+                canvas.clipRect(0, 0, rect.width(), 1);
+                background.draw(canvas);
+                canvas.restore();
+            }
+            canvas.translate(0, rect.top);
+            background.draw(canvas);
+            canvas.restoreToCount(save);
         }
 
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        /**
+         * Looks for the fade again if the one known is no longer at the status bar, as after a swipe.
+         *
+         * @param search If to look for one also when none is known.
+         */
+        void findTopScrim(View decor, boolean search) {
+            View scrim = scrimRef.get();
+            if (scrim == null ? !search : reachesStatusBar(scrim)) return;
+            View found = findTopScrim(decor, 0);
+            if (found != scrim) {
+                scrimRef = new WeakReference<>(found);
+                invalidateSelf();
+            }
         }
 
-        @Deprecated
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
+        /** Draws again if the fade moved or faded. */
+        void updateTopScrim() {
+            View scrim = scrimRef.get();
+            final float alpha = scrim == null ? 0 : shownAlpha(scrim);
+            final int top = alpha > 0 ? getWindowRect(scrim).top : 0;
+            if (alpha != scrimAlpha || top != scrimTop) {
+                scrimAlpha = alpha;
+                scrimTop = top;
+                invalidateSelf();
+            }
+        }
+
+        @Nullable
+        private static View findTopScrim(View view, int depth) {
+            if (depth > MAX_VIEW_DEPTH || view.getVisibility() != View.VISIBLE) return null;
+            final int id = view.getId();
+            if ((id == SCRIM_TOP_ID || id == SCRIM_VERTICAL_TOP_ID || id == SCRIM_SHORTS_WHILE_TOP_ID)
+                    && reachesStatusBar(view)) {
+                return view;
+            }
+            if (view instanceof ViewGroup group) {
+                for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                    View scrim = findTopScrim(group.getChildAt(i), depth + 1);
+                    if (scrim != null) return scrim;
+                }
+            }
+            return null;
+        }
+
+        /** @return If the fade starts under the status bar, or right below it. */
+        private static boolean reachesStatusBar(View view) {
+            if (!view.isShown()) return false;
+            final int inset = statusBarTopInset(view.getRootWindowInsets());
+            Rect rect = getWindowRect(view);
+            return inset > 0 && rect.top <= inset && rect.bottom > inset;
+        }
+
+        /** @return The alpha the view is drawn with, 0 if it is not shown. */
+        private static float shownAlpha(View view) {
+            if (!view.isShown()) return 0;
+            float alpha = 1;
+            for (View parent = view; parent != null;
+                 parent = parent.getParent() instanceof View next ? next : null) {
+                alpha *= parent.getAlpha();
+            }
+            return alpha;
         }
 
         private static int statusBarTopInset(@Nullable WindowInsets insets) {
@@ -789,7 +941,7 @@ public final class ShortsAmbientColors {
     }
 
     /** The glow over the black bars of the video. */
-    private static final class VideoBarsLight extends Drawable {
+    private static final class VideoBarsLight extends TranslucentDrawable {
         private final WeakReference<View> videoRef;
         private final Paint paint = new Paint(Paint.DITHER_FLAG);
         private final BarShaderCache shaders = new BarShaderCache();
@@ -809,20 +961,6 @@ public final class ShortsAmbientColors {
                     video.getRootView().getHeight(), location[1], location[1] + video.getHeight())) {
                 invalidateSelf();
             }
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-        }
-
-        @Deprecated
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -874,19 +1012,13 @@ public final class ShortsAmbientColors {
      * A black background with the glow of the video over it above and below the video.
      * It is still a ColorDrawable, and its color and alpha are those of the background it draws.
      */
-    private static final class BarLight extends ColorDrawable implements Drawable.Callback {
-        private final WeakReference<View> viewRef;
-        @Nullable
-        private final ColorDrawable original;
+    private static final class BarLight extends PageAmbientColors.WrappedColorLight {
         private final Paint paint = new Paint(Paint.DITHER_FLAG);
         private final BarShaderCache shaders = new BarShaderCache();
         private final int[] location = new int[2];
 
         BarLight(View view, ColorDrawable background) {
-            super(background.getColor());
-            viewRef = new WeakReference<>(view);
-            original = background;
-            background.setCallback(this);
+            super(view, background);
         }
 
         @Override
@@ -903,83 +1035,6 @@ public final class ShortsAmbientColors {
                     view.getRootView().getHeight(), videoRect.top, videoRect.bottom)) {
                 invalidateSelf();
             }
-        }
-
-        @Override
-        public void setColor(int color) {
-            if (original == null) {
-                super.setColor(color);
-            } else {
-                original.setColor(color);
-            }
-        }
-
-        @Override
-        public int getColor() {
-            return original == null ? super.getColor() : original.getColor();
-        }
-
-        @Override
-        public void setAlpha(int alpha) {
-            if (original == null) {
-                super.setAlpha(alpha);
-            } else {
-                original.setAlpha(alpha);
-            }
-        }
-
-        @Override
-        public int getAlpha() {
-            return original == null ? super.getAlpha() : original.getAlpha();
-        }
-
-        @Override
-        public void setTintList(@Nullable ColorStateList tint) {
-            if (original == null) {
-                super.setTintList(tint);
-            } else {
-                original.setTintList(tint);
-            }
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-            if (original == null) {
-                super.setColorFilter(colorFilter);
-            } else {
-                original.setColorFilter(colorFilter);
-            }
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
-
-        @NonNull
-        @Override
-        public Drawable mutate() {
-            return this;
-        }
-
-        @Override
-        protected void onBoundsChange(@NonNull Rect bounds) {
-            if (original != null) original.setBounds(bounds);
-        }
-
-        @Override
-        public void invalidateDrawable(@NonNull Drawable who) {
-            invalidateSelf();
-        }
-
-        @Override
-        public void scheduleDrawable(@NonNull Drawable who, @NonNull Runnable what, long when) {
-            scheduleSelf(what, when);
-        }
-
-        @Override
-        public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
-            unscheduleSelf(what);
         }
     }
 }

@@ -97,6 +97,7 @@ final class ChatHomeLauncher extends FrameLayout {
         Object activeSession = next == null ? null : next.session();
         if (activeSession != null) {
             HOME_STATE.syncSession(activeSession);
+            ChatReadActions.account(activeSession, getContext());
             if (settled) {
                 startWork();
             } else {

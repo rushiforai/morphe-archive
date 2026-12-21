@@ -1,6 +1,8 @@
 package dev.jason.gboardpatches.extension.writingtools;
 
 import android.content.Context;
+
+import dev.jason.gboardpatches.extension.fastaccessbar.GboardFastAccessBarSettings;
 import android.util.Log;
 
 import java.lang.reflect.Field;
@@ -101,7 +103,10 @@ public final class GboardAiWritingToolsRuntime {
             if (receiver == null) return originalResult;
             String flagName = readFlagName(receiver);
             if ("fast_access_bar_app_whitelist".equals(flagName) && originalResult instanceof String) {
-                return ALL_LANGUAGES_ALLOWLIST_VALUE;
+                Context context = resolveContext();
+                return context != null
+                        ? GboardFastAccessBarSettings.resolveWhitelistFlagValue(context)
+                        : ALL_LANGUAGES_ALLOWLIST_VALUE;
             }
             if (!isOverrideCandidate(flagName, originalResult)) return originalResult;
             Context context = resolveContext();

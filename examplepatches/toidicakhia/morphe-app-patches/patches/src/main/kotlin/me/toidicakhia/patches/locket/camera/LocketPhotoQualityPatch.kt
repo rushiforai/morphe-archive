@@ -30,8 +30,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCameraJpegQualityFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -40,9 +40,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketPhotoQualityPatch = bytecodePatch(
     name = "Faster photo fallback",
     description = "Uses speed-first capture and a Locket Extra JPEG-quality setting when " +
-            "Locket's camera config omits the photo tuning, so its validation fallback does not " +
-            "run the slower balanced pipeline.",
-    default = true
+        "Locket's camera config omits the photo tuning, so its validation fallback does not " +
+        "run the slower balanced pipeline.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -71,13 +71,10 @@ val locketPhotoQualityPatch = bytecodePatch(
                     (body[candidate] as? ReferenceInstruction)?.reference
                         ?.toString()?.contains("Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;") == true
                 } ?: throw PatchException(
-                    "Could not find the JPEG quality boxing call in ${method.definingClass}->${method.name}."
+                    "Could not find the JPEG quality boxing call in ${method.definingClass}->${method.name}.",
                 )
-                val register = extractArgRegister(
-                    body[valueOfIndex],
-                    0,
-                    "JPEG quality boxing in ${method.definingClass}->${method.name}"
-                )
+                val register = extractArgRegister(body[valueOfIndex],
+                    0, "JPEG quality boxing in ${method.definingClass}->${method.name}")
                 insertions += valueOfIndex to register
             }
 
@@ -87,7 +84,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                     """
                         invoke-static/range {v$register .. v$register}, $SETTINGS->effectiveJpegQuality(I)I
                         move-result v$register
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
                 patchedSites++
             }

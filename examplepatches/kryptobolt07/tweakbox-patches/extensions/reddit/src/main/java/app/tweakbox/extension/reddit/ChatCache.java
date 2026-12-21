@@ -584,7 +584,9 @@ final class ChatCache {
                         ? names.label(senderId, live.sender) : existing.sender;
                 boolean pinned = pinnedKeys.contains(key) || (existing != null && existing.pinned);
                 byKey.put(key, new ChatSearchIndex.Message(
-                        live.id, senderId, sender, live.timestamp, live.body,
+                        live.id, senderId, sender, live.timestamp,
+                        existing != null && existing.isMedia() && !live.media.isEmpty()
+                                ? ChatMediaRows.overlay(live.body, existing.body) : live.body,
                         avatar, onlyRoomId, title, live.media, mediaUrl, mediaWidth, mediaHeight, pinned));
             }
         }
@@ -769,10 +771,16 @@ final class ChatCache {
             }
             if (body.isEmpty() && media.isEmpty()) return null;
             if (!media.isEmpty()) {
-                String filename = content.optString("filename", "").trim();
-                if (!filename.isEmpty() && !body.contains(filename)) {
-                    body = body.isEmpty() ? filename : body + "\n" + filename;
+                JSONObject info = content.optJSONObject("info");
+                String filename = content.isNull("filename") ? "" : content.optString("filename").trim();
+                if (filename.isEmpty() && info != null && !info.isNull("filename")) {
+                    filename = info.optString("filename").trim();
                 }
+                final JSONObject file = content.optJSONObject("file");
+                if (filename.isEmpty() && file != null && !file.isNull("filename")) {
+                    filename = file.optString("filename").trim();
+                }
+                body = ChatMediaRows.withFilename(body, filename);
             }
 
             String displaySender = (senderName != null && !senderName.isEmpty())

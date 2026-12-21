@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import app.southstar21.extension.shared.liquidglass.Spring;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
@@ -175,10 +176,10 @@ final class JellyGlass extends Drawable {
         /** The drop's center at rest, in the container's coordinates. */
         float cx, cy;
         boolean present;
-        final LiquidGlassLens.Spring scale = new LiquidGlassLens.Spring(420f, 0.62f, 0.0005f);
-        final LiquidGlassLens.Spring dx = new LiquidGlassLens.Spring(380f, 0.7f, 0.05f);
-        final LiquidGlassLens.Spring dy = new LiquidGlassLens.Spring(380f, 0.7f, 0.05f);
-        final LiquidGlassLens.Spring press = new LiquidGlassLens.Spring(400f, 0.9f, 0.002f);
+        final Spring scale = new Spring(420f, 0.62f, 0.0005f);
+        final Spring dx = new Spring(380f, 0.7f, 0.05f);
+        final Spring dy = new Spring(380f, 0.7f, 0.05f);
+        final Spring press = new Spring(400f, 0.9f, 0.002f);
         /** The button as drawn, glass and icon alike: offset from rest and scale on each axis. */
         float tx, ty, sx = 1f, sy = 1f;
         /** How far it may move up and down without leaving the container (which clips it). */
@@ -238,6 +239,8 @@ final class JellyGlass extends Drawable {
     /** Holds the shaded glass in a layer (see Layers). */
     private RenderNode held;
     private RuntimeShader shader;
+    /** The shader was rejected: the painted glass circles from then on. */
+    private static boolean shaderFailed;
     private final FullPlayerGlass.Glass[] fallback;
 
     JellyGlass(ViewGroup page, float density, Backdrop backdrop, Drop... drops) {
@@ -248,17 +251,15 @@ final class JellyGlass extends Drawable {
         this.fallback = new FullPlayerGlass.Glass[drops.length];
         for (int i = 0; i < drops.length; i++) {
             // A drop that fills its view (the song/video switch) is a capsule the view's size,
-            // not a circle in its middle.
+            // not a circle in its middle, of tinted glass as the full effect's is: with a plain
+            // white fill the switch all but vanished over a light cover.
             fallback[i] = new FullPlayerGlass.Glass(
                     drops[i].fit ? FullPlayerGlass.Glass.CAPSULE : FullPlayerGlass.Glass.CIRCLE, 0,
-                    drops[i].fill > 0.1f ? FullPlayerGlass.Glass.STRONG_FILL : FullPlayerGlass.Glass.FILL);
+                    drops[i].fit ? FullPlayerGlass.Glass.TINTED
+                            : drops[i].fill > 0.1f ? FullPlayerGlass.Glass.STRONG_FILL : FullPlayerGlass.Glass.FILL);
         }
     }
 
-    /**
-     * Puts the glass behind {@code container}'s buttons and moves the springs one frame on.
-     * Runs every frame the full player shows; cheap when everything is in place.
-     */
     /**
      * The glass reaches past its row (the drops' shadow below them, the rim's bend): the views
      * around the row clip each child to its own box, which cut the shadow off in a hard line.
@@ -289,6 +290,27 @@ final class JellyGlass extends Drawable {
         }
     }
 
+    /**
+     * Whether {@code view} shows anything: a holder whose button YouTube Music hid (the cast
+     * button's, with no device to cast to) stays on screen, empty, and gets no glass of its own.
+     */
+    private static boolean showsSomething(View view, int depth) {
+        if (!(view instanceof ViewGroup) || depth > 2) return true;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE && child.getAlpha() > 0.05f && child.getWidth() > 0
+                    && child.getHeight() > 0 && showsSomething(child, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Puts the glass behind {@code container}'s buttons and moves the springs one frame on.
+     * Runs every frame the full player shows; cheap when everything is in place.
+     */
     void apply(ViewGroup container, boolean relayout) {
         if (container == null) return;
         if (container != this.container) {
@@ -313,7 +335,8 @@ final class JellyGlass extends Drawable {
         for (Drop d : drops) {
             View v = d.view;
             boolean present = v != null && v.getVisibility() == View.VISIBLE && v.getAlpha() > 0.05f
-                    && v.getWidth() > 0 && v.getHeight() > 0 && isInside(v);
+                    && v.getWidth() > 0 && v.getHeight() > 0 && isInside(v)
+                    && (v == container || showsSomething(v, 0));
             // YouTube Music's own disc (the play button's white one) and ripples: the drop is the button now.
             if (present && v != container && v.getBackground() != null) v.setBackground(null);
             // Its own press animation would fight the jelly over the view's scale.
@@ -557,8 +580,8 @@ final class JellyGlass extends Drawable {
             drawnLightweight = lightweight;
             dirty = true;
         }
-        if (!lightweight && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && canvas.isHardwareAccelerated()
-                && c.getWidth() > 0 && c.getHeight() > 0) {
+        if (!lightweight && !shaderFailed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && canvas.isHardwareAccelerated() && c.getWidth() > 0 && c.getHeight() > 0) {
             drawLiquid(canvas, c);
             if (decor != null) decor.draw(canvas);
         } else {
@@ -596,9 +619,18 @@ final class JellyGlass extends Drawable {
         drawnX = ox;
         drawnY = oy;
         if (node == null) {
+            try {
+                shader = new RuntimeShader(SHADER);
+            } catch (RuntimeException e) {
+                // A shader the GPU driver rejects must not take YouTube Music down: the painted
+                // glass circles instead, from the next frame on.
+                shaderFailed = true;
+                android.util.Log.e(LiquidGlassNavBarPatch.TAG, "Jelly glass shader failed", e);
+                invalidateSelf();
+                return;
+            }
             node = new RenderNode("JellyGlass");
             held = Layers.holder("JellyGlassLayer");
-            shader = new RuntimeShader(SHADER);
         }
         node.setPosition(0, 0, w, h);
         RecordingCanvas rc = node.beginRecording(w, h);
@@ -629,7 +661,8 @@ final class JellyGlass extends Drawable {
         shader.setFloatUniform("k", 8f * density);
         shader.setFloatUniform("kPress", 9f * density);
         shader.setFloatUniform("bezel", 18 * density);
-        shader.setFloatUniform("strength", strength);
+        // The Refraction option at Off: glass that doesn't bend, here too.
+        shader.setFloatUniform("strength", NavbarStyle.get().refraction > 0f ? strength : 0f);
         shader.setFloatUniform("dp", density);
         node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"));
 

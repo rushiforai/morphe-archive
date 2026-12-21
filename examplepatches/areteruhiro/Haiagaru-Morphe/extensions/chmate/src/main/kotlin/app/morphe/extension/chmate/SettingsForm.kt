@@ -70,7 +70,7 @@ internal data class BoundSetting(
             children = children?.map { it.refreshed() }, searchTrail = searchTrail)
     }
     val searchableLabel: String get() =
-        listOf(label, searchTrail, (control.getTag(SettingsSection.KEYWORDS_TAG) as? String).orEmpty())
+        listOf(label, (control.getTag(SettingsSection.KEYWORDS_TAG) as? String).orEmpty())
             .filter { it.isNotBlank() }.joinToString(" ")
 }
 
@@ -82,8 +82,6 @@ internal fun BoundSetting.searchRank(query: String): Int? {
         SettingsSections.matches(label, query) -> 0
         SettingsSections.matches(searchableLabel, query) -> 1
         description.isNotBlank() && SettingsSections.matches("$label $description", query) -> 2
-        SettingsSearchTerms.matchesAny(searchableLabel, query) -> 3
-        SettingsSearchTerms.matchesAny(description, query) -> 4
         else -> null
     }
 }
@@ -99,8 +97,7 @@ internal fun BoundSetting.searchRank(
     val keywords = query.match(searchableLabel, cache)
     if (keywords == 2) return 1
     if (description.isNotBlank() && query.match("$label $description", cache) == 2) return 2
-    if (keywords == 1) return 3
-    return if (description.isNotBlank() && query.match(description, cache) != 0) 4 else null
+    return null
 }
 
 /** Root actions live outside the category forms but use the same search and click behavior. */
@@ -203,7 +200,7 @@ internal fun settingsRows(
                 }
             } else if (view is ViewGroup && view !is Spinner) collect(view, available, trail)
             else if (view is TextView || view is Spinner || view is ImageView || view is SeekBar) {
-                val label = if (view is EditText) view.hint?.toString().orEmpty()
+                val label = if (view is EditText) view.hint?.toString() ?: view.contentDescription?.toString().orEmpty()
                     else if (view is TextView) view.text.toString() else view.contentDescription?.toString().orEmpty()
                 result.add(BoundSetting(view, label, available = available, searchTrail = trail))
             }
@@ -248,6 +245,44 @@ internal fun flattenedSettingsRows(
         row.children?.let { flatten(it) } ?: listOf(row)
     }
     return flatten(settingsRows(root, includeHidden, includeCatalogOnly))
+}
+
+/** Search nested destination forms without opening dialogs or starting their activities. */
+internal fun searchableSettingsRows(root: ViewGroup): List<BoundSetting> = buildList {
+    fun collect(rows: List<BoundSetting>, parent: SettingsSection.SearchForm?, trail: String) {
+        for (row in rows) {
+            row.children?.let {
+                collect(it, parent, listOf(trail, row.label).filter(String::isNotBlank).joinToString(" > "))
+                continue
+            }
+            if (parent == null) add(row)
+            else if (row.control is Button || row.control is EditText || row.control is Spinner ||
+                row.control is SeekBar || row.control.hasOnClickListeners()) {
+                val open = Runnable {
+                    if (row.control.getTag(SettingsSection.SEARCH_FORM_TAG) != null) row.control.performClick()
+                    else parent.open.accept(row.label)
+                }
+                val proxy = Button(root.context).apply {
+                    text = row.label
+                    setOnClickListener { open.run() }
+                    setTag(SettingsSection.SEARCH_OPEN_TAG, open)
+                    setTag(SettingsSection.KEYWORDS_TAG, row.control.getTag(SettingsSection.KEYWORDS_TAG))
+                }
+                add(BoundSetting(proxy, row.label, description = row.description, searchTrail = trail))
+            }
+            val nested = row.control.getTag(SettingsSection.SEARCH_FORM_TAG) as? SettingsSection.SearchForm ?: continue
+            if (!row.control.isEnabled) continue
+            val nestedTrail = listOf(trail, row.label).filter(String::isNotBlank).joinToString(" > ")
+            val form = try {
+                nested.model()
+            } catch (unavailable: RuntimeException) {
+                android.util.Log.w("Haiagaru", "Could not index nested settings: ${row.label}", unavailable)
+                continue
+            }
+            collect(settingsRows(form, includeHidden = true), nested, nestedTrail)
+        }
+    }
+    collect(settingsRows(root, includeHidden = true), null, "")
 }
 
 @Composable

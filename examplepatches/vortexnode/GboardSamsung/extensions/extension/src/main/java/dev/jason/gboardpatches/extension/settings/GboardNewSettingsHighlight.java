@@ -57,6 +57,18 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_SPACEBAR_GESTURES_V425 = "spacebar_gestures_v425";
     public static final String ITEM_FROSTED_GLASS_V425 = "frosted_glass_v425";
 
+    // v4.26.0 new, updated & fixed settings (all highlighted with teal dot)
+    public static final String ITEM_ABOUT_V426 = "about_sbrowserx_v426";
+    public static final String ITEM_WHATS_NEW_V426 = "whats_new_sbrowserx_v426";
+    public static final String ITEM_HISTORY_V426 = "history_sbrowserx_v426";
+    public static final String ITEM_LIQUID_GLASS_V426 = "liquid_glass_keys_cafe_v426";
+    public static final String ITEM_KEY_EFFECTS_V426 = "key_effects_liquid_glass_v426";
+    public static final String ITEM_FAST_ACCESS_BAR_V426 = "fast_access_bar_v426";
+    public static final String ITEM_CURSOR_MAGNIFIER_V426 = "cursor_magnifier_near_v426";
+    public static final String ITEM_CUSTOM_SOUNDS_V426 = "custom_sounds_hold_delete_v426";
+    public static final String ITEM_FROSTED_GLASS_V426 = "frosted_glass_chip_fix_v426";
+    public static final String ITEM_TOP_ROW_NUMBER_HINTS_V426 = "top_row_centering_fix_v426";
+
     public static final class Item {
         public final String id;
         public final String featureClassName;
@@ -247,6 +259,56 @@ public final class GboardNewSettingsHighlight {
                     ITEM_FROSTED_GLASS_V425,
                     "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
                     "4.25.0",
+                    0),
+            new Item(
+                    ITEM_ABOUT_V426,
+                    "",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_WHATS_NEW_V426,
+                    "",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_HISTORY_V426,
+                    "",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_LIQUID_GLASS_V426,
+                    "dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_KEY_EFFECTS_V426,
+                    "dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_FAST_ACCESS_BAR_V426,
+                    "dev.jason.gboardpatches.extension.fastaccessbar.GboardFastAccessBarSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_CURSOR_MAGNIFIER_V426,
+                    "dev.jason.gboardpatches.extension.cursormagnifier.GboardCursorMagnifierSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_CUSTOM_SOUNDS_V426,
+                    "dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_FROSTED_GLASS_V426,
+                    "dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature",
+                    "4.26.0",
+                    0),
+            new Item(
+                    ITEM_TOP_ROW_NUMBER_HINTS_V426,
+                    "dev.jason.gboardpatches.extension.toprownumberhints.GboardTopRowNumberHintsSettingsFeature",
+                    "4.26.0",
                     0)
     ));
 

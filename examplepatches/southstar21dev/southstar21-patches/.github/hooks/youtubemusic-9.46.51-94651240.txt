@@ -1,0 +1,12 @@
+# Optional hooks expected on YouTube Music 9.46.51 (version code 94651240): one `<patch>/<hook>: ok|missing` per line.
+# Checked by .github/scripts/check_hooks.sh in the verify workflow.
+Player tweaks/time text: ok
+Player tweaks/seek bar: ok
+Player tweaks/plain seek bar: ok
+Player tweaks/player state: ok
+Player tweaks/player touches: ok
+Player tweaks/button labels: ok
+Player tweaks/button sizes: ok
+Player tweaks/layout style: ok
+Player tweaks/button order: ok
+Player tweaks/fades: ok

@@ -262,9 +262,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ai_detected_posts", FALSE);
 
     /**
-     * Feed posts carrying Facebook's AI label for any reason: the ones its creator labelled as AI,
-     * which {@link #HIDE_AI_DETECTED_POSTS} keeps, and the detected ones too. Off, like the switch
-     * above, until a labelled post has been seen going on a signed-in feed.
+     * Also covers a creator's disclosure and a Page Facebook labels as AI-generated.
+     * The detected-only switch leaves those posts alone. Both start off.
      */
     public static final BooleanSetting HIDE_AI_LABELLED_POSTS =
             new BooleanSetting("hushfacebook_hide_ai_labelled_posts", FALSE);
@@ -882,6 +881,10 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LOCAL_PROFILE_COUNTS =
             new BooleanSetting("hushfacebook_local_profile_counts", FALSE);
+
+    /** A drawn check beside the name on your own profile, independent of the counts (#280). */
+    public static final BooleanSetting LOCAL_PROFILE_BADGE =
+            new BooleanSetting("hushfacebook_local_profile_badge", FALSE);
 
     /** The count shown for Friends on your own profile: digits only, blank keeps Facebook's own. Not a switch. */
     public static final StringSetting LOCAL_FRIENDS =
@@ -4033,6 +4036,9 @@ public class Settings extends BaseSettings {
     /** Every tab but Reels and the six above: Feeds, Gaming, Events, Dating and the rest. */
     public static final BooleanSetting HIDE_OTHER_TAB_BADGES =
             new BooleanSetting("hushfacebook_hide_other_tab_badges", FALSE);
+
+    public static final BooleanSetting HIDE_TAB_SPARKLES =
+            new BooleanSetting("hushfacebook_hide_tab_sparkles", FALSE);
 
     /**
      * Facebook's own launcher badge writers put 0 on the app icon. Notifications still arrive. A

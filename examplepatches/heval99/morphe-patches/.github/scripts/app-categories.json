@@ -147,6 +147,7 @@
       "emoji": "🌐",
       "packages": [
         "com.brave.browser",
+        "com.lemurbrowser.exts",
         "mark.via.gp",
         "org.mozilla.focus",
         "org.mozilla.firefox"

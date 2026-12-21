@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T15:47:18",
-  "description": "## v2.5.4\n\n### 🐛 Bug Fixes\n* nicoid: Fix stale rendering callbacks after video player release\n* nicoid: Fix duplicate timer scheduling during popup playback transitions\n* nicoid: Fix stale comment callbacks when switching NicoLive streams\n* nicoid: Fix tab scroll position loss when rebuilding the tab bar\n* nicoid: Fix stale scroll restoration callbacks interfering with tab navigation\n* nicoid: Fix residual video background colors in glass-style UI\n\n### 🔧 Improvements\n* nicoid: Optimize video player lifecycle and asynchronous processing\n* nicoid: Optimize video rendering during window resizing\n* nicoid: Optimize comment rendering and synchronization overhead\n* nicoid: Reduce unnecessary processing when comments are hidden\n* nicoid: Optimize tab selection and scroll restoration\n* nicoid: Optimize glass-style UI rendering and gradient updates\n* nicoid: Reduce memory allocations during image cache key generation\n* nicoid: Improve overall performance and stability",
-  "download_url": "https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.5.4/patches-2.5.4.mpp",
+  "created_at": "2026-12-20T14:13:24",
+  "description": "## v2.5.6 (2026-12-20)\n\n### ✨ New Features\n* nicoid: Add the current video to a local playlist directly from the playback menu\n\n### 🐛 Bug Fixes\n* nicoid: Apply video menu visibility and order settings correctly to popup and background playback\n* nicoid: Show Add to Mylist and Add to Temporary Mylist in watch history when available",
+  "download_url": "https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.5.6/patches-2.5.6.mpp",
   "signature_download_url": "",
-  "version": "2.5.4"
+  "version": "2.5.6"
 }

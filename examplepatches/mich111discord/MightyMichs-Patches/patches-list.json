@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.1",
+  "version": "1.24.0",
   "patches": [
     {
       "name": "App icon",
@@ -2086,7 +2086,7 @@
     },
     {
       "name": "Mods settings entry",
-      "description": "Placeholder: adds the MightyMich strings but does not inject a Settings row yet. Disabled by default so it cannot be mistaken for a working UI patch.",
+      "description": "Reserves a MightyMich row in Settings. Full dialog wiring needs the settings-list fingerprint for this WhatsApp build. Off by default to avoid install issues.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -2192,8 +2192,8 @@
     },
     {
       "name": "Mods settings resources",
-      "description": "Adds English strings for the planned MightyMich section in WhatsApp Settings.",
-      "default": false,
+      "description": "Adds English strings for the MightyMich section in WhatsApp Settings.",
+      "default": true,
       "category": null,
       "dependencies": [],
       "compatiblePackages": [
@@ -2734,6 +2734,40 @@
       ]
     },
     {
+      "name": "Remove Viewing/Download Restrictions",
+      "description": "Relaxes client-side download and viewing login/pass gates. Soft-success; server limits may remain.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.captha.didymoi",
+          "name": "HiTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.3.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads",
       "description": "Disables common TikTok ad load/show methods (best-effort).",
       "default": true,
@@ -2946,8 +2980,8 @@
     },
     {
       "name": "Typing indicator",
-      "description": "If enabled, others won't see when you are typing.",
-      "default": false,
+      "description": "Adds an optional typing-indicator control. Stock behavior by default; enable in MightyMich settings to hide when you type. Soft-success.",
+      "default": true,
       "category": null,
       "dependencies": [],
       "compatiblePackages": [
@@ -4739,8 +4773,42 @@
       "options": []
     },
     {
-      "name": "Unlock VIP Features",
-      "description": "Unlocks VIP features in Wearfit Pro by forcing getIsVip() to return 1.",
+      "name": "Unlock VIP",
+      "description": "Forces local VIP / member / premium and film-unlock gates. Soft-success on packed Flutter builds.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.captha.didymoi",
+          "name": "HiTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.3.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock VIP",
+      "description": "Forces local VIP / member flags (isVip, isVipUser) so Wearfit Pro treats the account as subscribed. Soft-success on 5.6.22.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -4754,9 +4822,23 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.5.83",
+              "version": "5.6.22",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "hw_5.6.22",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.5.83",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }

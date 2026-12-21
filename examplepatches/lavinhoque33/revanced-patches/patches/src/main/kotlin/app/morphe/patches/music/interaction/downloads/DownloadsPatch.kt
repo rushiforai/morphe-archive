@@ -143,7 +143,8 @@ private fun groupDownloadPreferences() {
     }
 }
 
-private val CATCH_DIRECTIVE = Regex("""^\.catch(all)?(?:\s+(L\S+;))?\s*\{:(\S+)\s+\.\.\s+:(\S+)}\s+:(\S+)$""")
+// Android's ICU rejects a bare closing brace during bundle discovery, unlike the desktop JVM.
+private val CATCH_DIRECTIVE = Regex("""^\.catch(all)?(?:\s+(L\S+;))?\s*\{:(\S+)\s+\.\.\s+:(\S+)\}\s+:(\S+)$""")
 
 /**
  * Adds a method built from smali text. The inline smali compiler used by [addInstructionsWithLabels] keeps only the

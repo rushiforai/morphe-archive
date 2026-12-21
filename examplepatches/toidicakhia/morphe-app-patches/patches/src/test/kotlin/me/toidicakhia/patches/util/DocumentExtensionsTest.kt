@@ -1,10 +1,16 @@
 package me.toidicakhia.patches.util
 
+import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
-import org.w3c.dom.Document
-import org.w3c.dom.Element
+import app.morphe.patcher.patch.ResourcePatchContext
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 class DocumentExtensionsTest {
     private fun parse(xml: String): Document =
@@ -19,7 +25,8 @@ class DocumentExtensionsTest {
                         <meta-data android:name="shared_key" android:value="activity_val"/>
                     </activity>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         doc.addMetaData("shared_key", "app_val")
 
@@ -42,7 +49,8 @@ class DocumentExtensionsTest {
                 <application>
                     <meta-data android:name="shared_key" android:resource="@xml/old_res"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         doc.addMetaData("shared_key", "new_val")
 
@@ -68,7 +76,8 @@ class DocumentExtensionsTest {
         val doc = parse(
             """<network-security-config>
                 <base-config cleartextTrafficPermitted="false"/>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = true)
 
@@ -99,7 +108,8 @@ class DocumentExtensionsTest {
                         </trust-anchors>
                     </domain-config>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = true)
 
@@ -164,7 +174,8 @@ class DocumentExtensionsTest {
                         <certificates src="system"/>
                     </trust-anchors>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         partialDoc.addUserTrustAnchors(createIfMissing = false)
 
@@ -189,7 +200,8 @@ class DocumentExtensionsTest {
                     <domain includeSubdomains="true">example.com</domain>
                     <trust-anchors/>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = false)
 
@@ -220,7 +232,8 @@ class DocumentExtensionsTest {
                         <certificates src="user"/>
                     </trust-anchors>
                 </domain-config>
-            </network-security-config>""".trimIndent(),
+            </network-security-config>
+            """.trimIndent(),
         )
         doc.addUserTrustAnchors(createIfMissing = false)
         // Re-running must remain idempotent and still omit system CAs.
@@ -241,5 +254,172 @@ class DocumentExtensionsTest {
             .filter { it.tagName == "certificates" }
         assertEquals(listOf("@raw/pinned_ca", "user"), domainCerts.map { it.getAttribute("src") })
         assertEquals("true", domainCerts.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+    }
+
+    private fun withResourceContext(
+        manifestXml: String,
+        extraFiles: Map<String, String> = emptyMap(),
+        block: (ResourcePatchContext) -> Unit,
+    ) {
+        val tempRoot = Files.createTempDirectory("doc-ext-test-").toFile()
+        try {
+            val apkFile = File(tempRoot, "test.apk")
+            val binaryManifest = File(tempRoot, "AndroidManifest.xml")
+            val resourcesArsc = File(tempRoot, "resources.arsc")
+            val workDir = File(tempRoot, "work")
+
+            val tableCls = Class.forName("com.reandroid.arsc.chunk.TableBlock")
+            val pkgCls = Class.forName("com.reandroid.arsc.chunk.PackageBlock")
+            val table = tableCls.getConstructor().newInstance()
+            val pkg = tableCls.getMethod("getOrCreatePackage", Int::class.javaPrimitiveType, String::class.java)
+                .invoke(table, 0x7f, "com.example.test")
+
+            val manifestCls = Class.forName("com.reandroid.arsc.chunk.xml.AndroidManifestBlock")
+            val manifest = manifestCls.getConstructor().newInstance()
+            manifestCls.getMethod("setPackageBlock", pkgCls).invoke(manifest, pkg)
+            manifestCls.getMethod("setPackageName", String::class.java)
+                .invoke(manifest, "com.example.test")
+            manifestCls.getMethod("setVersionCode", Int::class.javaPrimitiveType)
+                .invoke(manifest, 1)
+            manifestCls.getMethod("setVersionName", String::class.java)
+                .invoke(manifest, "1.0")
+            manifestCls.getMethod("refreshFull").invoke(manifest)
+            manifestCls.getMethod("writeBytes", File::class.java)
+                .invoke(manifest, binaryManifest)
+
+            tableCls.getMethod("refreshFull").invoke(table)
+            tableCls.getMethod("writeBytes", File::class.java)
+                .invoke(table, resourcesArsc)
+
+            ZipOutputStream(apkFile.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zip.write(binaryManifest.readBytes())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("resources.arsc"))
+                zip.write(resourcesArsc.readBytes())
+                zip.closeEntry()
+            }
+
+            val config = PatcherConfig(apkFile = apkFile, temporaryFilesPath = workDir)
+            PatcherConfig::class.java
+                .getMethod("initializeTemporaryFilesDirectories\$morphe_patcher")
+                .invoke(config)
+
+            val ctx = ResourcePatchContext::class.java
+                .getConstructor(PatcherConfig::class.java)
+                .newInstance(config)
+            ctx.use { resourceCtx ->
+                val modeEnum = Class.forName("app.morphe.patcher.resource.ResourceMode")
+                    .getField("FULL")
+                    .get(null)
+                ResourcePatchContext::class.java
+                    .getMethod("decodeResources\$morphe_patcher", modeEnum.javaClass)
+                    .invoke(resourceCtx, modeEnum)
+
+                // Seed decoded manifest/resource files in the resource directory as apktool would.
+                resourceCtx.get("AndroidManifest.xml").apply {
+                    parentFile?.mkdirs()
+                    writeText(manifestXml)
+                }
+                for ((path, content) in extraFiles) {
+                    resourceCtx.get(path).apply {
+                        parentFile?.mkdirs()
+                        writeText(content)
+                    }
+                }
+                block(resourceCtx)
+            }
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `trustUserCertificatesConfig creates config and preserves manifest cleartext setting`() {
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true"/></manifest>""",
+        ) { ctx ->
+            ctx.trustUserCertificatesConfig("network_security_config")
+
+            ctx.document("AndroidManifest.xml").use { doc ->
+                val app = doc.getElementsByTagName("application").item(0) as Element
+                assertEquals("@xml/network_security_config", app.getAttribute("android:networkSecurityConfig"))
+            }
+            val generated = parse(ctx.get("res/xml/network_security_config.xml").readText())
+            val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
+            assertEquals("true", baseConfig.getAttribute("cleartextTrafficPermitted"))
+            val certs = (0 until generated.getElementsByTagName("certificates").length)
+                .map { generated.getElementsByTagName("certificates").item(it) as Element }
+            assertEquals(listOf("system", "user"), certs.map { it.getAttribute("src") })
+            assertEquals("true", certs.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+        }
+
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>""",
+        ) { ctx ->
+            ctx.trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
+
+            val generated = parse(ctx.get("res/xml/wifikey_network_security_config.xml").readText())
+            val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
+            assertEquals("true", baseConfig.getAttribute("cleartextTrafficPermitted"))
+        }
+
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="false"/></manifest>""",
+        ) { ctx ->
+            ctx.trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
+
+            val generated = parse(ctx.get("res/xml/wifikey_network_security_config.xml").readText())
+            val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
+            assertEquals("false", baseConfig.getAttribute("cleartextTrafficPermitted"))
+        }
+    }
+
+    @Test
+    fun `trustUserCertificatesConfig updates existing referenced config without replacing attribute`() {
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/custom_nsc"/></manifest>""",
+            extraFiles = mapOf(
+                "res/xml/custom_nsc.xml" to
+                    """<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>""",
+            ),
+        ) { ctx ->
+            ctx.trustUserCertificatesConfig("network_security_config")
+
+            ctx.document("AndroidManifest.xml").use { doc ->
+                val app = doc.getElementsByTagName("application").item(0) as Element
+                assertEquals("@xml/custom_nsc", app.getAttribute("android:networkSecurityConfig"))
+            }
+            assertFalse(ctx.get("res/xml/network_security_config.xml").exists())
+            ctx.document("res/xml/custom_nsc.xml").use { config ->
+                val certs = (0 until config.getElementsByTagName("certificates").length)
+                    .map { config.getElementsByTagName("certificates").item(it) as Element }
+                assertEquals(listOf("system", "user"), certs.map { it.getAttribute("src") })
+                assertEquals("true", certs.single { it.getAttribute("src") == "user" }.getAttribute("overridePins"))
+            }
+        }
+    }
+
+    @Test
+    fun `trustUserCertificatesConfig falls back when referenced xml is missing and fails without application`() {
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/missing"/></manifest>""",
+        ) { ctx ->
+            ctx.trustUserCertificatesConfig("fallback_nsc")
+
+            ctx.document("AndroidManifest.xml").use { doc ->
+                val app = doc.getElementsByTagName("application").item(0) as Element
+                assertEquals("@xml/fallback_nsc", app.getAttribute("android:networkSecurityConfig"))
+            }
+            assertTrue(ctx.get("res/xml/fallback_nsc.xml").exists())
+        }
+
+        withResourceContext(
+            manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"/>""",
+        ) { ctx ->
+            assertFailsWith<PatchException> {
+                ctx.trustUserCertificatesConfig("network_security_config")
+            }
+        }
     }
 }

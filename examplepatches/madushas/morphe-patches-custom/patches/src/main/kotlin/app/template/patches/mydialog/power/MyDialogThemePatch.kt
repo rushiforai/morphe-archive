@@ -33,8 +33,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
  * load also cannot recurse into itself: materialiseFile() refuses to rewrite
  * files inside the theme cache dir.
  *
- * Scope: the page background (`#FFFFFF`, also used for text on accent and
- * borders) is not swapped — see MyDialogThemeRuntime for the covered set.
+ * The runtime theme rewrite is Hermes string-table aware: adjacent stored strings
+ * share suffix/prefix bytes, so only positions where every covering entry agrees
+ * are changed (a conflicting token is skipped instead of corrupting neighbours).
  */
 @Suppress("unused")
 val myDialogThemePatch = bytecodePatch(

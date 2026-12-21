@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Generate a fingerprint health report for a target APK/APKS/dex set.
+#
+# Usage:
+#   tools/fingerprint-health [--bundle PATH] [--format table|markdown] <target>
+#
+# <target> is an .apk/.apks/.xapk/.apkm, a .dex file, or a directory of .dex
+# files. Prints every fingerprint's match count (0, 1, 2+), whether it anchors
+# on an R8-renamed class/method name, and its anchor kind. Fixtures stay local.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+BUNDLE=""
+FORMAT="table"
+TARGET=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --bundle) BUNDLE="${2:-}"; shift 2;;
+    --format) FORMAT="${2:-table}"; shift 2;;
+    -h|--help)
+      sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      exit 0;;
+    -*) echo "fingerprint-health: unknown option: $1" >&2; exit 2;;
+    *) TARGET="$1"; shift;;
+  esac
+done
+
+[[ -n "$TARGET" ]] || { echo "usage: tools/fingerprint-health [--bundle PATH] [--format table|markdown] <target>" >&2; exit 2; }
+[[ -e "$TARGET" ]] || { echo "target not found: $TARGET" >&2; exit 1; }
+
+if [[ -z "$BUNDLE" ]]; then
+  BUNDLE="$(find "$REPO/patches/build/libs" -maxdepth 1 -type f -name 'patches-*.mpp' \
+    ! -name '*-sources.mpp' ! -name '*-javadoc.mpp' 2>/dev/null | sort -V | tail -1 || true)"
+fi
+[[ -n "$BUNDLE" && -f "$BUNDLE" ]] || {
+  echo "no .mpp found; run ./gradlew :patches:buildAndroid first or pass --bundle" >&2
+  exit 1
+}
+
+cd "$REPO"
+exec ./gradlew -q :patches:fingerprintHealth --no-daemon \
+  -Pbundle="$(realpath "$BUNDLE")" -Ptarget="$(realpath "$TARGET")" -Pformat="$FORMAT"

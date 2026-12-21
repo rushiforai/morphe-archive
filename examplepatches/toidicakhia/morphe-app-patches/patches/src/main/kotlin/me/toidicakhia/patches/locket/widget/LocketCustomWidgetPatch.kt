@@ -43,8 +43,8 @@ private const val CUSTOM_WIDGET = "Lme/toidicakhia/extension/locket/widget/Locke
 val locketCustomWidgetPatch = bytecodePatch(
     name = "Custom home screen widget",
     description = "Hides captions, sender avatar, badges/streak, or decorative frames on the " +
-            "home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
-    default = false
+        "home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.WIDGET)
@@ -78,6 +78,6 @@ internal fun patchWidgetRenderMethod(renderMethod: MutableMethod) {
             move-result-object v1
             check-cast v1, Lctg;
             move-object/16 p3, v1
-        """.trimIndent()
+        """.trimIndent(),
     )
 }

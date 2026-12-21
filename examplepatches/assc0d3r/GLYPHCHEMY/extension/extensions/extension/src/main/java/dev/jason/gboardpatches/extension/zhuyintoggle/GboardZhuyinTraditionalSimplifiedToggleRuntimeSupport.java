@@ -13,10 +13,10 @@ final class GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport {
             "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
     private static final String ACTION_SET_CLASS =
             "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final String ACTION_TYPE_CLASS = "qae";
+    private static final String ACTION_TYPE_CLASS = "qdz";
     private static final String ACTION_DEF_CLASS =
             "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
+    private static final String ACTION_ENTRY_CLASS = "qey";
     private static final String ACTION_BUILDER_CLASS = "qaf";
     private static final String METADATA_BUILDER_CLASS = "qcv";
     private static final String INTENTION_CLASS = "qbb";
@@ -72,10 +72,10 @@ final class GboardZhuyinTraditionalSimplifiedToggleRuntimeSupport {
         softKeyBindMethod = softKeyViewClass.getDeclaredMethod("s", actionSetClass, long.class);
         softKeyMetadataField = softKeyViewClass.getDeclaredField("e");
         softKeyBindTokenField = softKeyViewClass.getDeclaredField("f");
-        metadataKeyIdField = actionSetClass.getDeclaredField("f");
-        actionDefTypeField = actionDefClass.getDeclaredField("e");
-        actionDefEntriesField = actionDefClass.getDeclaredField("f");
-        exactActionLookupMethod = actionSetClass.getDeclaredMethod("g", actionTypeClass);
+        metadataKeyIdField = actionSetClass.getDeclaredField("e");
+        actionDefTypeField = actionDefClass.getDeclaredField("c");
+        actionDefEntriesField = actionDefClass.getDeclaredField("d");
+        exactActionLookupMethod = actionSetClass.getDeclaredMethod("a", actionTypeClass);
         entryKeycodeField = actionEntryClass.getDeclaredField("c");
         entryPayloadField = actionEntryClass.getDeclaredField("e");
 

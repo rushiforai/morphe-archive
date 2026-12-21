@@ -2,15 +2,19 @@ package app.swiftbackup.patches.premium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.returnEarly
 import app.swiftbackup.patches.shared.Constants.COMPATIBILITY_SWIFTBACKUP
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 /**
- * Login-free premium: V.getA→true + d45.a never-null (offline anon seed) + c64.j ignore-false.
- * v1/v0 clobber safe; schedule early-return sits before monitor-enter (no deadlock).
+ * Login-free premium: V.getA→true + auth-state root never null (offline anon seed) + schedule bridge ignores false.
+ * The seed writes the null-return register itself (it moved from v1 in 5.1.0 to v0 in 5.1.1) and borrows
+ * one other low register for V.INSTANCE; schedule early-return sits before monitor-enter (no deadlock).
  * See analysis/swiftbackup/notes/offline-premium.md.
  */
 @Suppress("unused")
@@ -30,11 +34,17 @@ val swiftBackupPremiumPatch = bytecodePatch(
             authMethod.indexOfFirstInstructionReversedOrThrow(Opcode.RETURN_OBJECT)
         val mint = OfflineAnonMintFingerprint.method
         val mintRef = "${mint.definingClass}->${mint.name}()${mint.returnType}"
-        authMethod.addInstructions(nullReturnIndex, """
-            invoke-static {}, $mintRef
-            move-result-object v1
-            sget-object v0, Lorg/swiftapps/swiftbackup/common/V;->INSTANCE:Lorg/swiftapps/swiftbackup/common/V;
-            invoke-virtual {v0, v1}, Lorg/swiftapps/swiftbackup/common/V;->setNon(Lorg/swiftapps/swiftbackup/anonymous/MFirebaseUser;)V
+        val user = authMethod.getInstruction<OneRegisterInstruction>(nullReturnIndex).registerA
+        val scratch = if (user == 0) 1 else 0
+        // The null return is a branch target (:cond_2). Inserting before it would leave the label on the
+        // return and make the seed unreachable, so replace the return in place (the label stays on index)
+        // and re-emit it after the seed.
+        authMethod.replaceInstruction(nullReturnIndex, "invoke-static {}, $mintRef")
+        authMethod.addInstructions(nullReturnIndex + 1, """
+            move-result-object v$user
+            sget-object v$scratch, Lorg/swiftapps/swiftbackup/common/V;->INSTANCE:Lorg/swiftapps/swiftbackup/common/V;
+            invoke-virtual {v$scratch, v$user}, Lorg/swiftapps/swiftbackup/common/V;->setNon(Lorg/swiftapps/swiftbackup/anonymous/MFirebaseUser;)V
+            return-object v$user
         """.trimIndent())
         println("SwiftBackup: seeded offline anon in auth-state root via $mintRef")
 
@@ -44,6 +54,6 @@ val swiftBackupPremiumPatch = bytecodePatch(
             :keep_enabled
             nop
         """.trimIndent())
-        println("SwiftBackup: c64.j now ignores false (schedule engine hardening)")
+        println("SwiftBackup: schedule-engine bridge now ignores false (schedule engine hardening)")
     }
 }

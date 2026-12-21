@@ -16,10 +16,10 @@ public final class GboardAddSymbolsSoftKeyRuntime {
     private static final String TAG = "GboardAddSymbols";
     private static final String ACTION_SET_CLASS =
             "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final String ACTION_TYPE_CLASS = "qae";
+    private static final String ACTION_TYPE_CLASS = "qdz";
     private static final String ACTION_DEF_CLASS =
             "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
+    private static final String ACTION_ENTRY_CLASS = "qey";
     private static final String ACTION_BUILDER_CLASS = "qaf";
     private static final String METADATA_BUILDER_CLASS = "qcv";
     private static final String INTENTION_CLASS = "qbb";
@@ -242,7 +242,7 @@ public final class GboardAddSymbolsSoftKeyRuntime {
 
             actionDefsField = field(actionSetClass, "h");
             keyLabelsField = field(actionSetClass, "i");
-            exactActionLookupMethod = method(actionSetClass, "g", actionTypeClass);
+            exactActionLookupMethod = method(actionSetClass, "a", actionTypeClass);
             actionTypeField = field(actionDefClass, "e");
             actionEntriesField = field(actionDefClass, "f");
             popupLayoutField = field(actionDefClass, "i");

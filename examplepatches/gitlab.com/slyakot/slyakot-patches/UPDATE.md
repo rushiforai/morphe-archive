@@ -56,6 +56,8 @@ python3 scripts/check_app_update.py --dry-run
 
 Prerequisites: JDK 21 and Android SDK (`ANDROID_HOME` with `platforms;android-35`
 and `build-tools;35.0.0`, required to compile the `extensions/extension` module).
+`scripts/setup-dev-env.sh` installs both, plus apktool, jadx, Morphe Desktop and
+`glab`, into `~/.local/share/android-tools` and puts them on `PATH` (see AGENTS.md).
 
 ```bash
 ./gradlew clean buildAndroid

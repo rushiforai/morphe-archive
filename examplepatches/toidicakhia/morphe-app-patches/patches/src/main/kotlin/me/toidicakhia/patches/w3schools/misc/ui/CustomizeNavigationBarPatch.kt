@@ -13,30 +13,27 @@ private const val PATCH_NAME = "Customize navigation bar"
 
 private val BOTTOM_TAB_BAR_REGEX = Regex(
     """(role:"tablist",children:\[\(0,$IDENT\.jsx\)\($IDENT,\{href:"/home",icon:"home",label:"Home / Learning path"\}\),)""" +
-            """(($IDENT)\?(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:"clash",label:"Code Clash"\}\)):(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:"quests",label:"Weekly quests"\}\)))""" +
-            """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[^}]*\}\):null,)?)""" +
-            """(($IDENT\|\|$IDENT)\?null:(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:"leaderboard",label:"Leaderboard",alsoSelectedOn:\3\?\["/weekly-quests"\]:void 0\}\)))""",
+        """(($IDENT)\?(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:"clash",label:"Code Clash"\}\)):(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:"quests",label:"Weekly quests"\}\)))""" +
+        """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[^}]*\}\):null,)?)""" +
+        """(($IDENT\|\|$IDENT)\?null:(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:"leaderboard",label:"Leaderboard",alsoSelectedOn:\3\?\["/weekly-quests"\]:void 0\}\)))""",
 )
 
 private val SIDE_NAV_REGEX = Regex(
     """(label:"Adventure"\}\),)""" +
-            """($IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:\(0,$IDENT\.jsx\)\($IDENT\.ClashTabIcon,\{\}\),label:"Code Clash"\}\):null)""" +
-            """,($IDENT\|\|$IDENT\?null:\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:\(0,$IDENT\.jsx\)\($IDENT\.LeaderboardTabIcon,\{\}\),label:"League"\}\))""" +
-            """,(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:\(0,$IDENT\.jsx\)\($IDENT\.QuestsTabIcon,\{\}\),label:"Weekly Quests"\}\))""" +
-            """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[\s\S]{0,160}?label:"Advent"[^}]*\}\):null,)?)""" +
-            """(\(0,$IDENT\.jsx\)\($IDENT,\{href:\(0,$IDENT\.getPathfinderExamsUrl\)\(\),icon:\(0,$IDENT\.jsx\)\($IDENT,\{\}\),label:"Certificates"\}\))""",
+        """($IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/duel",icon:\(0,$IDENT\.jsx\)\($IDENT\.ClashTabIcon,\{\}\),label:"Code Clash"\}\):null)""" +
+        """,($IDENT\|\|$IDENT\?null:\(0,$IDENT\.jsx\)\($IDENT,\{href:"/league",icon:\(0,$IDENT\.jsx\)\($IDENT\.LeaderboardTabIcon,\{\}\),label:"League"\}\))""" +
+        """,(\(0,$IDENT\.jsx\)\($IDENT,\{href:"/weekly-quests",icon:\(0,$IDENT\.jsx\)\($IDENT\.QuestsTabIcon,\{\}\),label:"Weekly Quests"\}\))""" +
+        """(,(?:$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{href:"/advent"[\s\S]{0,160}?label:"Advent"[^}]*\}\):null,)?)""" +
+        """(\(0,$IDENT\.jsx\)\($IDENT,\{href:\(0,$IDENT\.getPathfinderExamsUrl\)\(\),icon:\(0,$IDENT\.jsx\)\($IDENT,\{\}\),label:"Certificates"\}\))""",
 )
 
-internal fun focusNavigationToggle(
-    hideClashAndQuests: Boolean = true,
-    hideLeaderboard: Boolean = true,
-    hideCertificates: Boolean = true,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun focusNavigationToggle(hideClashAndQuests: Boolean = true,
+    hideLeaderboard: Boolean = true, hideCertificates: Boolean = true): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_FOCUS_NAVIGATION,
     title = "Focus navigation",
     description = "Hide selected competitive and promotional navigation tabs",
     category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
+    defaultEnabled = false,
     requiresReload = true,
     subOptions = listOf(
         AkiraSubOptionSpec(
@@ -59,15 +56,9 @@ internal fun focusNavigationToggle(
 
 internal val FOCUS_NAVIGATION_TOGGLE: AkiraToggleSpec = focusNavigationToggle()
 
-internal fun customizeNavigationBarRules(
-    hideClashAndQuests: Boolean = true,
-    hideLeaderboard: Boolean = true,
-    hideCertificates: Boolean = true,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_FOCUS_NAVIGATION,
-        defaultEnabled = true,
-    )
+internal fun customizeNavigationBarRules(hideClashAndQuests: Boolean = true,
+    hideLeaderboard: Boolean = true, hideCertificates: Boolean = true): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_FOCUS_NAVIGATION, defaultEnabled = false)
     val hideClashExpr =
         "($enabledCheck&&${AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_FOCUS_NAV_CLASH, hideClashAndQuests)})"
     val hideLeagueExpr =
@@ -79,9 +70,7 @@ internal fun customizeNavigationBarRules(
         ChunkRule(
             id = "CustomizeNavigationBar.bottomTabBar",
             prefilter = {
-                it.contains("Home / Learning path") &&
-                        it.contains("Code Clash") &&
-                        it.contains("Leaderboard")
+                it.contains("Home / Learning path") && it.contains("Code Clash") && it.contains("Leaderboard")
             },
             regex = BOTTOM_TAB_BAR_REGEX,
             ownerPatch = PATCH_NAME,
@@ -104,9 +93,7 @@ internal fun customizeNavigationBarRules(
         ChunkRule(
             id = "CustomizeNavigationBar.sideNav",
             prefilter = {
-                it.contains("ClashTabIcon") &&
-                        it.contains("LeaderboardTabIcon") &&
-                        it.contains("getPathfinderExamsUrl")
+                it.contains("ClashTabIcon") && it.contains("LeaderboardTabIcon") && it.contains("getPathfinderExamsUrl")
             },
             regex = SIDE_NAV_REGEX,
             ownerPatch = PATCH_NAME,
@@ -132,8 +119,8 @@ internal fun customizeNavigationBarRules(
 @Suppress("unused")
 val customizeNavigationBarPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.",
-    default = false,
+    description = "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)
@@ -142,7 +129,7 @@ val customizeNavigationBarPatch = rawResourcePatch(
         key = "hideClashAndQuests",
         default = true,
         title = "Hide Code Clash & Quests",
-        description = "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> W3Schools patches).",
+        description = "Initial default for hiding Code Clash and Weekly Quests tabs (can also be changed (requires reload) in Settings -> W3Schools patches).",
     )
 
     val hideLeaderboard by booleanOption(

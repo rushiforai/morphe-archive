@@ -87,12 +87,12 @@ final class ChatSkeletons {
     static View mediaRow(Context ctx) {
         LinearLayout row = new PulseLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        int pad = dp(ctx, 12);
-        int gap = dp(ctx, 4);
+        int pad = dp(ctx, 16);
+        int gap = dp(ctx, 6);
         row.setPaddingRelative(pad, gap, pad, gap);
         for (int i = 0; i < ChatMediaRows.MOST; i++) {
             SquareView tile = new SquareView(ctx);
-            tile.setBackground(surface(ctx, false, 10));
+            tile.setBackground(surface(ctx, false, 12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(i == 0 ? 0 : gap, 0, i == ChatMediaRows.MOST - 1 ? 0 : gap, 0);
             row.addView(tile, lp);
@@ -141,7 +141,7 @@ final class ChatSkeletons {
                 if (shimmer != null) shimmer.setVisibility(GONE);
             } else {
                 setAlpha(hasUrl ? 0f : 1f);
-                if (shimmer != null) shimmer.setVisibility(VISIBLE);
+                if (shimmer != null) shimmer.setVisibility(hasUrl ? VISIBLE : GONE);
             }
         }
 
@@ -186,13 +186,18 @@ final class ChatSkeletons {
             sync();
         }
 
+        @Override protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            sync();
+        }
+
         @Override protected void onDetachedFromWindow() {
             stop();
             super.onDetachedFromWindow();
         }
 
         private void sync() {
-            if (isAttachedToWindow() && getVisibility() == VISIBLE && ValueAnimator.areAnimatorsEnabled()) {
+            if (isShown() && getWindowVisibility() == VISIBLE && ValueAnimator.areAnimatorsEnabled()) {
                 if (anim == null) anim = pulse(this);
                 if (!anim.isStarted()) anim.start();
             } else {
@@ -227,13 +232,18 @@ final class ChatSkeletons {
             sync();
         }
 
+        @Override protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            sync();
+        }
+
         @Override protected void onDetachedFromWindow() {
             stop();
             super.onDetachedFromWindow();
         }
 
         private void sync() {
-            if (isAttachedToWindow() && getVisibility() == VISIBLE && ValueAnimator.areAnimatorsEnabled()) {
+            if (isShown() && getWindowVisibility() == VISIBLE && ValueAnimator.areAnimatorsEnabled()) {
                 if (anim == null) anim = pulse(this);
                 if (!anim.isStarted()) anim.start();
             } else {

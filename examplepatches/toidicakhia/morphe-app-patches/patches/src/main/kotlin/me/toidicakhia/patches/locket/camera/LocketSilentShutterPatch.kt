@@ -28,7 +28,7 @@ import me.toidicakhia.patches.locket.locketMarkerPatch
 val locketSilentShutterPatch = locketMarkerPatch(
     name = "Force-silent shutter",
     description = "Silences the camera shutter sound, including regions where Android " +
-            "forces the click (for example Japan and Korea).",
+        "forces the click (for example Japan and Korea).",
     category = LocketCategories.CAMERA,
     markMethod = "markSilentShutterPatchApplied",
     default = false,

@@ -1,5 +1,8 @@
 package app.template.patches.shared.drm
 
+
+import app.template.patches.shared.patchLog
+import app.template.patches.shared.optionalMethod
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -133,7 +136,7 @@ val spoofDrmPatch = bytecodePatch(
         var patchedCount = 0
 
         // Patch getPropertyString call sites — replace result register with const-string
-        GetDrmStringPropertyFingerprint.methodOrNull?.let { method ->
+        GetDrmStringPropertyFingerprint.optionalMethod("GetDrmStringPropertyFingerprint")?.let { method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@let
             instructions.forEachIndexed { i, instr ->
                 if (instr.opcode !in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)) return@forEachIndexed
@@ -160,14 +163,14 @@ val spoofDrmPatch = bytecodePatch(
         }
 
         // Patch SecurityLevelStringFingerprint — direct return "L1"
-        SecurityLevelStringFingerprint.methodOrNull?.let { method ->
+        SecurityLevelStringFingerprint.optionalMethod("SecurityLevelStringFingerprint")?.let { method ->
             method.addInstruction(0, "return-object v0")
             method.addInstruction(0, "const-string v0, \"$level\"")
             patchedCount++
         }
 
         // Patch isCryptoSchemeSupported that checks Widevine — return true
-        WidevineSupportFingerprint.methodOrNull?.let { method ->
+        WidevineSupportFingerprint.optionalMethod("WidevineSupportFingerprint")?.let { method ->
             if (method.returnType == "Z") {
                 method.addInstruction(0, "return v0")
                 method.addInstruction(0, "const/4 v0, 0x1")
@@ -175,6 +178,6 @@ val spoofDrmPatch = bytecodePatch(
             }
         }
 
-        println("Spoof DRM: $patchedCount site(s) patched → securityLevel=$level hdcp=$hdcp")
+        patchLog("Spoof DRM: $patchedCount site(s) patched → securityLevel=$level hdcp=$hdcp")
     }
 }

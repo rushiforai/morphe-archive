@@ -50,8 +50,8 @@ internal fun MutableMethod.applySwipeSelectionTouchGuard() {
         }
         return
     }
-    addInstructions(0, "nop")
-    val continuation = implementation!!.instructions[0]
+    // Keep the branch target inside the inserted block so a later patch that prepends
+    // its own prolog cannot shift the target onto the wrong instruction.
     addInstructionsWithLabels(
         0,
         """
@@ -68,7 +68,9 @@ internal fun MutableMethod.applySwipeSelectionTouchGuard() {
             const/4 v0, 0x1
 
             return v0
+
+            :jasondev_continue_swipe_selection
+            const/4 v0, 0x0
         """.trimIndent(),
-        ExternalLabel("jasondev_continue_swipe_selection", continuation),
     )
 }

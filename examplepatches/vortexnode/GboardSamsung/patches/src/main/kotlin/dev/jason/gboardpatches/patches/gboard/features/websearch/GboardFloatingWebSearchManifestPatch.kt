@@ -3,18 +3,20 @@ package dev.jason.gboardpatches.patches.gboard.features.websearch
 import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.gboard.shared.ANDROID_NS
 import dev.jason.gboardpatches.patches.gboard.shared.childElements
+import dev.jason.gboardpatches.patches.gboard.shared.ensureManifestUsesPermission
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal val gboardFloatingWebSearchManifestPatch = resourcePatch(
-    description = "宣告 Floating Web Search 的瀏覽器與 Custom Tabs package visibility。",
+    description = "宣告 Floating Web Search 與 Emoji Bar 應用程式選擇器的 package visibility。",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
     finalize {
         document("AndroidManifest.xml").use { document ->
             val manifest = document.documentElement
+            ensureManifestUsesPermission(document, manifest, QUERY_ALL_PACKAGES_PERMISSION)
             val queries = manifest.childElements("queries").firstOrNull()
                 ?: document.createElement("queries").also { created ->
                     val application = manifest.childElements("application").firstOrNull()
@@ -81,6 +83,7 @@ private fun Element.setAndroidAttribute(localName: String, value: String) {
     setAttributeNS(ANDROID_NS, "android:$localName", value)
 }
 
+private const val QUERY_ALL_PACKAGES_PERMISSION = "android.permission.QUERY_ALL_PACKAGES"
 private const val CUSTOM_TABS_SERVICE_ACTION =
     "android.support.customtabs.action.CustomTabsService"
 private const val ACTION_VIEW = "android.intent.action.VIEW"

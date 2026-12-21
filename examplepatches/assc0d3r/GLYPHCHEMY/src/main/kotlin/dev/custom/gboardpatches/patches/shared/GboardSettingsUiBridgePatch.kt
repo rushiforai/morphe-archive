@@ -36,6 +36,7 @@ internal val gboardSettingsUiBridgePatch = bytecodePatch(
     description = "Shared settings UI bridge for custom Gboard preference dialogs."
 ) {
     compatibleWith(GBOARD_COMPATIBILITY)
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         // 1. Dynamically discover obfuscated AndroidX Preference fields & methods

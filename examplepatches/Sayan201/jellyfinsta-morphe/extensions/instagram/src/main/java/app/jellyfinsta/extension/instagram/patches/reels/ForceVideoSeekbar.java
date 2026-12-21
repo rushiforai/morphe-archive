@@ -6,6 +6,9 @@
 
 package app.jellyfinsta.extension.instagram.patches.reels;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -15,11 +18,16 @@ import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.SeekBar;
 
+import androidx.annotation.Nullable;
+
+import app.jellyfinsta.extension.instagram.patches.navigation.LiquidGlassDock;
+import app.jellyfinsta.extension.instagram.patches.refresh.RefreshPullGuard;
 import app.jellyfinsta.extension.instagram.settings.SettingsStatus;
 import app.jellyfinsta.extension.instagram.utils.Pref;
 
@@ -43,6 +51,58 @@ public final class ForceVideoSeekbar {
 
     public static boolean shouldForceSeekbar() {
         return SettingsStatus.forceVideoSeekbar && Pref.forceVideoSeekbar();
+    }
+
+    /**
+     * Prevents the Reels seekbar's vertical touch target from stealing taps aimed inside the
+     * Liquid Glass bottom capsule dock (or behind the open Reels confirm popup).
+     *
+     * Only filters ACTION_DOWN so an active seek gesture that started above the dock's top
+     * guard line continues tracking smoothly even if the user's finger drifts downward.
+     */
+    public static boolean shouldIgnoreDockTouch(@Nullable SeekBar bar, @Nullable MotionEvent event) {
+        if (bar == null || event == null || event.getActionMasked() != MotionEvent.ACTION_DOWN) {
+            return false;
+        }
+        try {
+            if (RefreshPullGuard.isReelsOverlayActive()) {
+                return true;
+            }
+            if (!Pref.liquidGlassDock()) {
+                return false;
+            }
+            Activity activity = unwrapActivity(bar.getContext());
+            if (activity != null && LiquidGlassDock.isDockHiddenFor(activity)) {
+                return false;
+            }
+            Rect dockBounds = new Rect();
+            if (!LiquidGlassDock.getDockBoundsOnScreen(activity, dockBounds)) {
+                return false;
+            }
+            float rawX = event.getRawX();
+            float rawY = event.getRawY();
+            float topGuardPx = LiquidGlassDock.getDockTopGuardPx(activity);
+            return rawX >= dockBounds.left
+                    && rawX <= dockBounds.right
+                    && rawY >= dockBounds.top + topGuardPx
+                    && rawY <= dockBounds.bottom;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @Nullable
+    private static Activity unwrapActivity(@Nullable Context context) {
+        Context current = context;
+        int depth = 0;
+        while (current instanceof ContextWrapper && depth < 12) {
+            if (current instanceof Activity) {
+                return (Activity) current;
+            }
+            current = ((ContextWrapper) current).getBaseContext();
+            depth++;
+        }
+        return null;
     }
 
     public static void drawSeekbarGlowDot(SeekBar bar, Canvas canvas) {

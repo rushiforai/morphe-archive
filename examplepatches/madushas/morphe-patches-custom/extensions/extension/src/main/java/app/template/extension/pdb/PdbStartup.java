@@ -60,7 +60,8 @@ public final class PdbStartup {
             boolean imToast  = PdbSettings.getBool(sp, PdbSettings.IM_CONNECT_TOAST, false);
             boolean english  = PdbSettings.getBool(sp, PdbSettings.FORCE_ENGLISH, false);
             boolean verbose  = PdbSettings.getBool(sp, PdbSettings.ADVANCED_LOGGING, false);
-            boolean ids      = PdbSettings.getBool(sp, PdbSettings.IDS_EVERYWHERE, false);
+            boolean ids      = PdbSettings.getBool(sp, PdbSettings.IDS_EVERYWHERE,
+                PdbSettings.defaultBool(PdbSettings.IDS_EVERYWHERE));
             boolean noVisLim = PdbSettings.getBool(sp, PdbSettings.NO_VISITOR_LIMIT, false);
 
             // "IDs everywhere": the bytecode patch (IdsEverywherePatch) reroutes the

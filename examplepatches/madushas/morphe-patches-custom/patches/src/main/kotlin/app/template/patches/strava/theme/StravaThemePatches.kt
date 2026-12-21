@@ -1,5 +1,7 @@
 package app.template.patches.strava.theme
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -58,7 +60,7 @@ val stravaAmoledThemePatch = resourcePatch(
         if (swapped == 0) {
             throw PatchException("AMOLED: no dark surface colors matched — layout changed, re-audit values-night/colors.xml")
         }
-        println("AMOLED theme: remapped $swapped dark surface colors")
+        patchLog("AMOLED theme: remapped $swapped dark surface colors")
     }
 }
 
@@ -90,7 +92,7 @@ val stravaBrandingPatch = resourcePatch(
     execute {
         val chosen = appName?.trim().orEmpty()
         if (chosen.isEmpty()) {
-            println("Branding: stravaAppName empty — keeping the original label")
+            patchLog("Branding: stravaAppName empty — keeping the original label")
             return@execute
         }
         var renamed = false
@@ -108,6 +110,6 @@ val stravaBrandingPatch = resourcePatch(
         if (!renamed) {
             throw PatchException("Branding: app_name string not found — re-audit res/values/strings.xml")
         }
-        println("Branding: app_name -> \"$chosen\"")
+        patchLog("Branding: app_name -> \"$chosen\"")
     }
 }

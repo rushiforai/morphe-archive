@@ -969,5 +969,154 @@ public class StreamAdsTest {
         StreamAds.setMuted("media", true);
         assertNull(StreamAds.rootOf("bar"));
         assertNull(StreamAds.countdownOf("state"));
+        assertFalse(StreamAds.adoptHeldCues("replay", java.util.Collections.emptyList(), false));
+    }
+
+    @Test
+    public void warmPreloadAndPreOwnsAdStateCuesMuteAndCoverImmediatelyExceptOnSupportedChannels() throws Exception {
+        View edge = mock(View.class);
+        com.twitchrn.player.PlaybackSlot slot = new com.twitchrn.player.PlaybackSlot(
+                "custody", edge, "https://usher.ttvnw.net/api/channel/hls/alpha.m3u8?token=t");
+        String stitchedCue = "{\"CLASS\":\"twitch-stitched-ad\",\"DURATION\":\"15\",\"X-TV-TWITCH-AD-POD-LENGTH\":\"2\",\"X-TV-TWITCH-AD-POD-POSITION\":\"0\"}";
+        String liveCue = "{\"CLASS\":\"twitch-stream-source\",\"X-TV-TWITCH-STREAM-SOURCE\":\"live\"}";
+        boolean[] muted = {false};
+
+        try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+            ads.when(() -> StreamAds.playerOf("custody")).thenReturn("ivs");
+            ads.when(() -> StreamAds.isMuted("ivs")).thenAnswer(c -> muted[0]);
+            ads.when(() -> StreamAds.setMuted(org.mockito.ArgumentMatchers.eq("ivs"), org.mockito.ArgumentMatchers.anyBoolean()))
+                    .thenAnswer(c -> {
+                        muted[0] = c.getArgument(1);
+                        return null;
+                    });
+            ads.when(() -> StreamAds.adoptHeldCues(any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(true);
+
+            // 1. adoptWarmPlayer while ownsAdState == false immediately attributes channel, mutes IVS, and covers edge!
+            assertTrue(StreamAds.rnAdoptCues(slot, "replay", Arrays.asList(null, "plain", stitchedCue), false));
+            assertEquals("alpha", StreamAds.RN_CHANNELS.get(slot));
+            assertTrue("muted immediately before ownsAdState", muted[0]);
+            verify(edge, times(1)).setForeground(any(ColorDrawable.class));
+
+            // When JS later mounts and sets ownsAdState == true (replaying pending cue via routeAdCue), it stays covered cleanly,
+            // and calling rnAdoptCues with ownsAdState == true delegates without re-running early cue handling.
+            slot.ownsAdState = true;
+            assertTrue(StreamAds.rnAdoptCues(slot, "replay", Arrays.asList(stitchedCue), true));
+            assertFalse(StreamAds.rnCue(slot, stitchedCue));
+            assertTrue(muted[0]);
+
+            // Live cue via rnMetadata ("text/json", Twitch's actual RN MIME type) while ownsAdState == false unmutes and uncovers!
+            slot.ownsAdState = false;
+            java.nio.ByteBuffer liveBuf = java.nio.ByteBuffer.wrap(liveCue.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertFalse(StreamAds.rnMetadata(slot, "text/json", liveBuf));
+            assertEquals("caller ByteBuffer position untouched", 0, liveBuf.position());
+            assertFalse("live cue before ownsAdState unmutes immediately", muted[0]);
+            verify(edge, times(1)).setForeground(null);
+
+            // M1: Surfaceless load (edge == null when first metadata arrives, then edge attaches before replay cue) covers edge on second begin()!
+            com.twitchrn.player.PlaybackSlot surfaceless = new com.twitchrn.player.PlaybackSlot(
+                    "custody", null, "https://usher.ttvnw.net/api/channel/hls/alpha.m3u8?token=t");
+            java.nio.ByteBuffer adBuf = java.nio.ByteBuffer.wrap(stitchedCue.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertFalse(StreamAds.rnMetadata(surfaceless, "application/json", adBuf));
+            assertTrue(muted[0]);
+            Field edgeField = com.twitchrn.player.PlaybackSlot.class.getDeclaredField("edge");
+            edgeField.setAccessible(true);
+            View lateEdge = mock(View.class);
+            Drawable[] lateFg = {null};
+            when(lateEdge.getForeground()).thenAnswer(c -> lateFg[0]);
+            doAnswer(c -> {
+                lateFg[0] = c.getArgument(0);
+                return null;
+            }).when(lateEdge).setForeground(any());
+            edgeField.set(surfaceless, lateEdge);
+            assertFalse(StreamAds.rnCue(surfaceless, stitchedCue));
+            verify(lateEdge, times(1)).setForeground(any(ColorDrawable.class));
+            // Subsequent cue while lateEdge already has a foreground does not re-allocate another ColorDrawable.
+            assertFalse(StreamAds.rnCue(surfaceless, stitchedCue));
+            verify(lateEdge, times(1)).setForeground(any(ColorDrawable.class));
+            assertFalse(StreamAds.rnMetadata(surfaceless, "text/plain", liveBuf));
+            assertFalse(muted[0]);
+
+            // Stitched ad cue via rnMetadata ("text/plain") while ownsAdState == false mutes and covers immediately!
+            StreamAds.RN_CHANNELS.remove(slot);
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", adBuf));
+            assertEquals(0, adBuf.position());
+            assertEquals("alpha", StreamAds.RN_CHANNELS.get(slot));
+            assertTrue(muted[0]);
+
+            // Guards on rnMetadata: ownsAdState == true, lastSourceFence != null, non-text media type, null/empty/oversized data, or switches off.
+            StreamAds.rnMetadata(slot, "text/plain", liveBuf);
+            assertFalse(muted[0]);
+            slot.ownsAdState = true;
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", adBuf));
+            assertFalse("ignored when ownsAdState == true (Twitch routes it via routeAdCue)", muted[0]);
+            slot.ownsAdState = false;
+            slot.lastSourceFence = () -> {};
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", adBuf));
+            assertFalse("ignored while playerStillOnLastSource (lastSourceFence != null)", muted[0]);
+            slot.lastSourceFence = null;
+            assertFalse(StreamAds.rnMetadata(null, "text/plain", adBuf));
+            assertFalse(StreamAds.rnMetadata(slot, "video/mp2t", adBuf));
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", null));
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", java.nio.ByteBuffer.allocate(0)));
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", java.nio.ByteBuffer.allocate(StitchedAds.MOST + 1)));
+            assertFalse(muted[0]);
+
+            // Supported channel via loadedUrl is respected during warm preload adoption (not muted or covered)!
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, true);
+            Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS, "nightowl");
+            com.twitchrn.player.PlaybackSlot supportedSlot = new com.twitchrn.player.PlaybackSlot(
+                    "custody", edge, "https://usher.ttvnw.net/api/channel/hls/nightowl.m3u8?token=t");
+            assertTrue(StreamAds.rnAdoptCues(supportedSlot, "replay", Arrays.asList(stitchedCue), false));
+            assertEquals("nightowl", StreamAds.RN_CHANNELS.get(supportedSlot));
+            assertFalse("supported channel ad plays unmuted during warm preload too", muted[0]);
+
+            // Null cues, non-Usher loadedUrl, null loadedUrl, null slot, and switches off branches.
+            com.twitchrn.player.PlaybackSlot nonUsher = new com.twitchrn.player.PlaybackSlot(
+                    "custody", edge, "https://cdn.example/vod.m3u8");
+            assertTrue(StreamAds.rnAdoptCues(nonUsher, "replay", null, false));
+            assertNull(StreamAds.RN_CHANNELS.get(nonUsher));
+            com.twitchrn.player.PlaybackSlot noUrl = new com.twitchrn.player.PlaybackSlot("custody", edge, null);
+            assertTrue(StreamAds.rnAdoptCues(noUrl, "replay", null, false));
+            assertNull(StreamAds.RN_CHANNELS.get(noUrl));
+            assertTrue(StreamAds.rnAdoptCues(null, "replay", Arrays.asList(stitchedCue), false));
+            switches(false);
+            Switches.set(Features.ADS_STITCHED, false);
+            assertFalse(StreamAds.rnMetadata(supportedSlot, "text/plain", adBuf));
+            assertTrue(StreamAds.rnAdoptCues(supportedSlot, "replay", Arrays.asList(stitchedCue), false));
+            Switches.set(Features.ADS_SUPPORT_CHANNELS, false);
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", adBuf));
+            assertTrue(StreamAds.rnAdoptCues(slot, "replay", Arrays.asList(stitchedCue), false));
+            switches(true);
+            Switches.set(Features.ADS_STITCHED, true);
+
+            // S10 error contract: adoptHeldCues throwing propagates raw error; post-call error or rnMetadata error trips Guard.
+            IllegalStateException bridgeErr = new IllegalStateException("twitch replay error");
+            ads.when(() -> StreamAds.adoptHeldCues(any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenThrow(bridgeErr);
+            try {
+                StreamAds.rnAdoptCues(slot, "replay", Arrays.asList(stitchedCue), false);
+                org.junit.Assert.fail("must propagate Twitch's adopt error");
+            } catch (IllegalStateException expected) {
+                org.junit.Assert.assertSame(bridgeErr, expected);
+            }
+            assertFalse(Guard.failed(Features.ADS_COVER));
+
+            // H2: Non-JSON ID3 text containing "\"CLASS\"" is ignored safely without killing ADS_COVER!
+            ads.when(() -> StreamAds.adoptHeldCues(any(), any(), org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(true);
+            assertTrue(StreamAds.rnAdoptCues(slot, "replay", Arrays.asList("{\"CLASS\":"), false));
+            java.nio.ByteBuffer brokenJson = java.nio.ByteBuffer.wrap("{\"CLASS\":".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", brokenJson));
+            assertFalse("malformed external ID3 text must never disable ADS_COVER", Guard.failed(Features.ADS_COVER));
+
+            // Internal failure after adoptHeldCues or inside rnMetadata trips Guard.failed(ADS_COVER) without throwing to Twitch.
+            ads.when(() -> StreamAds.rnField(any(), any())).thenThrow(new IllegalStateException("internal error"));
+            assertTrue(StreamAds.rnAdoptCues(slot, "replay", Arrays.asList(stitchedCue), false));
+            assertTrue(Guard.failed(Features.ADS_COVER));
+
+            Field failed = Guard.class.getDeclaredField("FAILED");
+            failed.setAccessible(true);
+            Arrays.fill((boolean[]) failed.get(null), false);
+            assertFalse(StreamAds.rnMetadata(slot, "text/plain", adBuf));
+            assertTrue(Guard.failed(Features.ADS_COVER));
+        }
     }
 }

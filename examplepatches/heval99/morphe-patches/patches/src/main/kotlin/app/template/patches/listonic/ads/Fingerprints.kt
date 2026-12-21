@@ -38,6 +38,16 @@ internal object InitializeEagerFingerprint : Fingerprint(
     },
 )
 
+// ConsentFlowManager.showIfNeeded(activity, onDismissed): the app's kept UMP consent wrapper. The
+// callback type is an R8-renamed Function0, so only its shape is pinned.
+internal object ConsentShowIfNeededFingerprint : Fingerprint(
+    definingClass = "Lcom/listonic/gdpr/flow/ConsentFlowManager;",
+    name = "showIfNeeded",
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", "L"),
+    custom = { method, _ -> method.implementation != null },
+)
+
 // AppConfiguration(theme, ..., premiumActive, isAdsEnabled), a Kotlin data class whose toString
 // names its properties. The constructor takes three objects and the two booleans.
 internal object AppConfigurationConstructorFingerprint : Fingerprint(

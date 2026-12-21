@@ -44,4 +44,56 @@ class VideoQualityControlTest {
         assertEquals("https://cdn.example/hls/vtv/live/vtv1/master.m3u8?token=abc", upgraded);
         assertEquals(1, VideoQualityControl.livePlayerCount());
     }
+
+    @Test
+    void indexOfLiveReturnsPositionAndSurvivesConcurrentModification() throws Exception {
+        Object p1 = new Object();
+        Object p2 = new Object();
+        VideoQualityControl.rewriteStreamUrl(p1, "https://cdn.example/hls/vtv/live/vtv1/free/master.m3u8");
+        VideoQualityControl.rewriteStreamUrl(p2, "https://cdn.example/hls/vtv/live/vtv2/free/master.m3u8");
+        assertEquals(0, VideoQualityControl.indexOfLive(p1));
+        assertEquals(1, VideoQualityControl.indexOfLive(p2));
+        assertEquals(-1, VideoQualityControl.indexOfLive(new Object()));
+
+        // Stress concurrent register/unregister/indexOfLive for TOCTOU safety
+        Thread writer = new Thread(() -> {
+            for (int i = 0; i < 500; i++) {
+                Object temp = new Object();
+                VideoQualityControl.rewriteStreamUrl(temp, "https://cdn.example/hls/vtv/live/vtv3/free/master.m3u8");
+                VideoQualityControl.unregister(temp);
+            }
+        });
+        writer.start();
+        for (int i = 0; i < 500; i++) {
+            assertDoesNotThrow(() -> VideoQualityControl.indexOfLive(p2));
+        }
+        writer.join();
+    }
+
+    @Test
+    void recordRepreparePrunesExpiredEntriesOnInsert() {
+        VideoQualityControl.recordReprepare("old@1280x720", 1_000L);
+        VideoQualityControl.recordReprepare("recent@1280x720", 3_500L);
+        assertEquals(2, VideoQualityControl.repreparedCount());
+
+        // Inserting at t=4500 expires "old" (age 3500 >= 3000) while keeping "recent" (age 1000)
+        VideoQualityControl.recordReprepare("new@1920x1080", 4_500L);
+        assertEquals(2, VideoQualityControl.repreparedCount());
+    }
+
+    @Test
+    void maxCloseButtonSizeScalesWithDensity() {
+        assertEquals(64, VideoQualityControl.maxCloseButtonSizePx(1.0f));
+        assertEquals(128, VideoQualityControl.maxCloseButtonSizePx(2.0f));
+        assertEquals(192, VideoQualityControl.maxCloseButtonSizePx(3.0f));
+        assertEquals(64, VideoQualityControl.maxCloseButtonSizePx(0.0f));
+    }
+
+    @Test
+    void viewBridgeFieldsUseWeakReferences() throws Exception {
+        assertEquals(java.lang.ref.WeakReference.class,
+                VideoQualityControl.class.getDeclaredField("semanticsBridge").getType());
+        assertEquals(java.lang.ref.WeakReference.class,
+                VideoQualityControl.class.getDeclaredField("flutterJni").getType());
+    }
 }

@@ -7,10 +7,13 @@
 package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.imageOption
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -39,7 +42,6 @@ import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.Opcode
@@ -86,7 +88,7 @@ internal fun compressedCodeRefusal(hasApplication: Boolean, mainTab: ClassDef?, 
  * The first class in [type]'s hierarchy, as far as the APK carries it, that declares this
  * method with a body.
  */
-internal fun BytecodePatchContext.declaredInHierarchy(
+internal fun declaredInHierarchy(
     type: String,
     name: String,
     vararg parameters: String,
@@ -226,7 +228,7 @@ val settingsPatch = patch(
     dependsOn(pushDiagnosticsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // A build whose code the patcher can't read is refused first, naming the build it most
         // likely is, before anything in it changes.
         compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) {

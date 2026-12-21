@@ -1,0 +1,80 @@
+name: Telegram Issue Notifications
+
+on:
+  issues:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.actor != 'vortexnode'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram notification
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+          BODY: ${{ github.event_name == 'issue_comment' && github.event.comment.body || github.event.issue.body }}
+        run: |
+          python3 - << 'PY'
+          import html
+          import json
+          import os
+          import urllib.request
+
+          token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+          event = os.environ["EVENT_NAME"]
+          action = os.environ["ACTION"]
+          repo = html.escape(os.environ["REPO"])
+          actor = html.escape(os.environ["ACTOR"])
+          num = html.escape(os.environ["ISSUE_NUM"])
+          title = html.escape(os.environ["ISSUE_TITLE"])
+          url = os.environ["COMMENT_URL"] if event == "issue_comment" else os.environ["ISSUE_URL"]
+
+          raw_body = (os.environ.get("BODY") or "").strip()
+          if len(raw_body) > 500:
+              raw_body = raw_body[:500].rstrip() + "..."
+          body = html.escape(raw_body)
+
+          if event == "issue_comment":
+              header = f"New comment on <b>{repo}</b> #{num}"
+          else:
+              header = f"Issue {action} in <b>{repo}</b> #{num}"
+
+          lines = [
+              header,
+              f"<b>Title:</b> {title}",
+              f"<b>Author:</b> @{actor}",
+          ]
+          if body:
+              lines.append(f"\n{body}")
+          lines.append(f'\n<a href="{html.escape(url, quote=True)}">Open on GitHub</a>')
+
+          payload = json.dumps({
+              "chat_id": chat_id,
+              "text": "\n".join(lines),
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+          }).encode("utf-8")
+
+          req = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              print(resp.status, resp.read().decode("utf-8"))
+          PY

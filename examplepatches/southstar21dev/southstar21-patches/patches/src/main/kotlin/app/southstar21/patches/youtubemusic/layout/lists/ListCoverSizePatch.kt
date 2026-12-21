@@ -4,11 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.southstar21.patches.youtubemusic.misc.extension.markYouTubeMusicPatchIncluded
-import app.southstar21.patches.youtubemusic.misc.extension.requireGmsCoreSupport
+import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicPatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
-import app.southstar21.patches.youtubemusic.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import app.southstar21.util.markExtensionIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -33,20 +31,22 @@ private fun isCoverSizeMethod(method: Method, classDef: ClassDef): Boolean {
     val calls = method.implementation?.instructions?.mapNotNull {
         ((it as? ReferenceInstruction)?.reference as? MethodReference)
     } ?: return false
+    // Besides the resources, only (I)I helpers (which size goes with the row's style), whatever
+    // the shrinker named their class.
     return calls.count { it.name == "getDimensionPixelSize" && it.definingClass == "Landroid/content/res/Resources;" } == 4 &&
-        calls.all { it.definingClass == "Landroid/content/res/Resources;" || it.definingClass == "Landroid/content/Context;" || it.definingClass == "La;" }
+        calls.all {
+            it.definingClass == "Landroid/content/res/Resources;" || it.definingClass == "Landroid/content/Context;" ||
+                (it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf("I"))
+        }
 }
 
 @Suppress("unused")
-val youTubeMusicListCoverSizePatch = bytecodePatch(
+val youTubeMusicListCoverSizePatch = youTubeMusicPatch(
     name = "List cover size",
     description = "Makes the covers on the left of songs in playlists bigger, and in the other lists built the " +
-        "same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. " +
-        "Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+        "same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
-
     dependsOn(youTubeMusicSharedExtensionPatch)
 
     execute {
@@ -87,11 +87,6 @@ val youTubeMusicListCoverSizePatch = bytecodePatch(
             }
         }
 
-        markYouTubeMusicPatchIncluded(EXTENSION_CLASS)
-    }
-
-    // Stops the build without Morphe Patches' GmsCore support (see requireGmsCoreSupport).
-    finalize {
-        requireGmsCoreSupport()
+        markExtensionIncluded(EXTENSION_CLASS)
     }
 }

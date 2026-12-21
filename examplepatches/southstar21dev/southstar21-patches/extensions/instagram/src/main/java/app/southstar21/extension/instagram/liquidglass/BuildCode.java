@@ -118,13 +118,42 @@ final class BuildCode {
     /**
      * The build in {@code text}: a code alone, or somewhere in a message (as shared). Every look
      * setting gets a value (the base value where the code leaves it out), the custom color only
-     * if the code has one.
+     * with the Custom tint.
      */
     static Map<String, Integer> decode(String text) throws BadCode {
         String found = find(text);
         if (found == null) throw new BadCode("That isn't a build code. They start with SS21-G1.");
+        try {
+            return decodeFound(found);
+        } catch (BadCode bad) {
+            // Typed with spaces between its groups ("SS21 G1 Q900 ..."): the whole of it, then less
+            // and less of it, so words after the code don't count as part of it.
+            String spaced = findSpaced(text);
+            if (spaced != null) {
+                for (int end = spaced.length(); end > found.length(); end = spaced.lastIndexOf(' ', end - 1)) {
+                    try {
+                        return decodeFound(spaced.substring(0, end));
+                    } catch (BadCode ignored) {
+                        // Shorter, then.
+                    }
+                }
+            }
+            // Followed by "-" and a word: the code without it.
+            for (int end = found.lastIndexOf('-'); end > PREFIX.length(); end = found.lastIndexOf('-', end - 1)) {
+                try {
+                    return decodeFound(found.substring(0, end));
+                } catch (BadCode ignored) {
+                    // Shorter, then.
+                }
+            }
+            throw bad;
+        }
+    }
+
+    private static Map<String, Integer> decodeFound(String found) throws BadCode {
         String clean = found.toUpperCase(Locale.ROOT).replaceAll("[\\s-]", "");
         if (!clean.startsWith("SS21G")) throw new BadCode("That isn't a build code. They start with SS21-G1.");
+        if (clean.length() == 5) throw new BadCode("This code is cut short: copy the whole of it.");
         // The format: one character after the G, so a code typed without its dashes still reads.
         char version = clean.length() > 5 ? clean.charAt(5) : ' ';
         if (version == 'I' || version == 'L') version = '1';
@@ -159,6 +188,8 @@ final class BuildCode {
             throw new BadCode("This code is cut short: copy the whole of it.");
         }
         Integer color = values.get(CUSTOM_COLOR_KEY);
+        // The Custom tint with no color in the code: the color was the base one, left out like any other.
+        if (color == null && values.get(TINT_KEY) == CUSTOM_TINT) color = FIELDS[FIELDS.length - 1].base;
         if (color != null) values.put(CUSTOM_COLOR_KEY, color | 0xFF000000);
         return values;
     }
@@ -171,7 +202,9 @@ final class BuildCode {
             int at = start + 4;
             while (at < upper.length() && (upper.charAt(at) == '-' || upper.charAt(at) == ' ')) at++;
             // Then G and the format's digit ("SS21 Gold" in a name isn't one).
-            if (at + 1 >= upper.length() || upper.charAt(at) != 'G') continue;
+            if (at >= upper.length() || upper.charAt(at) != 'G') continue;
+            // "SS21-G" and nothing after it: a code cut short.
+            if (at + 1 == upper.length()) return text.substring(start);
             char format = upper.charAt(at + 1);
             if (!Character.isDigit(format) && format != 'I' && format != 'L') continue;
             // Before it, a letter or digit would make it part of a word.
@@ -187,10 +220,29 @@ final class BuildCode {
         return null;
     }
 
+    /**
+     * {@link #find}'s code, run on over spaces between its groups of letters, as when it's read
+     * out or typed with spaces; or null if there is no code. It may run into words after the code.
+     */
+    private static String findSpaced(String text) {
+        String found = find(text);
+        if (found == null) return null;
+        int start = text.indexOf(found), end = start + found.length();
+        while (end < text.length() && text.charAt(end) == ' ') {
+            int next = end;
+            while (next < text.length() && text.charAt(next) == ' ') next++;
+            int word = next;
+            while (word < text.length() && (Character.isLetterOrDigit(text.charAt(word)) || text.charAt(word) == '-')) word++;
+            if (word == next) break;
+            end = word;
+        }
+        return text.substring(start, end).replaceAll(" +", " ");
+    }
+
     /** What Share sends: the build's name and code, and where to paste it. */
     static String message(String name, String code) {
         return "My glass bar build \u201C" + name + "\u201D for southstar21 Patches: " + code
-                + "\nTo try it: Glass garage > Save and share > Load a build.";
+                + "\nTo try it: Navigation bar > Glass garage > My builds > + (Load a build).";
     }
 
     /** The build's name in a shared message: the first quoted words before the code, or null. */
@@ -199,9 +251,13 @@ final class BuildCode {
         String code = find(text);
         int end = code != null ? text.indexOf(code) : text.length();
         String before = text.substring(0, Math.max(0, end));
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("[\u201C\"]([^\u201C\u201D\"\n]{1,40})[\u201D\"]")
+        // In curly quotes, as Share writes it, a name may hold straight ones: My "neon" look.
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\u201C([^\u201C\u201D\n]{1,40})\u201D")
                 .matcher(before);
-        if (!m.find()) return null;
+        if (!m.find()) {
+            m = java.util.regex.Pattern.compile("[\u201C\"]([^\u201C\u201D\"\n]{1,40})[\u201D\"]").matcher(before);
+            if (!m.find()) return null;
+        }
         String name = m.group(1).trim();
         return name.isEmpty() ? null : name;
     }

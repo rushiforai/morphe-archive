@@ -25,8 +25,8 @@ import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
 val vtvgoBypassForcedUpdatesPatch = bytecodePatch(
     name = "Bypass forced updates",
     description = "Spoofs the app version reported to VTVGo's force-update check " +
-            "(shows as 99.99.99) so the mandatory-update screen never blocks this build.",
-    default = false
+        "(shows as 99.99.99) so the mandatory-update screen never blocks this build.",
+    default = false,
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
@@ -34,11 +34,11 @@ val vtvgoBypassForcedUpdatesPatch = bytecodePatch(
         val method = PackageInfoPluginOnMethodCallFingerprint.matchSingle().method
         val successIndex = method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_VIRTUAL &&
-                    getReference<MethodReference>()?.let { reference ->
-                        reference.name == "success" &&
-                                reference.parameterTypes.size == 1 &&
-                                reference.parameterTypes[0].toString() == "Ljava/lang/Object;"
-                    } == true
+                getReference<MethodReference>()?.let { reference ->
+                    reference.name == "success" &&
+                        reference.parameterTypes.size == 1 &&
+                        reference.parameterTypes[0].toString() == "Ljava/lang/Object;"
+                } == true
         }
 
         // At the success() call, v3 holds the result HashMap and v9/v10 are
@@ -53,7 +53,7 @@ val vtvgoBypassForcedUpdatesPatch = bytecodePatch(
                 const-string v9, "buildNumber"
                 const-string v10, "2147483647"
                 invoke-virtual {v3, v9, v10}, Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }
@@ -76,8 +76,8 @@ val vtvgoBypassForcedUpdatesPatch = bytecodePatch(
 val vtvgoDisablePlayStoreAutoUpdatesPatch = disablePlayStoreUpdatesPatch(
     name = "Disable Play Store auto-updates",
     description = "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play " +
-            "never overwrites patched VTVGo, while returning the genuine versionCode " +
-            "inside the app. Applied at APK build time (not runtime-toggleable).",
+        "never overwrites patched VTVGo, while returning the genuine versionCode " +
+        "inside the app. Applied at APK build time (not runtime-toggleable).",
     default = false,
     compatibilities = listOf(VTVGO_COMPATIBILITY),
     packageName = "vn.vtv.vtvgo",

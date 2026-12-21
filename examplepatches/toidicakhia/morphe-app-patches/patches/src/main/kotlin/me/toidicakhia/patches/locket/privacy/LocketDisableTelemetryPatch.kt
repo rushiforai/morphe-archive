@@ -42,18 +42,11 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val TELEMETRY = "Lme/toidicakhia/extension/locket/privacy/LocketTelemetry;"
 
-private val TELEMETRY_META_DATA = mapOf(
-    "firebase_analytics_collection_enabled" to "false",
-    "firebase_analytics_collection_deactivated" to "false",
-    "firebase_crashlytics_collection_enabled" to "false",
-    "firebase_performance_collection_enabled" to "false",
-
-    "com.locket.sdk.amplitude" to "false",
-    "com.locket.sdk.sentry" to "false",
-    "com.locket.sdk.nimbus" to "false",
-    "com.locket.sdk.appsflyer" to "false",
-    "io.sentry.auto-init" to "false"
-)
+private val TELEMETRY_META_DATA = mapOf("firebase_analytics_collection_enabled" to "false",
+    "firebase_analytics_collection_deactivated" to "false", "firebase_crashlytics_collection_enabled" to "false",
+    "firebase_performance_collection_enabled" to "false", "com.locket.sdk.amplitude" to "false",
+    "com.locket.sdk.sentry" to "false", "com.locket.sdk.nimbus" to "false",
+    "com.locket.sdk.appsflyer" to "false", "io.sentry.auto-init" to "false")
 
 internal val locketTelemetryManifestPatch = resourcePatch {
     execute {
@@ -66,13 +59,11 @@ internal val locketTelemetryManifestPatch = resourcePatch {
 internal enum class BlockedReturn {
     VOID,
     SELF,
-    NULL_OBJECT
+    NULL_OBJECT,
 }
 
-internal fun MutableMethod.prependTelemetryGuard(
-    mutableClass: MutableClass,
-    blockedReturn: BlockedReturn
-): MutableMethod {
+internal fun MutableMethod.prependTelemetryGuard(mutableClass: MutableClass,
+    blockedReturn: BlockedReturn): MutableMethod {
     val initialImpl = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
 
@@ -98,10 +89,7 @@ internal fun MutableMethod.prependTelemetryGuard(
     val originalStart = targetImpl.newLabelForIndex(0)
     val isBlocked = ImmutableMethodReference(SETTINGS, "isTelemetryBlocked", emptyList(), "Z")
 
-    targetImpl.addInstruction(
-        0,
-        BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, isBlocked)
-    )
+    targetImpl.addInstruction(0, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, isBlocked))
     targetImpl.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, scratch))
     targetImpl.addInstruction(2, BuilderInstruction21t(Opcode.IF_EQZ, scratch, originalStart))
 
@@ -121,23 +109,14 @@ internal fun MutableMethod.prependTelemetryGuard(
         }
 
         BlockedReturn.NULL_OBJECT -> {
-            val helper = ImmutableMethodReference(
-                TELEMETRY,
-                "nullResult",
-                emptyList(),
-                "Ljava/lang/Object;"
-            )
+            val helper = ImmutableMethodReference(TELEMETRY, "nullResult", emptyList(), "Ljava/lang/Object;")
             var currentIndex = index
-            targetImpl.addInstruction(
-                currentIndex++,
-                BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper)
-            )
+            targetImpl.addInstruction(currentIndex++,
+                BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, helper))
             targetImpl.addInstruction(currentIndex++, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, scratch))
 
-            targetImpl.addInstruction(
-                currentIndex++,
-                BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType))
-            )
+            targetImpl.addInstruction(currentIndex++,
+                BuilderInstruction21c(Opcode.CHECK_CAST, scratch, ImmutableTypeReference(returnType)))
             targetImpl.addInstruction(currentIndex, BuilderInstruction11x(Opcode.RETURN_OBJECT, scratch))
         }
     }
@@ -149,9 +128,9 @@ internal fun MutableMethod.prependTelemetryGuard(
 val locketDisableTelemetryPatch = bytecodePatch(
     name = "Disable all telemetry",
     description = "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, " +
-            "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
-            "telemetry back on; the third-party SDKs stay off while this patch is applied.",
-    default = true
+        "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +
+        "telemetry back on; the third-party SDKs stay off while this patch is applied.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -163,7 +142,7 @@ val locketDisableTelemetryPatch = bytecodePatch(
 
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markTelemetryPatchApplied()V")
-            addInstruction(2, "invoke-static {p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
+            addInstruction(2, "invoke-static/range {p0 .. p0}, $TELEMETRY->apply(Landroid/content/Context;)V")
         }
 
         LocketAmplitudeTrackFingerprint.matchSingle().let { match ->

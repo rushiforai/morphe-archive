@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -141,7 +142,7 @@ private fun branches(instruction: Instruction) =
     instruction is OffsetInstruction && instruction.opcode != Opcode.FILL_ARRAY_DATA || instruction.opcode == Opcode.THROW
 
 /** The method [call] names, among the classes the patch can see. */
-private fun BytecodePatchContext.resolve(call: MethodReference): Method? =
+private fun resolve(call: MethodReference): Method? =
     classDefByOrNull(call.definingClass)?.methods?.firstOrNull {
         it.name == call.name && it.returnType == call.returnType &&
             it.parameterTypes.map(CharSequence::toString) == call.signature()
@@ -283,7 +284,7 @@ internal data class PillSlot(val method: Method, val init: Int, val register: In
  * passed over for its own callers. The Android 9+ build unwraps the pill and picks its padding on
  * two branches that meet again before the slot (#102).
  */
-internal fun BytecodePatchContext.pillSlots(builder: Method, key: String): List<PillSlot> {
+internal fun pillSlots(builder: Method, key: String): List<PillSlot> {
     val slots = mutableListOf<PillSlot>()
     val seen = mutableSetOf<String>()
     val pending = ArrayDeque(listOf(builder))
@@ -380,7 +381,7 @@ private fun reachableWithout(method: Method, target: Int, avoid: Int): Boolean {
  * two-argument constructor whose first parameter is [key], and the method must reach that
  * constructor only through the call, so a slot it hooks never holds anything but that pill.
  */
-internal fun BytecodePatchContext.fanPillSlots(builder: Method, key: String): List<PillSlot> {
+internal fun fanPillSlots(builder: Method, key: String): List<PillSlot> {
     val slots = mutableListOf<PillSlot>()
     val builderSignature = builder.parameterTypes.map(CharSequence::toString)
     val isSlot = { instruction: Instruction ->
@@ -436,7 +437,7 @@ private fun slotHook(slot: PillSlot, descriptor: String) = PillHook(slot.method,
  * shared builder are each found once with the owner check, the fan builder is found once, and each
  * builder's pill lands in at least one slot.
  */
-internal fun BytecodePatchContext.hideSubscribePill() {
+internal fun hideSubscribePill() {
     val ownerChecks = mutableMapOf<String, Boolean>()
     val isOwnerCheck = { call: MethodReference ->
         ownerChecks.getOrPut(call.toString()) { resolve(call)?.let(::isSubscribeOwnerCheck) == true }
@@ -511,7 +512,7 @@ internal fun BytecodePatchContext.hideSubscribePill() {
             "invoke-static/range { v${builder.subscribe} .. v${builder.subscribe} }, $NOTE_AUTHOR_PILL",
         )
     } + PillHook(footer.method, footer.answerAt) {
-        addInstructionsWithLabels(
+        addInstructions(
             footer.answerAt + 1,
             """
                 invoke-static/range { v${footer.answer} .. v${footer.answer} }, $AUTHOR_PILL_ANSWER

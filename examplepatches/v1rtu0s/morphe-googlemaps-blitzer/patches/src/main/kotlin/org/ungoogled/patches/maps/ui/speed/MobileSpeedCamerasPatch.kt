@@ -1017,7 +1017,194 @@ val mobileSpeedCamerasPatch = bytecodePatch(
                 )
             }
         }
+
+        // 7. Wire native Directions TravelMode introspection from Steer's already-rewritten methods
+        //    (provided by dependsOn(steerHookPatch)): zero hardcoded obfuscated names, zero UI text scraping.
+        runCatching {
+            val steerType = "Lorg/ungoogled/ui/Steer;"
+            val steerClass = mutableClassDefBy(steerType)
+
+            fun insnsOf(name: String) = steerClass.methods
+                .firstOrNull { it.name == name && it.implementation != null }
+                ?.implementation?.instructions?.toList().orEmpty()
+
+            fun invokeTwoObjArgs(regA: Int, regB: Int, target: String): String? = when {
+                regA <= 15 && regB <= 15 -> "invoke-static { v$regA, v$regB }, $target"
+                regB == regA + 1 -> "invoke-static/range { v$regA .. v$regB }, $target"
+                else -> null
+            }
+
+            // requestMode(params): check-cast p0, $params; iget-object a; iget-object g:$reqTm; iget c:I
+            val reqModeInsns = insnsOf("requestMode")
+            val reqModeFieldRef = reqModeInsns.asReversed()
+                .firstOrNull { it.opcode == Opcode.IGET }
+                ?.let { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            val reqTravelModeType = reqModeFieldRef?.definingClass.orEmpty()
+            val reqTravelModeField = reqModeFieldRef?.name.orEmpty()
+
+            // tripMode(response, i): ...; invoke-virtual Lcqmm;->A()$tripTm; iget c:I
+            val tripModeInsns = insnsOf("tripMode")
+            val tripModeFieldRef = tripModeInsns.asReversed()
+                .firstOrNull { it.opcode == Opcode.IGET }
+                ?.let { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            val tripTravelModeType = tripModeFieldRef?.definingClass.orEmpty()
+            val tripTravelModeField = tripModeFieldRef?.name.orEmpty()
+
+            // counts(request): check-cast p0, $request; iget-object c:$requestBody
+            val countsInsns = insnsOf("counts")
+            val reqBodyFieldRef = countsInsns
+                .filter { it.opcode == Opcode.IGET_OBJECT }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .firstOrNull { it.type.startsWith("L") && !it.type.startsWith("Ljava/") }
+            val requestType = reqBodyFieldRef?.definingClass.orEmpty()
+            val requestBodyField = reqBodyFieldRef?.name.orEmpty()
+            val requestBodyType = reqBodyFieldRef?.type.orEmpty()
+
+            // sessionActive(session) & refetch(session):
+            //   check-cast p0, $sess; iget-object g:$ctrl; iget-object k:$rec;
+            //   iget-object d:$builder; invoke-virtual $builder->c($rec)$subParam; invoke-virtual $ctrl->b($subParam)V
+            val refetchInsns = insnsOf("refetch")
+            val sessionType = refetchInsns
+                .firstOrNull { it.opcode == Opcode.CHECK_CAST }
+                ?.let { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+                .orEmpty()
+            val sessCtrlFieldRef = refetchInsns
+                .filter { it.opcode == Opcode.IGET_OBJECT }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .firstOrNull { it.definingClass == sessionType }
+            val controllerField = sessCtrlFieldRef?.name.orEmpty()
+            val controllerType = sessCtrlFieldRef?.type.orEmpty()
+
+            val ctrlCalls = refetchInsns
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            val submitRef = ctrlCalls.lastOrNull {
+                it.definingClass == controllerType && it.parameterTypes.size == 1
+            }
+            val submitMethod = submitRef?.name.orEmpty()
+            val submitParamType = submitRef?.parameterTypes?.firstOrNull()?.toString().orEmpty()
+
+            val builderCallRef = ctrlCalls.firstOrNull {
+                it.definingClass != controllerType &&
+                    it.returnType == submitParamType &&
+                    it.parameterTypes.size == 1
+            }
+            val recordType = builderCallRef?.parameterTypes?.firstOrNull()?.toString().orEmpty()
+            val recordField = refetchInsns
+                .filter { it.opcode == Opcode.IGET_OBJECT }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .firstOrNull { it.definingClass == controllerType && it.type == recordType }
+                ?.name.orEmpty()
+
+            val spec = "rtm=$reqTravelModeType:$reqTravelModeField;" +
+                "ttm=$tripTravelModeType:$tripTravelModeField;" +
+                "req=$requestType:$requestBodyField:$requestBodyType;" +
+                "sess=$sessionType:$controllerField:$controllerType;" +
+                "rec=$recordField:$recordType;" +
+                "sub=$submitMethod:$submitParamType"
+
+            steerClass.methods.firstOrNull { it.name == "travelModeSpec" }?.let { oldMethod ->
+                steerClass.methods.remove(oldMethod)
+                steerClass.methods.add(
+                    ImmutableMethod(
+                        steerType,
+                        "travelModeSpec",
+                        emptyList(),
+                        "Ljava/lang/String;",
+                        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                        null,
+                        null,
+                        MutableMethodImplementation(1),
+                    ).toMutable().apply {
+                        addInstructions(
+                            0,
+                            """
+                                const-string v0, "$spec"
+                                return-object v0
+                            """,
+                        )
+                    },
+                )
+            }
+
+            val modeTypes = setOf(reqTravelModeType, tripTravelModeType).filter { it.startsWith("L") }.toSet()
+
+            // Hook Directions controller ($controllerType = Lwkw;):
+            //  a) submitMethod($submitParamType)V entry -> Steer.onDirectionsSubmit(controller, request)
+            //  b) every write to recordField ($recordType = Laxrl;) -> Steer.onDirectionsRecord(controller, record)
+            //  c) any method taking a TravelMode enum -> Steer.onModeUpdated(owner, modeObj)
+            if (controllerType.startsWith("L")) {
+                runCatching {
+                    val ctrlClass = mutableClassDefBy(controllerType)
+                    for (m in ctrlClass.methods) {
+                        if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
+                        val pts = m.parameterTypes.map { it.toString() }
+
+                        if (submitMethod.isNotEmpty() && m.name == submitMethod && pts == listOf(submitParamType)) {
+                            val thisReg = m.parameterRegister(0)
+                            val argReg = m.parameterRegister(1)
+                            invokeTwoObjArgs(
+                                thisReg,
+                                argReg,
+                                "$steerType->onDirectionsSubmit(Ljava/lang/Object;Ljava/lang/Object;)V",
+                            )?.let { insn -> m.addInstruction(0, insn) }
+                        } else if (pts.size == 1 && pts[0] in modeTypes) {
+                            val thisReg = m.parameterRegister(0)
+                            val modeReg = m.parameterRegister(1)
+                            invokeTwoObjArgs(
+                                thisReg,
+                                modeReg,
+                                "$steerType->onModeUpdated(Ljava/lang/Object;Ljava/lang/Object;)V",
+                            )?.let { insn -> m.addInstruction(0, insn) }
+                        }
+
+                        if (recordField.isNotEmpty() && recordType.isNotEmpty()) {
+                            val insns = m.implementation!!.instructions.toList()
+                            val putSites = mutableListOf<Triple<Int, Int, Int>>()
+                            for (i in insns.indices) {
+                                val insn = insns[i]
+                                if (insn.opcode != Opcode.IPUT_OBJECT || insn !is TwoRegisterInstruction) continue
+                                val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                                if (fRef.definingClass == controllerType && fRef.name == recordField && fRef.type == recordType) {
+                                    putSites.add(Triple(i, insn.registerB, insn.registerA))
+                                }
+                            }
+                            for ((idx, objReg, valReg) in putSites.asReversed()) {
+                                val call = invokeTwoObjArgs(
+                                    objReg,
+                                    valReg,
+                                    "$steerType->onDirectionsRecord(Ljava/lang/Object;Ljava/lang/Object;)V",
+                                )
+                                if (call != null) {
+                                    m.addInstruction(idx + 1, call)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Hook any TravelMode setter on Directions session ($sessionType = Lwkn;) as well.
+            if (sessionType.startsWith("L") && modeTypes.isNotEmpty()) {
+                runCatching {
+                    val sessClass = mutableClassDefBy(sessionType)
+                    for (m in sessClass.methods) {
+                        if (AccessFlags.STATIC.isSet(m.accessFlags) || m.implementation == null) continue
+                        val pts = m.parameterTypes.map { it.toString() }
+                        if (pts.size == 1 && pts[0] in modeTypes) {
+                            val thisReg = m.parameterRegister(0)
+                            val modeReg = m.parameterRegister(1)
+                            invokeTwoObjArgs(
+                                thisReg,
+                                modeReg,
+                                "$steerType->onModeUpdated(Ljava/lang/Object;Ljava/lang/Object;)V",
+                            )?.let { insn -> m.addInstruction(0, insn) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
 
 

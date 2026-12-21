@@ -92,7 +92,14 @@ public final class Fields {
         Class<?> proxy = type("io.github.sabopura.violatv.ads.PlaylistProxy");
         ((java.util.Map<?, ?>) read(proxy, "DOWN_AT")).clear();
         ((java.util.Map<?, ?>) read(proxy, "UP_AT")).clear();
+        ((java.util.Map<?, ?>) read(proxy, "FAILS")).clear();
         ((java.util.Map<?, ?>) read(proxy, "ORIGINS")).clear();
+        ((java.util.Map<?, ?>) read(proxy, "HEALTH")).clear();
+        write(proxy, "healthLoaded", false);
+        write(proxy, "lastCheckedAt", 0L);
+        write(proxy, "probeJoinMillis", 4_500L);
+        ((java.util.concurrent.atomic.AtomicBoolean) read(proxy, "CHECKING")).set(false);
+        ((java.util.List<?>) read(proxy, "LISTENERS")).clear();
     }
 
     /** D8: when the sleep timer runs out (0 while off). */

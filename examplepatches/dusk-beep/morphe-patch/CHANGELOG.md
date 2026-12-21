@@ -1,3 +1,10 @@
+## [0.3.0](https://github.com/dusk-beep/morphe-patch/compare/v0.2.2...v0.3.0) (2026-12-20)
+
+### ✨ New Features
+
+* enable about:config ([9f2bedf](https://github.com/dusk-beep/morphe-patch/commit/9f2bedf2b3b2fd21da9a6fbf72752a5fcebf9ea6))
+* remove background bloat ([e3e3bc2](https://github.com/dusk-beep/morphe-patch/commit/e3e3bc234b16e3ff058c93bf95f864d4bf62cdaf))
+
 ## [0.2.2](https://github.com/dusk-beep/morphe-patch/compare/v0.2.1...v0.2.2) (2026-12-11)
 
 ### 🐛 Bug Fixes

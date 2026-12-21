@@ -15,7 +15,7 @@ internal val TURN_OFF_VIDEO_AUTOPLAY = HevalFeature(
     id = "sofascore.turn_off_video_autoplay",
     name = "Turn off video autoplay",
     description = "Highlight videos wait for a tap instead of playing on their own.",
-    category = SofascoreControlsCategory.DISPLAY,
+    category = SofascoreControlsCategory.BEHAVIOUR,
     default = false,
 )
 

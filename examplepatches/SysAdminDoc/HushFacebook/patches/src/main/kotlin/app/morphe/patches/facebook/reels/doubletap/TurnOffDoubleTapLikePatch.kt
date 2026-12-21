@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.reels.doubletap
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -21,7 +23,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -57,7 +58,7 @@ val turnOffDoubleTapLikePatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every anchor of every hook is found, every reader that would refuse the gesture-view hook
         // is checked, and SettingsStatus is confirmed to carry the switch's own method, before either
         // hook changes a single instruction. A build that fails anywhere in the find phase is refused
@@ -110,7 +111,7 @@ private class ReelLikeAnchors(
  * The reel like helper: its like holds back a double tap's, its double-tap like finds no key, and
  * the feed attachment asking it leaves its double tap unhandled. Finds every anchor; changes none.
  */
-private fun BytecodePatchContext.findReelLikeAnchors(): ReelLikeAnchors {
+private fun findReelLikeAnchors(): ReelLikeAnchors {
     val likes = classDefByStrings(MUTATE_LIKE, StringComparisonType.EQUALS).flatMap { owner -> owner.methods.filter(::isReelLike) }
     val like = likes.singleOrNull()
         ?: refuse("expected one reel like holding \"$MUTATE_LIKE\" and taking the session first and the source as its last string, found ${likes.size}")
@@ -139,7 +140,7 @@ private fun Method.requireOneLocal() {
     if (locals < 1) refuse("$definingClass->$name has $locals local register(s), needs 1")
 }
 
-private fun BytecodePatchContext.applyReelLikeAnchors(anchors: ReelLikeAnchors) {
+private fun applyReelLikeAnchors(anchors: ReelLikeAnchors) {
     val mutableHelper = mutableClassDefBy(anchors.helperType)
     mutableHelper.methods.single { it.isSameAs(anchors.like) }.holdBackDoubleTapLike()
     mutableHelper.methods.single { it.isSameAs(anchors.doubleTapLike) }.emptyKeyAfter(anchors.key)
@@ -157,7 +158,7 @@ private class GestureViewAnchors(val handler: FieldReference, val plans: List<Ge
  * absent. Finds every reader and checks every one of them before any changes; a reader that can't
  * be trusted refuses here, with every other reader still exactly as Facebook built it.
  */
-private fun BytecodePatchContext.findGestureViewAnchors(): GestureViewAnchors {
+private fun findGestureViewAnchors(): GestureViewAnchors {
     val components = classDefByStrings(GESTURE_REACTION, StringComparisonType.EQUALS).filter(::isGestureReactionComponent)
     val component = components.singleOrNull()
         ?: refuse("expected one class whose constructor holds \"$GESTURE_REACTION\", found ${components.size}")
@@ -192,7 +193,7 @@ private fun BytecodePatchContext.findGestureViewAnchors(): GestureViewAnchors {
     return GestureViewAnchors(handler, plans)
 }
 
-private fun BytecodePatchContext.applyGestureViewAnchors(anchors: GestureViewAnchors) {
+private fun applyGestureViewAnchors(anchors: GestureViewAnchors) {
     for (plan in anchors.plans) {
         val mutable = mutableClassDefBy(plan.reader.definingClass).findMutableMethodOf(plan.reader)
         // Last read first, so each index still names its read.
@@ -207,7 +208,7 @@ private class FeedPhotoAnchors(val like: Method, val listener: Method)
  * Home's photos: the double-tap listener their components share answers no double tap, and the
  * feed's double-tap like helper holds its like back. Finds both; changes neither.
  */
-private fun BytecodePatchContext.findFeedPhotoAnchors(): FeedPhotoAnchors {
+private fun findFeedPhotoAnchors(): FeedPhotoAnchors {
     // From 586 the helper asks a string table for the haptic's name instead of loading it, so the
     // table's callers count too.
     val helpers = methodsNaming(FEED_LIKE_HAPTIC) { it.implementation != null }.map { it.definingClass }.distinct()
@@ -237,7 +238,7 @@ private fun BytecodePatchContext.findFeedPhotoAnchors(): FeedPhotoAnchors {
     return FeedPhotoAnchors(like, listener)
 }
 
-private fun BytecodePatchContext.applyFeedPhotoAnchors(anchors: FeedPhotoAnchors) {
+private fun applyFeedPhotoAnchors(anchors: FeedPhotoAnchors) {
     mutableClassDefBy(anchors.like.definingClass).findMutableMethodOf(anchors.like).holdBackFeedLike()
     mutableClassDefBy(anchors.listener.definingClass).findMutableMethodOf(anchors.listener).leaveFeedDoubleTapUnreported()
 }
@@ -248,7 +249,7 @@ private fun BytecodePatchContext.applyFeedPhotoAnchors(anchors: FeedPhotoAnchors
  * [requireOneLocal] before any hook of this patch changes anything.
  */
 private fun MutableMethod.leaveFeedDoubleTapUnreported() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(0)}
@@ -267,7 +268,7 @@ private fun MutableMethod.leaveFeedDoubleTapUnreported() {
  * v0 is free at index 0, checked by [requireOneLocal] before any hook of this patch changes anything.
  */
 private fun MutableMethod.holdBackFeedLike() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_BACK_FEED_LIKE
@@ -302,7 +303,7 @@ private fun MutableMethod.askAfterRead(read: Int, handler: FieldReference, hook:
  * [requireOneLocal] before this or any other hook of this patch changes anything.
  */
 private fun MutableMethod.holdBackDoubleTapLike() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(likeSource(this)!!)}
@@ -338,7 +339,7 @@ private fun MutableMethod.emptyKeyAfter(taken: Int) {
  * other hook of this patch changes anything.
  */
 private fun MutableMethod.leaveDoubleTapUnhandled() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_BACK_TAP

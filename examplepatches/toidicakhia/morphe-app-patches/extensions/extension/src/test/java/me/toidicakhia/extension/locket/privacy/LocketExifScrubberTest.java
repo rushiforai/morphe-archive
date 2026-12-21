@@ -222,4 +222,51 @@ class LocketExifScrubberTest {
         byte[] expected = concat(soi, app2Icc, app14Adobe, scan);
         assertArrayEquals(expected, Files.readAllBytes(file));
     }
+
+    @Test
+    void motionPhotoAppendedMp4GpsAtomsAreStrippedAfterJpegEoi() throws Exception {
+        Path file = directory.resolve("motion_photo.jpg");
+        byte[] soi = bytes(0xFF, 0xD8);
+        byte[] app0 = jpegSegment(0xE0, "JFIF\0\1\1\0\0\1\0\1\0\0".getBytes(StandardCharsets.US_ASCII));
+        byte[] scan = bytes(0xFF, 0xDA, 0x00, 0x02, 0x11, 0xFF, 0x00, 0x22, 0xFF, 0xFF, 0xD9);
+        byte[] cxyzBox = box(0xA978797A, "+37.7749-122.4194/".getBytes(StandardCharsets.US_ASCII));
+        byte[] lociBox = box(0x6C6F6369, "37.7749N 122.4194W".getBytes(StandardCharsets.US_ASCII));
+        byte[] mp4Tail = concat(box(0x66747970, "mp42\0\0\0\0".getBytes(StandardCharsets.US_ASCII)),
+                box(0x6D6F6F76, concat(cxyzBox, lociBox)));
+
+        Files.write(file, concat(soi, app0, scan, mp4Tail));
+
+        assertTrue(LocketExifScrubber.scrubJpegFile(file.toFile(), 1));
+        byte[] expected = concat(soi, app0, scan);
+        byte[] actual = Files.readAllBytes(file);
+        assertArrayEquals(expected, actual);
+        String actualAscii = new String(actual, StandardCharsets.ISO_8859_1);
+        assertFalse(actualAscii.contains("37.7749"));
+        assertFalse(actualAscii.contains("loci"));
+    }
+
+    @Test
+    void replaceViaBackupReplacesFileAndPreservesOriginalOnFailure() throws Exception {
+        Path original = directory.resolve("orig.jpg");
+        Path replacement = directory.resolve("new.tmp");
+        byte[] origBytes = "original-photo-bytes".getBytes(StandardCharsets.US_ASCII);
+        byte[] newBytes = "scrubbed-photo-bytes".getBytes(StandardCharsets.US_ASCII);
+        Files.write(original, origBytes);
+        Files.write(replacement, newBytes);
+
+        // Missing temp file must fail without deleting or altering original
+        Path missingTmp = directory.resolve("does_not_exist.tmp");
+        assertFalse(LocketExifScrubber.replaceViaBackup(missingTmp.toFile(), original.toFile()));
+        assertTrue(Files.exists(original));
+        assertArrayEquals(origBytes, Files.readAllBytes(original));
+
+        // Valid replacement swaps contents and cleans up backup file
+        assertTrue(LocketExifScrubber.replaceViaBackup(replacement.toFile(), original.toFile()));
+        assertTrue(Files.exists(original));
+        assertFalse(Files.exists(replacement));
+        assertArrayEquals(newBytes, Files.readAllBytes(original));
+        try (var files = Files.list(directory)) {
+            assertEquals(1, files.count(), "No leftover backup file should remain");
+        }
+    }
 }

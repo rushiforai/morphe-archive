@@ -17,7 +17,8 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Handles Proxima Soft resource typography, system font overrides with weight preservation, and custom .ttf/.otf font import for Locket.
+// Handles Proxima Soft resource typography, system font overrides with weight preservation, and custom .ttf/.otf font
+// import for Locket.
 
 package me.toidicakhia.extension.locket;
 
@@ -33,7 +34,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -45,7 +45,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -69,20 +68,18 @@ public final class LocketFonts {
     private static final long MIN_FONT_BYTES = 12L;
 
     private static final String[] ALLOWED_FAMILIES = {
-            "sans-serif",
-            "serif",
-            "monospace",
-            "sans-serif-condensed",
-            "sans-serif-light",
-            "sans-serif-medium",
-            "cursive",
-            FAMILY_CUSTOM_FILE
+        "sans-serif",
+        "serif",
+        "monospace",
+        "sans-serif-condensed",
+        "sans-serif-light",
+        "sans-serif-medium",
+        "cursive",
+        FAMILY_CUSTOM_FILE
     };
 
-    private static final ConcurrentHashMap<String, Typeface> PROXIMA_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, Typeface> TYPEFACE_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Typeface> PROXIMA_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Typeface> TYPEFACE_CACHE = new ConcurrentHashMap<>();
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "LocketFontsIO");
@@ -97,13 +94,8 @@ public final class LocketFonts {
         final Application application;
         final Application.ActivityLifecycleCallbacks lifecycleCallback;
 
-        PendingPick(
-                Activity host,
-                Context appContext,
-                Runnable onImported,
-                Application application,
-                Application.ActivityLifecycleCallbacks lifecycleCallback
-        ) {
+        PendingPick(Activity host, Context appContext, Runnable onImported,
+                Application application, Application.ActivityLifecycleCallbacks lifecycleCallback) {
             this.hostRef = new WeakReference<>(host);
             this.appContext = appContext;
             this.onImported = onImported;
@@ -125,11 +117,15 @@ public final class LocketFonts {
         final Typeface typeface;
         final long mtime;
         final long version;
+        final long failedVersion;
+        final long failedMtime;
 
-        CustomFontCache(Typeface typeface, long mtime, long version) {
+        CustomFontCache(Typeface typeface, long mtime, long version, long failedVersion, long failedMtime) {
             this.typeface = typeface;
             this.mtime = mtime;
             this.version = version;
+            this.failedVersion = failedVersion;
+            this.failedMtime = failedMtime;
         }
     }
 
@@ -146,12 +142,10 @@ public final class LocketFonts {
     private static final AtomicReference<PendingPick> PENDING_PICK = new AtomicReference<>();
     private static final AtomicLong CUSTOM_FONT_VERSION = new AtomicLong(0L);
 
-    private static volatile CustomFontCache customFontCache =
-            new CustomFontCache(null, -1L, 0L);
+    private static volatile CustomFontCache customFontCache = new CustomFontCache(null, -1L, 0L, -1L, -1L);
     private static volatile Handler cachedMainHandler;
 
-    private LocketFonts() {
-    }
+    private LocketFonts() {}
 
     /**
      * Resolves the UI typeface for native Android views (zoom pill, overlays, dialogs).
@@ -196,7 +190,7 @@ public final class LocketFonts {
     }
 
     /**
-     * Maps a CSS/Compose font weight to Locket 2.5.2's bundled {@code res/font/proxima_soft*}
+     * Maps a CSS/Compose font weight to Locket's bundled {@code res/font/proxima_soft*}
      * resource name.
      */
     public static String proximaSoftResourceName(int weight) {
@@ -213,15 +207,13 @@ public final class LocketFonts {
     }
 
     /**
-     * Hooked at entry of Compose's {@code ResourceFont} loader ({@code Lxz.f}).
+     * Hooked at entry of Compose's {@code ResourceFont} loader ({@code Ln00.d}).
      *
      * <p>Returns {@code null} when the custom font patch is unapplied, paused, or set to
      * {@link #FAMILY_DEFAULT} so stock Proxima Soft is preserved everywhere.
      */
     public static Typeface overrideForResource(Object resourceFont) {
-        if (resourceFont == null
-                || !LocketSettings.CUSTOM_FONT.isApplied()
-                || LocketSettings.isPaused()) {
+        if (resourceFont == null || !LocketSettings.CUSTOM_FONT.isApplied() || LocketSettings.isPaused()) {
             return null;
         }
         String family = normalizeFontFamily(LocketSettings.CUSTOM_FONT.get());
@@ -360,12 +352,8 @@ public final class LocketFonts {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                "font/ttf",
-                "font/otf",
-                "application/x-font-ttf",
-                "application/x-font-otf",
-                "application/octet-stream"
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+            "font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream"
         });
         final PendingPick[] holder = new PendingPick[1];
         Application app = host.getApplication();
@@ -386,28 +374,22 @@ public final class LocketFonts {
                 }
 
                 @Override
-                public void onActivityCreated(Activity a, Bundle b) {
-                }
+                public void onActivityCreated(Activity a, Bundle b) {}
 
                 @Override
-                public void onActivityStarted(Activity a) {
-                }
+                public void onActivityStarted(Activity a) {}
 
                 @Override
-                public void onActivityResumed(Activity a) {
-                }
+                public void onActivityResumed(Activity a) {}
 
                 @Override
-                public void onActivityPaused(Activity a) {
-                }
+                public void onActivityPaused(Activity a) {}
 
                 @Override
-                public void onActivityStopped(Activity a) {
-                }
+                public void onActivityStopped(Activity a) {}
 
                 @Override
-                public void onActivitySaveInstanceState(Activity a, Bundle b) {
-                }
+                public void onActivitySaveInstanceState(Activity a, Bundle b) {}
             };
         }
         PendingPick next = new PendingPick(host, appCtx, onImported, app, cb);
@@ -445,12 +427,9 @@ public final class LocketFonts {
             return true;
         }
         final Uri selectedUri = data.getData();
-        final Context appCtx = pending != null && pending.appContext != null
-                ? pending.appContext
-                : LocketSettings.getAppContext();
-        final WeakReference<Activity> hostRef = pending != null
-                ? pending.hostRef
-                : new WeakReference<>(null);
+        final Context appCtx =
+                pending != null && pending.appContext != null ? pending.appContext : LocketSettings.getAppContext();
+        final WeakReference<Activity> hostRef = pending != null ? pending.hostRef : new WeakReference<>(null);
         final Runnable onImported = pending != null ? pending.onImported : null;
         if (appCtx == null) {
             return true;
@@ -467,20 +446,14 @@ public final class LocketFonts {
                     return;
                 }
                 if (ok) {
-                    Toast.makeText(
-                            live,
-                            "Custom font imported (restart Locket to apply)",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    Toast.makeText(live, "Custom font imported (restart Locket to apply)", Toast.LENGTH_SHORT)
+                            .show();
                     if (onImported != null) {
                         onImported.run();
                     }
                 } else {
-                    Toast.makeText(
-                            live,
-                            "Invalid font file (select a valid .ttf or .otf)",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    Toast.makeText(live, "Invalid font file (select a valid .ttf or .otf)", Toast.LENGTH_SHORT)
+                            .show();
                 }
             };
             Handler main = resolveMainHandler();
@@ -525,8 +498,8 @@ public final class LocketFonts {
                 }
             });
             if (ok && parsedHolder[0] != null) {
-                customFontCache = new CustomFontCache(
-                        parsedHolder[0], dest.lastModified(), CUSTOM_FONT_VERSION.get());
+                customFontCache =
+                        new CustomFontCache(parsedHolder[0], dest.lastModified(), CUSTOM_FONT_VERSION.get(), -1L, -1L);
             }
             return ok;
         } catch (Throwable t) {
@@ -635,7 +608,7 @@ public final class LocketFonts {
         }
         long nextVersion = CUSTOM_FONT_VERSION.incrementAndGet();
         evictCustomFontCacheEntries();
-        customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion);
+        customFontCache = new CustomFontCache(null, dest.lastModified(), nextVersion, -1L, -1L);
         return true;
     }
 
@@ -643,9 +616,7 @@ public final class LocketFonts {
     public static String activeFontSignature() {
         boolean applied = LocketSettings.CUSTOM_FONT.isApplied();
         boolean paused = LocketSettings.isPaused();
-        String family = applied && !paused
-                ? normalizeFontFamily(LocketSettings.CUSTOM_FONT.get())
-                : FAMILY_DEFAULT;
+        String family = applied && !paused ? normalizeFontFamily(LocketSettings.CUSTOM_FONT.get()) : FAMILY_DEFAULT;
         CustomFontCache snapshot = customFontCache;
         return family + ":" + snapshot.mtime + ":" + snapshot.version;
     }
@@ -833,10 +804,19 @@ public final class LocketFonts {
         return snapshot.typeface;
     }
 
+    @FunctionalInterface
+    interface CustomFontLoader {
+        Typeface load(File file);
+    }
+
     private static CustomFontCache loadCustomImportedCache(Context context) {
         CustomFontCache snapshot = customFontCache;
         if (snapshot.typeface != null) {
             return snapshot;
+        }
+        long currentVersion = CUSTOM_FONT_VERSION.get();
+        if (snapshot.failedVersion == currentVersion) {
+            return null;
         }
         Context ctx = context != null ? context : LocketSettings.getAppContext();
         if (ctx == null) {
@@ -847,23 +827,36 @@ public final class LocketFonts {
             return null;
         }
         File dest = new File(filesDir, CUSTOM_FONT_FILENAME);
-        if (!hasValidFontFile(dest)) {
+        return loadCustomImportedCache(dest, file -> Typeface.createFromFile(file));
+    }
+
+    static CustomFontCache loadCustomImportedCache(File dest, CustomFontLoader loader) {
+        CustomFontCache snapshot = customFontCache;
+        if (snapshot.typeface != null) {
+            return snapshot;
+        }
+        long currentVersion = CUSTOM_FONT_VERSION.get();
+        if (snapshot.failedVersion == currentVersion) {
+            return null;
+        }
+        if (dest == null || !hasValidFontFile(dest)) {
+            customFontCache = new CustomFontCache(null, -1L, currentVersion, currentVersion, -1L);
             return null;
         }
         long mtime = dest.lastModified();
         try {
-            Typeface loaded = Typeface.createFromFile(dest);
+            Typeface loaded = loader.load(dest);
             if (loaded == null || loaded == Typeface.DEFAULT) {
+                customFontCache = new CustomFontCache(null, mtime, currentVersion, currentVersion, mtime);
                 return null;
             }
-            long version = snapshot.mtime == mtime
-                    ? snapshot.version
-                    : CUSTOM_FONT_VERSION.incrementAndGet();
-            CustomFontCache next = new CustomFontCache(loaded, mtime, version);
+            long version = snapshot.mtime == mtime ? snapshot.version : CUSTOM_FONT_VERSION.incrementAndGet();
+            CustomFontCache next = new CustomFontCache(loaded, mtime, version, -1L, -1L);
             customFontCache = next;
             return next;
         } catch (Throwable t) {
             LocketLogger.d(TAG, "Custom font load failed: " + t.getMessage());
+            customFontCache = new CustomFontCache(null, mtime, currentVersion, currentVersion, mtime);
             return null;
         }
     }
@@ -893,9 +886,18 @@ public final class LocketFonts {
         return null;
     }
 
+    static boolean isCustomFontLoadNegativeCachedForTest() {
+        CustomFontCache snapshot = customFontCache;
+        return snapshot.typeface == null && snapshot.failedVersion == CUSTOM_FONT_VERSION.get();
+    }
+
+    static long bumpCustomFontVersionForTest() {
+        return CUSTOM_FONT_VERSION.incrementAndGet();
+    }
+
     static void clearCacheForTest() {
         PROXIMA_CACHE.clear();
         TYPEFACE_CACHE.clear();
-        customFontCache = new CustomFontCache(null, -1L, 0L);
+        customFontCache = new CustomFontCache(null, -1L, 0L, -1L, -1L);
     }
 }

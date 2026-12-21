@@ -68,7 +68,7 @@ class BraveKeepToolbarVisibleSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.66",
+            version = "1.101.67",
             patchNames = setOf("Keep toolbar visible"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -31,6 +31,7 @@ body:
         - Liquid Glass navigation bar
         - Community
         - Mascot
+        - Look
         - Conscious gate
         - Disable Reels
         - Hide ads
@@ -45,6 +46,7 @@ body:
         - List cover size
         - Library tweaks
         - Settings menu
+        - Compatibility page (HushGram, Piko, Morphe Patches)
         - Not sure
     validations:
       required: true
@@ -53,7 +55,7 @@ body:
     attributes:
       label: App version
       description: Settings, Apps, the app, App info.
-      placeholder: "457.0.0.55.73"
+      placeholder: "459.0.0.47.68"
     validations:
       required: true
   - type: input
@@ -61,7 +63,7 @@ body:
     attributes:
       label: Patches version
       description: Shown in Morphe Manager under patch sources.
-      placeholder: "v1.5.0"
+      placeholder: "v1.7.3"
     validations:
       required: true
   - type: input

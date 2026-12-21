@@ -58,11 +58,33 @@ final class SavedBuilds {
         return null;
     }
 
-    /** Adds a build at the top; the oldest go once there are {@link #MAX}. */
-    static void add(String name, String code) {
+    /**
+     * Adds a build at the top; the oldest go once there are {@link #MAX}. Returns the one added
+     * and, after it, the ones that made room (oldest last), for saying so and for {@link #undoAdd}.
+     */
+    static List<Build> add(String name, String code) {
         List<Build> list = all();
-        list.add(0, new Build(clean(name), code, System.currentTimeMillis()));
-        while (list.size() > MAX) list.remove(list.size() - 1);
+        Build added = new Build(clean(name), code, System.currentTimeMillis());
+        list.add(0, added);
+        List<Build> out = new ArrayList<>();
+        out.add(added);
+        while (list.size() > MAX) out.add(1, list.remove(list.size() - 1));
+        store(list);
+        return out;
+    }
+
+    /** Takes back an {@link #add}: the build added goes, the ones that made room come back at the end. */
+    static void undoAdd(List<Build> added) {
+        List<Build> list = all();
+        Build build = added.get(0);
+        for (int i = 0; i < list.size(); i++) {
+            Build b = list.get(i);
+            if (b.code.equals(build.code) && b.savedAt == build.savedAt) {
+                list.remove(i);
+                break;
+            }
+        }
+        for (int i = added.size() - 1; i >= 1; i--) list.add(added.get(i));
         store(list);
     }
 
@@ -92,7 +114,9 @@ final class SavedBuilds {
     static String clean(String name) {
         String s = name == null ? "" : name.replaceAll("[\\t\\n\\r]+", " ").trim();
         if (s.isEmpty()) s = "My build";
-        return s.length() > 40 ? s.substring(0, 40).trim() : s;
+        if (s.length() <= 40) return s;
+        // Not between the two halves of an emoji.
+        return s.substring(0, Character.isHighSurrogate(s.charAt(39)) ? 39 : 40).trim();
     }
 
     private static void store(List<Build> list) {

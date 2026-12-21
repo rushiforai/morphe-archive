@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityEvent;
 import java.lang.ref.WeakReference;
 
 import app.southstar21.extension.youtubemusic.Pages;
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
@@ -40,6 +41,8 @@ public final class LibraryTweaksPatch {
     private static final long WAIT_MS = 15_000;
 
     private static WeakReference<Activity> watched = new WeakReference<>(null);
+    /** The layout listener runs on every layout, so it logs a failure once. */
+    private static boolean layoutFailureLogged;
     private static int headerId;
     /** When the Library was opened from its tab, until its chip is tapped again; 0 otherwise. */
     private static volatile long openedAt;
@@ -100,22 +103,20 @@ public final class LibraryTweaksPatch {
         if (watched.get() == activity) return;
         watched = new WeakReference<>(activity);
         View decor = activity.getWindow().getDecorView();
-        headerId = identifier(activity, "header_container");
+        headerId = Res.id(activity, "header_container");
         ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
             try {
                 if (headerId != 0) onLayout(activity);
             } catch (Throwable t) {
-                Log.e(YouTubeMusicHooks.TAG, "Library filter", t);
+                if (!layoutFailureLogged) {
+                    layoutFailureLogged = true;
+                    Log.e(YouTubeMusicHooks.TAG, "Library filter", t);
+                }
             }
         };
         decor.getViewTreeObserver().addOnGlobalLayoutListener(listener);
         // Chips scrolled into view come without a layout of the whole window.
         decor.getViewTreeObserver().addOnScrollChangedListener(listener::onGlobalLayout);
-    }
-
-    private static int identifier(Activity activity, String name) {
-        int id = activity.getResources().getIdentifier(name, "id", "com.google.android.apps.youtube.music");
-        return id != 0 ? id : activity.getResources().getIdentifier(name, "id", activity.getPackageName());
     }
 
     /**
@@ -172,11 +173,14 @@ public final class LibraryTweaksPatch {
         // is only for a pick noted without its label: here it would pick another chip.
         String label = Settings.libraryChipLabel();
         if (label != null) {
-            for (int i = 0; i < strip.getChildCount(); i++) {
-                View chip = chipOf(strip.getChildAt(i));
-                if (chip != null && sameLabel(chip.getContentDescription(), label)) {
-                    tap(activity, strip, chip);
-                    return;
+            // The label itself first: another chip's may only end with it ("Saved podcasts").
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < strip.getChildCount(); i++) {
+                    View chip = chipOf(strip.getChildAt(i));
+                    if (chip != null && sameLabel(chip.getContentDescription(), label, pass == 0)) {
+                        tap(activity, strip, chip);
+                        return;
+                    }
                 }
             }
             // Further along, maybe: the strip only has the chips on screen.
@@ -251,12 +255,12 @@ public final class LibraryTweaksPatch {
      * Whether a chip's label is the one noted. YouTube Music labels a chip with its name at first
      * ("Downloads") and with what it does once it's ready ("Show downloads"): either matches.
      */
-    private static boolean sameLabel(CharSequence label, String noted) {
+    private static boolean sameLabel(CharSequence label, String noted, boolean exactly) {
         if (label == null || noted == null) return false;
         String a = label.toString().trim().toLowerCase(java.util.Locale.ROOT);
         String b = noted.trim().toLowerCase(java.util.Locale.ROOT);
         if (a.isEmpty() || b.isEmpty()) return false;
-        return a.equals(b) || a.endsWith(" " + b) || b.endsWith(" " + a);
+        return a.equals(b) || !exactly && (a.endsWith(" " + b) || b.endsWith(" " + a));
     }
 
     /** The Library's chip strip: under the header shown, a row of views each with a Litho chip. */
@@ -404,6 +408,13 @@ public final class LibraryTweaksPatch {
         public boolean onRequestSendAccessibilityEvent(ViewGroup host, View child, AccessibilityEvent event) {
             return original != null ? original.onRequestSendAccessibilityEvent(host, child, event)
                     : super.onRequestSendAccessibilityEvent(host, child, event);
+        }
+
+        @Override
+        public void addExtraDataToAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info,
+                String extraDataKey, android.os.Bundle arguments) {
+            if (original != null) original.addExtraDataToAccessibilityNodeInfo(host, info, extraDataKey, arguments);
+            else super.addExtraDataToAccessibilityNodeInfo(host, info, extraDataKey, arguments);
         }
 
         @Override

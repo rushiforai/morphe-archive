@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Film rulosu işlemeyi beklet
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Paylaşım önerileri için film rulosu işlemeyi durdurur. Bu işlem fotoğraflarınızı ve videolarınızı tarar, fotoğrafları ve onlarla ilgili ayrıntıları yükler. Kaç tane olduğunu bildiren rapor da durur. Değişikliği görmek için Facebook'u yeniden başlatın.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Facebook'taki “Film rulosunun bulutta işlenmesine izin vererek sana özel yaratıcı fikirler al” ayarı için yapılan taramaları ve yüklemeleri engeller. Facebook'un fotoğraf ve video sayısını bildirmesini de önler. Uygulamak için Facebook'u yeniden başlat.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Hareket sensörlerini beklet
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Yapay zekâ karakteri gönderilerini gizle
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Meta'nın yapay zeka karakterlerini, yani insanların Meta AI Studio ile yaptığı sohbet botlarını içeren gönderileri gizler. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Yalnızca Facebook'un kendi tespit ettiklerini değil, yaratıcısının yapay zekayla üretildi olarak işaretlediği gönderileri de gizler. Varsayılan olarak kapalı, çünkü gerçek bir akışta henüz denenmedi.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Facebook'un veya yazarın yapay zekâyla oluşturulduğunu belirttiği gönderileri gizler. Facebook'un yapay zekâ ürünü olarak etiketlediği Sayfaların gönderilerini de başkaları paylaşsa bile gizler. Varsayılan olarak kapalıdır.
 Return to regular Facebook	Normal Facebook'a dön
 Restore the normal tabs at the next restart. Your other settings stay saved.	Bir sonraki yeniden başlatmada normal sekmeleri geri getirir. Diğer ayarlarınız kayıtlı kalır.
 Marketplace and Events only are off. Restart Facebook.	Marketplace/Etkinlikler modu kapalı. Yeniden başlat.
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Menü sekmesindeki rozeti gizle
 Hide the Groups tab badge	Gruplar sekmesindeki rozeti gizle
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Diğer sekmelerdeki rozetleri gizle
+Hide tab sparkles	Sekme parıltılarını gizle
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Marketplace ve diğer sekmelerin etrafındaki mavi parıltıları gizler. Nokta ve sayaç ayarlarınız değişmez.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Uygulama simgesindeki sayıyı gizle
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	Gönderilerini toplu sil
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Kendi profilini kaydırırken gösterdiği gönderilerinin bir listesini tutar, böylece bazılarını seçip silebilirsin. Listenin altındaki Sil'e dokunana kadar hiçbir şey silinmez.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Günlük silme sayısı
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Bir günde silinecek en fazla gönderi, %1$s ile %2$s arası. %3$s için boş bırak.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Günde en fazla %1$s gönderi, her 3 saniyede bir.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Gönderiler ve yorum incelemeleri için ortak günlük sınır %1$s ile %2$s arasındadır. %3$s için boş bırakın.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	3 saniye arayla günde en fazla %1$s. Bir hata olursa 5 saniye arayla günde en fazla 25.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Yorumların
+Review archived stories	Arşivlenen hikayeleri incele
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Arşivdeki her hikayeyi buraya eklemek için menüsünü aç. Her silme işlemini Facebook'ta onayla.
+Story archive	Hikaye arşivi
+Review next	Sıradakini incele
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Kendi yorumuna basılı tut. Facebook Sil seçeneğini sunarsa yorumun burada görünür. Her silme işlemini Facebook'ta onayla.
+Couldn't open the story archive.	Hikaye arşivi açılamadı.
+Daily limit reached.	Günlük sınıra ulaştın.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Silinecek gönderilerin
 # context: summary of the Your posts to delete row (#635)
@@ -3846,3 +3857,5 @@ Daily cancellation limit reached.	Günlük iptal sınırına ulaşıldı.
 The list changed. Review sent requests again.	Liste değişti. Gönderilen istekleri tekrar incele.
 Keep story order	Hikâye sırasını koru
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Ana sayfayı yenilemek için aşağı çekene veya Facebook'u yeniden başlatana kadar yeni hikâyeler sona eklenir. Hikâye önceliklerin geçerli kalır.
+Local profile badge	Yerel profil rozeti
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Profilini bir sonraki açışında adının yanında mavi bir tik görünür. Bunu yalnızca sen bu telefonda görürsün. Hesabını doğrulamaz.

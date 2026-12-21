@@ -34,6 +34,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Consumer;
 
 import app.morphe.extension.youtube.patches.AddToQueuePatch;
+import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 
@@ -167,7 +168,23 @@ public final class ThumbnailQueueButton extends Drawable {
     private void place(View owner) {
         int margin = dp(owner, MARGIN_DP);
         int size = dp(owner, SIZE_DP);
-        setBounds(margin, margin, margin + size, margin + size);
+        boolean rtl = owner.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int left = restingLeft(owner.getWidth(), size, margin, rtl, FeedVideoActionsPatch.showsWatchLaterBadge());
+        setBounds(left, margin, left + size, margin + size);
+    }
+
+    /**
+     * The Watch later button is at the end corner of the thumbnail, which is the physical left in RTL. With it on,
+     * the queue button takes the opposite corner there, the same one as in LTR. Without it, nothing moves.
+     */
+    static int restingLeft(int ownerWidth, int size, int margin, boolean rtl, boolean watchLaterShown) {
+        return rtl && watchLaterShown ? ownerWidth - margin - size : margin;
+    }
+
+    /** Mute, captions and Watch later are at the physical left of an inline preview in RTL. */
+    static boolean mirrorsInline(boolean rtl, boolean watchLaterShown) {
+        // With Watch later on, the resting bounds are already at the physical right.
+        return rtl && !watchLaterShown;
     }
 
     private void remove() {
@@ -283,8 +300,8 @@ public final class ThumbnailQueueButton extends Drawable {
         View card = cardRef == null ? owner : cardRef.get();
         if (inline) {
             inlineBounds.set(bounds);
-            if (card != null && card.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
-                // Mute, captions and Watch later are at the physical left of the preview.
+            boolean rtl = card != null && card.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (mirrorsInline(rtl, FeedVideoActionsPatch.showsWatchLaterBadge())) {
                 inlineBounds.offset(owner.getWidth() - bounds.left - bounds.right, 0);
             }
             bounds = inlineBounds;

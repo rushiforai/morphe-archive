@@ -88,6 +88,11 @@ public final class ProcessingWait {
      */
     public static boolean allowOpen(Activity activity, Intent intent) {
         try {
+            Uri fast = SfIsp.readyFastPhoto();
+            if (fast != null && current == null) {
+                open(activity, fast, thumbnail.get());
+                return false;
+            }
             if (AiEnhance.anyPending()) {
                 start(activity, intent);
                 return false;
@@ -161,10 +166,16 @@ public final class ProcessingWait {
         }
 
         private void finish(Uri ready) {
+            finish(ready, false);
+        }
+
+        private void finish(Uri ready, boolean fast) {
             current = null;
             if (overlay != null) {
                 if (overlay.isClosed()) return;
-                if (ready != null) overlay.reveal(ready); else overlay.timeout();
+                if (ready != null && fast) overlay.revealAndOpen(ready);
+                else if (ready != null) overlay.reveal(ready);
+                else overlay.timeout();
                 return;
             }
             if (view != null) {
@@ -180,6 +191,9 @@ public final class ProcessingWait {
             Activity a = activity.get();
             if (a == null || a.isFinishing()) { finish(null); return; }
             Uri ready = null;
+            // Foto subito: la foto dello sviluppo veloce è pronta, non si aspetta HDR+.
+            Uri fast = SfIsp.readyFastPhoto();
+            if (fast != null) { finish(fast, true); return; }
             try {
                 ready = exact != null ? (published(a.getContentResolver(), exact) ? exact : null) : newestReady(a);
                 // Miglioramento AI ancora in corso su questa foto: l'anello continua a girare.

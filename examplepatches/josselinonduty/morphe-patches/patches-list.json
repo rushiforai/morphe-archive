@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.5.0",
   "patches": [
     {
-      "name": "Disable ads",
-      "description": "Blocks ad insertion (incl. chat feed sponsored rows), Blizzard analytics uploads and removes the advertising ID permissions.",
+      "name": "AMOLED dark theme",
+      "description": "Makes the greys of Snapchat's dark theme true black.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -17,6 +17,115 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera selection",
+      "description": "Hides cameras from Snapchat and chooses the one it starts with, from the patch settings screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default tab",
+      "description": "Chooses the tab Snapchat opens on, from the patch settings screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Blocks ads and analytics uploads, and removes the advertising ID permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -31,7 +140,7 @@
     },
     {
       "name": "Disable location",
-      "description": "Removes location permissions and reports no usable location provider.",
+      "description": "Hides your location from Snapchat and, on Android 13+, revokes location permissions.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -44,6 +153,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -58,7 +174,7 @@
     },
     {
       "name": "Hide My AI",
-      "description": "Hides the My AI row from the Chat list.",
+      "description": "Removes the My AI row from the Chat list.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -71,6 +187,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -85,7 +208,7 @@
     },
     {
       "name": "Hide Team Snapchat",
-      "description": "Hides the Team Snapchat row from the Chat list.",
+      "description": "Removes the Team Snapchat row from the Chat list.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -98,6 +221,47 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "14.33.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch settings",
+      "description": "Adds a screen to turn most patches on or off without patching again. Open it from the button at the top of Snapchat's Settings, or by long-pressing the icon.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.snapchat.android",
+          "name": "Snapchat",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": "#FFFC00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -112,7 +276,7 @@
     },
     {
       "name": "Remove Games tab",
-      "description": "Shows the plain Camera icon and label in the center tab instead of Games.",
+      "description": "Removes the Games tab from the tab bar.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -125,6 +289,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -153,6 +324,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "14.33.1.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -179,6 +357,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -207,6 +392,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "14.33.1.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -220,7 +412,7 @@
     },
     {
       "name": "Show disclaimer",
-      "description": "Shows a one-time warning before the login screen: Snapchat has historically been unfriendly to modified apps, so only use accounts you do not care about.",
+      "description": "Shows a one-time warning when the app first opens: Snapchat has historically been unfriendly to modified apps, so only use accounts you do not care about.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -233,6 +425,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,
@@ -247,7 +446,7 @@
     },
     {
       "name": "Spoof Snapchat signature",
-      "description": "Required for login: reports Snapchat's original public certificate to in-process readers.",
+      "description": "Required for login: makes the patched app look originally signed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -260,6 +459,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "14.37.0.56",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "14.33.1.0",
               "versionCodes": null,

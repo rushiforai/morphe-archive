@@ -5,11 +5,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 @Suppress("unused")
-val unlockWarpPlusPatch = bytecodePatch(
-    name = "Spoof WARP+ unlimited UI",
-    description = "Shows every account as WARP+ unlimited.",
-    default = true
-) {
+val unlockWarpPlusPatch = bytecodePatch(name = "Spoof WARP+ unlimited UI",
+    description = "Shows every account as WARP+ unlimited.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
 
     execute {
@@ -17,7 +14,7 @@ val unlockWarpPlusPatch = bytecodePatch(
         // account type parameter must be overwritten before the iput-object.
         AccountDataConstructorFingerprint.match().method.addInstructions(
             0,
-            "sget-object p2, Lcom/cloudflare/app/data/warpapi/WarpPlusState;->UNLIMITED:Lcom/cloudflare/app/data/warpapi/WarpPlusState;"
+            "sget-object p2, Lcom/cloudflare/app/data/warpapi/WarpPlusState;->UNLIMITED:Lcom/cloudflare/app/data/warpapi/WarpPlusState;",
         )
     }
 }

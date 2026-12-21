@@ -6,11 +6,9 @@ import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 
 @Suppress("unused")
-val quickEditRemoveAdsPatch = bytecodePatch(
-    name = "Remove ads",
+val quickEditRemoveAdsPatch = bytecodePatch(name = "Remove ads",
     description = "Removes the banner, native, interstitial and app-open ads along with the Google consent prompt.",
-    default = true
-) {
+    default = true) {
     compatibleWith(QUICKEDIT_COMPATIBILITY)
 
     execute {

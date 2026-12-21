@@ -25,7 +25,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Lk93/c4;",
+    definingClass = "Ll02/c2;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -33,7 +33,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    strings = listOf("app_switcher_card_hidden_switch_failed")
+    strings = listOf("app_switcher_card_hidden_switch_failed"),
 )
 
 /**
@@ -42,14 +42,10 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * snapshot of the screen in the app switcher. No-oping it leaves only
  * the preview toggle, which the sibling fingerprint forces on.
  */
-private object AddSecureWindowFingerprint : Fingerprint(
-    definingClass = "Lk93/c4;",
-    name = "K",
-    parameters = listOf("Landroid/app/Activity;"),
-    returnType = "V",
+private object AddSecureWindowFingerprint : Fingerprint(definingClass = "Ll02/c2;", name = "K",
+    parameters = listOf("Landroid/app/Activity;"), returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    strings = listOf("app_switcher_card_secure_window_failed")
-)
+    strings = listOf("app_switcher_card_secure_window_failed"))
 
 /**
  * Screen-capture detection holder. Its constructor sets `C` to
@@ -58,21 +54,16 @@ private object AddSecureWindowFingerprint : Fingerprint(
  * field. Forcing it false after the original store leaves the returned
  * disposables intact while never registering either callback.
  */
-private object ScreenCaptureDetectionInitFingerprint : Fingerprint(
-    definingClass = "Lj61/b4;",
-    name = "<init>",
-    parameters = listOf("Lh50/h;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
-)
+private object ScreenCaptureDetectionInitFingerprint : Fingerprint(definingClass = "Lj69/b5;", name = "<init>",
+    parameters = listOf("Lh56/j;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
 
 @Suppress("unused")
 val claudeAllowScreenshotsPatch = bytecodePatch(
     name = "Allow screenshots",
     description = "Allows screenshots/screen recording and shows Claude in the " +
-            "recents preview instead of blanking it with a secure window. Also stops " +
-            "the app from registering screen-capture detection callbacks.",
-    default = false
+        "recents preview instead of blanking it with a secure window. Also stops " +
+        "the app from registering screen-capture detection callbacks.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -80,22 +71,16 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
         AddSecureWindowFingerprint.match().method.returnEarly()
 
         // static (Activity, boolean): p0 = activity, p1 = enabled flag.
-        SetRecentsScreenshotEnabledFingerprint.match().method.addInstructions(
-            0,
-            "const/16 p1, 0x1"
-        )
+        SetRecentsScreenshotEnabledFingerprint.match().method.addInstructions(0, "const/16 p1, 0x1")
 
         val initMatch = ScreenCaptureDetectionInitFingerprint.match()
         val initMethod = initMatch.method
         val owner = initMatch.originalClassDef.type
         val storeIndex = initMethod.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN &&
-                    (this as? ReferenceInstruction)?.reference.let { ref ->
-                        ref is FieldReference &&
-                                ref.definingClass == owner &&
-                                ref.name == "C" &&
-                                ref.type == "Z"
-                    }
+                (this as? ReferenceInstruction)?.reference.let { ref ->
+                    ref is FieldReference && ref.definingClass == owner && ref.name == "C" && ref.type == "Z"
+                }
         }
         val storeInstruction = initMethod.getInstruction<TwoRegisterInstruction>(storeIndex)
         val zeroRegister = initMethod
@@ -106,7 +91,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             """
                 const/4 v$zeroRegister, 0x0
                 iput-boolean v$zeroRegister, v${storeInstruction.registerB}, $owner->C:Z
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

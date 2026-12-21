@@ -67,6 +67,8 @@ Morphe Manager can back up your patch choices but not these switches. **Export s
 
 The settings follow the language Facebook shows, or the one you pick under `Settings language` in Appearance. German, Spanish, French, Indonesian, Italian, Korean, Brazilian Portuguese, Turkish, Vietnamese, Russian, Bulgarian, Thai, Arabic, Simplified Chinese and Traditional Chinese (Taiwan) are translated. Other languages get English. [Translating](CONTRIBUTING.md#translating) explains how to fix a string or add a language.
 
+Under **News feed**, turn on **Local profile badge** for a blue check beside your name the next time you open your profile. It starts off and works with **Local profile counts** off too. Only you see the check on this phone. It doesn't verify your account.
+
 To keep Reel downloads in More without the sidebar button, leave **Download** on under **Reels and Watch** and turn off **Download button on reels** on the same page.
 
 Turn on **Queue reel saves** there too, and Download on a reel adds it to a queue instead of saving it right away. The queue saves one reel at a time in the background, at the quality picked when you tapped. Its notification counts what's saved, waiting and failed and has Pause and Cancel, and Downloads in the Hushfacebook settings shows the same. A reel that fails gets one more try. It starts off, and the queue is gone once Facebook closes. Hold Download instead of tapping it to save that reel and the ones after it, 10 to 150 at a time. Hushfacebook swipes through them for you and stops when you hold Download again or cancel the queue.
@@ -185,7 +187,12 @@ SHA-256 of the .apkm files the patches are checked against:
 
 On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS.
 
-Facebook Lite (`com.facebook.lite`) has one patch so far, [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), for Lite `543.0.0.6.108`: build `517902000` on 64-bit phones and `517902008` on 32-bit ones, the plain APKs from [APKMirror](https://www.apkmirror.com/apk/facebook-2/lite/). Lite keeps its feed code in the same kind of compressed archive, so run its APK through Hush Unpacker and patch the APK that makes.
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves.
+
+Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
+
+* **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
+* **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
 
 ## Verify a download
 

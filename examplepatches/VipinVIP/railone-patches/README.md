@@ -5,46 +5,36 @@ app by CRIS.
 
 ## Usage
 
-Add this repository as a patch source in Morphe:
+Tap the button to add RailOne Patches as a patch source in Morphe Manager:
 
-[**+ Add RailOne Patches to Morphe**](https://morphe.software/add-source?github=VipinVIP/railone-patches)
+<a href="https://morphe.software/add-source?github=VipinVIP/railone-patches">
+  <img src="docs/images/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
 
-Then patch the RailOne APK file:
+Then patch RailOne:
+1. Tap the RailOne app icon in Morphe
+2. Download the original APKM file from APKMirror. Do _not_ unsplit or modify the file, Morphe patches APKM directly
+3. Wait for patching to complete, install
 
-1. Pick RailOne. If it's installed, Morphe can use that copy directly; if it isn't, point
-   Morphe at the APK/APKS (the installer file) from a source you trust. Only the genuine
-   Play-signed file is accepted, so a modified one is refused.
-2. In Morphe tap **Select other apps → Open APK file** and pick that file.
-3. Pick the patches (all seven are on by default) and tap **Patch**.
-4. Install the patched app. It can't go on top of the Play version, so remove that first, or turn
-   on Morphe's **Clone app** patch to keep the original and the patched app side by side.
+## Supported version
 
-## Patch Details
+**RailOne 2.1.86**, the current Play Store release. Older versions are not supported: the app
+prompts to update and will not run until you do.
+
+## Patches
 
 | Patch | Description |
 |---|---|
-| **Disable native security SDK** | Stops the app loading `libnative-lib.so`, the anti-tamper SDK that force-stops the app and wipes its data on a re-signed build. Root-cause fix. |
-| **Bypass USB-debugging detection** | Forces `adb_enabled`, `adb_wifi_enabled` and `development_settings_enabled` to `false`. |
-| **Bypass signature verification** | Accepts a re-signed build. |
-| **Bypass rjsniffer ADB check** | Neutralises rjsniffer's own `adb_enabled` check, which runs in its isolated `Sniffer` process. |
-| **Allow screenshots** | Removes the `FLAG_SECURE` block the in-app WebView and the bundled `no_screenshot` plugin apply. |
-| **Hide screenshot detection** | Screenshot and screen-recording detection never becomes active. |
-| **Monochrome icon support** | Adds the missing monochrome layer to the adaptive icon, so Material You launchers can tint it. |
+| **Disable native security SDK** | Stops the app closing itself on a patched build. |
+| **Disable device-integrity checks** | Lets phone-number login work. |
+| **Bypass USB-debugging detection** | Lets the app run with USB debugging or developer options on. |
+| **Bypass signature verification** | Accepts a patched build. |
+| **Bypass rjsniffer ADB check** | Keeps the app's background process running with USB debugging on. |
+| **Allow screenshots** | Lets you take screenshots and screen recordings. |
+| **Hide screenshot detection** | Stops the app noticing screenshots and screen recordings. |
+| **Monochrome icon support** | Lets Material You launchers tint the icon. |
 
-All seven are enabled by default.
-
-## Supported versions
-
-| Version | Status |
-|---|---|
-| 2.1.71 | verified |
-| 2.1.66 | verified |
-| 2.1.62 | verified |
-| later versions | experimental |
-
-## Building
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+All eight are enabled by default.
 
 ## License
 

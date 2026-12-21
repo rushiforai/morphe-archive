@@ -37,15 +37,40 @@ import app.morphe.util.p0Register
 import app.morphe.util.cloneMutable
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/download/DownloadsPatch;"
+
+/** Read the same snapshot as the fragment's row binder, before opening the half-height sheet. */
+internal fun MutableMethod.postSaveGuard(owner: ClassDef): String {
+    requireLocals("Downloads", 3)
+    val snapshot = parameterTypes.first().toString()
+    val binder = owner.methods.singleOrNull {
+        it.returnType == "V" && it.parameterTypes.singleOrNull()?.toString() == snapshot
+    } ?: throw PatchException("Downloads: post-save row binder moved")
+    val fields = binder.implementation!!.instructions.filter {
+        it.opcode == Opcode.IGET_BOOLEAN || it.opcode == Opcode.IGET_OBJECT
+    }.mapNotNull { it.getReference<FieldReference>() }.filter { it.definingClass == snapshot }
+    // Contacts show on true, the channels row hides on true, the list supplies its apps.
+    if (fields.map { it.type } != listOf("Z", "Z", "Ljava/util/List;") ||
+        implementation!!.registerCount > 17
+    ) throw PatchException("Downloads: unexpected post-save share model")
+    return """
+        iget-boolean v0, p1, ${fields[0]}
+        iget-boolean v1, p1, ${fields[1]}
+        iget-object v2, p1, ${fields[2]}
+        invoke-static {v0, v1, v2}, $EXTENSION_CLASS_DESCRIPTOR->skipPostDownloadShareSheet(ZZLjava/util/List;)Z
+    """.trimIndent()
+}
+
 private const val STICKER_EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/download/StickerGallerySaver;"
 private const val FILENAME_FORMATTER_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/download/DownloadFilenameFormatter;"
 private const val COMMENT_LIVE_PHOTO_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/download/CommentLivePhotoSaver;"
@@ -238,6 +263,10 @@ val downloadsPatch = bytecodePatch(
             """,
         )
 
+        PhotoWatermarkFingerprint.method.selectPhotoWatermark()
+        DraftRestoreFingerprint.method.rememberDraftOwner(DraftStoreFingerprint.method)
+        DraftPhotoCompileFingerprint.method.selectDraftPhotoWatermark()
+
         // The Share to sheet after a save made by TikTok's own downloader. Required where
         // PostDownloadShareSheetAnchorsTest holds the show method, left out with a note anywhere
         // else. Leaving at its entry means the sheet is never built and For You's auto scroll is
@@ -252,7 +281,7 @@ val downloadsPatch = bytecodePatch(
         if (postDownloadSheet != null) {
             postDownloadSheet.guardAtEntry(
                 "Downloads",
-                "invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->skipPostDownloadShareSheet()Z",
+                postDownloadSheet.postSaveGuard(classDefBy(postDownloadSheet.definingClass)),
                 "return-void",
             )
             SettingsStatusLoadFingerprint.method.addInstruction(
@@ -297,7 +326,7 @@ val downloadsPatch = bytecodePatch(
             // x register and x then written back as a literal zero, which is only the same
             // drawing because of what this build happens to do: on 46.2.3 the host translates
             // the canvas first and passes one register holding zero as both x and y
-            // (const/4 v0 at 201, drawBitmap {v6, v3, v0, v0, v5} at 202 of LX/0PTK;->LIZ).
+            // (const/4 v0 at 201, drawBitmap {v6, v3, v0, v0, v5} at 202 of LX/0owv;->LIZ).
             // A build that draws at a computed x would have had the watermark moved to the
             // left edge for everyone who keeps it, which is the default.
             val flagReg = findFreeRegister(
@@ -646,4 +675,34 @@ val downloadsPatch = bytecodePatch(
             }
         }
     }
+}
+
+/** Select a matching address in each branch. TikTok still chooses whether to save a still or a clip. */
+internal fun MutableMethod.selectPhotoWatermark() {
+    val body = implementation!!
+    val code = body.instructions
+    val clip = code.indices.single { code[it].getReference<MethodReference>()?.name == "getDownloadNoWatermarkAddr" }
+    val getter = code[clip] as FiveRegisterInstruction
+    check(getter.opcode == Opcode.INVOKE_VIRTUAL && getter.registerCount == 1)
+    replaceInstruction(
+        clip,
+        "invoke-static { v${getter.registerC} }, Lapp/morphe/extension/tiktok/download/OriginalPhotos;->livePhotoVideo(Ljava/lang/Object;)Lcom/ss/android/ugc/aweme/base/model/UrlModel;",
+    )
+    val index = code.indices.single { code[it].getReference<FieldReference>()?.name == "displayImageNoWatermark" }
+    val read = code[index] as TwoRegisterInstruction
+    check(read.opcode == Opcode.IGET_OBJECT)
+    val type = read.getReference<FieldReference>()!!.type
+    val post = body.registerCount - 4
+    check(post in 0..15)
+    replaceInstruction(
+        index,
+        "invoke-static { v${read.registerB}, v$post }, Lapp/morphe/extension/tiktok/download/OriginalPhotos;->stillImage(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+    )
+    addInstructions(
+        index + 1,
+        """
+            move-result-object v${read.registerA}
+            check-cast v${read.registerA}, $type
+        """,
+    )
 }

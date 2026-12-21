@@ -9,26 +9,15 @@ import me.toidicakhia.patches.util.removePermissions
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"
 
-private val AD_ID_PERMISSIONS = setOf(
-    "com.google.android.gms.permission.AD_ID",
-    "android.permission.ACCESS_ADSERVICES_AD_ID",
-    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
-    "android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE",
-    "android.permission.ACCESS_ADSERVICES_TOPICS",
-    "android.permission.AD_SERVICES_CONFIG",
-    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
-)
+private val AD_ID_PERMISSIONS = setOf("com.google.android.gms.permission.AD_ID",
+    "android.permission.ACCESS_ADSERVICES_AD_ID", "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE", "android.permission.ACCESS_ADSERVICES_TOPICS",
+    "android.permission.AD_SERVICES_CONFIG", "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE")
 
-private val CALENDAR_PERMISSIONS = setOf(
-    "android.permission.READ_CALENDAR",
-    "android.permission.WRITE_CALENDAR"
-)
+private val CALENDAR_PERMISSIONS = setOf("android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR")
 
-private val UNNECESSARY_PERMISSIONS = setOf(
-    "android.permission.READ_PHONE_STATE",
-    "android.permission.READ_EXTERNAL_STORAGE",
-    "android.permission.WRITE_EXTERNAL_STORAGE"
-)
+private val UNNECESSARY_PERMISSIONS = setOf("android.permission.READ_PHONE_STATE",
+    "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE")
 
 /**
  * Dependency of vtvgoDisableAnalyticsPatch. Firebase reads these flags before
@@ -51,11 +40,8 @@ internal val vtvgoAnalyticsManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(
-    name = "Remove ad ID permissions",
-    description = "Removes advertising ID, ad-services and install-referrer permissions.",
-    default = true
-) {
+val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(name = "Remove ad ID permissions",
+    description = "Removes advertising ID, ad-services and install-referrer permissions.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     execute {
@@ -66,11 +52,8 @@ val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(
-    name = "Remove calendar permissions",
-    description = "Removes calendar permissions. Programme reminders will no longer work.",
-    default = false
-) {
+val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(name = "Remove calendar permissions",
+    description = "Removes calendar permissions. Programme reminders will no longer work.", default = false) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     execute {
@@ -84,7 +67,7 @@ val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(
 val vtvgoRemoveUnnecessaryPermissionsPatch = resourcePatch(
     name = "Remove phone-state and legacy storage permissions",
     description = "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
-    default = false
+    default = false,
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
@@ -96,11 +79,9 @@ val vtvgoRemoveUnnecessaryPermissionsPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val vtvgoTrustUserCertificatesPatch = resourcePatch(
-    name = "Trust user certificates",
+val vtvgoTrustUserCertificatesPatch = resourcePatch(name = "Trust user certificates",
     description = "Trusts user-installed certificates for native traffic; Flutter keeps its own trust store.",
-    default = false
-) {
+    default = false) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     execute {

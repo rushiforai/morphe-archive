@@ -13,7 +13,8 @@ import app.template.extension.hevalcontrols.Registry;
  * The "Copy diagnostics" report. Privacy-safe by construction: versions, device model, flags and
  * feature states only. Failures are an exception class and an extension frame, never a message.
  * No account, content, file path or identifier of the user is included. List settings are counts
- * only: never the picked keys or the option labels.
+ * only: never the picked keys or the option labels. last_crash: exception classes and frames only.
+ * hook=: whether a patched hook consulted the feature this process (used / reached_off / not_reached).
  */
 final class Diagnostics {
     static String report(Context context) {
@@ -32,6 +33,8 @@ final class Diagnostics {
         line(out, "paused", String.valueOf(HevalSettings.isPaused()));
         line(out, "safe_mode", String.valueOf(HevalSettings.isSafeMode()));
         line(out, "crash_streak", String.valueOf(CrashGuard.crashStreak()));
+        String lastCrash = CrashGuard.lastCrash();
+        line(out, "last_crash", lastCrash == null ? "none in 3 days" : lastCrash);
         line(out, "restart_pending", String.valueOf(HevalSettings.pendingRestartCount()));
         out.append("features:\n");
         for (Feature feature : registry.features()) {
@@ -40,13 +43,14 @@ final class Diagnostics {
                 out.append(", page");
             } else if (feature.isList()) {
                 out.append(", list, picked=").append(HevalSettings.pickedHidden(feature.id).size())
-                        .append(", hidden_now=").append(HevalSettings.getHidden(feature.id).size())
+                        .append(", hidden_now=").append(HevalSettings.effectiveHidden(feature.id).size())
                         .append(", options=").append(HevalSettings.options(feature.id).size());
             } else {
                 out.append(", chosen=").append(HevalSettings.isChosen(feature.id))
                         .append(", default=").append(feature.defaultEnabled);
             }
             if (feature.restartRequired) out.append(", restart");
+            if (!feature.isPage()) out.append(", hook=").append(HevalSettings.useOf(feature.id));
             String failure = HevalSettings.failureOf(feature.id);
             if (failure != null) out.append(", failure=").append(failure);
             String missing = HevalSettings.missingDependency(feature);

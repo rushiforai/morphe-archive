@@ -14,11 +14,19 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -250,13 +258,11 @@ public class LiquidGlassDockTest {
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
         LiquidGlassDock.onFloatingTabBarStyled(null, tabBar);
 
-        // Turning off the Reels lift setting restores stock dims
+        // Reels lift is always active even if the legacy pref key is false
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key, false);
-        assertEquals(0L, LiquidGlassDock.adjustReelsOverlayBottomDimen(0L));
-        assertEquals(pxTag, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
-        assertEquals(pxTag, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
 
-        // Hiding the dock restores stock dims even with setting enabled
+        // Hiding the dock restores stock dims
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key, true);
         tabBar.setVisibility(View.GONE);
         assertEquals(pxTag, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
@@ -522,5 +528,245 @@ public class LiquidGlassDockTest {
         MotionEvent insideUp = MotionEvent.obtain(300, 345, MotionEvent.ACTION_UP, 300f, 50f, 0);
         assertTrue(tabBar.dispatchTouchEvent(insideUp));
         insideUp.recycle();
+    }
+
+    public static class TestTabHostFragment extends Fragment {
+        static final int CHILD_CONTAINER_ID = 0x7f0a1002;
+
+        @Nullable
+        @Override
+        public View onCreateView(
+                @NonNull LayoutInflater inflater,
+                @Nullable ViewGroup container,
+                @Nullable Bundle savedInstanceState
+        ) {
+            FrameLayout fl = new FrameLayout(requireContext());
+            fl.setId(CHILD_CONTAINER_ID);
+            return fl;
+        }
+    }
+
+    public static class TestClipsFragment extends Fragment {
+        static final int ROOT_CLIPS_ID = 0x7f0a2001;
+
+        @Nullable
+        @Override
+        public View onCreateView(
+                @NonNull LayoutInflater inflater,
+                @Nullable ViewGroup container,
+                @Nullable Bundle savedInstanceState
+        ) {
+            FrameLayout rootClips = new FrameLayout(requireContext());
+            rootClips.setId(ROOT_CLIPS_ID);
+            return rootClips;
+        }
+    }
+
+    public static class TestPlainFragment extends Fragment {
+        @Nullable
+        @Override
+        public View onCreateView(
+                @NonNull LayoutInflater inflater,
+                @Nullable ViewGroup container,
+                @Nullable Bundle savedInstanceState
+        ) {
+            return new FrameLayout(requireContext());
+        }
+    }
+
+    private static void installTestFragmentHooks(@NonNull FragmentActivity activity) {
+        FragmentManager.FragmentLifecycleCallbacks cb = new FragmentManager.FragmentLifecycleCallbacks() {
+            @Override
+            public void onFragmentCreated(
+                    @NonNull FragmentManager fm,
+                    @NonNull Fragment f,
+                    @Nullable Bundle savedInstanceState
+            ) {
+                if (f.isAdded()) {
+                    f.getChildFragmentManager().addOnBackStackChangedListener(
+                            () -> LiquidGlassDock.onFragmentManagerBackStackChanged(f.getChildFragmentManager())
+                    );
+                }
+                LiquidGlassDock.onFragmentCreated(f);
+            }
+
+            @Override
+            public void onFragmentViewCreated(
+                    @NonNull FragmentManager fm,
+                    @NonNull Fragment f,
+                    @NonNull View v,
+                    @Nullable Bundle savedInstanceState
+            ) {
+                LiquidGlassDock.onFragmentViewCreated(f);
+            }
+
+            @Override
+            public void onFragmentStarted(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                LiquidGlassDock.onFragmentStarted(f);
+            }
+
+            @Override
+            public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                LiquidGlassDock.onFragmentResumed(f);
+            }
+
+            @Override
+            public void onFragmentStopped(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                LiquidGlassDock.onFragmentStopped(f);
+            }
+
+            @Override
+            public void onFragmentViewDestroyed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                LiquidGlassDock.onFragmentViewDestroyed(f);
+            }
+
+            @Override
+            public void onFragmentDestroyed(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                LiquidGlassDock.onFragmentDestroyed(f);
+            }
+        };
+        activity.getSupportFragmentManager().registerFragmentLifecycleCallbacks(cb, true);
+        activity.getSupportFragmentManager().addOnBackStackChangedListener(
+                () -> LiquidGlassDock.onFragmentManagerBackStackChanged(activity.getSupportFragmentManager())
+        );
+    }
+
+    @Test
+    public void hidesDockAndDisablesSeekbarLiftOnPushedStoryReelAndPreservesPreHideVisibility() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key, true);
+        LiquidGlassDock.setRootClipsLayoutIdForTest(TestClipsFragment.ROOT_CLIPS_ID);
+        LiquidGlassDock.setFragmentContainerTagIdForTest(androidx.fragment.R.id.fragment_container_view_tag);
+
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class).setup().get();
+        installTestFragmentHooks(activity);
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout fragContainer = new FrameLayout(activity);
+        fragContainer.setId(0x7f0a1001);
+        root.addView(fragContainer);
+
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 196));
+        tabBar.setBackground(new InsetDrawable(new ColorDrawable(0xFF191C1F), 16, 12, 16, 24));
+        tabBar.setPadding(24, 0, 24, 40);
+        root.addView(tabBar);
+        activity.setContentView(root);
+
+        LiquidGlassDock.onFloatingTabBarStyled(activity, tabBar);
+        TestTabHostFragment homeTabHost = new TestTabHostFragment();
+        activity.getSupportFragmentManager()
+                .beginTransaction()
+                .add(0x7f0a1001, homeTabHost)
+                .commitNow();
+        LiquidGlassDock.onTabHostResumed(homeTabHost);
+
+        // Simulate Stories hiding the dock before "Watch full reel" is tapped
+        int storyVis = LiquidGlassDock.onNativeTabBarVisibilityRequested(activity, View.GONE);
+        assertEquals(View.GONE, storyVis);
+        tabBar.setVisibility(storyVis);
+
+        // Tapping "Watch full reel" pushes a Clips fragment onto the Home tab backstack
+        TestClipsFragment pushedReel = new TestClipsFragment();
+        homeTabHost.getChildFragmentManager()
+                .beginTransaction()
+                .add(TestTabHostFragment.CHILD_CONTAINER_ID, pushedReel)
+                .addToBackStack("story_reel")
+                .commit();
+        homeTabHost.getChildFragmentManager().executePendingTransactions();
+
+        assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.GONE, tabBar.getVisibility());
+        // Native attempt by pushed Reel to show tabBar must be suppressed to GONE
+        assertEquals(View.GONE, LiquidGlassDock.onNativeTabBarVisibilityRequested(activity, View.VISIBLE));
+        // Seekbar, overlay, and content inset must stay at stock positions (no dock gap)
+        long pxTag = 0x7ff9000000000000L;
+        assertEquals(pxTag, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
+        assertEquals(pxTag, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        assertEquals(180, LiquidGlassDock.adjustFloatingContentInset(activity, 180));
+
+        // Navigating back to Stories must keep tabBar GONE (does not unhide dock over Story)
+        homeTabHost.getChildFragmentManager().popBackStackImmediate();
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.GONE, tabBar.getVisibility());
+
+        // Returning from Stories to Feed allows native VISIBLE again, and pushing a Reel from Feed restores VISIBLE on pop
+        int feedVis = LiquidGlassDock.onNativeTabBarVisibilityRequested(activity, View.VISIBLE);
+        assertEquals(View.VISIBLE, feedVis);
+        tabBar.setVisibility(feedVis);
+
+        TestClipsFragment feedPushedReel = new TestClipsFragment();
+        homeTabHost.getChildFragmentManager()
+                .beginTransaction()
+                .add(TestTabHostFragment.CHILD_CONTAINER_ID, feedPushedReel)
+                .addToBackStack("feed_reel")
+                .commit();
+        homeTabHost.getChildFragmentManager().executePendingTransactions();
+        assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.GONE, tabBar.getVisibility());
+        assertEquals(pxTag, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+
+        // Pushing an opaque fragment (e.g. Profile) stops the pushed Reel and allows the dock to show again
+        TestPlainFragment profileFrag = new TestPlainFragment();
+        homeTabHost.getChildFragmentManager()
+                .beginTransaction()
+                .replace(TestTabHostFragment.CHILD_CONTAINER_ID, profileFrag)
+                .addToBackStack("profile")
+                .commit();
+        homeTabHost.getChildFragmentManager().executePendingTransactions();
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.VISIBLE, tabBar.getVisibility());
+
+        // Popping Profile back to the pushed Reel hides the dock again; popping Reel restores Feed's VISIBLE dock
+        homeTabHost.getChildFragmentManager().popBackStackImmediate();
+        assertTrue(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.GONE, tabBar.getVisibility());
+
+        homeTabHost.getChildFragmentManager().popBackStackImmediate();
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.VISIBLE, tabBar.getVisibility());
+    }
+
+    @Test
+    public void keepsDockVisibleAndSeekbarLiftedOnRootReelsTab() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key, true);
+        LiquidGlassDock.setRootClipsLayoutIdForTest(TestClipsFragment.ROOT_CLIPS_ID);
+        LiquidGlassDock.setFragmentContainerTagIdForTest(androidx.fragment.R.id.fragment_container_view_tag);
+
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class).setup().get();
+        installTestFragmentHooks(activity);
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout fragContainer = new FrameLayout(activity);
+        fragContainer.setId(0x7f0a1001);
+        root.addView(fragContainer);
+
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 196));
+        tabBar.setBackground(new InsetDrawable(new ColorDrawable(0xFF191C1F), 16, 12, 16, 24));
+        tabBar.setPadding(24, 0, 24, 40);
+        root.addView(tabBar);
+        activity.setContentView(root);
+
+        LiquidGlassDock.onFloatingTabBarStyled(activity, tabBar);
+        TestTabHostFragment reelsTabHost = new TestTabHostFragment();
+        activity.getSupportFragmentManager()
+                .beginTransaction()
+                .add(0x7f0a1001, reelsTabHost)
+                .commitNow();
+        LiquidGlassDock.onTabHostResumed(reelsTabHost);
+
+        TestClipsFragment rootReelsTab = new TestClipsFragment();
+        reelsTabHost.getChildFragmentManager()
+                .beginTransaction()
+                .add(TestTabHostFragment.CHILD_CONTAINER_ID, rootReelsTab)
+                .commitNow();
+
+        assertFalse(LiquidGlassDock.isPushedReelHiddenFor(activity));
+        assertEquals(View.VISIBLE, tabBar.getVisibility());
+        long pxTag = 0x7ff9000000000000L;
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        assertEquals(pxTag | 204L, LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag));
     }
 }

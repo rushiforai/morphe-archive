@@ -17,7 +17,7 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Java / Android API 27+ / Native Jetpack Compose reflection bridge for Locket 2.5.2-682
+// Java / Android API 27+ / Native Jetpack Compose reflection bridge for Locket 2.6.2-688
 
 package me.toidicakhia.extension.locket.ui;
 
@@ -27,7 +27,6 @@ import android.graphics.Canvas;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -36,13 +35,12 @@ import java.lang.reflect.Modifier;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
- * Zero-polling, cached-reflection Jetpack Compose bridge targeting Locket {@code 2.5.2-682}.
+ * Zero-polling, cached-reflection Jetpack Compose bridge targeting Locket {@code 2.6.2-688}.
  *
- * <p>All obfuscated DEX symbols are verified against {@code base.apk} of Locket {@code 2.5.2-682}
+ * <p>All obfuscated DEX symbols are verified against {@code base.apk} of Locket {@code 2.6.2-688}
  * and resolved once into an immutable {@link Handles} holder so 120fps {@code drawBehind} /
  * recomposition hot paths perform zero per-frame class or method lookups.</p>
  */
@@ -63,112 +61,80 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Immutable bundle of cached reflection handles resolved once against Locket 2.5.2-682 DEX.
+     * Immutable bundle of cached reflection handles resolved once against Locket 2.6.2-688 DEX.
      */
     static final class Handles {
         final Object kotlinUnit;
 
         // Composer (Lso6;)
         final Method composerStartReplaceGroup; // Lso6;->h0(I)V
-        final Method composerEndGroup;          // Lso6;->r(Z)V
+        final Method composerEndGroup; // Lso6;->r(Z)V
 
         // Snapshot mutable int state (Lc5b;)
-        final Constructor<?> snapshotIntCtor;   // Lc5b;-><init>(I)V
-        final Method snapshotIntGet;            // Lc5b;->h()I
-        final Method snapshotIntSet;            // Lc5b;->i(I)V
+        final Constructor<?> snapshotIntCtor; // Lc5b;-><init>(I)V
+        final Method snapshotIntGet; // Lc5b;->h()I
+        final Method snapshotIntSet; // Lc5b;->i(I)V
 
         // Modifier & BoxScope (Lx4a;, La5a;, Lcq1;, Ldq1;, Leq1;, Ldu;, Leu;)
-        final Object modifierCompanion;         // Lx4a;->a:Lx4a;
-        final Object boxScopeInstance;          // Ldq1;->a:Ldq1;
-        final Class<?> lp1Class;                // Lcq1; (BoxScope)
-        final Class<?> np1Class;                // Leq1; (BoxWithConstraintsScopeImpl)
-        final Method lp1Align;                  // Lcq1;->a(La5a;Leu;)La5a;
-        final Method mp1Align;                  // Ldq1;->a(La5a;Leu;)La5a;
-        final Method mp1MatchParentSize;        // Ldq1;->b(La5a;)La5a;
-        final Method np1Align;                  // Leq1;->a(La5a;Leu;)La5a;
-        final Method np1MaxHeight;              // Leq1;->c()F
-        final Method np1MaxWidth;               // Leq1;->d()F
+        final Object modifierCompanion; // Lx4a;->a:Lx4a;
+        final Object boxScopeInstance; // Ldq1;->a:Ldq1;
+        final Class<?> lp1Class; // Lcq1; (BoxScope)
+        final Class<?> np1Class; // Leq1; (BoxWithConstraintsScopeImpl)
+        final Method lp1Align; // Lcq1;->a(La5a;Leu;)La5a;
+        final Method mp1Align; // Ldq1;->a(La5a;Leu;)La5a;
+        final Method mp1MatchParentSize; // Ldq1;->b(La5a;)La5a;
+        final Method np1Align; // Leq1;->a(La5a;Leu;)La5a;
+        final Method np1MaxHeight; // Leq1;->c()F
+        final Method np1MaxWidth; // Leq1;->d()F
 
         // Alignment singletons (Ldu;)
-        final Object alignTopCenter;            // Ldu;->c:Lpi1; ( 0, -1)
-        final Object alignCenter;               // Ldu;->f:Lpi1; ( 0,  0)
-        final Object alignBottomEnd;            // Ldu;->X:Lpi1; ( 1,  1)
+        final Object alignTopCenter; // Ldu;->c:Lpi1; ( 0, -1)
+        final Object alignCenter; // Ldu;->f:Lpi1; ( 0,  0)
+        final Object alignBottomStart; // Ldu;->v:Lpi1; (-1,  1)
+        final Object alignBottomEnd; // Ldu;->X:Lpi1; ( 1,  1)
 
         // Padding, Size, Shape, Clip, DrawBehind (Lo0h;, Lpme;, Lupd;, Lkod;, Lzs2;)
-        final Method padding;                   // Lo0h;->L(La5a;FFFF)La5a;
-        final Method sizeWh;                    // Lpme;->n(La5a;FF)La5a;
-        final Method sizeSquare;                // Lpme;->m(La5a;F)La5a;
-        final Object circleShape;               // Lupd;->a:Ltpd;
-        final Method roundedCornerShape;        // Lupd;->a(F)Ltpd;
-        final Method clip;                      // Lkod;->n(La5a;Lcfe;)La5a;
-        final Method drawBehind;                // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final Method padding; // Lo0h;->L(La5a;FFFF)La5a;
+        final Method sizeWh; // Lpme;->n(La5a;FF)La5a;
+        final Method sizeSquare; // Lpme;->m(La5a;F)La5a;
+        final Object circleShape; // Lupd;->a:Ltpd;
+        final Method roundedCornerShape; // Lupd;->a(F)Ltpd;
+        final Method clip; // Lkod;->n(La5a;Lcfe;)La5a;
+        final Method drawBehind; // Lzs2;->B(La5a;Lkotlin/jvm/functions/Function1;)La5a;
 
         // Clickable & CombinedClickable (Landroidx/compose/foundation/b;)
-        final Method clickable;                 // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
-        final Method clickableNoIndication;     // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
-        final Method combinedClickable;         // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
+        final Method clickable; // b;->c(La5a;ZLjava/lang/String;Llad;Function0;I)La5a;
+        final Method clickableNoIndication; // b;->a(La5a;Lqda;Lq88;ZLjava/lang/String;Llad;Function0;)La5a;
+        final Method combinedClickable; // b;->d(La5a;Lqda;ZLjava/lang/String;Function0;Function0;Function0;I)La5a;
 
         // Composables & DrawScope (Lqp1;, Lmq4;, Ldq0;, Lyb2;, Ldx;, Lza4;)
-        final Method emitBox;                   // Lqp1;->a(La5a;Lso6;I)V
-        final Method drawScopeContext;          // Lmq4;->B0()Ldq0;
-        final Method drawContextCanvas;         // Ldq0;->B()Lyb2;
-        final Method drawContextSize;           // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
-        final Method nativeCanvas;              // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
-        final Method density;                   // Lza4;->d()F
+        final Method emitBox; // Lqp1;->a(La5a;Lso6;I)V
+        final Method drawScopeContext; // Lmq4;->B0()Ldq0;
+        final Method drawContextCanvas; // Ldq0;->B()Lyb2;
+        final Method drawContextSize; // Ldq0;->L()J (packed widthPx|heightPx; NOT Lxp4.L0 center!)
+        final Method nativeCanvas; // Ldx;->b(Lyb2;)Landroid/graphics/Canvas;
+        final Method density; // Lza4;->d()F
 
         // Animation (Ld60;, Ledh;, Leu4;, Lrve;)
-        final Method animateFloatAsState;       // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
-        final Method tween;                     // Ledh;->n0(IILnt4;I)Lkzf;
-        final Object cubicEaseOut;              // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
-        final Method stateGetValue;             // Lrve;->getValue()Ljava/lang/Object;
+        final Method animateFloatAsState; // Ld60;->b(FLr60;FLjava/lang/String;Function1;Lso6;II)Lb60;
+        final Method tween; // Ledh;->n0(IILnt4;I)Lkzf;
+        final Object cubicEaseOut; // Leu4;->b:Lfs3; CubicBezierEasing(0, 0, 0.2, 1)
+        final Method stateGetValue; // Lrve;->getValue()Ljava/lang/Object;
 
         // GraphicsLayer draw-phase alpha (Ljf8;, Lk4d;) — optional, falls back to null
-        final Method graphicsLayer;             // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
-        final Method graphicsLayerSetAlpha;     // Lk4d;->b(F)V
+        final Method graphicsLayer; // Ljf8;->L(La5a;Lkotlin/jvm/functions/Function1;)La5a;
+        final Method graphicsLayerSetAlpha; // Lk4d;->b(F)V
 
-        Handles(
-                Object kotlinUnit,
-                Method composerStartReplaceGroup,
-                Method composerEndGroup,
-                Constructor<?> snapshotIntCtor,
-                Method snapshotIntGet,
-                Method snapshotIntSet,
-                Object modifierCompanion,
-                Object boxScopeInstance,
-                Class<?> lp1Class,
-                Class<?> np1Class,
-                Method lp1Align,
-                Method mp1Align,
-                Method mp1MatchParentSize,
-                Method np1Align,
-                Method np1MaxHeight,
-                Method np1MaxWidth,
-                Object alignTopCenter,
-                Object alignCenter,
-                Object alignBottomEnd,
-                Method padding,
-                Method sizeWh,
-                Method sizeSquare,
-                Object circleShape,
-                Method roundedCornerShape,
-                Method clip,
-                Method drawBehind,
-                Method clickable,
-                Method clickableNoIndication,
-                Method combinedClickable,
-                Method emitBox,
-                Method drawScopeContext,
-                Method drawContextCanvas,
-                Method drawContextSize,
-                Method nativeCanvas,
-                Method density,
-                Method animateFloatAsState,
-                Method tween,
-                Object cubicEaseOut,
-                Method stateGetValue,
-                Method graphicsLayer,
-                Method graphicsLayerSetAlpha
-        ) {
+        Handles(Object kotlinUnit, Method composerStartReplaceGroup, Method composerEndGroup,
+                Constructor<?> snapshotIntCtor, Method snapshotIntGet, Method snapshotIntSet, Object modifierCompanion,
+                Object boxScopeInstance, Class<?> lp1Class, Class<?> np1Class, Method lp1Align, Method mp1Align,
+                Method mp1MatchParentSize, Method np1Align, Method np1MaxHeight, Method np1MaxWidth,
+                Object alignTopCenter, Object alignCenter, Object alignBottomStart, Object alignBottomEnd,
+                Method padding, Method sizeWh, Method sizeSquare, Object circleShape, Method roundedCornerShape,
+                Method clip, Method drawBehind, Method clickable, Method clickableNoIndication,
+                Method combinedClickable, Method emitBox, Method drawScopeContext, Method drawContextCanvas,
+                Method drawContextSize, Method nativeCanvas, Method density, Method animateFloatAsState, Method tween,
+                Object cubicEaseOut, Method stateGetValue, Method graphicsLayer, Method graphicsLayerSetAlpha) {
             this.kotlinUnit = kotlinUnit;
             this.composerStartReplaceGroup = composerStartReplaceGroup;
             this.composerEndGroup = composerEndGroup;
@@ -187,6 +153,7 @@ public final class LocketComposeBridge {
             this.np1MaxWidth = np1MaxWidth;
             this.alignTopCenter = alignTopCenter;
             this.alignCenter = alignCenter;
+            this.alignBottomStart = alignBottomStart;
             this.alignBottomEnd = alignBottomEnd;
             this.padding = padding;
             this.sizeWh = sizeWh;
@@ -239,8 +206,6 @@ public final class LocketComposeBridge {
     }
 
     private static final Object INIT_LOCK = new Object();
-    private static final Object CAMERA_TICK_LOCK = new Object();
-    private static final Object HISTORY_TICK_LOCK = new Object();
     private static volatile CallbackAdapter callbackAdapter;
 
     private static volatile Handles cachedHandles;
@@ -251,42 +216,138 @@ public final class LocketComposeBridge {
     private static final AtomicBoolean LIFECYCLE_REGISTERED = new AtomicBoolean(false);
     private static volatile Application.ActivityLifecycleCallbacks registeredCallbacks;
 
-    // Zero-polling split snapshot tick channels (Lv3b) + pure-JVM fallbacks
-    private static volatile Object cameraTickState;
-    private static volatile Method cameraTickGetMethod;
-    private static volatile Method cameraTickSetMethod;
-    private static volatile boolean cameraTickInitAttempted;
-    private static final AtomicInteger FALLBACK_CAMERA_TICK = new AtomicInteger(0);
-    private static final AtomicBoolean PENDING_CAMERA_NOTIFY = new AtomicBoolean(false);
+    // Zero-polling split snapshot tick channels (Lc5b) + pure-JVM fallbacks
+    private static final TickChannel CAMERA_TICK = new TickChannel("camera");
+    private static final TickChannel HISTORY_TICK = new TickChannel("history");
+    private static final TickChannel SETTINGS_TICK = new TickChannel("settings");
 
-    private static volatile Object historyTickState;
-    private static volatile Method historyTickGetMethod;
-    private static volatile Method historyTickSetMethod;
-    private static volatile boolean historyTickInitAttempted;
-    private static final AtomicInteger FALLBACK_HISTORY_TICK = new AtomicInteger(0);
-    private static final AtomicBoolean PENDING_HISTORY_NOTIFY = new AtomicBoolean(false);
+    private static final class TickChannel {
+        final String name;
+        final Object lock = new Object();
+        volatile Object state;
+        volatile Method getMethod;
+        volatile Method setMethod;
+        volatile boolean initAttempted;
+        final AtomicInteger fallback = new AtomicInteger(0);
+        final AtomicBoolean pendingNotify = new AtomicBoolean(false);
+        final Runnable flushRunnable = () -> {
+            pendingNotify.set(false);
+            incrementLocked();
+        };
 
-    private static final Runnable FLUSH_CAMERA_TICK = () -> {
-        PENDING_CAMERA_NOTIFY.set(false);
-        incrementCameraTickLocked();
-    };
+        TickChannel(String name) {
+            this.name = name;
+        }
 
-    private static final Runnable FLUSH_HISTORY_TICK = () -> {
-        PENDING_HISTORY_NOTIFY.set(false);
-        incrementHistoryTickLocked();
-    };
+        void ensureInit() {
+            if (initAttempted) {
+                return;
+            }
+            synchronized (lock) {
+                if (initAttempted) {
+                    return;
+                }
+                try {
+                    Handles h = ensureHandles();
+                    if (h == null || h.snapshotIntCtor == null) {
+                        return;
+                    }
+                    state = h.snapshotIntCtor.newInstance(0);
+                    getMethod = h.snapshotIntGet;
+                    setMethod = h.snapshotIntSet;
+                } catch (Throwable error) {
+                    safeLogWarning("Failed to allocate Lc5b " + name + " snapshot tick state", error);
+                } finally {
+                    initAttempted = true;
+                }
+            }
+        }
+
+        int observe() {
+            ensureInit();
+            Object currentState = state;
+            Method getter = getMethod;
+            if (currentState != null && getter != null) {
+                try {
+                    Object result = getter.invoke(currentState);
+                    if (result instanceof Integer) {
+                        return (Integer) result;
+                    }
+                } catch (Throwable error) {
+                    safeLogWarning("Failed reading Compose " + name + " tick state", error);
+                }
+            }
+            return fallback.get();
+        }
+
+        void notifyChanged() {
+            ensureInit();
+            scheduleTickIncrement(pendingNotify, flushRunnable, this::incrementLocked);
+        }
+
+        void incrementLocked() {
+            synchronized (lock) {
+                Object currentState = state;
+                Method getter = getMethod;
+                Method setter = setMethod;
+                if (currentState == null || getter == null || setter == null) {
+                    fallback.incrementAndGet();
+                    return;
+                }
+                try {
+                    int current = ((Integer) getter.invoke(currentState)).intValue();
+                    setter.invoke(currentState, current + 1);
+                } catch (Throwable error) {
+                    safeLogWarning("Failed updating Compose " + name + " tick state", error);
+                }
+            }
+        }
+
+        void setStateForTest(Object testState) {
+            synchronized (lock) {
+                if (testState == null) {
+                    state = null;
+                    getMethod = null;
+                    setMethod = null;
+                    initAttempted = false;
+                    return;
+                }
+                try {
+                    Method getter = testState.getClass().getMethod("h");
+                    Method setter = testState.getClass().getMethod("i", int.class);
+                    getter.setAccessible(true);
+                    setter.setAccessible(true);
+                    state = testState;
+                    getMethod = getter;
+                    setMethod = setter;
+                    initAttempted = true;
+                } catch (NoSuchMethodException e) {
+                    throw new IllegalArgumentException(
+                            "Test tick state must declare public int h() and public void i(int)", e);
+                }
+            }
+        }
+
+        void resetForTest() {
+            synchronized (lock) {
+                state = null;
+                getMethod = null;
+                setMethod = null;
+                initAttempted = false;
+            }
+            fallback.set(0);
+            pendingNotify.set(false);
+        }
+    }
 
     private static volatile Handler mainHandler;
     private static volatile MainThreadPoster mainThreadPosterForTest;
 
     // Small bounded caches to prevent per-recomposition allocations
-    private static final ConcurrentHashMap<Integer, Object> ROUNDED_SHAPE_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Integer, Object> TWEEN_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Object> ROUNDED_SHAPE_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Integer, Object> TWEEN_CACHE = new ConcurrentHashMap<>();
 
-    private LocketComposeBridge() {
-    }
+    private LocketComposeBridge() {}
 
     // -------------------------------------------------------------------------
     // 1. Activity tracking (zero polling)
@@ -340,47 +401,43 @@ public final class LocketComposeBridge {
         if (app == null || !LIFECYCLE_REGISTERED.compareAndSet(false, true)) {
             return;
         }
-        Application.ActivityLifecycleCallbacks callbacks =
-                new Application.ActivityLifecycleCallbacks() {
-                    @Override
-                    public void onActivityCreated(Activity a, Bundle savedInstanceState) {
-                        if (getTrackedActivity() == null) {
-                            trackedActivityRef = new WeakReference<>(a);
-                        }
-                    }
+        Application.ActivityLifecycleCallbacks callbacks = new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity a, Bundle savedInstanceState) {
+                if (getTrackedActivity() == null) {
+                    trackedActivityRef = new WeakReference<>(a);
+                }
+            }
 
-                    @Override
-                    public void onActivityStarted(Activity a) {
-                        if (getTrackedActivity() == null) {
-                            trackedActivityRef = new WeakReference<>(a);
-                        }
-                    }
+            @Override
+            public void onActivityStarted(Activity a) {
+                if (getTrackedActivity() == null) {
+                    trackedActivityRef = new WeakReference<>(a);
+                }
+            }
 
-                    @Override
-                    public void onActivityResumed(Activity a) {
-                        trackedActivityRef = new WeakReference<>(a);
-                    }
+            @Override
+            public void onActivityResumed(Activity a) {
+                trackedActivityRef = new WeakReference<>(a);
+            }
 
-                    @Override
-                    public void onActivityPaused(Activity a) {
-                    }
+            @Override
+            public void onActivityPaused(Activity a) {}
 
-                    @Override
-                    public void onActivityStopped(Activity a) {
-                    }
+            @Override
+            public void onActivityStopped(Activity a) {}
 
-                    @Override
-                    public void onActivitySaveInstanceState(Activity a, Bundle outState) {
-                    }
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
 
-                    @Override
-                    public void onActivityDestroyed(Activity a) {
-                        WeakReference<Activity> currentRef = trackedActivityRef;
-                        if (currentRef != null && currentRef.get() == a) {
-                            trackedActivityRef = null;
-                        }
-                    }
-                };
+            @Override
+            public void onActivityDestroyed(Activity a) {
+                WeakReference<Activity> currentRef = trackedActivityRef;
+                if (currentRef != null && currentRef.get() == a) {
+                    trackedActivityRef = null;
+                }
+            }
+        };
         try {
             app.registerActivityLifecycleCallbacks(callbacks);
             registeredCallbacks = callbacks;
@@ -400,81 +457,64 @@ public final class LocketComposeBridge {
     }
 
     // -------------------------------------------------------------------------
-    // 2. Zero-polling split Compose state ticks (Camera & History Lv3b channels)
+    // 2. Zero-polling split Compose state ticks (Camera, History & Settings Lc5b channels)
     // -------------------------------------------------------------------------
 
     /**
-     * Reads the Camera-channel {@code Lv3b} ({@code ParcelableSnapshotMutableIntState}) tick
-     * counter so viewfinder Compose scopes ({@code Lhk2.a}) subscribe exclusively to camera-side
+     * Reads the Camera-channel {@code Lc5b} ({@code ParcelableSnapshotMutableIntState}) tick
+     * counter so viewfinder Compose scopes ({@code Lxk2.a}) subscribe exclusively to camera-side
      * invalidations without being disturbed by History feed changes.
      */
     public static int observeCameraTick() {
-        ensureCameraTickState();
-        Object state = cameraTickState;
-        Method getter = cameraTickGetMethod;
-        if (state != null && getter != null) {
-            try {
-                Object result = getter.invoke(state);
-                if (result instanceof Integer) {
-                    return (Integer) result;
-                }
-            } catch (Throwable error) {
-                safeLogWarning("Failed reading Compose camera tick state", error);
-            }
-        }
-        return FALLBACK_CAMERA_TICK.get();
+        return CAMERA_TICK.observe();
     }
 
     /**
-     * Reads the History-channel {@code Lv3b} ({@code ParcelableSnapshotMutableIntState}) tick
+     * Reads the History-channel {@code Lc5b} ({@code ParcelableSnapshotMutableIntState}) tick
      * counter so History viewer Compose scopes ({@code Lao7.a}) subscribe exclusively to
      * history-side invalidations without waking Camera viewfinder scopes.
      */
     public static int observeHistoryTick() {
-        ensureHistoryTickState();
-        Object state = historyTickState;
-        Method getter = historyTickGetMethod;
-        if (state != null && getter != null) {
-            try {
-                Object result = getter.invoke(state);
-                if (result instanceof Integer) {
-                    return (Integer) result;
-                }
-            } catch (Throwable error) {
-                safeLogWarning("Failed reading Compose history tick state", error);
-            }
-        }
-        return FALLBACK_HISTORY_TICK.get();
+        return HISTORY_TICK.observe();
     }
 
     /**
-     * Schedules a deferred, coalesced increment of the Camera-channel {@code Lv3b} tick on the
-     * Android main thread ({@code mainHandler.post}). Never writes {@code Lv3b.i(...)}
+     * Reads the Settings-channel {@code Lc5b} ({@code ParcelableSnapshotMutableIntState}) tick
+     * counter so Settings row Compose scopes ({@code Liag.c}) subscribe exclusively to
+     * settings-privacy invalidations without waking Camera or History scopes.
+     */
+    public static int observeSettingsTick() {
+        return SETTINGS_TICK.observe();
+    }
+
+    /**
+     * Schedules a deferred, coalesced increment of the Camera-channel {@code Lc5b} tick on the
+     * Android main thread ({@code mainHandler.post}). Never writes {@code Lc5b.i(...)}
      * synchronously on Android so calls from composition or {@code drawBehind} cannot cause
      * re-entrant SnapshotState mutations. Executes synchronously in headless JVM unit tests.
      */
     public static void notifyCameraChanged() {
-        ensureCameraTickState();
-        scheduleTickIncrement(
-                PENDING_CAMERA_NOTIFY,
-                FLUSH_CAMERA_TICK,
-                LocketComposeBridge::incrementCameraTickLocked
-        );
+        CAMERA_TICK.notifyChanged();
     }
 
     /**
-     * Schedules a deferred, coalesced increment of the History-channel {@code Lv3b} tick on the
-     * Android main thread ({@code mainHandler.post}). Never writes {@code Lv3b.i(...)}
+     * Schedules a deferred, coalesced increment of the History-channel {@code Lc5b} tick on the
+     * Android main thread ({@code mainHandler.post}). Never writes {@code Lc5b.i(...)}
      * synchronously on Android so calls from composition cannot cause re-entrant SnapshotState
      * mutations. Executes synchronously in headless JVM unit tests.
      */
     public static void notifyHistoryChanged() {
-        ensureHistoryTickState();
-        scheduleTickIncrement(
-                PENDING_HISTORY_NOTIFY,
-                FLUSH_HISTORY_TICK,
-                LocketComposeBridge::incrementHistoryTickLocked
-        );
+        HISTORY_TICK.notifyChanged();
+    }
+
+    /**
+     * Schedules a deferred, coalesced increment of the Settings-channel {@code Lc5b} tick on the
+     * Android main thread ({@code mainHandler.post}). Never writes {@code Lc5b.i(...)}
+     * synchronously on Android so calls from composition cannot cause re-entrant SnapshotState
+     * mutations. Executes synchronously in headless JVM unit tests.
+     */
+    public static void notifySettingsChanged() {
+        SETTINGS_TICK.notifyChanged();
     }
 
     /**
@@ -486,11 +526,8 @@ public final class LocketComposeBridge {
         notifyHistoryChanged();
     }
 
-    private static void scheduleTickIncrement(
-            AtomicBoolean pendingFlag,
-            Runnable flushRunnable,
-            Runnable directIncrement
-    ) {
+    private static void scheduleTickIncrement(AtomicBoolean pendingFlag,
+            Runnable flushRunnable, Runnable directIncrement) {
         MainThreadPoster testPoster = mainThreadPosterForTest;
         if (testPoster != null) {
             if (!pendingFlag.compareAndSet(false, true)) {
@@ -531,88 +568,6 @@ public final class LocketComposeBridge {
         directIncrement.run();
     }
 
-    private static void ensureCameraTickState() {
-        if (cameraTickInitAttempted) {
-            return;
-        }
-        synchronized (CAMERA_TICK_LOCK) {
-            if (cameraTickInitAttempted) {
-                return;
-            }
-            cameraTickInitAttempted = true;
-            Handles h = ensureHandles();
-            if (h == null || h.snapshotIntCtor == null) {
-                return;
-            }
-            try {
-                cameraTickState = h.snapshotIntCtor.newInstance(0);
-                cameraTickGetMethod = h.snapshotIntGet;
-                cameraTickSetMethod = h.snapshotIntSet;
-            } catch (Throwable error) {
-                safeLogWarning("Failed to allocate Lv3b camera snapshot tick state", error);
-            }
-        }
-    }
-
-    private static void ensureHistoryTickState() {
-        if (historyTickInitAttempted) {
-            return;
-        }
-        synchronized (HISTORY_TICK_LOCK) {
-            if (historyTickInitAttempted) {
-                return;
-            }
-            historyTickInitAttempted = true;
-            Handles h = ensureHandles();
-            if (h == null || h.snapshotIntCtor == null) {
-                return;
-            }
-            try {
-                historyTickState = h.snapshotIntCtor.newInstance(0);
-                historyTickGetMethod = h.snapshotIntGet;
-                historyTickSetMethod = h.snapshotIntSet;
-            } catch (Throwable error) {
-                safeLogWarning("Failed to allocate Lv3b history snapshot tick state", error);
-            }
-        }
-    }
-
-    private static void incrementCameraTickLocked() {
-        synchronized (CAMERA_TICK_LOCK) {
-            Object state = cameraTickState;
-            Method getter = cameraTickGetMethod;
-            Method setter = cameraTickSetMethod;
-            if (state == null || getter == null || setter == null) {
-                FALLBACK_CAMERA_TICK.incrementAndGet();
-                return;
-            }
-            try {
-                int current = ((Integer) getter.invoke(state)).intValue();
-                setter.invoke(state, current + 1);
-            } catch (Throwable error) {
-                safeLogWarning("Failed updating Compose camera tick state", error);
-            }
-        }
-    }
-
-    private static void incrementHistoryTickLocked() {
-        synchronized (HISTORY_TICK_LOCK) {
-            Object state = historyTickState;
-            Method getter = historyTickGetMethod;
-            Method setter = historyTickSetMethod;
-            if (state == null || getter == null || setter == null) {
-                FALLBACK_HISTORY_TICK.incrementAndGet();
-                return;
-            }
-            try {
-                int current = ((Integer) getter.invoke(state)).intValue();
-                setter.invoke(state, current + 1);
-            } catch (Throwable error) {
-                safeLogWarning("Failed updating Compose history tick state", error);
-            }
-        }
-    }
-
     private static Handler getMainHandlerSafe() {
         Handler existing = mainHandler;
         if (existing != null) {
@@ -632,7 +587,7 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Package-private test hook (legacy alias) injecting a {@code Lv3b}-shaped object for the
+     * Package-private test hook (legacy alias) injecting a {@code Lc5b}-shaped object for the
      * Camera tick channel exposing {@code int h()} and {@code void i(int)}.
      */
     static void setTickStateForTest(Object state) {
@@ -640,63 +595,27 @@ public final class LocketComposeBridge {
     }
 
     /**
-     * Package-private test hook injecting a {@code Lv3b}-shaped object for the Camera tick channel
+     * Package-private test hook injecting a {@code Lc5b}-shaped object for the Camera tick channel
      * exposing {@code int h()} and {@code void i(int)}.
      */
     static void setCameraTickStateForTest(Object state) {
-        synchronized (CAMERA_TICK_LOCK) {
-            if (state == null) {
-                cameraTickState = null;
-                cameraTickGetMethod = null;
-                cameraTickSetMethod = null;
-                cameraTickInitAttempted = false;
-                return;
-            }
-            try {
-                Method getter = state.getClass().getMethod("h");
-                Method setter = state.getClass().getMethod("i", int.class);
-                getter.setAccessible(true);
-                setter.setAccessible(true);
-                cameraTickState = state;
-                cameraTickGetMethod = getter;
-                cameraTickSetMethod = setter;
-                cameraTickInitAttempted = true;
-            } catch (NoSuchMethodException e) {
-                throw new IllegalArgumentException(
-                        "Test tick state must declare public int h() and public void i(int)", e
-                );
-            }
-        }
+        CAMERA_TICK.setStateForTest(state);
     }
 
     /**
-     * Package-private test hook injecting a {@code Lv3b}-shaped object for the History tick channel
+     * Package-private test hook injecting a {@code Lc5b}-shaped object for the History tick channel
      * exposing {@code int h()} and {@code void i(int)}.
      */
     static void setHistoryTickStateForTest(Object state) {
-        synchronized (HISTORY_TICK_LOCK) {
-            if (state == null) {
-                historyTickState = null;
-                historyTickGetMethod = null;
-                historyTickSetMethod = null;
-                historyTickInitAttempted = false;
-                return;
-            }
-            try {
-                Method getter = state.getClass().getMethod("h");
-                Method setter = state.getClass().getMethod("i", int.class);
-                getter.setAccessible(true);
-                setter.setAccessible(true);
-                historyTickState = state;
-                historyTickGetMethod = getter;
-                historyTickSetMethod = setter;
-                historyTickInitAttempted = true;
-            } catch (NoSuchMethodException e) {
-                throw new IllegalArgumentException(
-                        "Test tick state must declare public int h() and public void i(int)", e
-                );
-            }
-        }
+        HISTORY_TICK.setStateForTest(state);
+    }
+
+    /**
+     * Package-private test hook injecting a {@code Lc5b}-shaped object for the Settings tick
+     * channel exposing {@code int h()} and {@code void i(int)}.
+     */
+    static void setSettingsTickStateForTest(Object state) {
+        SETTINGS_TICK.setStateForTest(state);
     }
 
     /**
@@ -725,22 +644,9 @@ public final class LocketComposeBridge {
             cachedHandles = null;
             handlesInitAttempted = false;
         }
-        synchronized (CAMERA_TICK_LOCK) {
-            cameraTickState = null;
-            cameraTickGetMethod = null;
-            cameraTickSetMethod = null;
-            cameraTickInitAttempted = false;
-        }
-        synchronized (HISTORY_TICK_LOCK) {
-            historyTickState = null;
-            historyTickGetMethod = null;
-            historyTickSetMethod = null;
-            historyTickInitAttempted = false;
-        }
-        FALLBACK_CAMERA_TICK.set(0);
-        FALLBACK_HISTORY_TICK.set(0);
-        PENDING_CAMERA_NOTIFY.set(false);
-        PENDING_HISTORY_NOTIFY.set(false);
+        CAMERA_TICK.resetForTest();
+        HISTORY_TICK.resetForTest();
+        SETTINGS_TICK.resetForTest();
         mainHandler = null;
         mainThreadPosterForTest = null;
         trackedActivityRef = null;
@@ -899,6 +805,11 @@ public final class LocketComposeBridge {
         return h != null ? h.alignCenter : null;
     }
 
+    public static Object alignmentBottomStart() {
+        Handles h = ensureHandles();
+        return h != null ? h.alignBottomStart : null;
+    }
+
     public static Object alignmentBottomEnd() {
         Handles h = ensureHandles();
         return h != null ? h.alignBottomEnd : null;
@@ -947,9 +858,7 @@ public final class LocketComposeBridge {
     /**
      * Applies {@code Modifier.padding(start, top, end, bottom)} in dp ({@code Lo0h;->L}).
      */
-    public static Object padding(
-            Object mod, float startDp, float topDp, float endDp, float bottomDp
-    ) {
+    public static Object padding(Object mod, float startDp, float topDp, float endDp, float bottomDp) {
         if (mod == null) {
             return null;
         }
@@ -1062,10 +971,7 @@ public final class LocketComposeBridge {
      */
     public static boolean supportsGraphicsLayerAlpha() {
         Handles h = ensureHandles();
-        return h != null
-                && h.graphicsLayer != null
-                && h.graphicsLayerSetAlpha != null
-                && h.stateGetValue != null;
+        return h != null && h.graphicsLayer != null && h.graphicsLayerSetAlpha != null && h.stateGetValue != null;
     }
 
     /**
@@ -1078,10 +984,7 @@ public final class LocketComposeBridge {
             return modifier;
         }
         Handles h = ensureHandles();
-        if (h == null
-                || h.graphicsLayer == null
-                || h.graphicsLayerSetAlpha == null
-                || h.stateGetValue == null) {
+        if (h == null || h.graphicsLayer == null || h.graphicsLayerSetAlpha == null || h.stateGetValue == null) {
             return modifier;
         }
         try {
@@ -1121,9 +1024,7 @@ public final class LocketComposeBridge {
      * Applies {@code Modifier.clickable(enabled, onClickLabel, role = null, onClick)} with
      * Compose's local indication ({@code Landroidx/compose/foundation/b;->c}).
      */
-    public static Object clickable(
-            Object mod, String contentDescription, boolean enabled, Runnable onClick
-    ) {
+    public static Object clickable(Object mod, String contentDescription, boolean enabled, Runnable onClick) {
         if (mod == null || onClick == null) {
             return mod;
         }
@@ -1155,9 +1056,7 @@ public final class LocketComposeBridge {
         }
         try {
             Object action = adaptRunnable(onClick, h.kotlinUnit);
-            return h.clickableNoIndication.invoke(
-                    null, mod, null, null, Boolean.TRUE, null, null, action
-            );
+            return h.clickableNoIndication.invoke(null, mod, null, null, Boolean.TRUE, null, null, action);
         } catch (Throwable error) {
             safeLogWarning("clickableNoIndication failed", error);
             return mod;
@@ -1168,13 +1067,8 @@ public final class LocketComposeBridge {
      * Applies {@code Modifier.combinedClickable} supporting enabled state, content description,
      * optional long-press, and click ({@code Landroidx/compose/foundation/b;->d}).
      */
-    public static Object combinedClickable(
-            Object mod,
-            String contentDescription,
-            boolean enabled,
-            Runnable onLongClick,
-            Runnable onClick
-    ) {
+    public static Object combinedClickable(Object mod, String contentDescription, boolean enabled,
+            Runnable onLongClick, Runnable onClick) {
         if (mod == null || onClick == null) {
             return mod;
         }
@@ -1183,21 +1077,10 @@ public final class LocketComposeBridge {
             return mod;
         }
         try {
-            Object longClickFn = onLongClick != null
-                    ? adaptRunnable(onLongClick, h.kotlinUnit)
-                    : null;
+            Object longClickFn = onLongClick != null ? adaptRunnable(onLongClick, h.kotlinUnit) : null;
             Object clickFn = adaptRunnable(onClick, h.kotlinUnit);
-            return h.combinedClickable.invoke(
-                    null,
-                    mod,
-                    null,
-                    enabled,
-                    contentDescription,
-                    longClickFn,
-                    null,
-                    clickFn,
-                    0
-            );
+            return h.combinedClickable.invoke(null, mod, null, enabled, contentDescription, longClickFn, null,
+                    clickFn, 0);
         } catch (Throwable error) {
             safeLogWarning("combinedClickable failed", error);
             return mod;
@@ -1242,17 +1125,8 @@ public final class LocketComposeBridge {
                 return target;
             }
             String safeLabel = label != null ? label : "FloatAnimation";
-            Object state = h.animateFloatAsState.invoke(
-                    null,
-                    target,
-                    tweenSpec,
-                    DEFAULT_VISIBILITY_THRESHOLD,
-                    safeLabel,
-                    null,
-                    composer,
-                    0,
-                    0
-            );
+            Object state = h.animateFloatAsState.invoke(null, target, tweenSpec, DEFAULT_VISIBILITY_THRESHOLD,
+                    safeLabel, null, composer, 0, 0);
             if (state == null) {
                 return target;
             }
@@ -1389,13 +1263,12 @@ public final class LocketComposeBridge {
         Class<?> ntClass = Class.forName("du");
         Object alignTopCenter = ntClass.getDeclaredField("c").get(null);
         Object alignCenter = ntClass.getDeclaredField("f").get(null);
+        Object alignBottomStart = ntClass.getDeclaredField("v").get(null);
         Object alignBottomEnd = ntClass.getDeclaredField("X").get(null);
 
         // Padding, Size, Shape, Clip, DrawBehind
         Class<?> zxgClass = Class.forName("o0h");
-        Method padding = zxgClass.getDeclaredMethod(
-                "L", u3aClass, float.class, float.class, float.class, float.class
-        );
+        Method padding = zxgClass.getDeclaredMethod("L", u3aClass, float.class, float.class, float.class, float.class);
         Class<?> zkeClass = Class.forName("pme");
         Method sizeWh = zkeClass.getDeclaredMethod("n", u3aClass, float.class, float.class);
         Method sizeSquare = zkeClass.getDeclaredMethod("m", u3aClass, float.class);
@@ -1416,17 +1289,12 @@ public final class LocketComposeBridge {
         Class<?> kcaClass = Class.forName("qda");
         Class<?> v78Class = Class.forName("q88");
         Class<?> z8dClass = Class.forName("lad");
-        Method clickable = foundationBClass.getDeclaredMethod(
-                "c", u3aClass, boolean.class, String.class, z8dClass, fn0Class, int.class
-        );
-        Method clickableNoIndication = foundationBClass.getDeclaredMethod(
-                "a", u3aClass, kcaClass, v78Class, boolean.class, String.class, z8dClass,
-                fn0Class
-        );
-        Method combinedClickable = foundationBClass.getDeclaredMethod(
-                "d", u3aClass, kcaClass, boolean.class, String.class,
-                fn0Class, fn0Class, fn0Class, int.class
-        );
+        Method clickable = foundationBClass.getDeclaredMethod("c", u3aClass, boolean.class, String.class, z8dClass,
+                fn0Class, int.class);
+        Method clickableNoIndication = foundationBClass.getDeclaredMethod("a", u3aClass, kcaClass, v78Class,
+                boolean.class, String.class, z8dClass, fn0Class);
+        Method combinedClickable = foundationBClass.getDeclaredMethod("d", u3aClass, kcaClass, boolean.class,
+                String.class, fn0Class, fn0Class, fn0Class, int.class);
 
         // Composables & DrawScope
         Class<?> zo1Class = Class.forName("qp1");
@@ -1449,17 +1317,8 @@ public final class LocketComposeBridge {
         // Animation
         Class<?> n50Class = Class.forName("d60");
         Class<?> r60Class = Class.forName("j70");
-        Method animateFloatAsState = n50Class.getDeclaredMethod(
-                "b",
-                float.class,
-                r60Class,
-                float.class,
-                String.class,
-                fn1Class,
-                go6Class,
-                int.class,
-                int.class
-        );
+        Method animateFloatAsState = n50Class.getDeclaredMethod("b", float.class, r60Class, float.class, String.class,
+                fn1Class, go6Class, int.class, int.class);
 
         Class<?> rahClass = Class.forName("edh");
         Class<?> nt4Class = Class.forName("cu4");
@@ -1485,60 +1344,23 @@ public final class LocketComposeBridge {
             safeLogWarning("Compose graphicsLayer alpha reflection unavailable", error);
         }
 
-        return new Handles(
-                kotlinUnit,
-                composerStart,
-                composerEnd,
-                v3bCtor,
-                v3bGet,
-                v3bSet,
-                modifierCompanion,
-                boxScopeInstance,
-                lp1Class,
-                np1Class,
-                lp1Align,
-                mp1Align,
-                mp1MatchParentSize,
-                np1Align,
-                np1MaxHeight,
-                np1MaxWidth,
-                alignTopCenter,
-                alignCenter,
-                alignBottomEnd,
-                padding,
-                sizeWh,
-                sizeSquare,
-                circleShape,
-                roundedCornerShape,
-                clip,
-                drawBehind,
-                clickable,
-                clickableNoIndication,
-                combinedClickable,
-                emitBox,
-                drawScopeContext,
-                drawContextCanvas,
-                drawContextSize,
-                nativeCanvas,
-                density,
-                animateFloatAsState,
-                tween,
-                cubicEaseOut,
-                stateGetValue,
-                graphicsLayer,
-                graphicsLayerSetAlpha
-        );
+        return new Handles(kotlinUnit, composerStart, composerEnd, v3bCtor, v3bGet, v3bSet, modifierCompanion,
+                boxScopeInstance, lp1Class, np1Class, lp1Align, mp1Align, mp1MatchParentSize, np1Align, np1MaxHeight,
+                np1MaxWidth, alignTopCenter, alignCenter, alignBottomStart, alignBottomEnd, padding, sizeWh, sizeSquare,
+                circleShape, roundedCornerShape, clip, drawBehind, clickable, clickableNoIndication, combinedClickable,
+                emitBox, drawScopeContext, drawContextCanvas, drawContextSize, nativeCanvas, density,
+                animateFloatAsState, tween, cubicEaseOut, stateGetValue, graphicsLayer, graphicsLayerSetAlpha);
     }
 
     /**
-     * Resolves {@code kotlin.Unit} singleton safely. In Locket 2.5.2-682 DEX, R8 renames
+     * Resolves {@code kotlin.Unit} singleton safely. In Locket 2.6.2-688 DEX, R8 renames
      * {@code kotlin.Unit.INSTANCE} to {@code Lkotlin/Unit;->a:Lkotlin/Unit;}, so we must never
      * reference {@code Unit.INSTANCE} directly in bytecode.
      */
     static Object resolveKotlinUnit() {
         try {
             Class<?> unitClass = Class.forName("kotlin.Unit");
-            for (String candidate : new String[]{"a", "INSTANCE"}) {
+            for (String candidate : new String[] {"a", "INSTANCE"}) {
                 try {
                     Field f = unitClass.getDeclaredField(candidate);
                     if (Modifier.isStatic(f.getModifiers()) && f.getType() == unitClass) {
@@ -1606,9 +1428,7 @@ public final class LocketComposeBridge {
         return unitResult;
     }
 
-    static Object dispatchGraphicsLayerAlpha(
-            Object graphicsLayerScope, Object floatState, Handles handles
-    ) {
+    static Object dispatchGraphicsLayerAlpha(Object graphicsLayerScope, Object floatState, Handles handles) {
         if (graphicsLayerScope == null || handles == null || handles.graphicsLayerSetAlpha == null) {
             return handles != null ? handles.kotlinUnit : null;
         }
@@ -1668,8 +1488,7 @@ public final class LocketComposeBridge {
      * on the runtime classpath load cleanly while Android ART gets direct zero-Proxy dispatch.
      */
     private static final class KotlinAdapters {
-        private KotlinAdapters() {
-        }
+        private KotlinAdapters() {}
 
         static Object wrapRunnable(Runnable action, Object unitResult) {
             return new RunnableFunction0(action, unitResult);
@@ -1683,8 +1502,7 @@ public final class LocketComposeBridge {
             return new GraphicsLayerAlphaFunction1(floatState, handles);
         }
 
-        private static final class RunnableFunction0
-                implements kotlin.jvm.functions.Function0<Object> {
+        private static final class RunnableFunction0 implements kotlin.jvm.functions.Function0<Object> {
             private final Runnable action;
             private final Object unitResult;
 
@@ -1699,8 +1517,7 @@ public final class LocketComposeBridge {
             }
         }
 
-        private static final class DrawBehindFunction1
-                implements kotlin.jvm.functions.Function1<Object, Object> {
+        private static final class DrawBehindFunction1 implements kotlin.jvm.functions.Function1<Object, Object> {
             private final DrawCallback callback;
             private final Handles handles;
 

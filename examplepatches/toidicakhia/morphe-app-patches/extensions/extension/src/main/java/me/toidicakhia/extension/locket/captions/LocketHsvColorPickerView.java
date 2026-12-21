@@ -53,9 +53,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-
 import java.util.Locale;
-
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
 /**
@@ -76,43 +74,37 @@ final class LocketHsvColorPickerView extends LinearLayout {
     private static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
 
     static final int[] ANCHOR_COLORS = {
-            0xFFFF453A,
-            0xFFFF7A00,
-            0xFFFFB800,
-            0xFFA8FF78,
-            0xFF00D2FF,
-            0xFF2575FC,
-            0xFF7B2FF7,
-            0xFFFF2D87,
-            0xFFFFFFFF,
-            0xFF14161F,
+        0xFFFF453A,
+        0xFFFF7A00,
+        0xFFFFB800,
+        0xFFA8FF78,
+        0xFF00D2FF,
+        0xFF2575FC,
+        0xFF7B2FF7,
+        0xFFFF2D87,
+        0xFFFFFFFF,
+        0xFF14161F,
     };
 
     private static final String[] ANCHOR_COLOR_NAMES = {
-            "Coral Red",
-            "Tangerine Orange",
-            "Amber Gold",
-            "Mint Lime",
-            "Cyan Sky",
-            "Royal Blue",
-            "Electric Violet",
-            "Hot Pink",
-            "Pure White",
-            "Midnight Ink",
+        "Coral Red",
+        "Tangerine Orange",
+        "Amber Gold",
+        "Mint Lime",
+        "Cyan Sky",
+        "Royal Blue",
+        "Electric Violet",
+        "Hot Pink",
+        "Pure White",
+        "Midnight Ink",
     };
 
     private static final int[] HUE_SPECTRUM_COLORS = {
-            0xFFFF0000,
-            0xFFFFFF00,
-            0xFF00FF00,
-            0xFF00FFFF,
-            0xFF0000FF,
-            0xFFFF00FF,
-            0xFFFF0000,
+        0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000,
     };
 
     private final float density;
-    private final float[] hsv = new float[]{14f, 0.82f, 1.0f};
+    private final float[] hsv = new float[] {14f, 0.82f, 1.0f};
     private final SvPadView svPadView;
     private final HueSliderView hueSliderView;
     private final View previewDot;
@@ -164,13 +156,12 @@ final class LocketHsvColorPickerView extends LinearLayout {
         setOrientation(VERTICAL);
 
         svPadView = new SvPadView(context);
-        svPadView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(122)));
+        svPadView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(122)));
         addView(svPadView);
 
         hueSliderView = new HueSliderView(context);
-        LinearLayout.LayoutParams hueLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(LocketUiKit.TOUCH_TARGET_DP));
+        LinearLayout.LayoutParams hueLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LocketUiKit.TOUCH_TARGET_DP));
         hueLp.topMargin = dp(4);
         hueSliderView.setLayoutParams(hueLp);
         addView(hueSliderView);
@@ -178,8 +169,8 @@ final class LocketHsvColorPickerView extends LinearLayout {
         LinearLayout hexRow = new LinearLayout(context);
         hexRow.setOrientation(HORIZONTAL);
         hexRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams hexRowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams hexRowLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hexRowLp.topMargin = dp(4);
         hexRow.setLayoutParams(hexRowLp);
 
@@ -201,8 +192,8 @@ final class LocketHsvColorPickerView extends LinearLayout {
         hexLabel.setTypeface(fontBold);
         hexLabel.setLetterSpacing(0.08f);
         hexLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams hexLabelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams hexLabelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hexLabelLp.setMarginEnd(dp(8));
         hexLabel.setLayoutParams(hexLabelLp);
         hexRow.addView(hexLabel);
@@ -227,20 +218,16 @@ final class LocketHsvColorPickerView extends LinearLayout {
         hexBg.setCornerRadius(dp(12));
         hexBg.setStroke(dp(1), COLOR_WHITE_08);
         hexInput.setBackground(hexBg);
-        hexInput.setFilters(new InputFilter[]{
-                new UppercaseHexFilter(),
-                new InputFilter.LengthFilter(7),
+        hexInput.setFilters(new InputFilter[] {
+            new UppercaseHexFilter(), new InputFilter.LengthFilter(7),
         });
-        hexInput.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        hexInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         hexInput.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
 
             @Override
             public void afterTextChanged(Editable s) {
@@ -268,8 +255,8 @@ final class LocketHsvColorPickerView extends LinearLayout {
             LinearLayout anchorRow = new LinearLayout(context);
             anchorRow.setOrientation(HORIZONTAL);
             anchorRow.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams anchorRowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams anchorRowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             anchorRowLp.topMargin = r == 0 ? dp(8) : dp(2);
             anchorRow.setLayoutParams(anchorRowLp);
 
@@ -283,8 +270,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
                 cell.setMinimumHeight(touchPx);
                 cell.setMinimumWidth(touchPx);
                 cell.setLayoutParams(new LinearLayout.LayoutParams(0, touchPx, 1f));
-                cell.setBackground(LocketUiKit.rippleBackground(
-                        null, dp(12), LocketUiKit.COLOR_RIPPLE));
+                cell.setBackground(LocketUiKit.rippleBackground(null, dp(12), LocketUiKit.COLOR_RIPPLE));
                 cell.setClickable(true);
                 cell.setFocusable(true);
                 cell.setContentDescription("Color swatch " + describeAnchorColor(idx));
@@ -328,8 +314,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         return String.format(Locale.US, "#%06X", color & 0x00FFFFFF);
     }
 
-    private void applyColorInternal(
-            int opaqueColor, boolean updateHexText, boolean notifyListener) {
+    private void applyColorInternal(int opaqueColor, boolean updateHexText, boolean notifyListener) {
         currentColor = 0xFF000000 | (opaqueColor & 0x00FFFFFF);
         float prevHue = hsv[0];
         Color.colorToHSV(currentColor, hsv);
@@ -443,14 +428,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
 
     private static final class UppercaseHexFilter implements InputFilter {
         @Override
-        public CharSequence filter(
-                CharSequence source,
-                int start,
-                int end,
-                Spanned dest,
-                int dstart,
-                int dend
-        ) {
+        public CharSequence filter(CharSequence source, int start, int end, Spanned dest, int dstart, int dend) {
             boolean destAlreadyHasHash = false;
             if (dest != null) {
                 for (int i = 0; i < dstart; i++) {
@@ -473,13 +451,15 @@ final class LocketHsvColorPickerView extends LinearLayout {
                 char c = source.charAt(i);
                 if (c == '#' && dstart == 0 && !destAlreadyHasHash && out.length() == 0) {
                     out.append('#');
-                } else if ((c >= '0' && c <= '9')
-                        || (c >= 'A' && c <= 'F')
-                        || (c >= 'a' && c <= 'f')) {
+                } else if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')) {
                     out.append(Character.toUpperCase(c));
                 }
             }
-            return out.toString();
+            String filtered = out.toString();
+            if (source.subSequence(start, end).toString().equals(filtered)) {
+                return null;
+            }
+            return filtered;
         }
     }
 
@@ -491,7 +471,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         private final Paint reticleFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint reticleRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF padRect = new RectF();
-        private final float[] scratchHsv = new float[]{0f, 1f, 1f};
+        private final float[] scratchHsv = new float[] {0f, 1f, 1f};
         private final float cornerRadius;
         private final float insetPx;
         private final float reticleRadius;
@@ -524,8 +504,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
             setClickable(true);
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override
-                public void onInitializeAccessibilityNodeInfo(
-                        View host, AccessibilityNodeInfo info) {
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     info.setClassName(SeekBar.class.getName());
                     info.setScrollable(true);
@@ -557,8 +536,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         private String buildStateText() {
             int satPct = Math.round(hsv[1] * 100f);
             int valPct = Math.round(hsv[2] * 100f);
-            return "Saturation " + satPct + "%, brightness " + valPct + "%, "
-                    + formatHexRgb(currentColor);
+            return "Saturation " + satPct + "%, brightness " + valPct + "%, " + formatHexRgb(currentColor);
         }
 
         void updateAccessibilityState() {
@@ -576,19 +554,13 @@ final class LocketHsvColorPickerView extends LinearLayout {
         }
 
         void onHueOrSvChanged() {
-            lastShaderHue = -1f;
             invalidate();
         }
 
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
-            padRect.set(
-                    insetPx,
-                    insetPx,
-                    Math.max(insetPx, w - insetPx),
-                    Math.max(insetPx, h - insetPx)
-            );
+            padRect.set(insetPx, insetPx, Math.max(insetPx, w - insetPx), Math.max(insetPx, h - insetPx));
             lastW = -1;
             lastH = -1;
             lastShaderHue = -1f;
@@ -605,21 +577,13 @@ final class LocketHsvColorPickerView extends LinearLayout {
                 scratchHsv[1] = 1f;
                 scratchHsv[2] = 1f;
                 int hueColor = Color.HSVToColor(0xFF, scratchHsv);
-                satPaint.setShader(new LinearGradient(
-                        padRect.left, padRect.top,
-                        padRect.right, padRect.top,
-                        Color.WHITE, hueColor,
-                        Shader.TileMode.CLAMP
-                ));
+                satPaint.setShader(new LinearGradient(padRect.left, padRect.top, padRect.right, padRect.top,
+                        Color.WHITE, hueColor, Shader.TileMode.CLAMP));
                 lastShaderHue = hsv[0];
             }
             if (w != lastW || h != lastH) {
-                valPaint.setShader(new LinearGradient(
-                        padRect.left, padRect.top,
-                        padRect.left, padRect.bottom,
-                        Color.TRANSPARENT, Color.BLACK,
-                        Shader.TileMode.CLAMP
-                ));
+                valPaint.setShader(new LinearGradient(padRect.left, padRect.top, padRect.left, padRect.bottom,
+                        Color.TRANSPARENT, Color.BLACK, Shader.TileMode.CLAMP));
                 lastW = w;
                 lastH = h;
             }
@@ -691,7 +655,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
         private final Paint thumbFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint thumbRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF trackRect = new RectF();
-        private final float[] scratchHsv = new float[]{0f, 1f, 1f};
+        private final float[] scratchHsv = new float[] {0f, 1f, 1f};
         private final float thumbRadius;
         private final float trackHeight;
 
@@ -718,8 +682,7 @@ final class LocketHsvColorPickerView extends LinearLayout {
             setClickable(true);
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override
-                public void onInitializeAccessibilityNodeInfo(
-                        View host, AccessibilityNodeInfo info) {
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     info.setClassName(SeekBar.class.getName());
                     info.setScrollable(true);
@@ -770,13 +733,8 @@ final class LocketHsvColorPickerView extends LinearLayout {
             float top = (h - trackHeight) * 0.5f;
             float bottom = top + trackHeight;
             trackRect.set(left, top, right, bottom);
-            trackPaint.setShader(new LinearGradient(
-                    left, top,
-                    right, top,
-                    HUE_SPECTRUM_COLORS,
-                    null,
-                    Shader.TileMode.CLAMP
-            ));
+            trackPaint.setShader(
+                    new LinearGradient(left, top, right, top, HUE_SPECTRUM_COLORS, null, Shader.TileMode.CLAMP));
         }
 
         @Override

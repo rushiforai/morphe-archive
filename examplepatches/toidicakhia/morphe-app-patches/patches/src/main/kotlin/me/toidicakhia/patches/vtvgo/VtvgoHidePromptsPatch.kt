@@ -17,15 +17,13 @@ private const val VIDEO_QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo
 val vtvgoHideUpgradePromptsPatch = bytecodePatch(
     name = "Hide upgrade prompts",
     description = "Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged.",
-    default = true
+    default = true,
 ) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     execute {
-        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $VIDEO_QUALITY_CONTROL_CLASS->installDismissal(Landroid/app/Activity;)V",
-        )
+        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {p0}, $VIDEO_QUALITY_CONTROL_CLASS->installDismissal(Landroid/app/Activity;)V")
     }
 }

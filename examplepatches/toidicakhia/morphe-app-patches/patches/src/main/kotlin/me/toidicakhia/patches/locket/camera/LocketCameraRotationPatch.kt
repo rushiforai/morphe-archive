@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketCameraRotationPatch = locketConfigTogglePatch(
     name = "Camera orientation rotation",
     description = "Rotates camera controls and captured photo orientation when holding the phone " +
-            "sideways while keeping the screen in portrait. Applies after restart.",
+        "sideways while keeping the screen in portrait. Applies after restart.",
     category = LocketCategories.CAMERA,
     markMethod = "markCameraRotationPatchApplied",
 )

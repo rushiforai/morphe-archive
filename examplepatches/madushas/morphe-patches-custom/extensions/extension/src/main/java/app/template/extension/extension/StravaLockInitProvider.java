@@ -5,6 +5,8 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 
+import app.template.extension.shared.settings.MorpheShortcut;
+
 /**
  * Installs the {@link StravaTouchLock} lifecycle callback at the earliest
  * possible moment. Content providers are created right after
@@ -17,6 +19,11 @@ public final class StravaLockInitProvider extends ContentProvider {
     public boolean onCreate() {
         try {
             StravaTouchLock.install(getContext());
+        } catch (Throwable ignored) {
+            // never break app startup
+        }
+        try {
+            MorpheShortcut.ensure(getContext(), StravaExtraSettingsActivity.class);
         } catch (Throwable ignored) {
             // never break app startup
         }

@@ -30,9 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.locket.LocketCameraConfigBuilderFingerprint
-import me.toidicakhia.patches.locket.LocketUseCaseCameraBindFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
+import me.toidicakhia.patches.locket.LocketUseCaseCameraBindFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
@@ -45,8 +45,8 @@ private const val CAMERA_CONTROLS =
 val locketMirrorFrontPatch = bytecodePatch(
     name = "Mirror front camera",
     description = "Mirrors the front camera preview and photo. Turn off to keep the " +
-            "unmirrored camera. Applies after restart.",
-    default = true
+        "unmirrored camera. Applies after restart.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -63,9 +63,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             val body = method.instructions.toList()
             val bindIndex = body.indexOfFirst { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                instruction.opcode == Opcode.IPUT_OBJECT
-                        && reference?.definingClass == "Lx6g;"
-                        && reference.name == "o"
+                instruction.opcode == Opcode.IPUT_OBJECT && reference?.definingClass == "Lx6g;" && reference.name == "o"
             }
             if (bindIndex < 0) {
                 throw PatchException("Could not locate the bound camera state.")
@@ -74,7 +72,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             // 🐉 mirror-front-patch-facing-a91c
             addInstruction(
                 bindIndex + 1,
-                "invoke-static/range {v$cameraRegister .. v$cameraRegister}, $CAMERA_CONTROLS->onCameraBound(Ljava/lang/Object;)V"
+                "invoke-static/range {v$cameraRegister .. v$cameraRegister}, $CAMERA_CONTROLS->onCameraBound(Ljava/lang/Object;)V",
             )
         }
 
@@ -91,11 +89,10 @@ val locketMirrorFrontPatch = bytecodePatch(
                 }
                 val builderIndex = (configClassIndex downTo 1).firstOrNull { index ->
                     val instruction = body[index]
-                    val reference = (instruction as? ReferenceInstruction)?.reference
-                            as? FieldReference
-                    instruction.opcode == Opcode.IPUT_OBJECT
-                            && reference?.definingClass == "Lq08;"
-                            && reference.name == "b"
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                    instruction.opcode == Opcode.IPUT_OBJECT &&
+                        reference?.definingClass == "Lq08;" &&
+                        reference.name == "b"
                 } ?: throw PatchException("Could not locate the $configType config builder.")
                 val configRegister = (body[builderIndex] as TwoRegisterInstruction).registerA
                 insertions += (builderIndex + 1) to configRegister
@@ -103,7 +100,7 @@ val locketMirrorFrontPatch = bytecodePatch(
             for ((insertIndex, configRegister) in insertions.sortedByDescending { it.first }) {
                 addInstruction(
                     insertIndex,
-                    "invoke-static/range {v$configRegister .. v$configRegister}, $MIRROR->applyToConfig(Ljava/lang/Object;)V"
+                    "invoke-static/range {v$configRegister .. v$configRegister}, $MIRROR->applyToConfig(Ljava/lang/Object;)V",
                 )
             }
         }

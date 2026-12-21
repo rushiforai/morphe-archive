@@ -1,5 +1,8 @@
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -17,7 +20,8 @@ private const val MEASUREMENT_SDK = "Lcom/google/android/gms/measurement/api/App
 private const val FIREBASE_CRASHLYTICS = "Lcom/google/firebase/crashlytics/FirebaseCrashlytics;"
 private const val CRASHLYTICS_COLLECTION_KEY = "firebase_crashlytics_collection_enabled"
 private const val ANALYTICS_DEACTIVATED_KEY = "firebase_analytics_collection_deactivated"
-private const val PRO_STATUS = "Lcom/appgenix/bizcal/data/settings/SettingsHelper\$ProStatus;"
+private const val RATE_US_DIALOG = "Lcom/appgenix/bizcal/ui/dialogs/RateUsDialogFragment;"
+private const val PRO_STATUS ="Lcom/appgenix/bizcal/data/settings/SettingsHelper\$ProStatus;"
 private const val CONTEXT = "Landroid/content/Context;"
 private const val ACTIVITY = "Landroid/app/Activity;"
 private const val STRING = "Ljava/lang/String;"
@@ -28,7 +32,7 @@ class BusinessCalendarSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Business Calendar patches disable ads and telemetry and unlock Pro`() {
+    fun `Business Calendar patches disable ads, telemetry and the rating prompt and unlock Pro`() {
         val root = repoRoot()
         val apk = File(root, "apks/bizcal/base.apk")
 
@@ -41,7 +45,7 @@ class BusinessCalendarSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.56.0",
-            patchNames = setOf("Disable ads", "Disable telemetry", "Unlock Pro"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Unlock Pro", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
@@ -161,6 +165,26 @@ class BusinessCalendarSmokeTest {
         val proStatus = classOf(PRO_STATUS)
         for (name in listOf("getCompleteProStatus", "getForceProStatus")) {
             assertForcedBoolean(proStatus.method(name, listOf(CONTEXT)), expected = true, label = "ProStatus.$name(Context)")
+        }
+
+        // --- Disable rating prompts ---
+
+        // The automatic "Rate us" dialog's store gate (stock: a constant true) now answers false, and
+        // RateUsDialogFragment.showDialog(Activity) still returns at once on it.
+        assertForcedBoolean(storeUtil.method("showRateUsDialog", emptyList()), expected = false, label = "StoreUtil.showRateUsDialog()")
+        val rateUsGate = classOf(RATE_US_DIALOG).method("showDialog", listOf(ACTIVITY)).instructions()
+        val gateCall = rateUsGate.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.definingClass == STORE_UTIL && ref.name == "showRateUsDialog"
+            } == true
+        }
+        check(gateCall >= 0) { "RateUsDialogFragment.showDialog(Activity) no longer calls StoreUtil.showRateUsDialog()" }
+        check(rateUsGate[gateCall + 1].opcode == Opcode.MOVE_RESULT && rateUsGate[gateCall + 2].opcode == Opcode.IF_NEZ) {
+            "RateUsDialogFragment.showDialog(Activity) no longer branches on showRateUsDialog(): " +
+                rateUsGate.drop(gateCall).take(4).map { it.opcode }
+        }
+        check((rateUsGate[gateCall + 1] as OneRegisterInstruction).registerA == (rateUsGate[gateCall + 2] as OneRegisterInstruction).registerA) {
+            "RateUsDialogFragment.showDialog(Activity) branches on a different register than the gate result"
         }
     }
 }

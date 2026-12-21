@@ -83,9 +83,20 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
     private long lastTapTargetCheckUptimeMs;
     private boolean running;
     private float styledArtistSizePx;
+    private final boolean artworkOverlay;
+    private boolean artworkOverlayVisible;
 
     public PlayerLiveLyricsView(Context context, @Nullable AttributeSet attrs) {
+        this(context, attrs, false);
+    }
+
+    public static PlayerLiveLyricsView forArtworkOverlay(Context context) {
+        return new PlayerLiveLyricsView(context, null, true);
+    }
+
+    private PlayerLiveLyricsView(Context context, @Nullable AttributeSet attrs, boolean artworkOverlay) {
         super(context, attrs);
+        this.artworkOverlay = artworkOverlay;
         setOrientation(VERTICAL);
         setVisibility(GONE);
         setPadding(0, Dim.dp4, 0, Dim.dp2);
@@ -116,19 +127,23 @@ public final class PlayerLiveLyricsView extends LinearLayout implements LyricsMa
 
     /** A command becoming available need not wait for the strip's next periodic view lookup. */
     public static void refreshTapTargets() {
-        if (isFeatureOn()) {
-            Utils.runOnMainThreadNowOrLater(() -> {
-                for (PlayerLiveLyricsView view : VIEWS) {
-                    if (view.isShown()) {
-                        view.updateTapTarget(true);
-                    }
-                }
-            });
-        }
+        if (!Settings.LYRICS_ENABLED.get()) return;
+        Utils.runOnMainThreadNowOrLater(() -> {
+            for (PlayerLiveLyricsView view : VIEWS) {
+                if (view.isFeatureOn() && view.isShown()) view.updateTapTarget(true);
+            }
+        });
     }
 
-    private static boolean isFeatureOn() {
-        return Settings.LYRICS_ENABLED.get() && Settings.LYRICS_PLAYER_LIVE.get();
+    public void setArtworkOverlayVisible(boolean visible) {
+        if (artworkOverlayVisible == visible) return;
+        artworkOverlayVisible = visible;
+        applyFeatureState();
+    }
+
+    private boolean isFeatureOn() {
+        return Settings.LYRICS_ENABLED.get()
+                && (artworkOverlay ? artworkOverlayVisible : Settings.LYRICS_PLAYER_LIVE.get());
     }
 
     private TextView createRow() {

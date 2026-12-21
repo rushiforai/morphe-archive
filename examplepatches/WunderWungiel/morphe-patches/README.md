@@ -9,13 +9,15 @@ Personal-use [Morphe](https://morphe.software) patches for apps I use.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.7.3](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.7.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.9.0](https://github.com/WunderWungiel/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**6 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.15.2` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
-| 2 | [**SAFE Intercom**](PATCHES.md#safe-intercom-plsafeintercom) | 1 | `2.0.0.6528` | [`pl.safe.intercom`](https://play.google.com/store/apps/details?id=pl.safe.intercom) |
-| 3 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.20.0` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
+| 1 | [**eduVULCAN**](PATCHES.md#eduvulcan-pleduvulcanhebece) | 2 | `26.09.01 (G)` | [`pl.edu.vulcan.hebe.ce`](https://play.google.com/store/apps/details?id=pl.edu.vulcan.hebe.ce) |
+| 2 | [**Fruit Ninja Classic**](PATCHES.md#fruit-ninja-classic-comhalfbrickfruitninja) | 1 | `2.4.6` | [`com.halfbrick.fruitninja`](https://play.google.com/store/apps/details?id=com.halfbrick.fruitninja) |
+| 3 | [**Habit Tracker - Flame**](PATCHES.md#habit-tracker---flame-comaurastreaktracker) | 1 | `1.16.2` | [`com.aura.streaktracker`](https://play.google.com/store/apps/details?id=com.aura.streaktracker) |
+| 4 | [**SAFE Intercom**](PATCHES.md#safe-intercom-plsafeintercom) | 1 | `2.0.0.6528` | [`pl.safe.intercom`](https://play.google.com/store/apps/details?id=pl.safe.intercom) |
+| 5 | [**StepsApp**](PATCHES.md#stepsapp-comstepsappgmbhstepsapp) | 1 | `6.20.0` | [`com.stepsappgmbh.stepsapp`](https://play.google.com/store/apps/details?id=com.stepsappgmbh.stepsapp) |
 <!-- PATCHES_END -->
 
 ## Install
@@ -36,15 +38,25 @@ Requirements: JDK **27**, Bash, curl and sha256sum. The first build downloads de
 
 The Desktop/Manager bundle is written to `patches/build/libs/morphe-patches-<version>.mpp`. Run `./gradlew generatePatchesList` to build the bundle and generate the catalog from it.
 
+## eduVULCAN saved login
+
+**Load messages from the web portal** needs your eduVULCAN portal login, because the portal session expires overnight. The app asks for it when Messages first needs it.
+
+- **Storage:** the login and the Messages cookies are stored per account in the app's private data, encrypted with a non-exportable Android Keystore key. There is no unencrypted fallback. This does not protect against a compromised or rooted device.
+- **Use:** the password is sent only to `https://eduvulcan.pl`, when the session has expired. Automatic logins stop after a rejected password, after three unexplained failures, or when the portal asks for 2FA, consent or a password change.
+- **Removal:** long-press the app icon, choose **Logowanie Wiadomości**, then **Usuń i wyłącz**. Logging out, removing the account or clearing the app's data also deletes it.
+
 ## Development
 
-Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/` and `safeintercom/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/` and `patches/src/safeintercomRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
+Sources use the `io.github.wunderwungiel.patches` namespace. Under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`, `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/` and `fruitninja/` own their app-specific patches and compatibility data, `shared/native/` owns the native patch engine and primitives, and `util/` contains catalog generation. Tests mirror these packages. Injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/` and `patches/src/eduvulcanRuntime/java/` under the same namespace. App packages depend on shared code rather than importing another app's implementation.
 
 - [Release automation and sources](docs/releases.md)
 - [Adding support for another app build](docs/updating-app-support.md)
 - [StepsApp analysis and validation](docs/stepsapp-analysis.md)
 - [Flame analysis and validation](docs/flame-analysis.md)
 - [SAFE Intercom analysis and validation](docs/safe-intercom-analysis.md)
+- [eduVULCAN analysis and validation](docs/eduvulcan-analysis.md)
+- [Fruit Ninja Classic analysis and validation](docs/fruitninja-analysis.md)
 
 Keep app archives and signed outputs outside the repository. Private signing material belongs in ignored `.local/signing/`; preserve both the keystore and its password.
 

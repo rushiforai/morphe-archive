@@ -18,6 +18,7 @@ reviews:
       - "^dev$"
     drafts: false
   path_instructions:
+    # BEGIN SHARED: coderabbit-generic source=DevNotes/_shared/coderabbit/coderabbit-generic.yaml
     - path: "**"
       instructions: |
         - Hunt for real bugs first: logic errors, off-by-one errors, null and
@@ -35,7 +36,8 @@ reviews:
           codebase already has, and new code that should have been placed in
           or use an existing module instead.
         - When suggesting a fix, show the smallest concrete change that
-          resolves the finding.
+          resolves the issue.
+    # END SHARED: coderabbit-generic
     - path: "patches/src/main/kotlin/**"
       instructions: |
         - Fingerprints must be structural anchors (return type, parameter

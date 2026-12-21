@@ -24,6 +24,7 @@
  * package renamed; the patch-time preference stubs replaced by one preferences file of the app
  * (heval_navigation_bar), defaults tied to GlassConfig, icons and translated strings removed.
  * 2026-12-18: the Height slider starts at 60% (for the bar without labels).
+ * 2026-12-19: positions are the stored values; Width goes below 0 towards the compact bar.
  */
 package app.template.extension.fotmob.glass;
 
@@ -46,8 +47,11 @@ enum FloatingBarSetting implements SliderSetting {
     HEIGHT("height", "Height", "Sets the bar height; only with labels off can it go below the app's own bar",
             GlassConfig.HEIGHT_PERCENT - 60, 0, 100, 60),
 
-    WIDTH("width", "Width", "Sets the bar width, from the narrowest fit for its buttons to the full width",
-            GlassConfig.WIDTH_STEP, 0, GlassConfig.WIDTH_STEPS, 0),
+    // Below 0 (added 2026-12-19, #279) the tabs get narrower than their natural fit, down to the
+    // compact bar the search button uses; long labels then shorten. Positions are the stored values,
+    // so saved presets keep their meaning.
+    WIDTH("width", "Width", "Sets the bar width; below 0% the buttons get compact and long labels shorten",
+            GlassConfig.WIDTH_STEP, -GlassConfig.WIDTH_NARROW_STEPS, GlassConfig.WIDTH_STEPS, 0),
 
     BUTTON_SPACING("spacing", "Button spacing", "Sets the space each button takes. Auto fills the width",
             GlassConfig.BUTTON_SPACING_DP, 0, 96, 0),
@@ -111,9 +115,9 @@ enum FloatingBarSetting implements SliderSetting {
         return KEY_PREFIX + this.suffix;
     }
 
-    /** The value the bar uses: percent for HEIGHT and EDGE, a 0..50 step for WIDTH, dp otherwise. */
+    /** The value the bar uses: percent for HEIGHT and EDGE, a -25..50 step for WIDTH, dp otherwise. */
     int value(Context context) {
-        return read(context) + this.min + this.offset;
+        return read(context) + this.offset;
     }
 
     @Override
@@ -128,12 +132,17 @@ enum FloatingBarSetting implements SliderSetting {
 
     @Override
     public int max() {
-        return this.max - this.min;
+        return this.max;
+    }
+
+    @Override
+    public int min() {
+        return this.min;
     }
 
     @Override
     public int defaultValue() {
-        return this.defaultValue - this.min;
+        return this.defaultValue;
     }
 
     @Override
@@ -143,7 +152,7 @@ enum FloatingBarSetting implements SliderSetting {
             return defaultValue();
         }
         try {
-            return Math.max(this.min, Math.min(this.max, preferences.getInt(key(), this.defaultValue))) - this.min;
+            return Math.max(this.min, Math.min(this.max, preferences.getInt(key(), this.defaultValue)));
         } catch (ClassCastException wrongType) {
             return defaultValue();
         }
@@ -153,14 +162,14 @@ enum FloatingBarSetting implements SliderSetting {
     public void write(Context context, int value) {
         final SharedPreferences preferences = preferences(context);
         if (preferences != null) {
-            final int clamped = Math.max(0, Math.min(max(), value));
-            preferences.edit().putInt(key(), clamped + this.min).commit(); // committed: "Restart now" exits the process right away
+            final int clamped = Math.max(this.min, Math.min(this.max, value));
+            preferences.edit().putInt(key(), clamped).commit(); // committed: "Restart now" exits the process right away
         }
     }
 
     @Override
     public String label(int value) {
-        final int shown = value + this.min + this.offset;
+        final int shown = value + this.offset;
         switch (this) {
             case HEIGHT:
             case EDGE:
@@ -185,8 +194,9 @@ enum FloatingBarSetting implements SliderSetting {
         return Arrays.asList(HEIGHT, WIDTH, BUTTON_SPACING, BOTTOM_MARGIN);
     }
 
+    /** Width label: 0..max is 0..100%, min..0 is -100..0% (towards the compact bar). */
     float fractionOfRange(int value) {
-        return value / (float) max();
+        return (value < 0) ? value / (float) -this.min : value / (float) this.max;
     }
 
 }

@@ -26,6 +26,17 @@ public final class Tweaks {
     static volatile boolean homeLandscape;
     static volatile boolean drawUnderCutout;
     static volatile boolean hideContentWarnings;
+    static volatile boolean topSwipeGuard;
+    static volatile boolean classicHome;
+    static volatile boolean removeLiveTab;
+    static volatile boolean hideSidebar;
+    static volatile boolean largeCards;
+    static volatile boolean liveColumns;
+    static volatile boolean compactHome;
+    static volatile boolean sortViewers;
+
+    /** The Twitch activity on screen, for code that is called without one. */
+    static volatile java.lang.ref.WeakReference<Activity> current = new java.lang.ref.WeakReference<>(null);
 
     private static boolean installed;
     private static final WeakHashMap<Activity, Watcher> WATCHERS = new WeakHashMap<>();
@@ -59,11 +70,53 @@ public final class Tweaks {
         hideContentWarnings = true;
     }
 
+    /** Injection point. */
+    public static void enableTopSwipeGuard() {
+        topSwipeGuard = true;
+    }
+
+    /** Injection point. */
+    public static void enableClassicHome() {
+        classicHome = true;
+    }
+
+    /** Injection point. */
+    public static void enableRemoveLiveTab() {
+        removeLiveTab = true;
+    }
+
+    /** Injection point. */
+    public static void enableHideSidebar() {
+        hideSidebar = true;
+    }
+
+    /** Injection point. */
+    public static void enableLargeCards() {
+        largeCards = true;
+    }
+
+    /** Injection point. */
+    public static void enableLiveColumns() {
+        liveColumns = true;
+    }
+
+    /** Injection point. */
+    public static void enableSortViewers() {
+        sortViewers = true;
+    }
+
+    /** Injection point. */
+    public static void enableCompactHome() {
+        compactHome = true;
+    }
+
     /** Injection point: start of TwitchApplication.onCreate. */
     public static void install(Application application) {
         try {
             if (installed || application == null) return;
             installed = true;
+            Settings.load(application);
+            Diagnostics.recordCrashes(application);
             application.registerActivityLifecycleCallbacks(new Callbacks());
         } catch (Throwable t) {
             Log.w(TAG, "install failed", t);
@@ -84,44 +137,79 @@ public final class Tweaks {
     private static void watch(Activity activity) {
         try {
             if (!activity.getClass().getName().startsWith("tv.twitch")) return;
+            current = new java.lang.ref.WeakReference<>(activity);
             if (homeLandscape) HomeOrientation.release(activity);
+            TopSwipeGuard.install(activity);
             if (drawUnderCutout) Cutout.apply(activity);
-            if (!blackSideBars && !hideChatModePopup && !hideContentWarnings) return;
+            if (!blackSideBars && !hideChatModePopup && !hideContentWarnings && !compactHome && !classicHome) return;
             if (WATCHERS.containsKey(activity) || activity.getWindow() == null) return;
             View decor = activity.getWindow().getDecorView();
             Watcher watcher = new Watcher(activity, decor);
             WATCHERS.put(activity, watcher);
             decor.getViewTreeObserver().addOnGlobalLayoutListener(watcher);
+            decor.getViewTreeObserver().addOnPreDrawListener(watcher);
             decor.addOnAttachStateChangeListener(watcher);
         } catch (Throwable t) {
             Log.w(TAG, "watch failed", t);
         }
     }
 
-    private static final class Watcher implements ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener {
+    private static final class Watcher implements ViewTreeObserver.OnGlobalLayoutListener,
+            ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
         private final Activity activity;
         private final View decor;
         private final SideBars sideBars;
         private final ViewPass views;
-        private boolean failed;
+        private final HomeChrome chrome;
+        // Each feature fails on its own: an error in one must not switch the others off.
+        private boolean viewsFailed, sideBarsFailed, chromeFailed;
+        private int redone;
 
         Watcher(Activity activity, View decor) {
             this.activity = activity;
             this.decor = decor;
             sideBars = blackSideBars ? new SideBars(activity, decor) : null;
             views = hideChatModePopup || hideContentWarnings ? new ViewPass(activity, decor) : null;
+            chrome = (compactHome || classicHome) && activity.getClass().getName().endsWith("LandingActivity")
+                    ? new HomeChrome(activity, decor) : null;
         }
 
         @Override
         public void onGlobalLayout() {
-            if (failed) return;
-            try {
-                if (views != null) views.pass();
-                if (sideBars != null) sideBars.update();
-            } catch (Throwable t) {
-                failed = true;
-                Log.w(TAG, "layout pass failed, features off for this screen", t);
+            if (views != null && !viewsFailed) {
+                try {
+                    views.pass();
+                } catch (Throwable t) {
+                    viewsFailed = true;
+                    Diagnostics.error("hiding views", t);
+                }
             }
+            if (sideBars != null && !sideBarsFailed) {
+                try {
+                    sideBars.update();
+                } catch (Throwable t) {
+                    sideBarsFailed = true;
+                    Diagnostics.error("side bars", t);
+                }
+            }
+        }
+
+        /**
+         * Before each frame: the compact home takes away what Twitch has shown again. If it had to,
+         * this frame is not drawn and the window is laid out once more, so the change is never seen.
+         * A frame is always drawn after a few in a row, in case something else keeps undoing it.
+         */
+        @Override
+        public boolean onPreDraw() {
+            if (chromeFailed || chrome == null) return true;
+            try {
+                if (chrome.pass() && ++redone <= 4) return false;
+            } catch (Throwable t) {
+                chromeFailed = true;
+                Diagnostics.error("compact home", t);
+            }
+            redone = 0;
+            return true;
         }
 
         /** A view's observer is merged into the window's when it attaches; listen again to be sure. */
@@ -130,6 +218,8 @@ public final class Tweaks {
             ViewTreeObserver observer = decor.getViewTreeObserver();
             observer.removeOnGlobalLayoutListener(this);
             observer.addOnGlobalLayoutListener(this);
+            observer.removeOnPreDrawListener(this);
+            observer.addOnPreDrawListener(this);
         }
 
         @Override

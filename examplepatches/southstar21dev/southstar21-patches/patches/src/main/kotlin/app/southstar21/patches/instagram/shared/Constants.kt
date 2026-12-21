@@ -15,12 +15,12 @@ object Constants {
             // Hooks target unobfuscated lifecycle methods, so newer versions
             // will probably work too, but only these are verified.
             AppTarget(
-                version = "457.0.0.55.73"
+                version = "459.0.0.47.68",
             ),
             AppTarget(
                 version = null,
-                isExperimental = true
-            )
-        )
+                isExperimental = true,
+            ),
+        ),
     )
 }

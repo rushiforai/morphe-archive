@@ -1,5 +1,7 @@
 package app.template.patches.runna.shared
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -34,7 +36,7 @@ val runnaBrandingPatch = resourcePatch(
     execute {
         val chosen = appName?.trim().orEmpty()
         if (chosen.isEmpty()) {
-            println("Branding: runnaAppName empty — keeping the original label")
+            patchLog("Branding: runnaAppName empty — keeping the original label")
             return@execute
         }
         var renamed = false
@@ -52,6 +54,6 @@ val runnaBrandingPatch = resourcePatch(
         if (!renamed) {
             throw PatchException("Branding: app_name string not found — re-audit res/values/strings.xml")
         }
-        println("Branding: app_name -> \"$chosen\"")
+        patchLog("Branding: app_name -> \"$chosen\"")
     }
 }

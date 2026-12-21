@@ -25,7 +25,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.widget.Toast;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
@@ -78,11 +77,9 @@ public final class LocketHistoryEmptyState {
 
     // Cached font bundle and UI-thread scratch draw primitives (zero per-frame allocs at 120fps).
     private static volatile TypefaceBundle cachedTypefaces;
-    private static final ThreadLocal<DrawScratch> DRAW_SCRATCH =
-            ThreadLocal.withInitial(DrawScratch::new);
+    private static final ThreadLocal<DrawScratch> DRAW_SCRATCH = ThreadLocal.withInitial(DrawScratch::new);
 
-    private LocketHistoryEmptyState() {
-    }
+    private LocketHistoryEmptyState() {}
 
     // -------------------------------------------------------------------------
     // Pure-JVM deterministic layout, copy, and wrapping helpers
@@ -126,13 +123,8 @@ public final class LocketHistoryEmptyState {
         public final String primaryCtaLabel;
         public final String secondaryCtaLabel;
 
-        public EmptyStateCopy(
-                boolean showBookmarkEmblem,
-                String headline,
-                String subtitle,
-                String primaryCtaLabel,
-                String secondaryCtaLabel
-        ) {
+        public EmptyStateCopy(boolean showBookmarkEmblem, String headline, String subtitle,
+                String primaryCtaLabel, String secondaryCtaLabel) {
             this.showBookmarkEmblem = showBookmarkEmblem;
             this.headline = headline;
             this.subtitle = subtitle;
@@ -149,12 +141,8 @@ public final class LocketHistoryEmptyState {
      * Pure-JVM helper resolving headline, subtitle, emblem icon, and conditional Vault CTA copy
      * for the native Compose History filter-empty state.
      */
-    public static EmptyStateCopy resolveEmptyStateCopy(
-            boolean bmMode,
-            boolean searchActive,
-            String query,
-            int vaultCount
-    ) {
+    public static EmptyStateCopy resolveEmptyStateCopy(boolean bmMode, boolean searchActive,
+            String query, int vaultCount) {
         boolean bookmarksOnly = bmMode && !searchActive;
         String headline = bookmarksOnly ? "No bookmarked moments" : "No matching moments";
         String subtitle;
@@ -169,13 +157,7 @@ public final class LocketHistoryEmptyState {
             }
         }
         String secondaryCta = (bmMode && vaultCount > 0) ? "Open Bookmarks Vault" : null;
-        return new EmptyStateCopy(
-                bookmarksOnly,
-                headline,
-                subtitle,
-                "Show all moments",
-                secondaryCta
-        );
+        return new EmptyStateCopy(bookmarksOnly, headline, subtitle, "Show all moments", secondaryCta);
     }
 
     /**
@@ -193,7 +175,11 @@ public final class LocketHistoryEmptyState {
         if (maxChars == 1) {
             return "\u2026";
         }
-        String prefix = trimmed.substring(0, maxChars - 1).trim();
+        int cut = maxChars - 1;
+        if (cut > 0 && cut < trimmed.length() && Character.isHighSurrogate(trimmed.charAt(cut - 1))) {
+            cut--;
+        }
+        String prefix = trimmed.substring(0, cut).trim();
         return prefix + "\u2026";
     }
 
@@ -206,20 +192,15 @@ public final class LocketHistoryEmptyState {
      * Pure-JVM word wrapper returning at most {@code maxLines} lines, ellipsizing the final line
      * (including single-line inputs when {@code maxLines <= 1}) if content exceeds {@code maxWidthPx}.
      */
-    static String[] wrapTextLines(
-            String text,
-            float maxWidthPx,
-            TextWidthMeasurer measurer,
-            int maxLines
-    ) {
+    static String[] wrapTextLines(String text, float maxWidthPx, TextWidthMeasurer measurer, int maxLines) {
         if (text == null || text.isEmpty()) {
-            return new String[]{""};
+            return new String[] {""};
         }
         if (maxWidthPx <= 0f || measurer == null || measurer.measure(text) <= maxWidthPx) {
-            return new String[]{text};
+            return new String[] {text};
         }
         if (maxLines <= 1) {
-            return new String[]{ellipsizeToWidth(text, maxWidthPx, measurer)};
+            return new String[] {ellipsizeToWidth(text, maxWidthPx, measurer)};
         }
 
         String[] words = text.split("\\s+");
@@ -268,11 +249,7 @@ public final class LocketHistoryEmptyState {
         return out;
     }
 
-    static String ellipsizeToWidth(
-            String text,
-            float maxWidthPx,
-            TextWidthMeasurer measurer
-    ) {
+    static String ellipsizeToWidth(String text, float maxWidthPx, TextWidthMeasurer measurer) {
         if (text == null || text.isEmpty()) {
             return "";
         }
@@ -282,13 +259,18 @@ public final class LocketHistoryEmptyState {
         }
         int end = text.length();
         while (end > 1) {
-            String candidate = text.substring(0, end).trim() + ellipsis;
+            int safeEnd = end;
+            if (safeEnd < text.length() && Character.isHighSurrogate(text.charAt(safeEnd - 1))) {
+                safeEnd--;
+            }
+            String candidate = text.substring(0, safeEnd).trim() + ellipsis;
             if (measurer.measure(candidate) <= maxWidthPx) {
                 return candidate;
             }
-            end--;
+            end = safeEnd - 1;
         }
-        return text.substring(0, 1) + ellipsis;
+        int firstEnd = Character.isHighSurrogate(text.charAt(0)) && text.length() >= 2 ? 2 : 1;
+        return text.substring(0, firstEnd) + ellipsis;
     }
 
     // -------------------------------------------------------------------------
@@ -326,37 +308,23 @@ public final class LocketHistoryEmptyState {
 
             measureScratch.textPaint.setTypeface(fonts.bold);
             measureScratch.textPaint.setTextSize(EMPTY_HEADLINE_SP * effectiveSpScale);
-            final String fittedHeadline = wrapTextLines(
-                    copy.headline,
-                    contentWidthPx,
-                    measureScratch.textPaint::measureText,
-                    1
-            )[0];
+            final String fittedHeadline =
+                    wrapTextLines(copy.headline, contentWidthPx, measureScratch.textPaint::measureText, 1)[0];
 
             measureScratch.textPaint.setTypeface(fonts.regular);
             measureScratch.textPaint.setTextSize(EMPTY_SUBTITLE_SP * effectiveSpScale);
-            final String[] subtitleLines = wrapTextLines(
-                    copy.subtitle,
-                    contentWidthPx,
-                    measureScratch.textPaint::measureText,
-                    2
-            );
+            final String[] subtitleLines =
+                    wrapTextLines(copy.subtitle, contentWidthPx, measureScratch.textPaint::measureText, 2);
 
             float minCtaW = Math.min(contentWidthDp, EMPTY_CTA_MIN_WIDTH_DP);
 
             measureScratch.textPaint.setTypeface(fonts.semiBold);
             measureScratch.textPaint.setTextSize(EMPTY_PRIMARY_CTA_SP * effectiveSpScale);
             float primaryTextW = measureScratch.textPaint.measureText(copy.primaryCtaLabel) / d;
-            float primaryCtaW = Math.max(
-                    minCtaW,
-                    Math.min(contentWidthDp, primaryTextW + EMPTY_PRIMARY_CTA_PAD_H_TOTAL_DP)
-            );
-            final String fittedPrimaryLabel = wrapTextLines(
-                    copy.primaryCtaLabel,
-                    Math.max(40f, primaryCtaW - 16f) * d,
-                    measureScratch.textPaint::measureText,
-                    1
-            )[0];
+            float primaryCtaW =
+                    Math.max(minCtaW, Math.min(contentWidthDp, primaryTextW + EMPTY_PRIMARY_CTA_PAD_H_TOTAL_DP));
+            final String fittedPrimaryLabel = wrapTextLines(copy.primaryCtaLabel, Math.max(40f, primaryCtaW - 16f) * d,
+                    measureScratch.textPaint::measureText, 1)[0];
 
             final boolean showSecondary = copy.hasSecondaryCta();
             float secondaryCtaW = 0f;
@@ -365,16 +333,10 @@ public final class LocketHistoryEmptyState {
                 measureScratch.textPaint.setTypeface(fonts.semiBold);
                 measureScratch.textPaint.setTextSize(EMPTY_SECONDARY_CTA_SP * effectiveSpScale);
                 float secondaryTextW = measureScratch.textPaint.measureText(copy.secondaryCtaLabel) / d;
-                secondaryCtaW = Math.max(
-                        minCtaW,
-                        Math.min(contentWidthDp, secondaryTextW + EMPTY_SECONDARY_CTA_PAD_H_TOTAL_DP)
-                );
-                fittedSecondaryLabel = wrapTextLines(
-                        copy.secondaryCtaLabel,
-                        Math.max(40f, secondaryCtaW - 16f) * d,
-                        measureScratch.textPaint::measureText,
-                        1
-                )[0];
+                secondaryCtaW = Math.max(minCtaW,
+                        Math.min(contentWidthDp, secondaryTextW + EMPTY_SECONDARY_CTA_PAD_H_TOTAL_DP));
+                fittedSecondaryLabel = wrapTextLines(copy.secondaryCtaLabel, Math.max(40f, secondaryCtaW - 16f) * d,
+                        measureScratch.textPaint::measureText, 1)[0];
             }
 
             final float headlineHDp = EMPTY_HEADLINE_HEIGHT_DP * fontScale;
@@ -387,9 +349,7 @@ public final class LocketHistoryEmptyState {
             float primaryTop = headerBlockH + EMPTY_CTA_TOP_GAP_DP;
             float primaryBottom = primaryTop + EMPTY_PRIMARY_CTA_HEIGHT_DP;
             float secondaryTop = primaryBottom + EMPTY_SECONDARY_CTA_GAP_DP;
-            float totalH = showSecondary
-                    ? (secondaryTop + EMPTY_SECONDARY_CTA_HEIGHT_DP)
-                    : primaryBottom;
+            float totalH = showSecondary ? (secondaryTop + EMPTY_SECONDARY_CTA_HEIGHT_DP) : primaryBottom;
 
             float stackTopDy = -EMPTY_VERTICAL_LIFT_DP - (totalH * 0.5f);
             float headerDy = stackTopDy + (headerBlockH * 0.5f);
@@ -399,8 +359,10 @@ public final class LocketHistoryEmptyState {
             final float finalSecondaryW = secondaryCtaW;
             final String finalSecondaryLabel = fittedSecondaryLabel;
 
-            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_CONTENT, () ->
-                    emitEmptyStateContent(
+            LocketComposeBridge.composeGroup(
+                    composer,
+                    GROUP_HISTORY_EMPTY_CONTENT,
+                    () -> emitEmptyStateContent(
                             composer,
                             boxScope,
                             headerDy,
@@ -412,12 +374,12 @@ public final class LocketHistoryEmptyState {
                             fittedHeadline,
                             subtitleLines,
                             fonts,
-                            effectiveSpScale
-                    )
-            );
+                            effectiveSpScale));
 
-            LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_PRIMARY_CTA, () ->
-                    emitEmptyStateCta(
+            LocketComposeBridge.composeGroup(
+                    composer,
+                    GROUP_HISTORY_EMPTY_PRIMARY_CTA,
+                    () -> emitEmptyStateCta(
                             composer,
                             boxScope,
                             primaryDy,
@@ -430,27 +392,13 @@ public final class LocketHistoryEmptyState {
                             fittedPrimaryLabel,
                             fonts.semiBold,
                             effectiveSpScale,
-                            LocketHistoryEmptyState::onClearFiltersTap
-                    )
-            );
+                            LocketHistoryEmptyState::onClearFiltersTap));
 
             LocketComposeBridge.composeGroup(composer, GROUP_HISTORY_EMPTY_SECONDARY_CTA, () -> {
                 if (showSecondary) {
-                    emitEmptyStateCta(
-                            composer,
-                            boxScope,
-                            secondaryDy,
-                            finalSecondaryW,
-                            EMPTY_SECONDARY_CTA_HEIGHT_DP,
-                            EMPTY_SECONDARY_CTA_RADIUS_DP,
-                            0,
-                            COLOR_GOLD,
-                            EMPTY_SECONDARY_CTA_SP,
-                            finalSecondaryLabel,
-                            fonts.semiBold,
-                            effectiveSpScale,
-                            LocketHistoryEmptyState::onOpenBookmarksVaultTap
-                    );
+                    emitEmptyStateCta(composer, boxScope, secondaryDy, finalSecondaryW, EMPTY_SECONDARY_CTA_HEIGHT_DP,
+                            EMPTY_SECONDARY_CTA_RADIUS_DP, 0, COLOR_GOLD, EMPTY_SECONDARY_CTA_SP, finalSecondaryLabel,
+                            fonts.semiBold, effectiveSpScale, LocketHistoryEmptyState::onOpenBookmarksVaultTap);
                 }
             });
         });
@@ -460,20 +408,9 @@ public final class LocketHistoryEmptyState {
     // Native Compose element emitters (120fps RenderNode drawBehind)
     // -------------------------------------------------------------------------
 
-    private static void emitEmptyStateContent(
-            Object composer,
-            Object boxScope,
-            float dyFromCenterDp,
-            float widthDp,
-            float heightDp,
-            float headlineHeightDp,
-            float subtitleLineHeightDp,
-            boolean showBookmarkEmblem,
-            String headline,
-            String[] subtitleLines,
-            TypefaceBundle fonts,
-            float scaledD
-    ) {
+    private static void emitEmptyStateContent(Object composer, Object boxScope, float dyFromCenterDp, float widthDp,
+            float heightDp, float headlineHeightDp, float subtitleLineHeightDp, boolean showBookmarkEmblem,
+            String headline, String[] subtitleLines, TypefaceBundle fonts, float scaledD) {
         Object mod = LocketComposeBridge.modifierCompanion();
         Object center = LocketComposeBridge.alignmentCenter();
         if (mod == null || center == null) {
@@ -528,20 +465,13 @@ public final class LocketHistoryEmptyState {
                 canvas.drawCircle(gcx, gcy, r, strokePaint);
                 float start = r * 0.72f;
                 float handleEnd = 9.2f * d;
-                canvas.drawLine(
-                        gcx + start,
-                        gcy + start,
-                        cx + handleEnd,
-                        emblemCy + handleEnd,
-                        strokePaint
-                );
+                canvas.drawLine(gcx + start, gcy + start, cx + handleEnd, emblemCy + handleEnd, strokePaint);
             }
 
             float drawSpScale = scaledD > 0f ? scaledD : d;
 
             // 2. Headline (19sp Proxima Soft Bold, 0xF5FFFFFF, fitted to contentWidthPx)
-            float headlineCenterY = (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP
-                    + headlineHeightDp * 0.5f) * d;
+            float headlineCenterY = (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP + headlineHeightDp * 0.5f) * d;
             textPaint.setTypeface(fonts.bold);
             textPaint.setColor(COLOR_EMPTY_HEADLINE);
             textPaint.setTextSize(EMPTY_HEADLINE_SP * drawSpScale);
@@ -550,8 +480,8 @@ public final class LocketHistoryEmptyState {
             canvas.drawText(headline, cx, headBaseline, textPaint);
 
             // 3. Subtitle (13.5sp Proxima Soft Regular, 0x99FFFFFF, <=2 wrapped lines)
-            float subtitleTopPx = (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP
-                    + headlineHeightDp + EMPTY_HEADLINE_GAP_DP) * d;
+            float subtitleTopPx =
+                    (EMPTY_EMBLEM_SIZE_DP + EMPTY_EMBLEM_GAP_DP + headlineHeightDp + EMPTY_HEADLINE_GAP_DP) * d;
             float lineHeightPx = subtitleLineHeightDp * d;
             textPaint.setTypeface(fonts.regular);
             textPaint.setColor(COLOR_EMPTY_SUBTITLE);
@@ -559,32 +489,15 @@ public final class LocketHistoryEmptyState {
             Paint.FontMetrics subFm = textPaint.getFontMetrics();
             float subBaselineOffset = (lineHeightPx * 0.5f) - ((subFm.ascent + subFm.descent) * 0.5f);
             for (int i = 0; i < subtitleLines.length; i++) {
-                canvas.drawText(
-                        subtitleLines[i],
-                        cx,
-                        subtitleTopPx + i * lineHeightPx + subBaselineOffset,
-                        textPaint
-                );
+                canvas.drawText(subtitleLines[i], cx, subtitleTopPx + i * lineHeightPx + subBaselineOffset, textPaint);
             }
         });
         LocketComposeBridge.emitBox(mod, composer);
     }
 
-    private static void emitEmptyStateCta(
-            Object composer,
-            Object boxScope,
-            float dyFromCenterDp,
-            float widthDp,
-            float heightDp,
-            float radiusDp,
-            int bgColor,
-            int textColor,
-            float textSp,
-            String label,
-            Typeface typeface,
-            float scaledD,
-            Runnable onClick
-    ) {
+    private static void emitEmptyStateCta(Object composer, Object boxScope, float dyFromCenterDp, float widthDp,
+            float heightDp, float radiusDp, int bgColor, int textColor, float textSp, String label, Typeface typeface,
+            float scaledD, Runnable onClick) {
         Object mod = LocketComposeBridge.modifierCompanion();
         Object center = LocketComposeBridge.alignmentCenter();
         if (mod == null || center == null) {

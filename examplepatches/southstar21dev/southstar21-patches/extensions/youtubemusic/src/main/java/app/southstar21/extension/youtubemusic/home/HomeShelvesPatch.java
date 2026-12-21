@@ -1,6 +1,8 @@
 package app.southstar21.extension.youtubemusic.home;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,8 +20,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.youtubemusic.Pages;
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
-import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
+import app.southstar21.extension.youtubemusic.litho.LithoPaths;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
@@ -47,22 +51,38 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class HomeShelvesPatch {
-    private static final String HEADER = "music_shelf_header.eml";
-    private static final String SPEED_DIAL = "music_speed_dial_shelf.eml";
+    private static final String HEADER = LithoPaths.MUSIC_SHELF_HEADER;
+    private static final String SPEED_DIAL = LithoPaths.MUSIC_SPEED_DIAL_SHELF;
     /** What the names of the speed dial's parts start with. */
     private static final String SPEED_DIAL_PART = "music_speed_dial_shelf_";
     /** "Your downloads", which YouTube Music builds itself; its header and banner sit one level deeper. */
-    private static final String DOWNLOADS = "music_downloads_shelf.eml";
-    private static final String BANNER = "music_compact_banner.eml";
+    private static final String DOWNLOADS = LithoPaths.MUSIC_DOWNLOADS_SHELF;
+    private static final String BANNER = LithoPaths.MUSIC_COMPACT_BANNER;
     private static final byte[] SMART_DOWNLOADS_PROMO = "smart_downloads_promo".getBytes(StandardCharsets.ISO_8859_1);
     /** How far from a shelf's start or end its title may be. */
     private static final int TITLE_WINDOW = 2048;
 
-    private static Field pathField;
-    private static boolean pathFieldSearched;
+    /** Found on a Litho thread, read on others. */
+    private static volatile Field contextField;
+    private static volatile int playerPageId = -1;
+    private static volatile WeakReference<View> playerPage = new WeakReference<>(null);
+
+    /**
+     * What mayHide answered for the component this thread is building, for hide (called right
+     * after it on the same thread, also for components only another patch asked for).
+     */
+    private static final int NOT_ASKED = 0, ASKED_ELSEWHERE = 1, ASKED_ON_HOME = 2;
+    private static final ThreadLocal<int[]> ASKED = new ThreadLocal<int[]>() {
+        @Override
+        protected int[] initialValue() {
+            return new int[1];
+        }
+    };
 
     private static WeakReference<Activity> installedOn = new WeakReference<>(null);
     private static boolean layoutPending = true;
+    /** Frames skipped in a row (see onPreDraw): a few at most, so a fight can never freeze the app. */
+    private static int skippedFrames;
     private static int smartDownloadsId;
     /** The cards this collapsed, with their height, margins and visibility to give back. */
     private static final Map<View, int[]> collapsed = new WeakHashMap<>();
@@ -78,16 +98,22 @@ public final class HomeShelvesPatch {
     /**
      * Called by the patch for each component built, from Litho's threads. True asks for its data
      * ({@link #hide}): for a shelf's parts (one of them is its header, to note the title), and
-     * for top components while something is hidden.
+     * for top components while something is hidden. Titles are noted and hidden on Home only:
+     * other pages (Search, an artist's) have shelves of their own, some with the same titles.
      */
-    public static boolean mayHide(Object context) {
+    public static boolean mayHide(Object context, Object componentContext) {
+        int[] state = ASKED.get();
+        state[0] = NOT_ASKED;
         try {
             if (!isIncluded()) return false;
-            CharSequence path = path(context);
+            CharSequence path = LithoPaths.path(context);
             if (!(path instanceof StringBuilder)) return false;
             StringBuilder builder = (StringBuilder) path;
             int length = builder.length();
-            if (length == 0) return Settings.hideSpeedDial() || !Settings.hiddenShelves().isEmpty();
+            if (length == 0) {
+                boolean titles = !Settings.hiddenShelves().isEmpty() && onHome(componentContext);
+                return ask(state, titles, titles || Settings.hideSpeedDial());
+            }
             // A header is one of a shelf's parts ("<shelf>|<hash>|CellType|"), or of a grid
             // shelf's inner part ("...|<shelf>_internal.eml-fe|<hash>|ContainerType|"). In Your
             // downloads, the header and the smart downloads banner are one level deeper
@@ -95,23 +121,43 @@ public final class HomeShelvesPatch {
             if (builder.lastIndexOf("Type|") != length - 5) return false;
             int bars = 0;
             for (int i = 0; i < length; i++) if (builder.charAt(i) == '|') bars++;
-            if (builder.indexOf(SPEED_DIAL) == 0) return bars == 3 && Settings.hideSpeedDial();
-            if (bars == 4) return builder.indexOf(DOWNLOADS) == 0;
-            return bars == 3 || (bars == 6 && builder.indexOf("_internal.eml") >= 0);
+            if (builder.indexOf(SPEED_DIAL) == 0) return ask(state, false, bars == 3 && Settings.hideSpeedDial());
+            if (bars == 4) {
+                return builder.indexOf(DOWNLOADS) == 0 && ask(state, onHome(componentContext), true);
+            }
+            if (bars == 3 || (bars == 6 && builder.indexOf("_internal.eml") >= 0)) {
+                // Only for its title, which is noted from Home only.
+                return onHome(componentContext) && ask(state, true, true);
+            }
+            return false;
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Home shelves", t);
             return false;
         }
     }
 
-    /** Called by the patch with a component {@link #mayHide} asked for. True swaps it for an empty one. */
+    /** Notes for {@link #hide} what was asked, and whether it's on Home. */
+    private static boolean ask(int[] state, boolean home, boolean asked) {
+        state[0] = !asked ? NOT_ASKED : home ? ASKED_ON_HOME : ASKED_ELSEWHERE;
+        return asked;
+    }
+
+    /**
+     * Called by the patch with a component a patch asked for in mayHide, on the same thread. True
+     * swaps it for an empty one.
+     */
     public static boolean hide(Object context, byte[] data) {
+        int[] state = ASKED.get();
+        int asked = state[0];
+        state[0] = NOT_ASKED;
         try {
-            if (data == null) return false;
+            // Not for components only another patch asked for.
+            if (data == null || asked == NOT_ASKED) return false;
+            boolean home = asked == ASKED_ON_HOME;
             String start = new String(data, 0, Math.min(80, data.length), StandardCharsets.ISO_8859_1);
             if (start.contains(HEADER)) {
                 String title = headerTitle(data);
-                if (title != null && !title.isEmpty()) Settings.noteShelf(title);
+                if (home && title != null && !title.isEmpty()) Settings.noteShelf(title);
                 return false;
             }
             // The speed dial's parts (music_speed_dial_shelf_with_controller.eml, its content);
@@ -119,6 +165,7 @@ public final class HomeShelvesPatch {
             if (start.contains(SPEED_DIAL_PART) && !start.contains(SPEED_DIAL)) return Settings.hideSpeedDial();
             // The "Turn on Smart downloads" banner in Your downloads.
             if (start.contains(BANNER)) return Settings.hideSmartDownloads() && contains(data, SMART_DOWNLOADS_PROMO);
+            if (!home) return false;
             for (String title : Settings.hiddenShelves()) {
                 if (hasTitle(data, title)) return true;
             }
@@ -126,6 +173,62 @@ public final class HomeShelvesPatch {
             Log.e(YouTubeMusicHooks.TAG, "Home shelves", t);
         }
         return false;
+    }
+
+    /**
+     * Whether a component is built for Home: whether Home is the page on top of the activity its
+     * component context belongs to, as pages are built when they show, and the player isn't open
+     * over it (its Related tab has shelves of its own). When the page can't be told (no
+     * activity, no pages), it counts as Home, as before pages were told apart.
+     */
+    private static boolean onHome(Object componentContext) {
+        try {
+            Activity activity = activityOf(componentContext);
+            if (activity == null) return true;
+            String page = Pages.top(activity);
+            return (page == null || Pages.HOME.equals(page)) && !playerOpen(activity);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** Whether the player is open: its page is up in the top half of the window, as when open. */
+    private static boolean playerOpen(Activity activity) {
+        View page = playerPage.get();
+        if (page == null || !page.isAttachedToWindow()) {
+            if (playerPageId == -1) playerPageId = Res.id(activity, "player_page");
+            page = playerPageId == 0 ? null : activity.findViewById(playerPageId);
+            if (page == null) return false;
+            playerPage = new WeakReference<>(page);
+        }
+        if (!page.isShown() || !(page.getParent() instanceof View)) return false;
+        return page.getTop() + page.getTranslationY() < ((View) page.getParent()).getHeight() / 2f;
+    }
+
+    /** The activity of a Litho component context: its first Context field, unwrapped. */
+    private static Activity activityOf(Object componentContext) throws IllegalAccessException {
+        if (componentContext == null) return null;
+        Field field = contextField;
+        if (field == null || !field.getDeclaringClass().isInstance(componentContext)) {
+            field = null;
+            for (Class<?> type = componentContext.getClass(); type != null && field == null; type = type.getSuperclass()) {
+                for (Field f : type.getDeclaredFields()) {
+                    if (Context.class.isAssignableFrom(f.getType())) {
+                        f.setAccessible(true);
+                        field = f;
+                        break;
+                    }
+                }
+            }
+            if (field == null) return null;
+            contextField = field;
+        }
+        Object context = field.get(componentContext);
+        while (context instanceof ContextWrapper) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        return null;
     }
 
     /**
@@ -198,31 +301,12 @@ public final class HomeShelvesPatch {
         return false;
     }
 
-    /** The component's path in its tree (empty for a top component), from the conversion context. */
-    private static CharSequence path(Object context) throws IllegalAccessException {
-        Field field = pathField;
-        if (field == null) {
-            if (pathFieldSearched) return null;
-            for (Field f : context.getClass().getDeclaredFields()) {
-                if (f.getType() == StringBuilder.class) {
-                    f.setAccessible(true);
-                    field = f;
-                    break;
-                }
-            }
-            pathField = field;
-            pathFieldSearched = true;
-            if (field == null) return null;
-        }
-        return (CharSequence) field.get(context);
-    }
-
     /** Called by YouTubeMusicHooks whenever the main activity gains or loses focus. */
     public static void onMainActivityReady(Activity activity) {
         try {
             if (installedOn.get() == activity) return;
             installedOn = new WeakReference<>(activity);
-            smartDownloadsId = LiquidGlassNavBarPatch.id(activity, "music_auto_offline_education_shelf");
+            smartDownloadsId = Res.id(activity, "music_auto_offline_education_shelf");
             if (smartDownloadsId == 0) return;
             ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
             observer.addOnGlobalLayoutListener(() -> layoutPending = true);
@@ -230,7 +314,12 @@ public final class HomeShelvesPatch {
             observer.addOnPreDrawListener(() -> {
                 if (!layoutPending) return true;
                 layoutPending = false;
-                return !apply(activity);
+                if (apply(activity) && skippedFrames < 2) {
+                    skippedFrames++;
+                    return false;
+                }
+                skippedFrames = 0;
+                return true;
             });
             apply(activity);
         } catch (Throwable t) {

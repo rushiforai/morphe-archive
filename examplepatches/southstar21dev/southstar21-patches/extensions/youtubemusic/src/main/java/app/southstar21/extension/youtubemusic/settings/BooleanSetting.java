@@ -16,7 +16,14 @@ public final class BooleanSetting extends Setting {
     private final Getter getter;
     private final Setter setter;
 
+    /** The switch stored as {@code stored}, with its key and default. */
+    public BooleanSetting(Settings.StoredBoolean stored, String title, String summary) {
+        this(stored.key, title, summary, stored.defaultValue, stored::get, stored::set);
+    }
+
     /**
+     * For a switch {@link Settings} keeps another way, e.g. one per Home shelf.
+     *
      * @param defaultValue what {@link Settings} falls back to for {@code key}: it must match, as
      *                     the reset and the "changed" dot go by it
      */

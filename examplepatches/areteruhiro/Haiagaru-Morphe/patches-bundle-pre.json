@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T02:16:42",
-  "description": "# Haiagaru v1.79.1 (2026-12-20)\n\n### 修正\n\n- X投稿カードは公式oEmbedを優先し、取得できなければ従来のSyndication APIへ切り替えます。\n\n- 取得に失敗した場合は読み込み中の表示を終了し、タップで再試行できます。画像とGIFは従来のメディア取得経路を使います。\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)",
-  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.79.1/patches-1.79.1.mpp",
+  "created_at": "2026-12-20T11:42:29",
+  "description": "# Haiagaru v1.82.0 (2026-12-20)\n\n### 追加機能\n\n- PCから受信・スマホから送信・全体のスレ／板一覧、検索と並べ替えを追加\n- 既存の統合同期ファイル削除、MEGAログイン、今すぐ同期、定期・起動時同期、前回結果の確認を追加\n- 同期元は別ファイルに記録し、旧版の統合データを引き継ぎます\n- 設定変更の * を現在選択中のプリセットの値から判定\n- 242の超長押し文字選択にAndroid 17向けの代替経路を追加\n- 投稿成功後に同じスレの更新が重複してキャンセルされた際の通知を抑制\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.82.0/patches-1.82.0.mpp",
   "signature_download_url": "",
-  "version": "1.79.1"
+  "version": "1.82.0"
 }

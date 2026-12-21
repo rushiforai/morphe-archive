@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-08T01:18:12",
-  "description": "## [1.1.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.0.1...v1.1.0) (2026-12-08)\n\n### ✨ New Features\n\n* support v3.131.0, drop v3.130.2 ([d155449](https://github.com/Ikuradachi/Onmitsu/commit/d1554492f2d119993ce1c71171f70f7e5ac88cfb))\n\n### 🐛 Bug Fixes\n\n* disable 1 leaked telemetry (muxstats) ([e9afd16](https://github.com/Ikuradachi/Onmitsu/commit/e9afd166e4c33167b83d1e308882ed71bb8f0c53))\n* disable uncovered bg service and telemetry patches ([9852182](https://github.com/Ikuradachi/Onmitsu/commit/9852182a78c19b1251900f25ea1e7fbe1778b7e6))\n* keep alive when download patch ([77de82b](https://github.com/Ikuradachi/Onmitsu/commit/77de82b5e1acca95a2f39bea0a14128dec53cdf7))",
-  "download_url": "https://github.com/Ikuradachi/Onmitsu/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-21T01:28:44",
+  "description": "## [1.2.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.1.0...v1.2.0) (2026-12-21)\n\n### ✨ New Features\n\n* support v3.132.0, drop support v3.131.0 ([8cdd91c](https://github.com/Ikuradachi/Onmitsu/commit/8cdd91c1ac4b5fa697e7e70d38280f96673af340))",
+  "download_url": "https://github.com/Ikuradachi/Onmitsu/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

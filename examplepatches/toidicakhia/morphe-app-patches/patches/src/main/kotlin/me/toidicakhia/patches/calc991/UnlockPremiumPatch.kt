@@ -5,11 +5,8 @@ import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(
-    name = "Unlock Premium",
-    description = "Unlocks all premium features and removes ads.",
-    default = true
-) {
+val unlockPremiumPatch = bytecodePatch(name = "Unlock Premium",
+    description = "Unlocks all premium features and removes ads.", default = true) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 
     dependsOn(pairIpBypassPatch)

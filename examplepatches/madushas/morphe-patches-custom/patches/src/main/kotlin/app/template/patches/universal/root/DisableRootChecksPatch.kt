@@ -1,5 +1,7 @@
 package app.template.patches.universal.root
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.returnEarly
 
@@ -54,9 +56,9 @@ val universalDisableRootChecksPatch = bytecodePatch(
         }
 
         when {
-            classesFound == 0 -> println("Disable root checks: RootBeer not bundled — nothing to do.")
-            patched == 0 -> println("Disable root checks: RootBeer present but no detection methods matched.")
-            else -> println("Disable root checks: neutralised $patched RootBeer detection method(s).")
+            classesFound == 0 -> patchLog("Disable root checks: RootBeer not bundled — nothing to do.")
+            patched == 0 -> patchLog("Disable root checks: RootBeer present but no detection methods matched.")
+            else -> patchLog("Disable root checks: neutralised $patched RootBeer detection method(s).")
         }
     }
 }

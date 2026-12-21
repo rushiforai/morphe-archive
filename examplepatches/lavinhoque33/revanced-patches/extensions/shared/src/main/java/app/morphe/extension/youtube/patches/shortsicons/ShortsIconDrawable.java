@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-02
  * Modified by lavinhoque33, 2026-12-10
+ * Modified by lavinhoque33, 2026-12-20
  * Modified by lavin33, 2026-12-04
  */
 
@@ -15,6 +16,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -297,6 +299,7 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
     public static final class RailViewCount extends ShortsIconDrawable {
         public RailViewCount() {
             super(Dim.dp24, "morphe_shorts_view_count", "revanced_shorts_view_count_icon");
+            useWhiteAppIcon(APP_PLAY_ICON);
         }
     }
 
@@ -345,6 +348,12 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         }
     }
 
+    /**
+     * The outline play icon of the app, which has the weight and the extent of its heart and comment icons.
+     * It is in YouTube 21.13 and newer, and the icon of this fork is used where it is missing.
+     */
+    private static final String APP_PLAY_ICON = "yt_outline_experimental_play_vd_theme_24";
+
     private final String styleBaseName;
     private final String bitmapBaseName;
     private final String originalName;
@@ -358,6 +367,10 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
     private boolean styled;
     @Nullable
     private Bitmap shadow;
+    // An icon of the app that is used while it exists, in white with the shadow drawn here, as the app does.
+    @Nullable
+    private String whiteAppIconName;
+    private boolean whiteAppIcon;
 
     /**
      * @param size           Size of the app's icon, which the style icon takes over.
@@ -386,12 +399,24 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         topBar = true;
     }
 
+    protected final void useWhiteAppIcon(String appIconName) {
+        whiteAppIconName = appIconName;
+    }
+
     // The Shorts player shows the yt_delhi icons since 21.21, which the default style leaves as they are.
     private static boolean isCurrentPlayerIcon(String originalName) {
         return originalName.startsWith("morphe_yt_delhi_");
     }
 
     private void resolveIcon() {
+        whiteAppIcon = whiteAppIconName != null && ShortsIcons.exists(whiteAppIconName);
+        if (whiteAppIcon) {
+            // The app tints it with a theme attribute and draws no shadow under it.
+            drawableName = whiteAppIconName;
+            styled = true;
+            return;
+        }
+
         if (topBar) {
             drawableName = ShortsIcons.resolveTopBar(styleBaseName, originalName);
             styled = false;
@@ -422,8 +447,13 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         resolveIcon();
 
         try {
-            setDrawable(r.getDrawable(
-                    ResourceUtils.getIdentifierOrThrow(drawableName, ResourceType.DRAWABLE), theme));
+            Drawable icon = r.getDrawable(
+                    ResourceUtils.getIdentifierOrThrow(drawableName, ResourceType.DRAWABLE), theme);
+            if (whiteAppIcon) {
+                icon = icon.mutate();
+                icon.setTint(Color.WHITE);
+            }
+            setDrawable(icon);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not load Shorts icon: " + drawableName, ex);
         }

@@ -9,9 +9,11 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CheckedTextView;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.Utils;
@@ -687,6 +689,60 @@ public class SettingsPagesTest {
     }
 
     @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void videoControlsFadeSliderAndNumberShareOneSavedValue() throws Exception {
+        var opacity = Settings.FADE_CONTROLS_OPACITY;
+        int before = opacity.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            opacity.save(40);
+            TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+            var row = (android.preference.EditTextPreference) page.findPreference(opacity.key);
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int position = positionOf(list, opacity.key);
+            assertTrue(position >= 0);
+            list.setSelection(position);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
+                    position, list.getAdapter().getItemId(position)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            var dialog = (android.app.AlertDialog) row.getDialog();
+            View decor = dialog.getWindow().getDecorView();
+            View control = viewWithContentDescription(decor, row.getTitle().toString());
+            assertTrue("Fade the video controls needs a labeled slider", control instanceof SeekBar);
+            SeekBar slider = (SeekBar) control;
+            assertEquals(100, slider.getMax());
+            assertEquals(40, slider.getProgress());
+            UiCapture.save(decor, "fade-video-controls.png", 390, 844);
+
+            EditText field = row.getEditText();
+            field.setText("63");
+            assertEquals(63, slider.getProgress());
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(40, opacity.savedValue().intValue());
+
+            assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
+                    position, list.getAdapter().getItemId(position)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            dialog = (android.app.AlertDialog) row.getDialog();
+            slider = (SeekBar) viewWithContentDescription(dialog.getWindow().getDecorView(), row.getTitle().toString());
+            assertEquals(40, slider.getProgress());
+            Bundle move = new Bundle();
+            move.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 25f);
+            assertTrue(slider.performAccessibilityAction(
+                    AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(), move));
+            assertEquals("25", field.getText().toString());
+            assertEquals(40, opacity.savedValue().intValue());
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(25, opacity.savedValue().intValue());
+        } finally {
+            opacity.save(before);
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
     public void theEyeFadeRequiresTheButton() throws Exception {
         boolean before = Settings.INVISIBLE_CONTROLS_BUTTON.savedValue();
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -742,6 +798,165 @@ public class SettingsPagesTest {
     }
 
     @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void watermarkChoicesCanBeTurnedOnAndOff() throws Exception {
+        boolean enabled = SettingsStatus.advancedDownloadsEnabled;
+        boolean before = Settings.DOWNLOAD_WATERMARK_BUTTONS.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.advancedDownloadsEnabled = true;
+            String key = Settings.DOWNLOAD_WATERMARK_BUTTONS.key;
+            for (boolean active : new boolean[]{false, true}) {
+                Settings.DOWNLOAD_WATERMARK_BUTTONS.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "DOWNLOADS");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertTrue(page.findPreference(key).isEnabled());
+                UiCapture.save(page.getView(), "watermark-" + active + ".png", 390, 844);
+            }
+        } finally {
+            Settings.DOWNLOAD_WATERMARK_BUTTONS.save(before);
+            SettingsStatus.advancedDownloadsEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void menuChoicesStaySeparate() throws Exception {
+        boolean enabled = SettingsStatus.shareSheetEnabled;
+        boolean before = Settings.LONG_PRESS_FULL_HEIGHT.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.shareSheetEnabled = true;
+            String key = Settings.LONG_PRESS_FULL_HEIGHT.key;
+            for (boolean active : new boolean[]{false, true}) {
+                Settings.LONG_PRESS_FULL_HEIGHT.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "SHARE");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertTrue(page.findPreference(key).isEnabled());
+                UiCapture.save(page.getView(), "menu-layout-" + active + ".png", 390, 844);
+            }
+        } finally {
+            Settings.LONG_PRESS_FULL_HEIGHT.save(before);
+            SettingsStatus.shareSheetEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void hashtagButtonCanBeHiddenSeparately() throws Exception {
+        boolean enabled = SettingsStatus.hideSoundPageButtonsEnabled;
+        boolean before = Settings.HIDE_HASHTAG_BUTTON.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.hideSoundPageButtonsEnabled = true;
+            String key = Settings.HIDE_HASHTAG_BUTTON.key;
+            for (boolean active : new boolean[]{false, true}) {
+                Settings.HIDE_HASHTAG_BUTTON.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertTrue(page.findPreference(key).isEnabled());
+                UiCapture.save(page.getView(), "hashtag-" + active + ".png", 390, 844);
+            }
+        } finally {
+            Settings.HIDE_HASHTAG_BUTTON.save(before);
+            SettingsStatus.hideSoundPageButtonsEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void followingStoryOrderHasItsOwnInboxSwitch() throws Exception {
+        var setting = Settings.SHOW_NEWEST_FOLLOWING_STORIES;
+        boolean before = setting.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.storyTrayLayoutEnabled = true;
+            SettingsStatus.followingStoryOrderEnabled = false;
+            assertNull(attachSection(activity, "INBOX").findPreference(setting.key));
+            SettingsStatus.followingStoryOrderEnabled = true;
+            for (boolean active : new boolean[]{false, true}) {
+                setting.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "INBOX");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, setting.key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertEquals(active, ((android.preference.SwitchPreference) page.findPreference(setting.key)).isChecked());
+                UiCapture.save(page.getView(), "following-stories-" + active + ".png", 390, 844);
+            }
+        } finally {
+            setting.save(before);
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void storyEndCardsUseOneInboxSwitch() throws Exception {
+        boolean enabled = SettingsStatus.storyUploadCardEnabled;
+        boolean before = Settings.HIDE_STORY_UPLOAD_CARD.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.storyUploadCardEnabled = true;
+            String key = Settings.HIDE_STORY_UPLOAD_CARD.key;
+            for (boolean active : new boolean[]{false, true}) {
+                Settings.HIDE_STORY_UPLOAD_CARD.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "INBOX");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertTrue(page.findPreference(key).isEnabled());
+                assertEquals(active, app.morphe.extension.tiktok.inbox.InboxFilter.dropStoryUploadCard("homepage_follow"));
+                assertEquals(active, app.morphe.extension.tiktok.inbox.InboxFilter.dropStoryUploadCard(new Object()));
+                UiCapture.save(page.getView(), "story-end-" + active + ".png", 390, 844);
+            }
+        } finally {
+            Settings.HIDE_STORY_UPLOAD_CARD.save(before);
+            SettingsStatus.storyUploadCardEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void musicCanPlayWithOrWithoutTheVideoSound() throws Exception {
+        boolean enabled = SettingsStatus.feedMuteEnabled;
+        boolean before = Settings.MIX_AUDIO.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.feedMuteEnabled = true;
+            String key = Settings.MIX_AUDIO.key;
+            for (boolean active : new boolean[]{false, true}) {
+                Settings.MIX_AUDIO.save(active);
+                TikTokPreferenceFragment page = attachSection(activity, "PLAYBACK");
+                ListView list = page.getView().findViewById(android.R.id.list);
+                int position = positionOf(list, key);
+                assertTrue(position >= 0);
+                list.setSelectionFromTop(position, 220);
+                Shadows.shadowOf(Looper.getMainLooper()).idle();
+                assertTrue(page.findPreference(key).isEnabled());
+                UiCapture.save(page.getView(), "mix-" + active + ".png", 390, 844);
+            }
+        } finally {
+            Settings.MIX_AUDIO.save(before);
+            SettingsStatus.feedMuteEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
     public void ownLikeCountsRequireHidingCommentLikes() throws Exception {
         boolean enabled = SettingsStatus.commentToolsEnabled;
         boolean before = Settings.HIDE_COMMENT_LIKE_COUNT.savedValue();
@@ -763,6 +978,33 @@ public class SettingsPagesTest {
             }
         } finally {
             Settings.HIDE_COMMENT_LIKE_COUNT.save(before);
+            SettingsStatus.commentToolsEnabled = enabled;
+        }
+    }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void stickerFiltersAreTogetherInCommentTools() throws Exception {
+        boolean enabled = SettingsStatus.commentToolsEnabled;
+        String[] keys = {"block_sticker_from_comment", "blocked_sticker_ids",
+                "hide_trending_sticker_tab", "hide_trending_sticker_comments"};
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.commentToolsEnabled = false;
+            TikTokPreferenceFragment without = attachSection(activity, "COMMENTS");
+            for (String key : keys) assertNull(without.findPreference(key));
+            SettingsStatus.commentToolsEnabled = true;
+            TikTokPreferenceFragment page = attachSection(activity, "COMMENTS");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            for (String key : keys) assertNotNull(key, page.findPreference(key));
+            list.setSelectionFromTop(positionOf(list, keys[0]), 80);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            for (String key : keys) {
+                int index = positionOf(list, key);
+                assertNotNull(key, list.getChildAt(index - list.getFirstVisiblePosition()));
+            }
+            UiCapture.save(page.getView(), "comment-stickers.png", 390, 844);
+        } finally {
             SettingsStatus.commentToolsEnabled = enabled;
         }
     }
@@ -1491,6 +1733,43 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test @Config(qualifiers = "de-rDE-w480dp-h960dp-night-mdpi", fontScale = 2f)
+    public void aPageNameUsesTheHostWidthAndGivesARecycledMenuRowItsLayoutBack() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsMenuPreference menu = new SettingsMenuPreference(activity, "Kommentare", "",
+                    SettingsMenuPreference.Icon.COMMENTS, row -> true);
+            menu.setHero(true);
+            menu.setSelectable(false);
+            View row = menu.getView(null, null);
+            TextView title = row.findViewById(android.R.id.title);
+            View labels = (View) title.getParent();
+            View frame = row.findViewById(android.R.id.icon_frame);
+            for (int width : new int[]{480, 320, 480}) {
+                row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                row.layout(0, 0, width, row.getMeasuredHeight());
+                assertPageName(title);
+                assertEquals("Kommentare fits across the page", 1, title.getLineCount());
+                if (width == 320) {
+                    assertTrue("the tile crowds the name", frame.getBottom() <= labels.getTop());
+                } else {
+                    assertTrue("the name fits beside the tile", frame.getRight() <= labels.getLeft());
+                    assertTrue("the title grew taller than one row", row.getHeight() <= 80);
+                }
+            }
+            menu.setHero(false);
+            menu.setSelectable(true);
+            menu.setCompact(true);
+            assertSame(row, menu.getView(row, null));
+            layout(row, 320, 140);
+            assertTrue(frame.getRight() <= labels.getLeft());
+            assertEquals(android.view.Gravity.START, title.getGravity() & android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK);
+            assertEquals(View.VISIBLE, row.findViewById(android.R.id.widget_frame).getVisibility());
+        }
+    }
+
     @Test @Config(qualifiers = "de-rDE-w360dp-h800dp-night-mdpi")
     public void longGermanLabelsStayReadableAtLargeTextSize() throws Exception {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -1499,8 +1778,6 @@ public class SettingsPagesTest {
             var configuration = activity.getResources().getConfiguration();
             configuration.fontScale = 1.3f;
             activity.getResources().updateConfiguration(configuration, activity.getResources().getDisplayMetrics());
-            // A page's name is one line at its head, and a long translation ends in an ellipsis
-            // there rather than pushing the page down. The rows under it must stay whole.
             TikTokPreferenceFragment page = attachSection(activity, "BACKUP");
             layout(page.getView(), 360, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -1568,9 +1845,8 @@ public class SettingsPagesTest {
             assertRowsReadable(page.getView().findViewById(android.R.id.list), 48);
             assertTrue("no switch row was on screen, so this proves nothing",
                     assertSwitchRowsReflowed(page.getView().findViewById(android.R.id.list), false) > 0);
-            assertEditorRowFits(page, "comment_blocked_keywords", activity, 320, 800, 1);
-            // Captured here: the fragment is replaced below, and its view goes with it.
             UiCapture.save(page.getView(), "pages/light/two-times-text.png", 320, 800);
+            assertEditorRowFits(page, "comment_blocked_keywords", activity, 320, 800, 1);
             TikTokPreferenceFragment filterPage = attachSection(activity, "FEED_FILTER");
             layout(filterPage.getView(), 320, 800);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -2280,20 +2556,23 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         return null;
     }
 
-    /**
-     * An open page's name at its head: one line, as in every Hush package, ending in an ellipsis
-     * when a long translation runs past the screen. The whole name stays in its text, which a
-     * screen reader reads, and on the page's chip under the bar.
-     */
+    /** The page's name must be visible in full, including names longer than the space by the icon. */
     private static void assertPageName(TextView name) {
         assertNotNull(name);
-        assertNotNull(name.getLayout());
-        assertEquals("the page's name isn't one line", 1, name.getLineCount());
-        assertEquals(1, name.getMaxLines());
-        assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
-        assertTrue(name.getHeight() >= name.getCompoundPaddingTop()
-                + name.getLayout().getHeight() + name.getCompoundPaddingBottom());
-        assertTrue(name.getBottom() <= ((View) name.getParent()).getHeight());
+        assertTextFits(name);
+        android.text.Layout layout = name.getLayout();
+        String label = String.valueOf(name.getText());
+        assertEquals(label, label.length(), layout.getLineEnd(layout.getLineCount() - 1));
+        int width = name.getWidth() - name.getCompoundPaddingLeft() - name.getCompoundPaddingRight();
+        for (int line = 0; line < layout.getLineCount(); line++) {
+            assertEquals(label, 0, layout.getEllipsisCount(line));
+            assertTrue(label + " extends beyond the title", layout.getLineMax(line) <= width + 1);
+        }
+        assertNoBreakInsideAWordThatFits(name);
+        View labels = (View) name.getParent();
+        View row = (View) labels.getParent();
+        assertTrue(label, labels.getLeft() >= 0 && labels.getRight() <= row.getWidth());
+        assertTrue(label, labels.getTop() >= 0 && labels.getBottom() <= row.getHeight());
     }
 
     /** An open page's head is its tile and name only: the purpose line stays on the main page. */

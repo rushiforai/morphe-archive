@@ -39,7 +39,7 @@ final class SideBars extends Drawable {
     void update() {
         int newLeft = 0, newRight = 0;
         int width = decor.getWidth(), height = decor.getHeight();
-        if (width > height && height > 0 && isLandscape() && !inPictureInPicture()) {
+        if (Settings.on(Settings.SIDE_BARS) && width > height && height > 0 && isLandscape() && !inPictureInPicture()) {
             int[] limit = insets();
             int id = Tweaks.id(activity, "draggable_container");
             View container = id != 0 ? decor.findViewById(id) : null;

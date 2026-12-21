@@ -1,0 +1,38 @@
+{
+  "version": "1.3.5-ai.14",
+  "versionCode": 38,
+  "abi": "arm64-v8a",
+  "sha256": "c1d038beb65eb85305e37877130b52c8f4c26855cfac615e0c5adabab0068a11",
+  "bytes": 29776926,
+  "changedEntries": [
+    "classes.dex",
+    "classes2.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 25768,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "Ported AI13 features to official1.3.5 ARM64; no connected phone for runtime validation. All original libraries/resources retained; verified compatibility decoder added alongside libscript.so. No extension or API key changes.",
+  "knownLimitations": [
+    "Other books/devices and provider failures need broader runtime coverage",
+    "Full paraphrase may still use approximate position mapping",
+    "Daily API limits remain local best-effort, not billing caps"
+  ],
+  "originalSha256": "4fae0865d3a0e28590410c99baef91637556f5a454bc0fcd060d066dd3092590",
+  "addedEntries": [
+    "lib/arm64-v8a/libvbcrypto_compat.so"
+  ],
+  "hostTests": "All AI14 host groups passed, plus TTS/premium/crypto integration checks",
+  "nativeReferences": 11629,
+  "reflectionContracts": 32,
+  "morphe": {
+    "replacedMethods": 27,
+    "addedNativeDeclarations": 2,
+    "stockClasses": 25712,
+    "stockMethods": 116130,
+    "helperClasses": 56,
+    "roundtrip": "passed; stock resources and all original libraries preserved",
+    "guardNegativeTests": "wrong package/version/code and tampered native method rejected"
+  },
+  "deviceTested": false
+}

@@ -19,7 +19,7 @@ internal val OPEN_LINKS_IN_BROWSER = HevalFeature(
     id = "sofascore.open_links_in_browser",
     name = "Open links in browser",
     description = "Opens links in your default browser instead of the in-app browser.",
-    category = SofascoreControlsCategory.DISPLAY,
+    category = SofascoreControlsCategory.BEHAVIOUR,
     default = false,
     icon = "globe",
 )

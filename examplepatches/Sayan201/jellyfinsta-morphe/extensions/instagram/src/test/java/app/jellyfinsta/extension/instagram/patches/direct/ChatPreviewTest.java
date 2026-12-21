@@ -407,14 +407,22 @@ public class ChatPreviewTest {
         new ScreenBuilder(activity, screen, helper).buildFragment(Constants.FRAGMENT_SETTINGS);
         helper.updateDependencies(screen);
 
-        SwitchPref master = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS.key);
-        SwitchPref reply = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_REPLY.key);
-        SwitchPref markRead = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_MARK_READ.key);
-        SwitchPref timestamps = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_TIMESTAMPS.key);
-        SwitchPref hideLogs = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key);
-        SwitchPref placement = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_MENU_PLACEMENT.key);
-        SwitchPref hideUpsell = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_HIDE_UPSELL.key);
-        SwitchPref ghostOpen = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_GHOST_OPEN.key);
+        // Root screen now exposes Messages as a sub-settings entry
+        assertNotNull(screen.findPreference(Constants.FRAGMENT_MESSAGES));
+
+        // Open the Messages sub-settings screen and verify all Preview Chats toggles
+        PreferenceScreen messagesScreen = pm.createPreferenceScreen(activity);
+        new ScreenBuilder(activity, messagesScreen, helper).buildFragment(Constants.FRAGMENT_MESSAGES);
+        helper.updateDependencies(messagesScreen);
+
+        SwitchPref master = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS.key);
+        SwitchPref reply = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_REPLY.key);
+        SwitchPref markRead = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_MARK_READ.key);
+        SwitchPref timestamps = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_TIMESTAMPS.key);
+        SwitchPref hideLogs = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key);
+        SwitchPref placement = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_MENU_PLACEMENT.key);
+        SwitchPref hideUpsell = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_HIDE_UPSELL.key);
+        SwitchPref ghostOpen = (SwitchPref) messagesScreen.findPreference(Settings.PREVIEW_CHATS_GHOST_OPEN.key);
 
         assertNotNull(master);
         assertNotNull(reply);

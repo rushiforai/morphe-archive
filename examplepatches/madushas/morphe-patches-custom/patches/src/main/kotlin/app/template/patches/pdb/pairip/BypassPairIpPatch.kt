@@ -36,6 +36,12 @@ val pdbBypassPairIpPatch = bytecodePatch(
     )
 
     execute {
-        killPairIpFull()
+        killPairIpFull(
+            // 2.135.1 called this `connectToLicensingService`; R8 renamed it in
+            // 2.143.0, so the shared list misses it. `initializeLicenseCheck` is
+            // already forced to LOCAL_CHECK_OK above, but no-oping the binder too
+            // keeps a future reorder of the lambda from reaching Play.
+            "Lcom/pairip/licensecheck/LicenseClient;" to "bindToLicensingService",
+        )
     }
 }

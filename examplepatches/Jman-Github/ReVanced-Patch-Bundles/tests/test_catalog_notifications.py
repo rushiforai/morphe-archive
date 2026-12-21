@@ -196,6 +196,33 @@ def test_capture_streams_history_across_chunk_boundaries(tmp_path, monkeypatch):
             list(notify.history_items(path))
 
 
+def test_history_items_decode_complete_entries_directly(tmp_path, monkeypatch):
+    path = tmp_path / "history.json"
+    entries = {"a": {"name": "雪", "options": [{"value": '}\"'}]}, "b": {}}
+    text = json.dumps(entries, ensure_ascii=False)
+    path.write_text(text, encoding="utf-8")
+    decode = json.JSONDecoder.raw_decode
+    inputs = []
+
+    def tracked(self, value, idx=0):
+        if value[idx] == "{":
+            inputs.append((value, idx))
+        return decode(self, value, idx)
+
+    monkeypatch.setattr(json.JSONDecoder, "raw_decode", tracked)
+    assert list(notify.history_items(path)) == list(entries.values())
+    assert inputs == [(text, text.index("{", 1)), (text, text.rindex("{"))]
+
+
+@pytest.mark.parametrize("split", range(1, 7))
+def test_history_items_resume_after_split_unicode_escape(tmp_path, split):
+    path = tmp_path / "history.json"
+    prefix = '{"one":{"text":"'
+    padding = "x" * (65536 - len(prefix) - split)
+    path.write_text(prefix + padding + r'\u96ea"},"two":{"items":[{}]}}', encoding="utf-8")
+    assert list(notify.history_items(path)) == [{"text": padding + "雪"}, {"items": [{}]}]
+
+
 def test_history_items_reject_duplicate_keys_and_early_syntax_errors(tmp_path, monkeypatch):
     duplicate = tmp_path / "duplicate.json"
     duplicate.write_text('{"a": {"bundle": {}}, "a": {"bundle": {}}}', encoding="utf-8")
@@ -377,6 +404,23 @@ def test_delivery_splits_safely_and_respects_discord_retry_after(monkeypatch):
     )
     assert all(request.url.params["wait"] == "true" for request in requests)
     assert all(request.url.params["thread_id"] == "123" for request in requests)
+
+
+def test_delivery_rejects_redirect_without_following_it(monkeypatch):
+    requests = []
+
+    def respond(request):
+        requests.append(request)
+        return httpx.Response(307, headers={"Location": "https://other.test/"})
+
+    client_type = httpx.Client
+    monkeypatch.setattr(
+        notify.httpx, "Client",
+        lambda **kwargs: client_type(transport=httpx.MockTransport(respond), **kwargs),
+    )
+    with pytest.raises(RuntimeError, match="HTTP 307"):
+        notify.send("https://example.test/webhook", [{"content": "test"}])
+    assert len(requests) == 1
 
 
 def test_delivery_errors_do_not_leak_webhook_tokens(monkeypatch):

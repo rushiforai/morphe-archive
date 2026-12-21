@@ -1,0 +1,64 @@
+name: Promote sync
+
+# The source repository pushes each sync to refs/pending/sync and starts this workflow.
+# After the wait it puts the newest pending snapshot on main and starts Release
+# (a push made with GITHUB_TOKEN triggers no workflow).
+
+on:
+  workflow_dispatch:
+    inputs:
+      delay_minutes:
+        description: Minutes to wait before publishing
+        default: "60"
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Wait
+        env:
+          DELAY: ${{ inputs.delay_minutes || '60' }}
+        run: |
+          case "$DELAY" in ''|*[!0-9]*) echo "delay_minutes must be a whole number"; exit 1 ;; esac
+          [ "$DELAY" -le 60 ] || { echo "delay_minutes must be at most 60"; exit 1; }
+          sleep $((DELAY * 60))
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Publish pending snapshot
+        id: promote
+        run: |
+          if ! git fetch -q origin refs/pending/sync; then
+            echo "No pending sync." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          pending=$(git rev-parse FETCH_HEAD)
+          if [ "$(git rev-parse 'HEAD^{tree}')" != "$(git rev-parse "$pending^{tree}")" ]; then
+            # The snapshot replaces every file, so take its tree on top of main even if
+            # main gained a commit (patches-bundle.json) after the snapshot was made.
+            git read-tree -u --reset "$pending"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "$(git log -1 --format=%s "$pending")"
+            git push origin HEAD:main
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+          git push -q origin --force-with-lease="refs/pending/sync:$pending" ":refs/pending/sync" || true
+          echo "Published $(git log -1 --format=%s)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Start Release
+        if: steps.promote.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release.yml --ref main

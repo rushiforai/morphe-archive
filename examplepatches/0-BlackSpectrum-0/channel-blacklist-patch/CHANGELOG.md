@@ -1,3 +1,9 @@
+## [2.14.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.13.1...v2.14.0) (2026-12-20)
+
+### ✨ New Features
+
+* Sync upstream v2.7.0-dev.10 and port the fifth feed layout (like and dislike counts) to the server cards ([82679a5](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/82679a545ba5b734240cb11c8c06aa4215ee9eba))
+
 ## [2.13.1](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.13.0...v2.13.1) (2026-12-12)
 
 ### 🐛 Bug Fixes

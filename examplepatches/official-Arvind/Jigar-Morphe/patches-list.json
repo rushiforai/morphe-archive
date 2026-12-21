@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.6",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3764,6 +3764,40 @@
             },
             {
               "version": "3.1.1.031226",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock true 4K quality",
+      "description": "Reports 3840x2160 display and 4K60 decoder capability so YouTube TV serves 2160p quality options on 720p/1080p TVs.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "io.gh.reisxd.tizentube.cobalt",
+          "name": "TizenTube Cobalt",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E50914",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -54,6 +54,9 @@ public final class PlaylistDownloads {
         final long startedAt = SystemClock.elapsedRealtime();
         DownloadKeepAlive.Hold hold;
         DownloadNetwork network;
+        StreamTransfers.Job task;
+        boolean replace;
+        boolean repair;
         boolean madeProgress;
         boolean interrupted;
         // Read and written under MUTATION. Removal, unlike Pause, never permits deferred completion.
@@ -80,12 +83,14 @@ public final class PlaylistDownloads {
 
     private PlaylistDownloads() {}
 
-    /** A saved, incomplete or in-progress Stream source is discarded; the progress row independently offers Resume. */
+    /** The native button and its overlay use the same action. */
     static void onDownloadButton(String playlistId) {
         HeaderDownloadState.Tap tap = tapOf(playlistId, LocalDownloadManager.downloadMode().streamCopy());
         Logger.printDebug(() -> "PlaylistDownloads: header Download of " + playlistId + ", tap=" + tap);
         switch (tap) {
-            case REMOVE -> DownloadRemoval.confirmSource(playlistId);
+            case PAUSE -> PlaylistPause.requestPause(playlistId);
+            case RESUME -> resume(playlistId);
+            case MANAGE -> StreamSheet.source(playlistId);
             case IN_PROGRESS -> Utils.showToastShort(str("morphe_music_downloads_already_running"));
             case DOWNLOAD -> enqueue(playlistId);
         }
@@ -136,14 +141,13 @@ public final class PlaylistDownloads {
     }
 
     static void resume(String playlistId) {
-        PlaylistPause.clear(playlistId);
         enqueueManual(playlistId, true);
     }
 
     enum ResumeStart { STARTED, WIFI_UNAVAILABLE, NOT_PENDING, ALREADY_RUNNING, MODE_CHANGED, STORAGE_DENIED }
 
     static ResumeStart resumeAutomatically(String playlistId) {
-        return enqueue(playlistId, LocalDownloadManager.downloadMode(), true, true, streamEpoch);
+        return enqueue(playlistId, LocalDownloadManager.downloadMode(), true, true, streamEpoch, true, false, false);
     }
 
     /** Called under the source mutation lock; an explicit Remove must win over an outstanding worker. */
@@ -161,6 +165,7 @@ public final class PlaylistDownloads {
         if (run == null || !run.mode.streamCopy()) return false;
 
         run.paused = paused;
+        run.task.stopped = true;
         run.removed = true;
         DownloadNetwork.wakeWaiters();
         return true;
@@ -202,22 +207,35 @@ public final class PlaylistDownloads {
     }
 
     public static void enqueue(String playlistId) {
-        PlaylistPause.clear(playlistId);
         enqueueManual(playlistId, false);
     }
 
-    private static void enqueueManual(String playlistId, boolean resume) {
+    private static void enqueueManual(String id, boolean resume) {
+        start(id, resume, false);
+    }
+
+    static void repair(String id) {
+        start(id, false, false, true);
+    }
+
+    static void start(String id, boolean resume, boolean replace) {
+        start(id, resume, replace, replace);
+    }
+
+    private static void start(String id, boolean resume, boolean replace, boolean repair) {
         DownloadMode mode = LocalDownloadManager.downloadMode();
-        long requestedEpoch = streamEpoch;
-        if (mode.streamCopy()) {
-            Utils.runOnBackgroundThread(() -> enqueue(playlistId, mode, resume, false, requestedEpoch));
-        } else {
-            enqueue(playlistId, mode, resume, false, requestedEpoch);
+        long epoch = streamEpoch;
+        if (!mode.streamCopy()) {
+            if (!repair && !resume) enqueue(id, mode, false, false, epoch, false, false, false);
+            return;
         }
+        StreamSheet.network(wifi -> Utils.runOnBackgroundThread(() ->
+                enqueue(id, mode, resume, false, epoch, wifi, replace, repair)));
     }
 
     private static ResumeStart enqueue(String playlistId, DownloadMode mode, boolean resume, boolean automatic,
-                                       long requestedEpoch) {
+                                       long requestedEpoch, boolean wifiOnly, boolean replace,
+                                       boolean repair) {
         if (mode == DownloadMode.OFF || (automatic && !mode.streamCopy())) return ResumeStart.MODE_CHANGED;
         if (mode.localFiles() && !NativeDownloads.ensureStoragePermission()) return ResumeStart.STORAGE_DENIED;
 
@@ -245,7 +263,13 @@ public final class PlaylistDownloads {
 
             OfflineSourceStore.Source source = resume ? OfflineCopyStore.source(playlistId) : null;
             run.hold = DownloadKeepAlive.acquire("playlist:" + playlistId, source == null ? null : source.title());
-            if (mode.streamCopy()) run.network = new DownloadNetwork(automatic, run::cancelled, run.hold);
+            if (mode.streamCopy()) {
+                if (!automatic) PlaylistPause.clear(playlistId);
+                run.network = new DownloadNetwork(wifiOnly, run::cancelled, run.hold);
+                run.task = StreamTransfers.register(run.hold, false, false);
+                run.replace = replace || resume && StreamTransfers.options().getBoolean("replace:" + playlistId, false);
+                run.repair = repair || run.replace;
+            }
         }
 
         if (mode.streamCopy()) DownloadedMarkers.onPlaylistActivityChanged();
@@ -264,13 +288,24 @@ public final class PlaylistDownloads {
     private static void downloadPlaylist(String playlistId, Run run, DownloadQuality quality,
                                          VideoDownloadQuality videoQuality) {
         worker.set(run);
-        try (DownloadKeepAlive.Hold hold = run.hold) {
+        try (StreamTransfers.Job job = run.task; DownloadKeepAlive.Hold hold = run.hold) {
+            if (job != null) job.start(run::cancelled);
             if (run.cancelled()) {
                 run.recordInterruption();
                 return;
             }
             if (run.mode.localFiles()) NativeDownloads.migrateLegacy();
 
+            if (run.repair) {
+                var saved = OfflineCopyStore.source(playlistId);
+                if (saved == null) throw new IOException("Download was removed");
+                var description = new SourceHeader(saved.title(), saved.subtitle(), saved.thumbnailUrl());
+                List<String> tracks = saved.videoIds();
+                var available = PlaylistPage.available(tracks);
+                downloadStream(playlistId, new DownloadHeader(description, null, null), tracks, available,
+                        tracks.size() - available.size(), quality, videoQuality, run);
+                return;
+            }
             String browseId = "VL" + playlistId;
             JSONObject first = browse(run, browseId, null);
             DownloadHeader resolved = run.network == null ? header(playlistId, first)
@@ -365,17 +400,28 @@ public final class PlaylistDownloads {
         OfflineSourceStore.Source source;
         synchronized (PlaylistSync.MUTATION) {
             if (run.removed) return;
+            var previous = run.repair || !DownloadedMarkers.isStreamSourceRetained(playlistId) ? List.<String>of()
+                    : OfflineCopyStore.copyTrackLists().getOrDefault(playlistId, List.of());
             DownloadedMarkers.onPlaylistStarted(playlistId, tracks, header);
+            if (!previous.isEmpty()) PlaylistSync.reconcileCopies(playlistId, previous, tracks, false);
+            if (run.replace) StreamTransfers.options().edit().putBoolean("replace:" + playlistId, true).apply();
             rememberAlbumMapping(resolved, playlistId);
             source = OfflineCopyStore.source(playlistId);
         }
-        if (source != null) {
+        if (source != null && !run.repair) {
             saveAlbumPage(resolved, source);
             PlaylistSync.captureDownload(source, run.automatic, run::cancelled);
         }
 
         UnaryOperator<String> canonical = streamCopyIds();
-        Predicate<String> ready = PlaylistDownloads::offlineReady;
+        if (run.replace) {
+            var owned = CopyOwnership.removing(playlistId, OfflineCopyStore.copyTrackLists(),
+                    RawAudioStore.individualIds(), RawAudioStore.copyIds());
+            run.task.replaceAudio = new HashSet<>(owned.deleteCopies());
+            run.task.replaceVideo = new HashSet<>(run.task.replaceAudio);
+            run.task.replaceVideo.addAll(owned.deleteVideos());
+        }
+        Predicate<String> ready = id -> !run.task.replaceAudio.contains(id) && offlineReady(id);
         Set<String> failures = new HashSet<>();
         String title = header.title();
         var progress = new PlaylistTransfer.ProgressCounter(available, canonical, ready);
@@ -384,7 +430,18 @@ public final class PlaylistDownloads {
         PlaylistTransfer.Outcome transfer = PlaylistTransfer.fill(available, canonical, ready,
                 () -> !run.network.stopped(),
                 id -> {
-                    boolean saved = run.network.transfer(() -> ensureStreamTrack(id, quality));
+                    boolean saved = run.network.transfer(() -> {
+                        run.task.replace = run.task.replaceAudio.contains(id);
+                        try {
+                            if (run.task.replace) {
+                                return LocalDownloadManager.download(id, DownloadMode.STREAM_COPY, quality)
+                                        .downloaded();
+                            }
+                            return ensureStreamTrack(id, quality);
+                        } finally {
+                            run.task.replace = false;
+                        }
+                    });
                     progress.saved(id);
                     if (DownloadKeepAlive.supported() || LocalDownloadManager.canPostProgress()) {
                         showProgress(run, title, progress.snapshot());
@@ -411,14 +468,22 @@ public final class PlaylistDownloads {
         synchronized (PlaylistSync.MUTATION) {
             if (run.removed) return;
             // A song or all copies may have been explicitly deleted during the transfers.
-            result = playlistProgress(available, streamCopyIds(), ready);
+            result = playlistProgress(available, streamCopyIds(), PlaylistDownloads::offlineReady);
             run.madeProgress = result.ready() > initial.ready();
             completed = result.complete() && connected && !run.network.stopped() && run.hold.finish();
-            if (completed) DownloadedMarkers.onPlaylistCompleted(playlistId);
+            if (completed) {
+                DownloadedMarkers.onPlaylistCompleted(playlistId);
+                var options = StreamTransfers.options().edit().remove("replace:" + playlistId);
+                if (!run.repair) options.putLong("sync:" + playlistId, System.currentTimeMillis());
+                if (run.videoPass) options.putInt("videos:" + playlistId, videos.failed());
+                options.apply();
+            }
         }
         if (completed) {
-            reportComplete(run, playlistId, title, completionText(run.mode, transfer.downloaded(), result.total(),
-                    skipped, videos), null);
+            String text = run.replace && !failures.isEmpty()
+                    ? str("morphe_music_transfer_unchanged", failures.size())
+                    : completionText(run.mode, transfer.downloaded(), result.total(), skipped, videos);
+            reportComplete(run, playlistId, title, text, null);
         } else {
             int failed = 0;
             for (String id : available) if (failures.contains(canonical.apply(id))) failed++;
@@ -494,6 +559,7 @@ public final class PlaylistDownloads {
 
     private static void reportComplete(Run run, String playlistId, String title, String text,
                                        @Nullable LocalDownloadManager.Saved onlyNewFile) {
+        if (run.task != null) run.task.finished = true;
         run.hold.close();
         LocalDownloadManager.awaitNotificationSlot();
         if (run.removed) return;

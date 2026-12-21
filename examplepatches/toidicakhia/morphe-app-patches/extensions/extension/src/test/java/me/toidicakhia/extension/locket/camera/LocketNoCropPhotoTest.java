@@ -78,4 +78,14 @@ class LocketNoCropPhotoTest {
         assertTrue(nocrop[2].exists());
         assertTrue(nocrop[3].exists());
     }
+
+    @Test
+    void computeInSampleSizeDownsamplesHighResPhotosToTargetEdge() {
+        org.junit.jupiter.api.Assertions.assertEquals(1, LocketNoCropPhoto.computeInSampleSize(1080, 810, 1080));
+        org.junit.jupiter.api.Assertions.assertEquals(4, LocketNoCropPhoto.computeInSampleSize(4032, 3024, 1080));
+        org.junit.jupiter.api.Assertions.assertEquals(8, LocketNoCropPhoto.computeInSampleSize(8160, 6120, 1080));
+        org.junit.jupiter.api.Assertions.assertEquals(1, LocketNoCropPhoto.computeInSampleSize(1440, 1080, 1440));
+        org.junit.jupiter.api.Assertions.assertEquals(4, LocketNoCropPhoto.computeInSampleSize(4032, 3024, 1440));
+        org.junit.jupiter.api.Assertions.assertEquals(8, LocketNoCropPhoto.computeInSampleSize(8160, 6120, 1440));
+    }
 }

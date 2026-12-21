@@ -22,11 +22,8 @@ package me.toidicakhia.patches.locket.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.iface.Method
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -34,27 +31,12 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val AVATAR_HOOK = "Lme/toidicakhia/extension/locket/ui/LocketAvatarHook;"
 
-private fun requireLocalRegisters(method: Method, minLocals: Int, label: String) {
-    val implementation = method.implementation
-        ?: throw PatchException("$label has no mutable implementation.")
-    val isStatic = (method.accessFlags and AccessFlags.STATIC.value) != 0
-    val paramRegisters = (if (isStatic) 0 else 1) + method.parameters.sumOf {
-        if (it.type == "J" || it.type == "D") 2 else 1
-    }
-    val localRegisters = implementation.registerCount - paramRegisters
-    if (localRegisters < minLocals) {
-        throw PatchException(
-            "Expected at least $minLocals local registers in $label, found $localRegisters."
-        )
-    }
-}
-
 @Suppress("unused")
 val locketFullResAvatarPatch = bytecodePatch(
     name = "Full-res avatar viewer & save",
     description = "Long-press any profile avatar to preview it in full resolution, save it to " +
-            "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
-    default = true
+        "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.APPEARANCE)
@@ -66,10 +48,8 @@ val locketFullResAvatarPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markFullResAvatarPatchApplied()V")
         }
 
-        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $AVATAR_HOOK->onActivityResumed(Landroid/app/Activity;)V"
-        )
+        LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static/range {p0 .. p0}, $AVATAR_HOOK->onActivityResumed(Landroid/app/Activity;)V")
 
         // Lne7;->k: regCount=94, paramRegs=15 (p0=r79 url, p4=r83 Modifier, p14=r93 $default), locals=79.
         // Because p0/p4/p14 are >= 16, copy into low locals v0..v2 before 4-bit invoke-static.
@@ -95,7 +75,7 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move/16 p14, v0
                 :locket_avatar_done
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Ldw9;->e: regCount=48, paramRegs=16 (p0=r32 url, p1=r33 tag, p2=r34 required Modifier), locals=32.
@@ -111,7 +91,7 @@ val locketFullResAvatarPatch = bytecodePatch(
                 move-result-object v2
                 check-cast v2, La5a;
                 move-object/16 p2, v2
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

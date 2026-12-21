@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Check a MicroG-RE APK's manifest/dex contract against what the patch expects.
+#
+# Usage: tools/check-microg-contract <microg.apk> [--keep-manifest FILE]
+#
+# Default vendor contract (app.revanced.android.gms / group app.revanced):
+#  - manifest permissions:
+#      app.revanced.android.providers.gsf.permission.READ_GSERVICES
+#      app.revanced.gms.EXTENDED_ACCESS
+#      android.permission.FAKE_PACKAGE_SIGNATURE (MicroG-RE 7.5.0+)
+#  - dex strings:
+#      app.revanced.android.gms.SPOOFED_PACKAGE_NAME
+#      app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE
+#      .android.gms.SPOOFED_PACKAGE_NAME / .android.gms.SPOOFED_PACKAGE_SIGNATURE
+#      app.revanced.gms.EXTENDED_ACCESS
+#      com.google.android.providers.gsf.permission.READ_GSERVICES
+#      MICROG_PACKAGE_NAME
+#  - manifest provider authorities produced by the patch's GMS_AUTHORITIES rewrite:
+#      app.revanced.android.gms.{fileprovider,auth.accounts,chimera,fonts,phenotype}
+#      app.revanced.android.gsf.gservices, app.revanced.android.gsf.subscribedfeeds,
+#      app.revanced.settings
+#
+# Last verified: MicroG-RE 7.5.0 (app.revanced.android.gms, versionCode 255070329)
+# on 2026-12-19.
+set -euo pipefail
+
+KEEP=""
+if [[ $# -lt 1 || "$1" == "-h" || "$1" == "--help" ]]; then
+  sed -n '2,26p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  exit 0
+fi
+APK="$1"
+shift
+if [[ "${1:-}" == "--keep-manifest" ]]; then
+  KEEP="${2:-}"
+  shift 2 || true
+fi
+[[ -f "$APK" ]] || { echo "check-microg-contract: APK not found: $APK" >&2; exit 1; }
+
+find_tool() {
+  local name="$1"
+  if command -v "$name" >/dev/null 2>&1; then command -v "$name"; return 0; fi
+  local root
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/tools/android-sdk"; do
+    [[ -n "$root" ]] || continue
+    local hit
+    hit="$(find "$root" -type f -name "$name" 2>/dev/null | sort -V | tail -1 || true)"
+    [[ -n "$hit" ]] && { echo "$hit"; return 0; }
+  done
+  return 1
+}
+
+AAPT2="$(find_tool aapt2 || true)"
+[[ -n "$AAPT2" ]] || { echo "check-microg-contract: aapt2 not found (set ANDROID_HOME)" >&2; exit 1; }
+UNZIP="$(command -v unzip || true)"
+STRINGS="$(command -v strings || true)"
+[[ -n "$UNZIP" && -n "$STRINGS" ]] || { echo "check-microg-contract: unzip and strings are required" >&2; exit 1; }
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+"$AAPT2" dump badging "$APK" >"$TMP/badging.txt" 2>/dev/null || {
+  echo "check-microg-contract: aapt2 dump badging failed" >&2; exit 1
+}
+"$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" >"$TMP/manifest.txt" 2>/dev/null || {
+  echo "check-microg-contract: aapt2 dump xmltree failed" >&2; exit 1
+}
+if [[ -n "$KEEP" ]]; then cp "$TMP/manifest.txt" "$KEEP"; fi
+
+# Extract dex strings. APKs may store dex entries compressed; unzip -p handles both
+# compressed and stored entries.
+: >"$TMP/dex-strings.txt"
+dex_entries=()
+while IFS= read -r entry; do
+  [[ -n "$entry" ]] && dex_entries+=("$entry")
+done < <(unzip -Z1 "$APK" 2>/dev/null | grep -E '(^|/)classes[0-9]*\.dex$' || true)
+if [[ ${#dex_entries[@]} -eq 0 ]]; then
+  echo "check-microg-contract: no classes*.dex found inside $APK" >&2; exit 1
+fi
+for entry in "${dex_entries[@]}"; do
+  unzip -p "$APK" "$entry" | "$STRINGS" -n 4 >>"$TMP/dex-strings.txt"
+done
+sort -u "$TMP/dex-strings.txt" -o "$TMP/dex-strings.txt"
+
+PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$TMP/badging.txt" | head -1)"
+VERSION_NAME="$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$TMP/badging.txt" | head -1)"
+VERSION_CODE="$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" "$TMP/badging.txt" | head -1)"
+
+# Derive vendor/group from the package name (same rule as gmsVendorGroup).
+case "$PACKAGE" in
+  *.android.gms) VENDOR="$PACKAGE"; GROUP="${PACKAGE%.android.gms}"; EXPECTED_SPOOF="$PACKAGE"; EXTENDED="$GROUP.gms.EXTENDED_ACCESS";;
+  *.manager)     VENDOR="$PACKAGE"; GROUP="${PACKAGE%.manager}"; EXPECTED_SPOOF="$PACKAGE"; EXTENDED="$GROUP.gms.EXTENDED_ACCESS";;
+  *)             VENDOR="$PACKAGE"; GROUP="$PACKAGE"; EXPECTED_SPOOF="$PACKAGE"; EXTENDED="${PACKAGE%%.*}.gms.EXTENDED_ACCESS";;
+esac
+
+FAILURES=0
+pass() { printf '  OK   %s\n' "$1"; }
+fail() { printf '  FAIL %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
+note() { printf '  NOTE %s\n' "$1"; }
+
+check_manifest_contains() {
+  local label="$1" needle="$2"
+  if grep -qF -- "$needle" "$TMP/manifest.txt"; then pass "$label ($needle)"; else fail "$label missing from manifest: $needle"; fi
+}
+check_dex_contains() {
+  local label="$1" needle="$2"
+  if grep -qF -- "$needle" "$TMP/dex-strings.txt"; then pass "$label ($needle)"; else fail "$label missing from dex strings: $needle"; fi
+}
+
+echo "MicroG APK: package=$PACKAGE versionName=$VERSION_NAME versionCode=$VERSION_CODE"
+echo "Derived vendor: $VENDOR  group: $GROUP"
+echo
+
+# The default contract is for the MicroG-RE vendor; refuse to pretend another
+# package matches the app.revanced expected names without the caller adapting.
+if [[ "$PACKAGE" != "app.revanced.android.gms" ]]; then
+  note "package is not app.revanced.android.gms; checks below use derived vendor/group names"
+fi
+
+echo "Manifest contract:"
+check_manifest_contains "GSF read permission" "$GROUP.android.providers.gsf.permission.READ_GSERVICES"
+check_manifest_contains "EXTENDED_ACCESS permission" "$EXTENDED"
+if grep -qF 'android.permission.FAKE_PACKAGE_SIGNATURE' "$TMP/manifest.txt"; then
+  pass "FAKE_PACKAGE_SIGNATURE permission (MicroG-RE 7.5.0+ android.permission.FAKE_PACKAGE_SIGNATURE)"
+elif grep -qF 'org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE' "$TMP/manifest.txt"; then
+  pass "FAKE_PACKAGE_SIGNATURE permission (legacy org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE)"
+else
+  fail "neither android.permission.FAKE_PACKAGE_SIGNATURE nor org.microg.gms.permission.FAKE_PACKAGE_SIGNATURE in manifest"
+fi
+check_manifest_contains "SPOOFED_PACKAGE_SIGNATURE metadata candidate" "android.gms.SPOOFED_PACKAGE_SIGNATURE"
+
+for authority in \
+  "$GROUP.android.gms.fileprovider" \
+  "$GROUP.android.gms.auth.accounts" \
+  "$GROUP.android.gms.chimera" \
+  "$GROUP.android.gms.fonts" \
+  "$GROUP.android.gms.phenotype" \
+  "$GROUP.android.gsf.gservices" \
+  "$GROUP.android.gsf.subscribedfeeds" \
+  "$GROUP.settings"; do
+  check_manifest_contains "provider authority" "$authority"
+done
+
+echo
+echo "Dex string contract:"
+check_dex_contains "SPOOFED_PACKAGE_NAME key" "$EXPECTED_SPOOF.SPOOFED_PACKAGE_NAME"
+check_dex_contains "SPOOFED_PACKAGE_SIGNATURE key" "$EXPECTED_SPOOF.SPOOFED_PACKAGE_SIGNATURE"
+check_dex_contains "generic *.android.gms.SPOOFED_PACKAGE_NAME suffix" ".android.gms.SPOOFED_PACKAGE_NAME"
+check_dex_contains "generic *.android.gms.SPOOFED_PACKAGE_SIGNATURE suffix" ".android.gms.SPOOFED_PACKAGE_SIGNATURE"
+check_dex_contains "EXTENDED_ACCESS string" "$EXTENDED"
+check_dex_contains "literal GSF read permission" "com.google.android.providers.gsf.permission.READ_GSERVICES"
+check_dex_contains "MICROG_PACKAGE_NAME metadata key family" "MICROG_PACKAGE_NAME"
+if grep -qF -- "$GROUP.MICROG_PACKAGE_NAME" "$TMP/dex-strings.txt"; then
+  pass "exact $GROUP.MICROG_PACKAGE_NAME key"
+else
+  note "exact $GROUP.MICROG_PACKAGE_NAME not found as a literal; MicroG-RE 7.5.0 only exposes *_MICROG_PACKAGE_NAME fragments (metadata injection kept for compatibility)"
+fi
+
+echo
+if [[ $FAILURES -eq 0 ]]; then
+  echo "PASS — MicroG-RE contract matches ($PACKAGE $VERSION_NAME, checked $(date -u +%Y-%m-%d))"
+  exit 0
+else
+  echo "FAIL — $FAILURES contract check(s) failed for $PACKAGE $VERSION_NAME"
+  echo "Update tools/check-microg-contract and docs/MICROG-CONTRACT.md if MicroG changed names, or fix the patch assumptions."
+  exit 1
+fi

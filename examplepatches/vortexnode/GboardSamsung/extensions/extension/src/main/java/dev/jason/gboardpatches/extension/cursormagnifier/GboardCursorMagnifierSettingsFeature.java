@@ -51,19 +51,39 @@ public final class GboardCursorMagnifierSettingsFeature
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host.getContext();
         boolean enabled = GboardCursorMagnifierSettings.readEnabled(ctx);
+        boolean nearCursor = GboardCursorMagnifierSettings.readPositionMode(ctx)
+                == GboardCursorMagnifierSettings.POSITION_NEAR_CURSOR;
         boolean centerLocked = GboardCursorMagnifierSettings.readCenterLocked(ctx);
+
         GboardPatchesSettingsContract.ToggleRow toggle = new GboardPatchesSettingsContract.ToggleRow(
                 text(ctx, R.string.gboard_patches_cursor_magnifier_title),
                 text(ctx, R.string.gboard_patches_cursor_magnifier_summary),
                 true,
                 enabled,
-                value -> GboardCursorMagnifierSettings.writeEnabled(ctx, value));
+                value -> {
+                    GboardCursorMagnifierSettings.writeEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+        GboardPatchesSettingsContract.ToggleRow nearCursorToggle = new GboardPatchesSettingsContract.ToggleRow(
+                text(ctx, R.string.gboard_patches_cursor_magnifier_near_cursor_title),
+                text(ctx, R.string.gboard_patches_cursor_magnifier_near_cursor_summary),
+                enabled,
+                nearCursor,
+                value -> {
+                    GboardCursorMagnifierSettings.writePositionMode(
+                            ctx,
+                            value
+                                    ? GboardCursorMagnifierSettings.POSITION_NEAR_CURSOR
+                                    : GboardCursorMagnifierSettings.POSITION_ABOVE_KEYBOARD);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
         GboardPatchesSettingsContract.ToggleRow centerToggle = new GboardPatchesSettingsContract.ToggleRow(
                 text(ctx, R.string.gboard_patches_cursor_magnifier_center_title),
                 text(ctx, R.string.gboard_patches_cursor_magnifier_center_summary),
-                true,
+                enabled && !nearCursor,
                 centerLocked,
                 value -> GboardCursorMagnifierSettings.writeCenterLocked(ctx, value));
+
         return new GboardPatchesSettingsContract.Screen(
                 text(ctx, R.string.gboard_patches_cursor_magnifier_title),
                 text(ctx, R.string.gboard_patches_header_badge),
@@ -72,7 +92,7 @@ public final class GboardCursorMagnifierSettingsFeature
                 Collections.emptyList(),
                 Collections.singletonList(new GboardPatchesSettingsContract.Section(
                         text(ctx, R.string.gboard_patches_cursor_magnifier_title),
-                        Arrays.asList(toggle, centerToggle))));
+                        Arrays.asList(toggle, nearCursorToggle, centerToggle))));
     }
 
     private static String text(Context context, int resId) {

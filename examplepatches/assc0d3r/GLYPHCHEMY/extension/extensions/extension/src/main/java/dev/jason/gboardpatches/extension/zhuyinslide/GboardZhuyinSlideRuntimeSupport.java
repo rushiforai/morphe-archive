@@ -11,10 +11,10 @@ final class GboardZhuyinSlideRuntimeSupport {
             "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
     private static final String ACTION_SET_CLASS =
             "com.google.android.libraries.inputmethod.metadata.SoftKeyDef";
-    private static final String ACTION_TYPE_CLASS = "qae";
+    private static final String ACTION_TYPE_CLASS = "qdz";
     private static final String ACTION_DEF_CLASS =
             "com.google.android.libraries.inputmethod.metadata.ActionDef";
-    private static final String ACTION_ENTRY_CLASS = "qbc";
+    private static final String ACTION_ENTRY_CLASS = "qey";
     private static final String ACTION_BUILDER_CLASS = "qaf";
     private static final String METADATA_BUILDER_CLASS = "qcv";
     private static final String INTENTION_CLASS = "qbb";
@@ -68,9 +68,9 @@ final class GboardZhuyinSlideRuntimeSupport {
         actionDefsField = actionSetClass.getDeclaredField("h");
         keyLabelTextsField = actionSetClass.getDeclaredField("i");
         keyLabelIdsField = actionSetClass.getDeclaredField("j");
-        exactActionLookupMethod = actionSetClass.getDeclaredMethod("g", actionTypeClass);
-        fallbackActionLookupMethod = actionSetClass.getDeclaredMethod("h", actionTypeClass);
-        actionEntriesField = actionDefClass.getDeclaredField("f");
+        exactActionLookupMethod = actionSetClass.getDeclaredMethod("a", actionTypeClass);
+        fallbackActionLookupMethod = actionSetClass.getDeclaredMethod("b", actionTypeClass);
+        actionEntriesField = actionDefClass.getDeclaredField("d");
         actionEntryKeyCodeField = actionEntryClass.getDeclaredField("c");
         actionEntryIntentionField = actionEntryClass.getDeclaredField("d");
         actionEntryPayloadField = actionEntryClass.getDeclaredField("e");

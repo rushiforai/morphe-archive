@@ -263,6 +263,250 @@ class OneFootballSmokeTest {
         assertEquals(stockWidget.instructions().map { it.opcode }, insns.drop(4).map { it.opcode }, "stock widget code after the hook")
     }
 
+    /**
+     * Disable rating prompts, Hide main tabs, Default match tab and Clean shared links with their
+     * default options (all four extra tabs hidden, matches open on Line-up), then Hide main tabs with
+     * only TV and Default match tab on Ticker.
+     */
+    @Test
+    fun `Rating, tab, match tab and share link patches change the intended code`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/onefootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val names = setOf("Disable rating prompts", "Hide main tabs", "Default match tab", "Clean shared links")
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.155.0",
+            patchNames = names, allPatches = loadAllPatches(newestPatchBundle(root)),
+        ).associateBy { it.type }
+
+        // Rating: ShowReviewReminder.onStart (the only reachedThreshold caller) returns at once.
+        val reminder = patched.getValue("Lcom/onefootball/android/activity/observer/ShowReviewReminder;")
+            .method("onStart", listOf("Landroid/app/Activity;"))
+        assertReturnsEarlyVoid(reminder, label = "ShowReviewReminder.onStart")
+        assertTrue(reminder.referencesString("ReviewBottomSheetDialogFragment"), "ShowReviewReminder.onStart lost its stock body")
+
+        assertTabs(stock, patched, hidden = listOf("GAMES_HUB", "TV", "FLICKS", "MARKETPLACE"))
+        assertMatchTab(stock, patched, chosen = "LINE_UP")
+        assertCleanLinks(stock, patched)
+
+        val options = applyPatches(
+            apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.155.0",
+            patchNames = setOf("Hide main tabs", "Default match tab"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(
+                "Hide main tabs" to mapOf("hideGamesHub" to false, "hideTv" to true, "hideFlicks" to false, "hideMarketplace" to false),
+                "Default match tab" to mapOf("matchTab" to "TICKER"),
+            ),
+        ).associateBy { it.type }
+        assertTabs(stock, options, hidden = listOf("TV"))
+        assertMatchTab(stock, options, chosen = "TICKER")
+    }
+
+    private val tabType = "Lcom/onefootball/android/bottomnavigation/BottomNavigationTabType;"
+
+    /** Instruction index each branch of [insns] jumps to (by code-unit offset). */
+    private fun branchTarget(insns: List<Instruction>, index: Int): Int {
+        val offsets = insns.runningFold(0) { at, insn -> at + insn.codeUnits }
+        val target = offsets[index] + (insns[index] as com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction).codeOffset
+        return offsets.indexOf(target).also { check(it in insns.indices) { "branch at $index lands on no instruction" } }
+    }
+
+    private fun Instruction.isBranch() = opcode.name.startsWith("if-") || opcode.name.startsWith("goto")
+
+    /** The tab constants that reach an addTab call on some path from the start of [method]. */
+    private fun reachableTabs(method: Method): Set<String> {
+        val insns = method.instructions()
+        val seen = HashSet<Int>()
+        val work = ArrayDeque(listOf(0))
+        val tabs = sortedSetOf<String>()
+        while (work.isNotEmpty()) {
+            val i = work.removeFirst()
+            if (i !in insns.indices || !seen.add(i)) continue
+            val insn = insns[i]
+            val field = (insn.ref() as? com.android.tools.smali.dexlib2.iface.reference.FieldReference)
+            if (insn.opcode == Opcode.SGET_OBJECT && field?.definingClass == tabType && insns.getOrNull(i + 1)?.methodRef()?.name == "addTab") {
+                tabs += field!!.name
+            }
+            when {
+                insn.opcode.name.startsWith("goto") -> work += branchTarget(insns, i)
+                insn.opcode.name.startsWith("if-") -> { work += branchTarget(insns, i); work += i + 1 }
+                insn.opcode.name.startsWith("return") || insn.opcode == Opcode.THROW -> {}
+                else -> work += i + 1
+            }
+        }
+        return tabs
+    }
+
+    /** Instructions as (opcode, reference) pairs, for stock-remainder comparisons. */
+    private fun List<Instruction>.shape() = map { it.opcode to it.refString() }
+
+    private fun assertTabs(stock: Map<String, ClassDef>, patched: Map<String, ClassDef>, hidden: List<String>) {
+        val impl = "Lcom/onefootball/android/bottomnavigation/BottomNavigationConfiguratorImpl;"
+        val params = listOf("Lcom/onefootball/android/bottomnavigation/BottomNavigation;")
+        val stockBar = stock.getValue(impl).method("showDefaultBottomNavigation", params)
+        val bar = patched.getValue(impl).method("showDefaultBottomNavigation", params)
+        val all = setOf("HOME", "MATCHES", "GAMES_HUB", "TV", "FLICKS", "PROFILE", "MARKETPLACE")
+        assertEquals(all, reachableTabs(stockBar), "stock bar tabs")
+        assertEquals(all - hidden.toSet(), reachableTabs(bar), "tabs the patched bar can add (hidden $hidden)")
+
+        // One goto in front of each hidden block, landing after that block's onClick; no branch lands on
+        // the block itself; nothing else changed.
+        val insns = bar.instructions()
+        val gotos = insns.indices.filter { insns[it].opcode.name.startsWith("goto") }
+        val listing = insns.withIndex().joinToString("\n") { (i, insn) ->
+            "$i ${insn.opcode.name} ${insn.refString().orEmpty()}" + if (insn.isBranch()) " -> ${branchTarget(insns, i)}" else ""
+        }
+        assertEquals(hidden.size, gotos.size, "gotos in the patched bar:\n$listing")
+        for (type in hidden) {
+            val start = insns.indexOfFirst { it.opcode == Opcode.SGET_OBJECT && it.refString() == "$tabType->$type:$tabType" }
+            assertTrue(insns[start - 1].opcode.name.startsWith("goto"), "$type block has no goto in front:\n$listing")
+            val onClick = (start until insns.size).first { insns[it].methodRef()?.name == "onClick" }
+            assertEquals(onClick + 1, branchTarget(insns, start - 1), "$type goto does not land after its onClick")
+            check(insns.indices.none { it != start - 1 && insns[it].isBranch() && branchTarget(insns, it) in start..onClick }) {
+                "a branch still lands inside the hidden $type block"
+            }
+        }
+        assertEquals(stockBar.instructions().shape(), insns.filterIndexed { i, _ -> i !in gotos }.shape(), "stock bar code around the gotos")
+        // The builder chain still runs on the setupTabs() builder: every addTab and build() uses its register.
+        val builder = (insns[insns.indexOfFirst { it.methodRef()?.name == "setupTabs" } + 1] as OneRegisterInstruction).registerA
+        insns.filter { it.methodRef()?.name in setOf("addTab", "build") }.forEach {
+            assertEquals(builder, (it as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction).registerC, "builder register")
+        }
+
+        // The highlighted tab: valueOf(saved) -> move-result vR; then per hidden tab sget vT + if-eq vR, vT
+        // -> sget vR HOME; goto -> the stock return-object vR.
+        val activity = "Lde/motain/iliga/activity/OnefootballActivity;"
+        val stockActive = stock.getValue(activity).method("getBottomNavigationActiveTab", emptyList())
+        val active = patched.getValue(activity).method("getBottomNavigationActiveTab", emptyList())
+        val a = active.instructions()
+        val valueOf = a.indexOfFirst { it.methodRef()?.name == "valueOf" }
+        val tab = (a[valueOf + 1] as OneRegisterInstruction).registerA
+        var i = valueOf + 2
+        val checked = mutableListOf<String>()
+        val home = valueOf + 2 + hidden.size * 2 + 1
+        while (a[i].opcode == Opcode.SGET_OBJECT && a[i + 1].opcode == Opcode.IF_EQ) {
+            val scratch = (a[i] as OneRegisterInstruction).registerA
+            val cmp = a[i + 1] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+            check(scratch != tab && cmp.registerA == tab && cmp.registerB == scratch) { "hidden-tab check registers at $i" }
+            assertEquals(home, branchTarget(a, i + 1), "hidden-tab check at $i does not jump to the HOME fallback")
+            checked += a[i].refString()!!.substringAfter("->").substringBefore(":")
+            i += 2
+        }
+        assertEquals(hidden, checked, "hidden tabs checked in getBottomNavigationActiveTab")
+        assertTrue(a[i].opcode.name.startsWith("goto"), "no goto past the HOME fallback")
+        assertEquals(home + 1, branchTarget(a, i), "goto does not reach the stock return")
+        check(a[home].opcode == Opcode.SGET_OBJECT && a[home].refString() == "$tabType->HOME:$tabType" &&
+            (a[home] as OneRegisterInstruction).registerA == tab) { "HOME fallback does not write v$tab" }
+        check(a[home + 1].opcode == Opcode.RETURN_OBJECT && (a[home + 1] as OneRegisterInstruction).registerA == tab) { "stock return" }
+        assertEquals(stockActive.instructions().shape(), (a.take(valueOf + 2) + a.drop(home + 1)).shape(), "stock getBottomNavigationActiveTab around the check")
+    }
+
+    private fun assertMatchTab(stock: Map<String, ClassDef>, patched: Map<String, ClassDef>, chosen: String) {
+        val owner = "Lcom/onefootball/core/navigation/Activities\$MatchOverview;"
+        val pageType = "Lcom/onefootball/core/navigation/startpage/MatchPageType;"
+        val params = listOf(
+            "Landroid/content/Context;", "J", "J", "J", "Ljava/lang/String;", "Ljava/lang/String;", "Z",
+            "Ljava/lang/String;", pageType, "Ljava/util/Map;", "Ljava/lang/String;",
+        )
+        val stockIntent = stock.getValue(owner).method("newIntent", params)
+        val intent = patched.getValue(owner).method("newIntent", params)
+        val insns = intent.instructions()
+        val firstParam = intent.implementation!!.registerCount - 14
+        val p11 = firstParam + 11
+        val overview = (insns[1] as OneRegisterInstruction).registerA
+        val copy = (insns[2] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+        check(insns[0].opcode == Opcode.IF_EQZ && (insns[0] as OneRegisterInstruction).registerA == p11) { "newIntent does not test p11 for null first" }
+        assertEquals(4, branchTarget(insns, 0), "null page type does not jump to the replacement")
+        check(insns[1].opcode == Opcode.SGET_OBJECT && insns[1].refString() == "$pageType->OVERVIEW:$pageType") { "OVERVIEW load" }
+        check(insns[2].opcode == Opcode.MOVE_OBJECT_FROM16 && (insns[2] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB == p11) { "p11 copy" }
+        val ne = insns[3] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+        check(insns[3].opcode == Opcode.IF_NE && ne.registerA == copy && ne.registerB == overview) { "OVERVIEW comparison" }
+        assertEquals(6, branchTarget(insns, 3), "another page type does not jump to the stock code")
+        check(insns[4].opcode == Opcode.SGET_OBJECT && insns[4].refString() == "$pageType->$chosen:$pageType" &&
+            (insns[4] as OneRegisterInstruction).registerA == overview) { "chosen page type load ($chosen)" }
+        val store = insns[5] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+        check(insns[5].opcode == Opcode.MOVE_OBJECT_FROM16 && store.registerA == p11 && store.registerB == overview) { "chosen page type is not stored in p11" }
+        check(overview < firstParam && copy < firstParam && overview != copy) { "scratch registers v$overview / v$copy overlap parameters" }
+        assertEquals(stockIntent.instructions().shape(), insns.drop(6).shape(), "stock newIntent after the hook")
+    }
+
+    private fun assertCleanLinks(stock: Map<String, ClassDef>, patched: Map<String, ClassDef>) {
+        val generator = "Lcom/onefootball/android/share/SharingDataGenerator;"
+        val matchParams = listOf(
+            "Lcom/onefootball/android/share/data/SharableMatch;",
+            "Lcom/onefootball/android/share/data/SharingTrackingOptions;",
+            "Lcom/onefootball/android/share/data/SharingFeatureType;",
+        )
+        val stockMatch = stock.getValue(generator).method("createSharingData", matchParams).instructions()
+        val m = patched.getValue(generator).method("createSharingData", matchParams).instructions()
+        val utm = m.indexOfFirst { it.refString() == "&utm_content=match" }
+        val toStrings = (utm until m.size).filter { m[it].methodRef()?.let { r -> r.definingClass == "Ljava/lang/StringBuilder;" && r.name == "toString" } == true }
+        // Stock builds the link twice: the preview request string, then SharingData.url (the shared link).
+        assertEquals(
+            stockMatch.drop(stockMatch.indexOfFirst { it.refString() == "&utm_content=match" })
+                .count { it.methodRef()?.let { r -> r.definingClass == "Ljava/lang/StringBuilder;" && r.name == "toString" } == true },
+            toStrings.size, "every string built after the utm append is cleaned",
+        )
+        assertTrue(toStrings.size >= 2, "the preview and the shared link are both built after the utm append")
+        val cleanedLinks = mutableListOf<Int>()
+        for (toString in toStrings) {
+            val link = (m[toString + 1] as OneRegisterInstruction).registerA
+            val h = m.subList(toString + 2, toString + 8)
+            val copy = (h[0] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+            val regex = (h[1] as OneRegisterInstruction).registerA
+            val empty = (h[2] as OneRegisterInstruction).registerA
+            val call = h[3] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            check(
+                h[0].opcode == Opcode.MOVE_OBJECT_FROM16 && (h[0] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB == link &&
+                    h[1].refString() == "&utm_[^&]*" && h[2].refString() == "" &&
+                    h[3].refString() == "Ljava/lang/String;->replaceAll(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;" &&
+                    listOf(call.registerC, call.registerD, call.registerE) == listOf(copy, regex, empty) &&
+                    h[4].opcode == Opcode.MOVE_RESULT_OBJECT && (h[4] as OneRegisterInstruction).registerA == copy &&
+                    h[5].opcode == Opcode.MOVE_OBJECT_FROM16 && (h[5] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).let { it.registerA == link && it.registerB == copy }
+            ) { "match link is not cleaned with replaceAll right after toString at $toString (link v$link)" }
+            check(setOf(copy, regex, empty, link).size == 4) { "replaceAll registers clash: v$copy v$regex v$empty link v$link" }
+            cleanedLinks += link
+        }
+        val withoutCleaners = m.filterIndexed { i, _ -> toStrings.none { i in (it + 2) until (it + 8) } }
+        assertEquals(stockMatch.shape(), withoutCleaners.shape(), "stock match share code around the cleaners")
+        assertTrue(m.drop(toStrings.first() + 8).any { it.methodRef()?.name == "generateSharePreview" }, "the first cleaned link is not what the preview request reads")
+        // The last cleaned string reaches SharingData.<init> as url (argument 8) without being rewritten.
+        val init = (toStrings.last() + 8 until m.size).first { m[it].methodRef()?.let { r -> r.definingClass == "Lcom/onefootball/android/share/data/SharingData;" && r.name == "<init>" } == true }
+        val urlArg = (m[init] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction).startRegister + 8
+        val lastLink = cleanedLinks.last()
+        val moves = m.subList(toStrings.last() + 8, init).filter { (it as? OneRegisterInstruction)?.registerA == urlArg || (it as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction)?.registerA == urlArg }
+        check(urlArg == lastLink || moves.any { (it as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction)?.registerB == lastLink && it.opcode.name.startsWith("move-object") }) {
+            "SharingData.url (v$urlArg) does not come from the cleaned link v$lastLink"
+        }
+
+        // Video links: right after contains("video") the result is forced to 0 for the branch that reads it.
+        for (params in listOf(
+            listOf("Ljava/lang/String;", "Ljava/lang/Long;", "Ljava/lang/String;"),
+            listOf("Ljava/lang/String;", "Ljava/lang/Long;", "Lde/motain/iliga/deeplink/DeepLinkUri;"),
+        )) {
+            val stockVideo = stock.getValue(generator).method("enrichWithVideoUtm", params).instructions()
+            val v = patched.getValue(generator).method("enrichWithVideoUtm", params).instructions()
+            val contains = v.indexOfFirst { it.methodRef()?.name == "contains" }
+            val result = (v[contains + 1] as OneRegisterInstruction).registerA
+            check(v[contains + 2].opcode == Opcode.CONST_16 && (v[contains + 2] as OneRegisterInstruction).registerA == result &&
+                (v[contains + 2] as NarrowLiteralInstruction).narrowLiteral == 0) { "enrichWithVideoUtm$params: contains result not forced to 0" }
+            check(v[contains + 3].opcode.name.startsWith("if-") && (v[contains + 3] as OneRegisterInstruction).registerA == result) { "enrichWithVideoUtm$params branch" }
+            assertEquals(stockVideo.shape(), (v.take(contains + 2) + v.drop(contains + 3)).shape(), "stock enrichWithVideoUtm$params")
+        }
+
+        // Shareable match deep link: the four utm_* puts are gone, everything else is stock.
+        val builder = "Lcom/onefootball/core/navigation/deeplink/DeepLinkUriBuilder;"
+        val shareParams = listOf("Lcom/onefootball/android/share/data/SharableMatch;", "Ljava/lang/String;")
+        val stockShare = stock.getValue(builder).method("buildForShareableMatchView", shareParams).instructions()
+        val s = patched.getValue(builder).method("buildForShareableMatchView", shareParams).instructions()
+        val put = "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+        assertEquals(stockShare.count { it.refString() == put } - 4, s.count { it.refString() == put }, "utm puts removed")
+        assertEquals(stockShare.filter { it.refString() != put }.shape(), s.filter { it.refString() != put }.shape(), "stock shareable link code")
+        val keys = s.withIndex().filter { it.value.refString() == put }.map { (i, _) -> s.subList(maxOf(0, i - 2), i).mapNotNull { it.refString() } }
+        check(keys.none { k -> k.any { it.startsWith("utm_") } }) { "a utm_* key still reaches HashMap.put: $keys" }
+    }
+
     private fun Instruction.ref(): Any? = (this as? ReferenceInstruction)?.reference
 
     private fun Instruction.refString(): String? = ref()?.toString()

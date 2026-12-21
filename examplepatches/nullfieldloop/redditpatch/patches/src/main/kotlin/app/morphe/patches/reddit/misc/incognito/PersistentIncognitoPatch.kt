@@ -99,6 +99,7 @@ val persistentIncognitoPatch = patch(
         "no exit when the app is swiped away or restarted, and no exit when opening links.",
     default = true,
 ) {
+    category("Anonymous browsing")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 

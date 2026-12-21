@@ -77,6 +77,11 @@ public class OverrideMobileConfigBooleanFlagPatchTest {
         assertTrue(Pref.forceVideoSeekbar());
         assertFalse(OverrideMobileConfigBooleanFlagPatch.overrideBooleanFlag(durationCheckSpec, 82799));
         assertTrue(OverrideMobileConfigBooleanFlagPatch.overrideBooleanFlag(segmentedSpec, 129047));
+        // Disable playback/buffering enabled-gating so SeekBar.setEnabled(false) is never called
+        // on unready Reels, and leave the buffering fallback wrapper unoverridden.
+        assertFalse(OverrideMobileConfigBooleanFlagPatch.overrideBooleanFlag(6L << 16, 82799));
+        assertFalse(OverrideMobileConfigBooleanFlagPatch.overrideBooleanFlag(7L << 16, 82799));
+        assertNull(OverrideMobileConfigBooleanFlagPatch.overrideBooleanFlag(15L << 16, 103692));
 
         // Toggling off in settings disables overrides cleanly
         app.jellyfinsta.extension.instagram.settings.SharedPref.setBooleanPref(

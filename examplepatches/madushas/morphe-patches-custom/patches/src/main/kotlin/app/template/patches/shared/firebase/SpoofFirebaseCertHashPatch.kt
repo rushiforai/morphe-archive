@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
+import app.template.patches.shared.optionalMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -103,8 +104,11 @@ val spoofFirebaseCertHashPatch = bytecodePatch(
         // In R8-minified SDKs the getter has no name left — the behaviour
         // fingerprint catches it (its result feeds the X-Android-Cert header at
         // exactly one call site, so the header fix below covers the same flow).
-        val hashMethod = FirebaseFingerprintHashFingerprint.methodOrNull
-            ?: FirebaseFingerprintHashMinifiedFingerprint.methodOrNull
+        val hashMethod = FirebaseFingerprintHashFingerprint.optionalMethod(
+            "FirebaseFingerprintHashFingerprint",
+        ) ?: FirebaseFingerprintHashMinifiedFingerprint.optionalMethod(
+            "FirebaseFingerprintHashMinifiedFingerprint",
+        )
         hashMethod?.addInstructions(0, """
             const-string v0, "$hash"
             return-object v0
@@ -115,11 +119,12 @@ val spoofFirebaseCertHashPatch = bytecodePatch(
         // Belt-and-suspenders: some Firebase SDK versions call addRequestProperty
         // with an inline-computed hash that bypasses getFingerprintHashForPackage.
         // Patching the call site as well covers those cases.
-        val method = FirebaseOpenHttpConnectionFingerprint.methodOrNull
-            ?: run {
-                // Neither fingerprint matched — SDK not present, nothing to do.
-                return@execute
-            }
+        val method = FirebaseOpenHttpConnectionFingerprint.optionalMethod(
+            "FirebaseOpenHttpConnectionFingerprint",
+        ) ?: run {
+            // SDK not present, nothing to do; optionalMethod logged the miss.
+            return@execute
+        }
 
         val xAndroidCertIndex = FirebaseOpenHttpConnectionFingerprint.stringMatches.first().index
 

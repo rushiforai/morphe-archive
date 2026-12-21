@@ -1018,8 +1018,11 @@
     {
       "paths": [
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/BulkDelete.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnArchivedStories.java",
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnComments.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/OwnPosts.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/settings/DeleteOwnPostsScreen.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebook/profile/ArchiveStoryMenu.kt",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/DeleteOwnPostsPatch.kt"
       ],
       "origin": "original",
@@ -1029,6 +1032,7 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/LocalProfileBadge.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/profile/LocalProfileCounts.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/profile/LocalProfileCountsPatch.kt"
       ],
@@ -2451,6 +2455,7 @@
     },
     {
       "paths": [
+        "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/SavedCards.java",
         "extensions/facebook/src/main/java/app/morphe/extension/facebook/reels/SavedChain.java",
         "patches/src/main/kotlin/app/morphe/patches/facebook/reels/SavedChain.kt"
       ],
@@ -2585,6 +2590,17 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "license": "GPL-3.0-only",
       "changes": "Written for Hushfacebook from Facebook Lite 542 (#92, #451): Hide sponsored posts in Lite, the first Lite patch. The patch finds the feed unit (the parameter of the method that logs nre_first_feed_unit_received), the feed category enum (the one holding SPONSORED and ORGANIC) and the category text the row factory parses, all from kept names and literals, and puts a hook at the top of the unit's getHeight() that answers 0 for a sponsored unit. Giving an ad no height follows the README of BlazeFTL/FaceBook-Lite-Morphe, whose code works in Lite's props decoder; none of it was taken."
+    },
+    {
+      "paths": [
+        "extensions/facebooklite/src/main/java/app/morphe/extension/facebooklite/video/LiteVideo.java",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/LiteExtensionPatch.kt",
+        "patches/src/main/kotlin/app/morphe/patches/facebooklite/video/LiteVideoPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
+      "license": "GPL-3.0-only",
+      "changes": "Written for Facebook Lite 543 (#92, #451). Lite's video parser controls the skip gesture and seek bar. A hold on the left side offers the current video's direct MP4. All three Lite patches share one extension."
     }
   ]
 }

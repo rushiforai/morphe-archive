@@ -26,6 +26,14 @@ public class OfflineWatchNextTest {
         return new Item(videoId, title, artist, album, durationMs, thumbnail);
     }
 
+    @Test public void songsQueueReplacesThePreviousPlaylistHeadingWithoutStartingShuffle() throws Exception {
+        byte[] reply = OfflineWatchNext.buildSongs("PPSVrvx:library:songs", items(), 1, "Downloaded songs");
+        byte[] header = ProtoFields.one(ProtoFields.one(panelHolder(reply), 4), 278_751_219);
+        assertEquals("Downloaded songs", ProtoFields.string(ProtoFields.one(header, 2), 4));
+        assertEquals(1, ProtoFields.varint(panel(reply), 3));
+        assertFalse(ProtoFields.has(panel(reply), 34));
+    }
+
     private static List<Item> items() {
         return List.of(
                 item("aaaaaaaaaaa", "First", "Artist", "Album", 215_000, "https://lh3/x=w544-h544-l90-rj"),

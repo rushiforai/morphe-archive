@@ -23,12 +23,13 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/patchesmenu/SliderSetting.java:
  * package renamed, reduced to what the Navigation bar page and the glass bar read; no icons or
  * translated strings.
+ * 2026-12-19: a smallest position (min) for sliders that go below their default.
  */
 package app.template.extension.truecaller.glass;
 
 import android.content.Context;
 
-/** One slider of the Navigation bar page: a value from 0 to {@link #max()}, saved by the setting. */
+/** One slider of the Navigation bar page: a value from {@link #min()} to {@link #max()}, saved by the setting. */
 interface SliderSetting {
 
     String key();
@@ -37,13 +38,18 @@ interface SliderSetting {
 
     String description();
 
-    /** Largest slider position; the smallest is 0. */
+    /** Largest slider position. */
     int max();
+
+    /** Smallest slider position (0 unless the setting goes below its default, like Width). */
+    default int min() {
+        return 0;
+    }
 
     /** Slider position of the stock look (GlassConfig defaults). */
     int defaultValue();
 
-    /** The saved slider position, clamped to 0..max(); the default when nothing is saved. */
+    /** The saved slider position, clamped to min()..max(); the default when nothing is saved. */
     int read(Context context);
 
     void write(Context context, int value);

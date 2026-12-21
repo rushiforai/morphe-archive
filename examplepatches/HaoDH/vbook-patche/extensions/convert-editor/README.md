@@ -1,3 +1,45 @@
+## 1.17.0
+
+- **Dịch danh sách truyện tiếng Trung ở trang khám phá/tìm kiếm**: tên truyện, tác giả, thể loại, nhãn có chữ Hán được DeepSeek dịch, tên theo âm Hán Việt, thể loại theo tên quen dùng (玄幻 → Huyền huyễn). Kết quả lưu dùng chung cho mọi truyện nên mỗi dòng chỉ tốn token một lần. Chữ tiếng Việt không gọi AI; lỗi thì giữ nguyên văn. Tắt được bằng “Dịch danh sách truyện tiếng Trung”.
+
+## 1.16.1
+
+- **Ổn định hơn khi DeepSeek quá tải**: lỗi 5xx/429 (DeepSeek không tính phí) được thử lại 1 lần thay vì báo lỗi ngay.
+- Thời gian chờ mặc định của DeepSeek tăng từ 3 lên 5 phút: chương tiếng Trung dài thường mất 2–4 phút, trước đây dễ bị cắt khi đã tính phí.
+- Không gọi trùng một chương: khi APK không khóa được chương (app gốc hoặc nguồn cài mới), lượt đến sau chờ kết quả của lượt đang chạy thay vì gọi DeepSeek lần nữa.
+- Chương đã dịch xong vẫn hiển thị khi máy không lưu được cache hoặc bộ nhớ tên (trước đây báo lỗi dù đã tính phí).
+
+## 1.16.0
+
+- **Dịch trang chi tiết truyện tiếng Trung**: tên truyện, tác giả, giới thiệu, truyện gợi ý và bình luận có chữ Hán được DeepSeek dịch sang tiếng Việt, tên theo âm Hán Việt (陈不语 → Trần Bất Ngữ). Mỗi đoạn lưu lại nên chỉ tốn token một lần. Chữ đã là tiếng Việt không gọi AI; lỗi thì giữ nguyên văn. Tắt được bằng “Dịch tên truyện, tác giả, giới thiệu tiếng Trung”.
+
+## 1.15.0
+
+- **Dịch tên chương tiếng Trung trong danh mục**: trước đây danh mục chỉ thay tên nhân vật theo bộ nhớ, nên truyện raw tiếng Trung vẫn hiện “第1章 …” dù nội dung đã dịch. Giờ tên chương có chữ Hán được DeepSeek dịch theo lô khoảng 40 tên một lượt (lô đầu tự lấy thêm các chương kế tiếp), lưu lại từng tên nên mỗi tên chỉ tốn token một lần. Tên dịch phải giữ đúng số chương, không thì giữ tên gốc. Tắt được bằng “Dịch tên chương trong mục lục”.
+- Tên chương đã là tiếng Việt (truyện convert) vẫn như cũ: không gọi AI, chỉ thay tên theo bộ nhớ.
+
+## 1.14.0
+
+- **Chỉ còn DeepSeek**: bỏ Gemini, OpenRouter, Groq, Cloudflare, Tùy chỉnh và PC LAN cùng các công tắc liên quan (cho phép nguồn trả phí, dự phòng, chuỗi nguồn miễn phí). Bộ chọn model chỉ còn DeepSeek Flash và DeepSeek V4 Pro. Ai đang chọn model khác sẽ tự chuyển sang DeepSeek Flash. Cache DeepSeek cũ được giữ nguyên.
+- **Lỗi gần nhất có chi tiết**: màn thống kê và menu AI hiện nội dung lỗi thật kèm thời gian. Thông báo “Biên tập AI chưa thành công” của APK không cho biết lý do, nên muốn biết vì sao thì xem ở đây.
+- Khóa chương của APK không còn làm hỏng chương đã dịch xong: nếu cầu nối APK lỗi ở bước lấy hoặc trả khóa, extension ghi log và vẫn trả bản biên tập (trước đây báo lỗi dù DeepSeek đã dịch xong).
+- Thêm ngôn ngữ nguồn “Việt Convert” (vi-convert) theo chuẩn mới của vBook.
+
+## 1.13.0
+
+- **Dịch thẳng từ tiếng Trung (raw)**: thêm ngôn ngữ nguồn “Tiếng Trung (raw)”. Extension cũng tự nhận ra chương chủ yếu là chữ Hán. Chương tiếng Trung được dịch hẳn sang tiếng Việt tự nhiên, tên riêng theo âm Hán Việt, dịch cả tiêu đề chương.
+- Sửa lỗi chương tiếng Trung luôn báo “dài bất thường”: bản dịch tiếng Việt thường dài gấp 3–6 lần số chữ Hán, nên trước đây bị loại dù AI đã dịch xong. Giờ giới hạn được nới riêng cho chương tiếng Trung, và chương còn sót nhiều chữ Hán sẽ bị loại.
+- Chương Việt convert giữ nguyên prompt và cache như trước.
+
+## 1.12.2
+
+- Sửa nhận nhầm từ tiếng Việt bắt đầu bằng X (Xin, Xem, Xa, Xong, Xe…) là tên pinyin. Bản 1.12.1 vì thế gọi AI thêm 1 lượt cho gần như mọi chương, làm chương dịch lâu gấp đôi và dễ quá thời gian chờ hoặc chạm hạn mức.
+
+## 1.12.1
+
+- **Sửa tên bị đổi sang pinyin**: AI đôi khi viết tên theo phiên âm (vd “Shen đại ca” thay cho “Thẩm đại ca”). Prompt giờ dặn rõ giữ tên Hán Việt. Nếu kết quả vẫn còn tên kiểu Shen, Zhang, Xiao mà bản convert không có, extension gọi thêm 1 lượt ngắn để thay bằng tên trong bản convert. Tên pinyin không còn được học vào bộ nhớ, và mục cũ lỡ lưu dạng pinyin bị bỏ qua.
+- **Hết báo lỗi cũ sau khi dịch thành công**: dòng “Lỗi gần nhất” trong menu AI được xóa khi một chương biên tập xong, thay vì giữ mãi lỗi của lần trước.
+
 ## Nâng cấp 1.12.0 (chất lượng bản dịch)
 
 Không cần gỡ extension; cache, API key và bộ nhớ tên được giữ nguyên. Chương đã lưu chỉ biên tập lại khi bạn đặt văn mẫu hoặc bật sửa tiêu đề.

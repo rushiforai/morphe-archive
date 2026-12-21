@@ -2,6 +2,7 @@ package app.template.patches.truecaller.misc.verification
 
 import app.morphe.patcher.patch.PatchException
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.addHevalGate
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
@@ -26,6 +27,8 @@ val useSmsVerificationPatch = truecallerControls.featurePatch(
         description = "Reads the verification code from SMS instead of Google Play services.",
         category = TruecallerControlsCategory.SIGN_IN,
         default = true,
+        // Not a privacy or call setting: listed with the app's behaviour instead of a one-row "Other" page.
+        group = HevalGroup.NAVIGATION,
     ),
     default = true,
 ) {

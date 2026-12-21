@@ -6,11 +6,12 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -20,6 +21,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -153,7 +155,7 @@ internal fun MutableMethod.hidePillWhen(hook: String, empty: MethodReference) {
     } else {
         "invoke-static { }, ${empty.asCall()}\nmove-result-object v0"
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -170,7 +172,7 @@ internal fun MutableMethod.hidePillWhen(hook: String, empty: MethodReference) {
  * Finds the pill component by its kept literals, then the one builder of it, and has the builder
  * answer Facebook's empty component while the switch is on. Refuses unless each step finds one.
  */
-internal fun BytecodePatchContext.hideSearchPill() {
+internal fun hideSearchPill() {
     // The tag may sit in a string table, so the classes naming the component read the tables they call.
     val resolve = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val components = classDefByStrings(ELEVATED_CTA, StringComparisonType.EQUALS)
@@ -209,7 +211,7 @@ internal fun Instruction.isCallTo(target: Method): Boolean {
 
 /** Whether [method] calls [builder]. */
 internal fun callsBuilder(method: Method, builder: Method): Boolean =
-    method.implementation?.instructions?.any { it.isCallTo(builder) } == true
+    method.readOnly().implementation?.instructions?.any { it.isCallTo(builder) } == true
 
 /** Whether [other] takes a [SEARCH_PROMPT_PARAM] and [caller] is what calls it. */
 internal fun takesPromptFrom(other: Method, caller: Method): Boolean =
@@ -231,7 +233,7 @@ internal fun promptReads(method: Method): List<Int> =
  * Only the reading caller hands it one, from the register the hook answers, so it's let through when
  * it takes the prompt and the reading caller calls it.
  */
-internal fun BytecodePatchContext.hideCommentSearchPill() {
+internal fun hideCommentSearchPill() {
     val builders = classDefByStrings(COMMENT_PIVOT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter(::isCommentPillBuilder) }
@@ -327,7 +329,7 @@ internal fun MutableMethod.handPartFirst(index: Int) {
  * each part go through the extension on its way in. Without a method holding both tags, takes
  * 586's shape ([hideSearchBarParts]). Refuses unless each step finds exactly one.
  */
-internal fun BytecodePatchContext.hideSearchBar() {
+internal fun hideSearchBar() {
     val headers = classDefByStrings(SEARCH_BAR_SEND, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter(::isSearchBarHeader) }
@@ -353,7 +355,7 @@ internal fun BytecodePatchContext.hideSearchBar() {
  * method there (590), every method anywhere that asks both is a header and takes the hooks. Refuses
  * unless each wrapper is found once and each header adds both answers the same way.
  */
-internal fun BytecodePatchContext.hideSearchBarParts() {
+internal fun hideSearchBarParts() {
     val wrappers = listOf(SEARCH_BAR, SEARCH_BAR_SEND).map { literal ->
         val found = classDefByStrings(literal, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }

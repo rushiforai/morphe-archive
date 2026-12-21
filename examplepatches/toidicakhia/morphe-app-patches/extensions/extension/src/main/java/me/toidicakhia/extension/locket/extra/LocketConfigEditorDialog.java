@@ -55,7 +55,6 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,7 +65,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -78,8 +76,7 @@ final class LocketConfigEditorDialog {
     static final long SEARCH_DEBOUNCE_MS = 150L;
     private static final Pattern CONFIG_KEY_PATTERN = Pattern.compile("[A-Za-z0-9_.\\-]{1,128}");
 
-    private LocketConfigEditorDialog() {
-    }
+    private LocketConfigEditorDialog() {}
 
     static String validateConfigKey(String rawKey) {
         String trimmed = rawKey == null ? "" : rawKey.trim();
@@ -115,10 +112,7 @@ final class LocketConfigEditorDialog {
             return false;
         }
         String trimmed = value.trim();
-        return trimmed.startsWith("{")
-                || trimmed.startsWith("[")
-                || value.indexOf('\n') >= 0
-                || trimmed.length() > 60;
+        return trimmed.startsWith("{") || trimmed.startsWith("[") || value.indexOf('\n') >= 0 || trimmed.length() > 60;
     }
 
     static String formatRemoteSnapshotText(Map<String, String> snapshot, String rawQuery) {
@@ -173,8 +167,8 @@ final class LocketConfigEditorDialog {
         content.addView(title);
 
         EditText search = createSearchInput(activity, "Search snapshot keys");
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams searchLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         searchLp.topMargin = LocketUiKit.dp(activity, 12);
         content.addView(search, searchLp);
 
@@ -184,21 +178,16 @@ final class LocketConfigEditorDialog {
         body.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
         body.setTextIsSelectable(true);
         body.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        body.setPaddingRelative(
-                LocketUiKit.dp(activity, 12), LocketUiKit.dp(activity, 12),
+        body.setPaddingRelative(LocketUiKit.dp(activity, 12), LocketUiKit.dp(activity, 12),
                 LocketUiKit.dp(activity, 12), LocketUiKit.dp(activity, 12));
 
         ScrollView scroll = new ScrollView(activity);
-        scroll.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_SURFACE,
-                LocketUiKit.dp(activity, 12),
-                LocketUiKit.dp(activity, 1),
-                LocketUiKit.COLOR_STROKE));
+        scroll.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_SURFACE, LocketUiKit.dp(activity, 12),
+                LocketUiKit.dp(activity, 1), LocketUiKit.COLOR_STROKE));
         scroll.setClipToOutline(true);
-        scroll.addView(body, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scroll.addView(body,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         scrollLp.topMargin = LocketUiKit.dp(activity, 12);
         content.addView(scroll, scrollLp);
 
@@ -221,8 +210,7 @@ final class LocketConfigEditorDialog {
         Runnable debouncedRender = renderSnapshot::run;
         search.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -231,52 +219,53 @@ final class LocketConfigEditorDialog {
             }
 
             @Override
-            public void afterTextChanged(Editable s) {
-            }
+            public void afterTextChanged(Editable s) {}
         });
 
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams footerLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         footerLp.topMargin = LocketUiKit.dp(activity, 12);
         footer.setLayoutParams(footerLp);
 
-        TextView copyBtn = LocketUiKit.buildModalButton(
-                activity, "Copy", LocketUiKit.BUTTON_OUTLINED, () -> {
-                    String toCopy = currentText[0];
-                    if (toCopy == null || toCopy.isEmpty()) {
-                        Toast.makeText(activity, "Nothing to copy", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    ClipboardManager cm = (ClipboardManager) activity.getSystemService(
-                            Context.CLIPBOARD_SERVICE);
-                    if (cm == null) {
-                        Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    try {
-                        String safeText = LocketUiKit.truncateForClipboard(
-                                LocketLogger.sanitize(toCopy));
-                        cm.setPrimaryClip(ClipData.newPlainText("Remote Config snapshot", safeText));
-                        if (LocketUiKit.shouldShowClipboardToast()) {
-                            Toast.makeText(activity, "Snapshot copied", Toast.LENGTH_SHORT).show();
-                        }
-                    } catch (RuntimeException error) {
-                        LocketLogger.w("LocketConfigEditor", "Failed to copy Remote Config snapshot", error);
-                        if (LocketUiKit.isActivityAlive(activity)) {
-                            Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                });
-        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        TextView copyBtn = LocketUiKit.buildModalButton(activity, "Copy", LocketUiKit.BUTTON_OUTLINED, () -> {
+            String query = search.getText() == null ? "" : search.getText().toString();
+            String toCopy = (snapshot == null || snapshot.isEmpty()) ? "" : formatRemoteSnapshotText(snapshot, query);
+            currentText[0] = toCopy;
+            if (toCopy == null || toCopy.isEmpty()) {
+                Toast.makeText(activity, "Nothing to copy", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) {
+                Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT)
+                        .show();
+                return;
+            }
+            try {
+                String safeText = LocketUiKit.truncateForClipboard(LocketLogger.sanitize(toCopy));
+                cm.setPrimaryClip(ClipData.newPlainText("Remote Config snapshot", safeText));
+                if (LocketUiKit.shouldShowClipboardToast()) {
+                    Toast.makeText(activity, "Snapshot copied", Toast.LENGTH_SHORT)
+                            .show();
+                }
+            } catch (RuntimeException error) {
+                LocketLogger.w("LocketConfigEditor", "Failed to copy Remote Config snapshot", error);
+                if (LocketUiKit.isActivityAlive(activity)) {
+                    Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT)
+                            .show();
+                }
+            }
+        });
+        LinearLayout.LayoutParams copyLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         copyLp.setMarginEnd(LocketUiKit.dp(activity, LocketUiKit.BUTTON_GAP_DP));
         footer.addView(copyBtn, copyLp);
 
-        TextView closeBtn = LocketUiKit.buildModalButton(
-                activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, dialog::dismiss);
+        TextView closeBtn =
+                LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, dialog::dismiss);
         footer.addView(closeBtn);
         content.addView(footer);
 
@@ -310,12 +299,14 @@ final class LocketConfigEditorDialog {
         content.addView(hint);
 
         EditText search = createSearchInput(activity, "Search keys");
-        content.addView(search, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(
+                search,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout listHost = new FrameLayout(activity);
-        LinearLayout.LayoutParams listHostLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        LinearLayout.LayoutParams listHostLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         listHostLp.topMargin = LocketUiKit.dp(activity, 12);
         content.addView(listHost, listHostLp);
 
@@ -325,21 +316,21 @@ final class LocketConfigEditorDialog {
         listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
         listView.setClipToPadding(false);
         listView.setPaddingRelative(0, 0, 0, LocketUiKit.dp(activity, 4));
-        listHost.addView(listView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        listHost.addView(listView,
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView emptyView = new TextView(activity);
         emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         emptyView.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
         emptyView.setTypeface(LocketFonts.brandRegular(activity));
         emptyView.setGravity(Gravity.CENTER);
-        emptyView.setPaddingRelative(
-                LocketUiKit.dp(activity, 16), LocketUiKit.dp(activity, 20),
+        emptyView.setPaddingRelative(LocketUiKit.dp(activity, 16), LocketUiKit.dp(activity, 20),
                 LocketUiKit.dp(activity, 16), LocketUiKit.dp(activity, 20));
         emptyView.setVisibility(View.GONE);
-        listHost.addView(emptyView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER));
+        listHost.addView(
+                emptyView,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         final boolean[] modified = {false};
         final List<WeakReference<Dialog>> nestedDialogs = new ArrayList<>();
@@ -358,10 +349,11 @@ final class LocketConfigEditorDialog {
             List<String> filtered = filterConfigKeys(allKeys, query);
             adapter.updateData(filtered, snapshot, overrides);
             if (filtered.isEmpty()) {
-                emptyView.setText(allKeys.isEmpty()
-                        ? "No keys yet. Restart Locket once so a config snapshot is captured, "
-                        + "or tap Add key to create an override."
-                        : "No keys match \"" + query.trim() + "\".");
+                emptyView.setText(
+                        allKeys.isEmpty()
+                                ? "No keys yet. Restart Locket once so a config snapshot is captured, "
+                                        + "or tap Add key to create an override."
+                                : "No keys match \"" + query.trim() + "\".");
                 emptyView.setVisibility(View.VISIBLE);
                 listView.setVisibility(View.GONE);
             } else {
@@ -378,8 +370,7 @@ final class LocketConfigEditorDialog {
         listView.setOnItemClickListener((parent, view, position, id) -> {
             String key = adapter.getItem(position);
             if (key != null) {
-                trackNestedDialog(nestedDialogs,
-                        showConfigValueEditor(activity, key, onEntryChanged));
+                trackNestedDialog(nestedDialogs, showConfigValueEditor(activity, key, onEntryChanged));
             }
         });
 
@@ -387,8 +378,7 @@ final class LocketConfigEditorDialog {
         Runnable debouncedReload = reloadList::run;
         search.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -397,23 +387,26 @@ final class LocketConfigEditorDialog {
             }
 
             @Override
-            public void afterTextChanged(Editable s) {
-            }
+            public void afterTextChanged(Editable s) {}
         });
         reloadList.run();
 
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams footerLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         footerLp.topMargin = LocketUiKit.dp(activity, 12);
         footer.setLayoutParams(footerLp);
 
         int gapPx = LocketUiKit.dp(activity, LocketUiKit.BUTTON_GAP_DP);
         TextView addKeyBtn = LocketUiKit.buildModalButton(
-                activity, "Add key", LocketUiKit.BUTTON_OUTLINED, () ->
-                        trackNestedDialog(nestedDialogs, LocketUiKit.showTextInputDialog(
+                activity,
+                "Add key",
+                LocketUiKit.BUTTON_OUTLINED,
+                () -> trackNestedDialog(
+                        nestedDialogs,
+                        LocketUiKit.showTextInputDialog(
                                 activity,
                                 "New config key",
                                 "Letters, digits, '.', '_', and '-' up to 128 characters.",
@@ -422,17 +415,21 @@ final class LocketConfigEditorDialog {
                                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                                 "Next",
                                 LocketConfigEditorDialog::validateConfigKey,
-                                validKey -> trackNestedDialog(nestedDialogs, showConfigValueEditor(
-                                        activity, validKey.trim(), onEntryChanged))
-                        )));
-        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                                validKey -> trackNestedDialog(
+                                        nestedDialogs,
+                                        showConfigValueEditor(activity, validKey.trim(), onEntryChanged)))));
+        LinearLayout.LayoutParams addLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         addLp.setMarginEnd(gapPx);
         footer.addView(addKeyBtn, addLp);
 
         TextView clearAllBtn = LocketUiKit.buildModalButton(
-                activity, "Clear all", LocketUiKit.BUTTON_DANGER, () ->
-                        trackNestedDialog(nestedDialogs, LocketUiKit.showConfirmDialog(
+                activity,
+                "Clear all",
+                LocketUiKit.BUTTON_DANGER,
+                () -> trackNestedDialog(
+                        nestedDialogs,
+                        LocketUiKit.showConfirmDialog(
                                 activity,
                                 "Clear all overrides?",
                                 "Removes every edited config value. Stock values apply again after restart.",
@@ -443,28 +440,26 @@ final class LocketConfigEditorDialog {
                                     LocketPreferences.flush(activity);
                                     onEntryChanged.run();
                                     Toast.makeText(
-                                            activity,
-                                            "Overrides cleared. Restart Locket to apply.",
-                                            Toast.LENGTH_SHORT
-                                    ).show();
-                                }
-                        )));
+                                                    activity,
+                                                    "Overrides cleared. Restart Locket to apply.",
+                                                    Toast.LENGTH_SHORT)
+                                            .show();
+                                })));
         clearAllBtn.setContentDescription("Clear all config overrides");
-        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams clearLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clearLp.setMarginEnd(gapPx);
         footer.addView(clearAllBtn, clearLp);
 
-        TextView closeBtn = LocketUiKit.buildModalButton(
-                activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, dialog::dismiss);
+        TextView closeBtn =
+                LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, dialog::dismiss);
         footer.addView(closeBtn);
         content.addView(footer);
 
         dialog.setOnDismissListener(d -> {
             mainHandler.removeCallbacks(debouncedReload);
             dismissAllNestedDialogs(nestedDialogs);
-            if (modified[0] && onOverridesChanged != null
-                    && LocketUiKit.isActivityAlive(activity)) {
+            if (modified[0] && onOverridesChanged != null && LocketUiKit.isActivityAlive(activity)) {
                 onOverridesChanged.run();
             }
         });
@@ -505,14 +500,11 @@ final class LocketConfigEditorDialog {
     private static LinearLayout createWideDarkCard(Activity activity) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPaddingRelative(
-                LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 20),
+        content.setPaddingRelative(LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 20),
                 LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 16));
-        content.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_CARD,
+        content.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD,
                 LocketUiKit.dp(activity, LocketUiKit.MODAL_CORNER_RADIUS_DP),
-                LocketUiKit.dp(activity, 1),
-                LocketUiKit.COLOR_STROKE));
+                LocketUiKit.dp(activity, 1), LocketUiKit.COLOR_STROKE));
         content.setClipToOutline(true);
         return content;
     }
@@ -530,19 +522,14 @@ final class LocketConfigEditorDialog {
         search.setTypeface(LocketFonts.brandRegular(activity));
         search.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         search.setMinimumHeight(LocketUiKit.dp(activity, LocketUiKit.TOUCH_TARGET_DP));
-        search.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_CARD_ELEVATED,
-                LocketUiKit.dp(activity, 12),
-                LocketUiKit.dp(activity, 1),
-                LocketUiKit.COLOR_STROKE));
-        search.setPaddingRelative(
-                LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 10),
+        search.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD_ELEVATED, LocketUiKit.dp(activity, 12),
+                LocketUiKit.dp(activity, 1), LocketUiKit.COLOR_STROKE));
+        search.setPaddingRelative(LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 10),
                 LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 10));
         return search;
     }
 
-    private static void attachWideDarkDialogContent(
-            Activity activity, Dialog dialog, View cardContent) {
+    private static void attachWideDarkDialogContent(Activity activity, Dialog dialog, View cardContent) {
         FrameLayout root = new FrameLayout(activity);
         root.setBackgroundColor(Color.TRANSPARENT);
         int basePad = LocketUiKit.dp(activity, 12);
@@ -555,11 +542,10 @@ final class LocketConfigEditorDialog {
         int desiredHeight = Math.round(dm.heightPixels * 0.82f);
 
         cardContent.setClickable(true);
-        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                desiredWidth, desiredHeight, Gravity.CENTER);
+        FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(desiredWidth, desiredHeight, Gravity.CENTER);
         root.addView(cardContent, cardLp);
-        dialog.setContentView(root, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        dialog.setContentView(root,
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         Window window = dialog.getWindow();
         if (window != null) {
@@ -567,9 +553,7 @@ final class LocketConfigEditorDialog {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setDimAmount(0.68f);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            window.setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT);
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             applyModalInsets(window, root, basePad);
         }
     }
@@ -588,11 +572,8 @@ final class LocketConfigEditorDialog {
             if (insets == null) {
                 return null;
             }
-            v.setPadding(
-                    basePad + insets.getSystemWindowInsetLeft(),
-                    basePad + insets.getSystemWindowInsetTop(),
-                    basePad + insets.getSystemWindowInsetRight(),
-                    basePad + insets.getSystemWindowInsetBottom());
+            v.setPadding(basePad + insets.getSystemWindowInsetLeft(), basePad + insets.getSystemWindowInsetTop(),
+                    basePad + insets.getSystemWindowInsetRight(), basePad + insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
         root.requestApplyInsets();
@@ -600,21 +581,15 @@ final class LocketConfigEditorDialog {
 
     @TargetApi(Build.VERSION_CODES.R)
     private static final class ModernModalInsets {
-        private ModernModalInsets() {
-        }
+        private ModernModalInsets() {}
 
         static void apply(Window window, View root, int basePad) {
             window.setDecorFitsSystemWindows(false);
-            final int types = WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout()
-                    | WindowInsets.Type.ime();
+            final int types =
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 Insets bars = insets.getInsets(types);
-                v.setPadding(
-                        basePad + bars.left,
-                        basePad + bars.top,
-                        basePad + bars.right,
-                        basePad + bars.bottom);
+                v.setPadding(basePad + bars.left, basePad + bars.top, basePad + bars.right, basePad + bars.bottom);
                 return WindowInsets.CONSUMED;
             });
             root.requestApplyInsets();
@@ -639,10 +614,7 @@ final class LocketConfigEditorDialog {
             this.context = context;
         }
 
-        void updateData(
-                List<String> newKeys,
-                Map<String, String> newSnapshot,
-                Map<String, String> newOverrides) {
+        void updateData(List<String> newKeys, Map<String, String> newSnapshot, Map<String, String> newOverrides) {
             this.keys = newKeys != null ? newKeys : Collections.emptyList();
             this.snapshot = newSnapshot != null ? newSnapshot : Collections.emptyMap();
             this.overrides = newOverrides != null ? newOverrides : Collections.emptyMap();
@@ -685,8 +657,7 @@ final class LocketConfigEditorDialog {
                 row.setOrientation(LinearLayout.VERTICAL);
                 row.setMinimumHeight(LocketUiKit.dp(context, LocketUiKit.TOUCH_TARGET_DP));
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPaddingRelative(
-                        LocketUiKit.dp(context, 12), LocketUiKit.dp(context, 10),
+                row.setPaddingRelative(LocketUiKit.dp(context, 12), LocketUiKit.dp(context, 10),
                         LocketUiKit.dp(context, 12), LocketUiKit.dp(context, 10));
 
                 TextView keyView = new TextView(context);
@@ -704,8 +675,8 @@ final class LocketConfigEditorDialog {
                 valueView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                 valueView.setSingleLine(true);
                 valueView.setEllipsize(TextUtils.TruncateAt.END);
-                LinearLayout.LayoutParams valLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams valLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
                 valLp.topMargin = LocketUiKit.dp(context, 2);
                 row.addView(valueView, valLp);
 
@@ -723,26 +694,19 @@ final class LocketConfigEditorDialog {
                 holder.lastOverridden = overridden;
                 int radius = LocketUiKit.dp(context, 12);
                 Drawable fill = overridden
-                        ? LocketUiKit.roundedRect(
-                                LocketUiKit.COLOR_ACCENT_TINT, radius,
+                        ? LocketUiKit.roundedRect(LocketUiKit.COLOR_ACCENT_TINT, radius,
                                 LocketUiKit.dp(context, 1), LocketUiKit.COLOR_ACCENT_STROKE)
                         : LocketUiKit.roundedRect(LocketUiKit.COLOR_SURFACE, radius);
-                holder.root.setBackground(
-                        LocketUiKit.rippleBackground(fill, radius, LocketUiKit.COLOR_RIPPLE));
-                holder.keyView.setTextColor(
-                        overridden ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
+                holder.root.setBackground(LocketUiKit.rippleBackground(fill, radius, LocketUiKit.COLOR_RIPPLE));
+                holder.keyView.setTextColor(overridden ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
             }
             holder.keyView.setText(key);
-            holder.valueView.setText(
-                    configValuePreview(effective) + (overridden ? "  \u2022 overridden" : ""));
+            holder.valueView.setText(configValuePreview(effective) + (overridden ? "  \u2022 overridden" : ""));
             return convertView;
         }
     }
 
-    private static Dialog showConfigValueEditor(
-            Activity activity,
-            String key,
-            Runnable onChanged) {
+    private static Dialog showConfigValueEditor(Activity activity, String key, Runnable onChanged) {
         if (!LocketUiKit.isActivityAlive(activity)) {
             return null;
         }
@@ -755,8 +719,7 @@ final class LocketConfigEditorDialog {
 
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPaddingRelative(
-                LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 22),
+        body.setPaddingRelative(LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 22),
                 LocketUiKit.dp(activity, 20), LocketUiKit.dp(activity, 16));
 
         TextView title = new TextView(activity);
@@ -789,14 +752,10 @@ final class LocketConfigEditorDialog {
         input.setHintTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
         input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         input.setMinimumHeight(LocketUiKit.dp(activity, LocketUiKit.TOUCH_TARGET_DP));
-        input.setPaddingRelative(
-                LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 12),
+        input.setPaddingRelative(LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 12),
                 LocketUiKit.dp(activity, 14), LocketUiKit.dp(activity, 12));
-        input.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_CARD_ELEVATED,
-                LocketUiKit.dp(activity, 12),
-                LocketUiKit.dp(activity, 1),
-                LocketUiKit.COLOR_STROKE));
+        input.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD_ELEVATED, LocketUiKit.dp(activity, 12),
+                LocketUiKit.dp(activity, 1), LocketUiKit.COLOR_STROKE));
         if (multiline) {
             input.setInputType(InputType.TYPE_CLASS_TEXT
                     | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -817,8 +776,38 @@ final class LocketConfigEditorDialog {
         if (current != null && !current.isEmpty()) {
             input.setSelection(current.length());
         }
-        body.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(
+                input,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView errorView = new TextView(activity);
+        errorView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        errorView.setTextColor(LocketUiKit.COLOR_DANGER);
+        errorView.setTypeface(LocketFonts.brandRegular(activity));
+        errorView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        errorView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        errorView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams errorLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        errorLp.topMargin = LocketUiKit.dp(activity, 6);
+        body.addView(errorView, errorLp);
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (errorView.getVisibility() == View.VISIBLE) {
+                    errorView.setText("");
+                    errorView.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
 
         final Dialog[] dialogRef = new Dialog[1];
         int gapPx = LocketUiKit.dp(activity, LocketUiKit.BUTTON_GAP_DP);
@@ -828,15 +817,15 @@ final class LocketConfigEditorDialog {
             LinearLayout helperActions = new LinearLayout(activity);
             helperActions.setOrientation(LinearLayout.HORIZONTAL);
             helperActions.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams helperLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams helperLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             helperLp.topMargin = LocketUiKit.dp(activity, 12);
             helperActions.setLayoutParams(helperLp);
 
             if (canToggle) {
                 // Local pending flip only; Cancel genuinely discards without persisting.
-                TextView toggleBtn = LocketUiKit.buildModalButton(
-                        activity, "Toggle", LocketUiKit.BUTTON_OUTLINED, () -> {
+                TextView toggleBtn =
+                        LocketUiKit.buildModalButton(activity, "Toggle", LocketUiKit.BUTTON_OUTLINED, () -> {
                             String flipped = flipBooleanConfigValue(
                                     input.getText() == null ? "" : input.getText().toString());
                             if (flipped != null) {
@@ -844,22 +833,22 @@ final class LocketConfigEditorDialog {
                                 input.setSelection(flipped.length());
                             }
                         });
-                LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
                 tLp.setMarginEnd(gapPx);
                 helperActions.addView(toggleBtn, tLp);
             }
             if (wasOverridden) {
-                TextView removeBtn = LocketUiKit.buildModalButton(
-                        activity, "Remove override", LocketUiKit.BUTTON_DANGER, () -> {
+                TextView removeBtn =
+                        LocketUiKit.buildModalButton(activity, "Remove override", LocketUiKit.BUTTON_DANGER, () -> {
                             LocketSettings.setConfigOverride(activity, key, null);
                             LocketPreferences.flush(activity);
                             onChanged.run();
                             if (dialogRef[0] != null) {
                                 dialogRef[0].dismiss();
                             }
-                            Toast.makeText(activity, "Override removed. Restart Locket to apply.",
-                                    Toast.LENGTH_SHORT).show();
+                            Toast.makeText(activity, "Override removed. Restart Locket to apply.", Toast.LENGTH_SHORT)
+                                    .show();
                         });
                 helperActions.addView(removeBtn);
             }
@@ -869,40 +858,58 @@ final class LocketConfigEditorDialog {
         LinearLayout actionBar = new LinearLayout(activity);
         actionBar.setOrientation(LinearLayout.HORIZONTAL);
         actionBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams barLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barLp.topMargin = LocketUiKit.dp(activity, 18);
         actionBar.setLayoutParams(barLp);
 
-        TextView cancelBtn = LocketUiKit.buildModalButton(
-                activity, "Cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
-                    if (dialogRef[0] != null) {
-                        dialogRef[0].dismiss();
-                    }
-                });
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        TextView cancelBtn = LocketUiKit.buildModalButton(activity, "Cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+            if (dialogRef[0] != null) {
+                dialogRef[0].dismiss();
+            }
+        });
+        LinearLayout.LayoutParams cancelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cancelLp.setMarginEnd(gapPx);
         actionBar.addView(cancelBtn, cancelLp);
 
-        TextView saveBtn = LocketUiKit.buildModalButton(
-                activity, "Save override", LocketUiKit.BUTTON_PRIMARY, () -> {
-                    LocketSettings.setConfigOverride(
-                            activity, key,
-                            input.getText() == null ? "" : input.getText().toString());
-                    LocketPreferences.flush(activity);
-                    onChanged.run();
-                    if (dialogRef[0] != null) {
-                        dialogRef[0].dismiss();
-                    }
-                    Toast.makeText(activity, "Saved. Restart Locket to apply.",
-                            Toast.LENGTH_SHORT).show();
-                });
+        TextView saveBtn = LocketUiKit.buildModalButton(activity, "Save override", LocketUiKit.BUTTON_PRIMARY, () -> {
+            String rawValue = input.getText() == null ? "" : input.getText().toString();
+            String validationError = validateConfigOverrideValue(rawValue);
+            if (validationError != null) {
+                errorView.setText(validationError);
+                errorView.setVisibility(View.VISIBLE);
+                return;
+            }
+            LocketSettings.setConfigOverride(activity, key, rawValue);
+            LocketPreferences.flush(activity);
+            onChanged.run();
+            if (dialogRef[0] != null) {
+                dialogRef[0].dismiss();
+            }
+            Toast.makeText(activity, "Saved. Restart Locket to apply.", Toast.LENGTH_SHORT)
+                    .show();
+        });
         actionBar.addView(saveBtn);
         body.addView(actionBar);
 
         Dialog editorDialog = LocketUiKit.createDarkDialog(activity, body, true);
         dialogRef[0] = editorDialog;
         return LocketUiKit.showIfAlive(activity, editorDialog) ? editorDialog : null;
+    }
+
+    static final int MAX_CONFIG_OVERRIDE_LENGTH = 8192;
+
+    static String validateConfigOverrideValue(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw.indexOf('\n') >= 0 || raw.indexOf('\r') >= 0) {
+            return "Config overrides cannot contain line breaks. Remove newlines before saving.";
+        }
+        if (raw.length() > MAX_CONFIG_OVERRIDE_LENGTH) {
+            return "Config override exceeds " + MAX_CONFIG_OVERRIDE_LENGTH + " characters (" + raw.length() + ").";
+        }
+        return null;
     }
 }

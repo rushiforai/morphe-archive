@@ -47,6 +47,8 @@ final class VideoDownloads {
      * TikTok received ({@link QualitySelector#rawGears}).
      */
     static Object selectedGear(Object video, String quality, boolean withCaptions) {
+        // Every listed playback rendition is clean, even when subtitles need a local file.
+        if (!DownloadsPatch.shouldRemoveWatermark()) return null;
         Object rates = QualitySelector.rawGears(video);
         if (!(rates instanceof List<?>)) return null;
         if (!"auto".equals(quality)) return QualitySelector.chooseForFile(video, (List<?>) rates, quality);
@@ -78,6 +80,8 @@ final class VideoDownloads {
 
     /** The pick that is TikTok's own file, for {@link #startPicked}. */
     static final Object AUTOMATIC = new Object();
+    static final Object WATERMARKED = new Object();
+    static final Object CLEAN = new Object();
 
     static boolean start(Object aweme, Context context) {
         return start(aweme, context, true);
@@ -107,6 +111,7 @@ final class VideoDownloads {
      * far below the tallest (#155).
      */
     static Object storyGear(Object video) {
+        if (!DownloadsPatch.shouldRemoveWatermark() && !urls(stampedAddress(video)).isEmpty()) return null;
         Object rates = QualitySelector.rawGears(video);
         if (!(rates instanceof List<?>)) return null;
         Object gear = QualitySelector.chooseForFile(video, (List<?>) rates, "highest");
@@ -132,6 +137,7 @@ final class VideoDownloads {
      * music), or when nothing usable is listed.
      */
     static Object storyBest(Object video) {
+        if (!DownloadsPatch.shouldRemoveWatermark() && !urls(stampedAddress(video)).isEmpty()) return null;
         if (video == null) return null;
         if (Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"))) return null;
         // A photo story carries its music as the Video's play address and lists no duration.
@@ -250,28 +256,31 @@ final class VideoDownloads {
 
     private static boolean start(Object aweme, Context context, boolean withCover, Object pick) {
         if (context == null) return false;
-        if (android.os.Build.VERSION.SDK_INT < 29
+        boolean vault = VideoStore.privateSave(context);
+        if (!vault && android.os.Build.VERSION.SDK_INT < 29
                 && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
         Object video = Reflect.property(aweme, "getVideo", "video");
-        List<SubtitleDownloads.Track> captions = captions(video);
+        List<SubtitleDownloads.Track> captions = vault ? Collections.emptyList() : captions(video);
         // A pick is the rendition itself, or TikTok's file the way Automatic takes it.
         String quality = pick == null ? Settings.DOWNLOAD_VIDEO_QUALITY.get() : "auto";
         boolean muted = Settings.DOWNLOAD_WITHOUT_SOUND.get();
-        boolean withDetails = Settings.DOWNLOAD_DETAILS.get();
+        boolean withDetails = !vault && Settings.DOWNLOAD_DETAILS.get();
         boolean detailsAsJson = Settings.DOWNLOAD_DETAILS_JSON.get();
         boolean withTags = Settings.DOWNLOAD_TAGS.get();
         long publicationTime = MediaDates.timeToStamp(aweme);
         boolean burnCaption = Settings.DOWNLOAD_BURN_CAPTION.get();
-        boolean checkSaved = Settings.CHECK_SAVED_VIDEOS.get();
+        boolean checkSaved = !vault && Settings.CHECK_SAVED_VIDEOS.get();
         // Read as the save is accepted: a forget in settings while it runs leaves it unrecorded.
         long archiveGeneration = SavedVideoArchive.generation();
         boolean showProgress = Settings.DOWNLOAD_PROGRESS.get();
-        boolean stampedFallback = stampedFallbackWanted();
+        boolean explicit = pick == WATERMARKED || pick == CLEAN;
+        boolean stampedFallback = !explicit && stampedFallbackWanted();
         // TikTok's own save has no second try, so a fallback to the stamped copy needs the save
         // here. So does a caption written in, which needs a file of our own to write it into, and
         // a pick, which TikTok's save has already stood aside for.
-        boolean extras = pick != null || withDetails || withTags || checkSaved || showProgress || stampedFallback || burnCaption;
+        boolean extras = VideoStore.handlesVideo(context) || pick != null || withDetails || withTags || checkSaved
+                || showProgress || stampedFallback || burnCaption;
         // Writing the caption in encodes the whole video again, the slow part of such a save, so
         // it gets the progress row and its Cancel whether or not the row was asked for.
         boolean showRow = showProgress || burnCaption;
@@ -280,14 +289,24 @@ final class VideoDownloads {
         if (Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") != null) return false;
         // The picker's Automatic row is TikTok's file by name. Off the picker, Automatic with
         // nothing taller listed and nothing else asked for is TikTok's own download.
-        Object selected = pick == AUTOMATIC
+        // Each Share action names a specific file. Neither can fall back to the other or
+        // to an arbitrary cached rendition, even when the ordinary save allows that.
+        Object cleanFile = pick == CLEAN ? cleanAddress(video) : null;
+        Object selected = pick == CLEAN && urls(cleanFile).isEmpty() ? cleanRendition(video)
+                : explicit ? null : pick == AUTOMATIC
                 ? (captions.isEmpty() ? null : selectedGear(video, quality, true))
                 : pick != null ? pick : selectedGear(video, quality, !captions.isEmpty());
         // TikTok's own Download needs a connection, so with none this save takes over a video the
         // phone holds whole (#647).
-        boolean fromPhone = !Utils.isNetworkConnected() && PlayerCache.largest(PlayerCache.keys(video)) != null;
-        if (selected == null && captions.isEmpty() && !muted && !extras && !fromPhone) return false;
-        Object chosen = selected != null ? Reflect.property(selected, "getPlayAddr", "playAddr") : automaticAddress(video);
+        boolean keepStamp = pick == WATERMARKED || (pick == null || pick == AUTOMATIC) && !DownloadsPatch.shouldRemoveWatermark()
+                && !app.morphe.extension.shared.settings.HushfeedPause.isPaused()
+                && !urls(stampedAddress(video)).isEmpty();
+        boolean fromPhone = !explicit && !keepStamp && !Utils.isNetworkConnected()
+                && PlayerCache.largest(PlayerCache.keys(video)) != null;
+        if (selected == null && captions.isEmpty() && !muted && !extras && !fromPhone && !keepStamp) return false;
+        Object chosen = pick == WATERMARKED ? stampedAddress(video)
+                : selected != null ? Reflect.property(selected, "getPlayAddr", "playAddr")
+                : pick == CLEAN ? cleanFile : automaticAddress(video);
         List<String> videoUrls = List.copyOf(urls(chosen));
         String chosenKey = PlayerCache.keyOf(chosen);
         List<String> stampedUrls = stampedFallback ? stampedFallbackUrls(video, videoUrls) : Collections.emptyList();
@@ -298,7 +317,7 @@ final class VideoDownloads {
             // A details file can't come from TikTok's own save, so that save is refused here. A
             // progress row alone is no reason to refuse one TikTok could still have made. After a
             // pick there's no TikTok save left to run.
-            if (withDetails || pick != null) {
+            if (withDetails || pick != null || vault) {
                 Utils.showToastLong(L10n.t("No full file for this video. Try again later."));
                 return true;
             }
@@ -339,7 +358,7 @@ final class VideoDownloads {
             return extras;
         }
         String audioName = null;
-        if (AudioDownloads.enabled()) {
+        if (!vault && AudioDownloads.enabled()) {
             try {
                 audioName = DownloadFilenameFormatter.formatSelectedAudioName(aweme);
             } catch (RuntimeException exception) {
@@ -373,7 +392,7 @@ final class VideoDownloads {
                 Utils.showToastLong(L10n.t("No full file for this video. Try again later."));
                 return;
             }
-            Utils.showToastShort(L10n.f("Saving video to %1$s", path));
+            Utils.showToastShort(L10n.f("Saving video to %1$s", vault ? L10n.t("Locked vault") : path));
             List<File> temporary = new ArrayList<>();
             // The row offers Cancel, which lets the file under way finish and leaves the rest.
             // The video is the save itself: when it fails nothing else is tried; a sound or a
@@ -398,7 +417,7 @@ final class VideoDownloads {
                             boolean separate = dash;
                             // The file TikTok's player already holds whole is copied rather than
                             // fetched again (#647). A split picture has no sound, so it's fetched.
-                            boolean onPhone = !dash && PlayerCache.copy(chosenKey, picture[0]) && playableCopy(picture[0]);
+                            boolean onPhone = !explicit && !keepStamp && !dash && PlayerCache.copy(chosenKey, picture[0]) && playableCopy(picture[0]);
                             if (!onPhone) try {
                                 try {
                                     RemoteMedia.fetch(videoUrls, picture[0], RemoteMedia.Kind.VIDEO, progress::transfer);
@@ -426,7 +445,7 @@ final class VideoDownloads {
                             } catch (IOException unreachable) {
                                 // No connection: the largest whole copy of the video the phone
                                 // holds, any rendition, sound and all (#647).
-                                if (!PlayerCache.copy(PlayerCache.largest(PlayerCache.keys(video)), picture[0])) throw unreachable;
+                                if (explicit || keepStamp || !PlayerCache.copy(PlayerCache.largest(PlayerCache.keys(video)), picture[0])) throw unreachable;
                                 Logger.printInfo(() -> "The video couldn't be fetched, so the copy on the phone is saved: " + unreachable);
                                 sound[0] = null;
                                 separate = false;
@@ -466,7 +485,7 @@ final class VideoDownloads {
                             progress.stop();
                             throw failure;
                         }
-                        if (checkSaved) {
+                        if (checkSaved && !published[0].inVault) {
                             try {
                                 SavedVideoArchive.remember(app, id, published[0], archiveGeneration);
                                 remembered[0] = true;
@@ -474,6 +493,8 @@ final class VideoDownloads {
                                 Logger.printException(() -> "Could not remember the saved video", failure);
                             }
                         }
+                    } else if (published[0].inVault) {
+                        progress.stop();
                     } else if (index == 1 && details != null) {
                         details.save(app, published[0], path);
                     } else if (index < firstSubtitle) {
@@ -647,10 +668,18 @@ final class VideoDownloads {
         return urls(automaticAddress(video));
     }
 
+    /** The getter can be hooked to return a playback rendition. Retain the original download. */
+    static Object stampedAddress(Object video) {
+        if (video != null && Reflect.field(video.getClass(), "downloadAddr") != null) {
+            return Reflect.readField(video, "downloadAddr");
+        }
+        return Reflect.invoke(video, "getDownloadAddr");
+    }
+
     /** The address {@link #automaticUrls} reads, or null when none has a usable URL. */
     static Object automaticAddress(Object video) {
         if (!DownloadsPatch.shouldRemoveWatermark()) {
-            Object stamped = Reflect.property(video, "getDownloadAddr", "downloadAddr");
+            Object stamped = stampedAddress(video);
             if (!urls(stamped).isEmpty()) return stamped;
         }
         return sourceAddress(video);
@@ -672,7 +701,7 @@ final class VideoDownloads {
      * is the stamped copy already, as Automatic is with Remove watermark off.
      */
     static List<String> stampedFallbackUrls(Object video, List<String> clean) {
-        List<String> stamped = new ArrayList<>(urls(Reflect.property(video, "getDownloadAddr", "downloadAddr")));
+        List<String> stamped = new ArrayList<>(urls(stampedAddress(video)));
         stamped.removeAll(clean);
         return List.copyOf(stamped);
     }
@@ -699,6 +728,17 @@ final class VideoDownloads {
             Logger.printInfo(() -> "The copy from the player cache can't be read: " + unreadable);
             return false;
         }
+    }
+
+    private static Object cleanRendition(Object video) {
+        Object rates = QualitySelector.rawGears(video);
+        return rates instanceof List<?> ? QualitySelector.chooseForFile(video, (List<?>) rates, "highest") : null;
+    }
+
+    private static Object cleanAddress(Object video) {
+        Object clean = Reflect.property(video, "getDownloadNoWatermarkAddr", "downloadNoWatermarkAddr");
+        if (!urls(clean).isEmpty()) return clean;
+        return Reflect.property(video, "getPlayAddr", "playAddr");
     }
 
     /** The clean download address, then the stamped one, then the play address: the first with a usable URL. */

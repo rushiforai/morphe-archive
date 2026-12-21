@@ -1,0 +1,35 @@
+FilmCraft Spotify Patches
+Copyright 2026 FilmCraft Contributors
+
+This independent patch module is licensed under the GNU General Public License v3.0
+(see ../LICENSE).
+
+Third-party components and references:
+
+1. Mornye (https://github.com/mornyeapp/Mornye)
+   Copyright 2026 zarzet
+   SPDX-License-Identifier: LGPL-3.0-only
+   Pinned commit: bef7d83b53680dcc881dce2baebb9a789477a63a
+   The native download engine links Mornye's Rust crates (mornye-core,
+   mornye-network, mornye-providers, mornye-extensions) and vendored rustix /
+   cap-primitives patches fetched via scripts/fetch-mornye.sh. Retain Mornye's
+   LICENSE, COPYING, NOTICE, and RUST_BACKEND_NOTICE in any source or binary
+   distribution incorporating the compiled native library.
+
+2. Spicetify Android Morphe Patches (https://github.com/spicetify/morphe-patches)
+   SPDX-License-Identifier: GPL-3.0-or-later
+   Pinned commit inspected: a4741a4f71a01f35c1b99d6a29db5ed12269d05e
+   Used as an architectural reference for Spotify 9.2.4.2644 hook locations
+   (settings root list, track context menu, list context menu, NativeRouter
+   cosmos bridge, and Esperanto protobuf field numbers).
+
+3. librespot (https://github.com/librespot-org/librespot)
+   Copyright 2015-2025 librespot contributors
+   SPDX-License-Identifier: MIT
+   Used as a protocol reference for the Spotify Access Point handshake,
+   OAuth PKCE parameters, and `AUTHENTICATION_SPOTIFY_TOKEN` protobuf schema
+   in `native/crates/filmcraft-mornye/src/spotify_ap.rs`.
+
+4. shannon (https://crates.io/crates/shannon, v0.2.0)
+   SPDX-License-Identifier: MIT
+   Linked into `libfilmcraft_mornye.so` for Spotify AP stream encryption/MAC.

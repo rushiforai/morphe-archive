@@ -2,6 +2,63 @@
 
 ### Features
 
+* **YouTube Music – Stream downloads:** Tap the progress ring to pause or resume. Hold it to manage the download.
+  Song downloads can resume from verified ranges. See progress, speed and estimated time for the current file.
+  In **RVX → Downloads → Stream downloads**, set a shared speed limit, choose how many downloads
+  run together, restrict transfers to unmetered Wi-Fi, sort downloads and check storage use.
+* **YouTube Music – Library:** Tap a downloaded playlist or album check to update, retry missing copies,
+  apply the selected download quality or remove the download. In **No Playlist**, search or sort songs, play all,
+  shuffle, or hold a song to select several and queue them together.
+* **YouTube Music – Library:** Filter by **Songs** offline to play saved tracks from albums and playlists.
+  Shared tracks appear once. Separate downloads stay grouped under **No Playlist**.
+
+### Bug Fixes
+
+* **YouTube Music – Library:** Clearing the Downloads chip offline now keeps saved playlists and albums visible
+  on 9.40.51 without restarting Music.
+* **YouTube Music – Home:** Fixed an error loading Home when Music goes offline.
+
+## [1.72.1](https://github.com/lavinhoque33/revanced-patches/compare/v1.72.0...v1.72.1) (2026-12-20)
+
+**Android users:** Refresh the RVX patch source in your manager. If you imported the bundle manually, replace
+`patches-1.72.0.mpp` with `patches-1.72.1.mpp`. The loading error does not affect apps already patched successfully.
+
+### Features
+
+* **YouTube – Built-in downloader:** The notification and Downloads list show downloaded size and speed, plus
+  percentage and estimated time remaining when the size is known. Change **Download speed limit (KB/s)** in
+  the download options during a transfer without restarting it. Enter 0 to remove the limit (#84).
+
+### Bug Fixes
+
+* **Android patch managers:** Fixed a v1.72.0 error that made Morphe Manager and UP Manager report a corrupt
+  bundle or show zero patches for both YouTube and YouTube Music (#214, #215). Thanks to MahmoudAl-Zohry.
+* **YouTube – Feed:** Fixed a crash when YouTube uses CSS to style an item and selects RenderNext in its
+  configuration (Morphe `8d12c51a6`).
+
+## [1.72.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.71.0...v1.72.0) (2026-12-20)
+
+### Features
+
+* **YouTube – Add to queue:** With **Premium-style queue** on, the new **Automatically play the next queued video**
+  setting (on by default, same as before) decides whether the queue starts its next video when a video ends. Turn it
+  off to stop at the end of a video the queue started: the rest of the queue is kept, and YouTube's own autoplay does
+  not replace it with a recommendation while videos are left in it. **Next**, **Play next in queue**, reordering and
+  picking a queued video keep working. YouTube's autoplay of recommendations and playlists is unchanged after videos
+  the queue did not start and once the queue is empty (#212).
+* **YouTube Music – Animated artwork:** In **RVX → Player → Animated artwork**, choose Spotify Canvas, Apple Music
+  or Yandex Music and set your preferred source. Canvas requires the same Spotify token as Spotify lyrics.
+  Tap **Spotify token → Log in** to sign in to Spotify inside the app and save the `sp_dc` cookie automatically,
+  or paste it manually. Full-screen mode hides the player controls after five seconds and shows a compact track,
+  progress and live lyrics preview when available. Tap anywhere to bring the controls back. You can also hide the
+  status bar while the controls are hidden (#177).
+* **YouTube – Video codec menu:** The player menu has a **Video codec** entry that lists the codecs of the video
+  (AV1, VP9, AVC and the HDR variants) with the highest resolution of each, and marks the one that plays. Choosing
+  another codec reloads the video at the same position and plays it only with that codec until the next video, so
+  the quality list is the one of that codec. Only codecs YouTube can use on the device are listed (AV1 needs a
+  hardware decoder), and a codec that does not start within 12 seconds is dropped with a message. **Automatic** goes
+  back to the codec YouTube picks. Turn the entry off with **Show Video codec menu** in **Player → Flyout menu**
+  (#175).
 * **YouTube Music – Enable debug logging:** With **Enable debug logging** on, **Feature flags manager** in
   **RVX → Miscellaneous** lists the feature flags the app reads. You can block or force flags, export and import
   them, and run a **Binary search** that blocks half of the flags after each restart until it finds the flag behind
@@ -9,6 +66,18 @@
 
 ### Bug Fixes
 
+* **YouTube – Show view count:** The play icon above the Like button of Shorts is as large as the Like and Comment
+  icons, with the same line weight, instead of about two thirds of their size (#201).
+* **YouTube – Thumbnail buttons:** With **Show Watch later button on thumbnails** and **Show Add to queue on
+  thumbnails** both on, the two buttons no longer sit on top of each other in right-to-left languages such as
+  Arabic. Add to queue takes the opposite corner from Watch later, as it does in left-to-right languages, on every
+  feed layout, including while a video plays inline in the feed (#213).
+* **YouTube – Default video quality:** A default quality above what a video offers, such as 1440p on a video that
+  has 1080p at most, is lowered to the best quality of the video before the video starts. The video no longer starts
+  in 720p and switches to the default quality a few seconds later (#211).
+* **YouTube – Built-in downloader:** The check boxes and radio buttons of the **SponsorBlock**, **Audio language**,
+  **Auto-translated**, **Subtitle languages** and **Subtitle format** panels start where the panel title starts,
+  instead of touching the left edge of the panel (#209).
 * **YouTube – Classic channel header:** The subscriber and video counts below the handle use YouTube's short
   counts and a bullet, like `86.7K subscribers • 1.8K videos`, instead of `86.7 thousand subscribers, 1.8K videos`.
   The labels follow the app language (#184).

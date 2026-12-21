@@ -1,5 +1,8 @@
 name: Release
 
+# Manual only. There is no push, pull_request, or schedule trigger: merging to
+# main never publishes a release. Dispatch this workflow when a stable release
+# is intended; .releaserc only publishes from main.
 on:
   workflow_dispatch:
 

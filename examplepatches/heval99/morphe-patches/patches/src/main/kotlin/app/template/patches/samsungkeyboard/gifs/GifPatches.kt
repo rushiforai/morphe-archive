@@ -130,7 +130,7 @@ val alwaysUseGiphyPatch = bytecodePatch(
                 id = "samsungkeyboard.always_giphy",
                 name = "Always use GIPHY",
                 description = "Shows GIPHY GIFs in every language.",
-                category = SamsungKeyboardControlsCategory.APPEARANCE,
+                category = SamsungKeyboardControlsCategory.GIFS,
                 default = true,
             ),
         )
@@ -178,7 +178,7 @@ val showGifsInEveryRegionPatch = bytecodePatch(
                 id = "samsungkeyboard.gifs_every_region",
                 name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
-                category = SamsungKeyboardControlsCategory.APPEARANCE,
+                category = SamsungKeyboardControlsCategory.GIFS,
                 default = true,
                 restartRequired = true,
             ),

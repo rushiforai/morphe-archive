@@ -76,7 +76,9 @@ import app.fdroidbackends.extension.InstallBackendPrefs
 import app.fdroidbackends.extension.InstallerType
 import app.fdroidbackends.extension.JavaUtil
 import app.fdroidbackends.extension.LegacyInstallerMode
+import app.fdroidbackends.extension.ShizukuApiMode
 import app.fdroidbackends.extension.ThemeHelper
+import app.fdroidbackends.extension.installer.ActivePrivilegedApi
 import app.fdroidbackends.extension.installer.DetectedInstallerApp
 import app.fdroidbackends.extension.installer.DhizukuInstaller
 import app.fdroidbackends.extension.installer.LegacyInstaller
@@ -128,6 +130,10 @@ private fun InstallBackendScreen(onBack: () -> Unit) {
     var shizukuAlive by remember { mutableStateOf(false) }
     var shizukuGranted by remember { mutableStateOf(false) }
     var shizukuApiVersion by remember { mutableIntStateOf(-1) }
+    var sheveryInstalled by remember { mutableStateOf(false) }
+    var sheveryAlive by remember { mutableStateOf(false) }
+    var sheveryGranted by remember { mutableStateOf(false) }
+    var sheveryApiVersion by remember { mutableIntStateOf(-1) }
     var dhizukuInstalled by remember { mutableStateOf(false) }
     var dhizukuAvailable by remember { mutableStateOf(false) }
     var dhizukuGranted by remember { mutableStateOf(false) }
@@ -140,6 +146,10 @@ private fun InstallBackendScreen(onBack: () -> Unit) {
 
     fun refreshStatuses(checkRoot: Boolean = config.installerType == InstallerType.ROOT) {
         ShizukuInstaller.ensureSuiInit(context)
+        sheveryInstalled = ShizukuInstaller.isSheveryInstalled(context)
+        sheveryAlive = ShizukuInstaller.isSheveryAlive(context)
+        sheveryGranted = if (sheveryAlive) ShizukuInstaller.isSheveryGranted(context) else false
+        sheveryApiVersion = if (sheveryAlive) ShizukuInstaller.getSheveryVersion(context) else -1
         shizukuInstalled = ShizukuInstaller.isShizukuInstalled(context)
         shizukuSui = ShizukuInstaller.isSuiAvailable()
         shizukuAlive = ShizukuInstaller.isShizukuAlive()
@@ -319,35 +329,69 @@ private fun InstallBackendScreen(onBack: () -> Unit) {
                 }
             }
 
-            // 3. Shizuku / Sui Installer
+            // 3. Shevery / Shizuku / Sui Installer
             item {
-                val shizukuStatusText = when {
-                    shizukuAlive && shizukuGranted -> {
-                        val kind = if (shizukuSui) "Sui" else "Shizuku"
-                        if (ru) "$kind готов (API v$shizukuApiVersion)" else "$kind ready (API v$shizukuApiVersion)"
+                val activeApi = when (config.shizukuApiMode) {
+                    ShizukuApiMode.SHEVERY -> ActivePrivilegedApi.SHEVERY
+                    ShizukuApiMode.SHIZUKU -> ActivePrivilegedApi.SHIZUKU
+                    ShizukuApiMode.AUTO -> when {
+                        sheveryAlive -> ActivePrivilegedApi.SHEVERY
+                        shizukuAlive -> ActivePrivilegedApi.SHIZUKU
+                        sheveryInstalled -> ActivePrivilegedApi.SHEVERY
+                        else -> ActivePrivilegedApi.SHIZUKU
                     }
-                    shizukuAlive && !shizukuGranted ->
-                        if (ru) "Требуется разрешение" else "Permission required"
-                    shizukuInstalled || shizukuSui ->
-                        if (ru) "Служба не запущена" else "Service not running"
-                    else ->
-                        if (ru) "Не установлен" else "Not installed"
+                }
+                val activeReady = if (activeApi == ActivePrivilegedApi.SHEVERY) {
+                    sheveryAlive && sheveryGranted
+                } else {
+                    shizukuAlive && shizukuGranted
+                }
+                val shizukuStatusText = if (activeApi == ActivePrivilegedApi.SHEVERY) {
+                    when {
+                        sheveryAlive && sheveryGranted ->
+                            if (ru) "Shevery готов (API v$sheveryApiVersion)" else "Shevery ready (API v$sheveryApiVersion)"
+                        sheveryAlive && !sheveryGranted ->
+                            if (ru) "Нужен доступ (Shevery)" else "Permission required (Shevery)"
+                        sheveryInstalled ->
+                            if (ru) "Shevery не запущен" else "Shevery not running"
+                        else ->
+                            if (ru) "Shevery не установлен" else "Shevery not installed"
+                    }
+                } else {
+                    when {
+                        shizukuAlive && shizukuGranted -> {
+                            val kind = if (shizukuSui) "Sui" else "Shizuku"
+                            if (ru) "$kind готов (API v$shizukuApiVersion)" else "$kind ready (API v$shizukuApiVersion)"
+                        }
+                        shizukuAlive && !shizukuGranted ->
+                            if (ru) "Требуется разрешение" else "Permission required"
+                        shizukuInstalled || shizukuSui ->
+                            if (ru) "Служба не запущена" else "Service not running"
+                        else ->
+                            if (ru) "Не установлен" else "Not installed"
+                    }
                 }
                 InstallerOptionCard(
-                    title = "Shizuku / Sui",
+                    title = "Shevery / Shizuku / Sui",
                     description = if (ru) {
-                        "Тихая фоновая установка без Root через привилегированный сервис Shizuku или Sui."
+                        "Тихая фоновая установка без Root. По умолчанию предпочитает прямой Shevery API (в обход заглушки) с возможностью переключения на Shizuku API."
                     } else {
-                        "Silent background installation without Root via Shizuku or Sui."
+                        "Silent background installation without Root. Prefers native Shevery API (bypassing the stub) by default, with manual fallback to standard Shizuku API."
                     },
                     icon = Icons.Filled.Security,
                     selected = config.installerType == InstallerType.SHIZUKU,
                     badge = shizukuStatusText,
-                    badgePositive = shizukuAlive && shizukuGranted,
+                    badgePositive = activeReady,
                     onClick = {
                         InstallBackendPrefs.setInstallerType(context, InstallerType.SHIZUKU)
                         refreshStatuses()
-                        if (shizukuAlive && !shizukuGranted) {
+                        if (activeApi == ActivePrivilegedApi.SHEVERY) {
+                            if (sheveryAlive && !sheveryGranted) {
+                                ShizukuInstaller.requestSheveryPermission(context) { granted ->
+                                    sheveryGranted = granted
+                                }
+                            }
+                        } else if (shizukuAlive && !shizukuGranted) {
                             ShizukuInstaller.requestPermission { granted ->
                                 shizukuGranted = granted
                             }
@@ -360,11 +404,71 @@ private fun InstallBackendScreen(onBack: () -> Unit) {
                                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = if (ru) "Канал API" else "API channel",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            val sheveryLine = when {
+                                sheveryAlive && sheveryGranted -> if (ru) "Готов (v$sheveryApiVersion)" else "Ready (v$sheveryApiVersion)"
+                                sheveryAlive -> if (ru) "Активен, нет доступа" else "Running, needs access"
+                                sheveryInstalled -> if (ru) "Не запущен" else "Not running"
+                                else -> if (ru) "Не установлен" else "Not installed"
+                            }
+                            val shizukuLine = when {
+                                shizukuAlive && shizukuGranted -> if (ru) "Готов (v$shizukuApiVersion)" else "Ready (v$shizukuApiVersion)"
+                                shizukuAlive -> if (ru) "Активен, нет доступа" else "Running, needs access"
+                                shizukuInstalled || shizukuSui -> if (ru) "Не запущен" else "Not running"
+                                else -> if (ru) "Не установлен" else "Not installed"
+                            }
+                            LegacyChoiceRow(
+                                title = if (ru) "Авто (сначала Shevery)" else "Auto (prefer Shevery)",
+                                subtitle = if (ru) "Shevery: $sheveryLine • Shizuku: $shizukuLine" else "Shevery: $sheveryLine • Shizuku: $shizukuLine",
+                                tag = if (ru) "По умолчанию" else "Default",
+                                selected = config.shizukuApiMode == ShizukuApiMode.AUTO,
+                                onClick = {
+                                    InstallBackendPrefs.setShizukuApiMode(context, ShizukuApiMode.AUTO)
+                                    refreshStatuses()
+                                },
+                            )
+                            LegacyChoiceRow(
+                                title = "Shevery API",
+                                subtitle = if (ru) "Прямой канал без заглушки ($sheveryLine)" else "Direct native channel ($sheveryLine)",
+                                tag = null,
+                                selected = config.shizukuApiMode == ShizukuApiMode.SHEVERY,
+                                onClick = {
+                                    InstallBackendPrefs.setShizukuApiMode(context, ShizukuApiMode.SHEVERY)
+                                    refreshStatuses()
+                                },
+                            )
+                            LegacyChoiceRow(
+                                title = "Shizuku API",
+                                subtitle = if (ru) "Стандартный API / заглушка ($shizukuLine)" else "Standard Shizuku API ($shizukuLine)",
+                                tag = null,
+                                selected = config.shizukuApiMode == ShizukuApiMode.SHIZUKU,
+                                onClick = {
+                                    InstallBackendPrefs.setShizukuApiMode(context, ShizukuApiMode.SHIZUKU)
+                                    refreshStatuses()
+                                },
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                if (shizukuAlive && !shizukuGranted) {
+                                if (activeApi == ActivePrivilegedApi.SHEVERY && sheveryAlive && !sheveryGranted) {
+                                    Button(
+                                        onClick = {
+                                            ShizukuInstaller.requestSheveryPermission(context) { granted ->
+                                                sheveryGranted = granted
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(if (ru) "Доступ Shevery" else "Grant Shevery")
+                                    }
+                                } else if (activeApi == ActivePrivilegedApi.SHIZUKU && shizukuAlive && !shizukuGranted) {
                                     Button(
                                         onClick = {
                                             ShizukuInstaller.requestPermission { granted ->
@@ -376,7 +480,14 @@ private fun InstallBackendScreen(onBack: () -> Unit) {
                                         Text(if (ru) "Выдать доступ" else "Grant permission")
                                     }
                                 }
-                                if (shizukuInstalled && !shizukuSui) {
+                                if (activeApi == ActivePrivilegedApi.SHEVERY && sheveryInstalled) {
+                                    OutlinedButton(
+                                        onClick = { ShizukuInstaller.launchSheveryManager(context) },
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Text(if (ru) "Открыть Shevery" else "Open Shevery")
+                                    }
+                                } else if (shizukuInstalled && !shizukuSui) {
                                     OutlinedButton(
                                         onClick = { ShizukuInstaller.launchShizukuManager(context) },
                                         modifier = Modifier.weight(1f),

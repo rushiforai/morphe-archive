@@ -162,6 +162,36 @@ public class LiveCaptionsTest {
         LiveCaptions.activeSessionId = 88;
         assertFalse(LiveCaptions.onRender(renderer, ByteBuffer.allocate(1920), 1920, 0L));
 
+        // When an on-screen presenter exists without an audio session yet (e.g. frozen player shell), foreign background
+        // AudioTrackRenderers are rejected (targetSession == -1), and once the on-screen player's session becomes > 0,
+        // onRender lazily binds activeSessionId on the very first frame without waiting for tick().
+        LiveCaptions.activeSessionId = 0;
+        Object onScreenPresenter = new Object();
+        Object onScreenMedia = new Object();
+        try (MockedStatic<OnScreen> os = mockStatic(OnScreen.class);
+             MockedStatic<LiveCaptions> lc = mockStatic(LiveCaptions.class, CALLS_REAL_METHODS)) {
+            os.when(OnScreen::presenter).thenReturn(onScreenPresenter);
+            os.when(() -> OnScreen.media(onScreenPresenter)).thenReturn(null);
+            assertEquals(-1, LiveCaptions.resolveTargetSessionId());
+            assertFalse(LiveCaptions.onRender(renderer, ByteBuffer.allocate(1920), 1920, 0L));
+            verify(mockClient, org.mockito.Mockito.times(2)).offerPcm(any(byte[].class));
+
+            os.when(() -> OnScreen.media(onScreenPresenter)).thenReturn(onScreenMedia);
+            lc.when(() -> LiveCaptions.sessionOfPlayer(onScreenMedia)).thenReturn(0);
+            assertEquals(-1, LiveCaptions.resolveTargetSessionId());
+            lc.when(() -> LiveCaptions.sessionOfPlayer(onScreenMedia)).thenReturn(77);
+            assertFalse(LiveCaptions.onRender(renderer, ByteBuffer.allocate(1920), 1920, 0L));
+            assertEquals(77, LiveCaptions.activeSessionId);
+            verify(mockClient, org.mockito.Mockito.times(3)).offerPcm(any(byte[].class));
+        }
+
+        // When no Native Theatre presenter is on screen (OnScreen.presenter() == null, e.g. React Native player),
+        // targetSession == 0 allows transcription rather than dropping frames.
+        LiveCaptions.activeSessionId = 0;
+        assertEquals(0, LiveCaptions.resolveTargetSessionId());
+        assertFalse(LiveCaptions.onRender(renderer, ByteBuffer.allocate(1920), 1920, 0L));
+        verify(mockClient, org.mockito.Mockito.times(4)).offerPcm(any(byte[].class));
+
         assertFalse(LiveCaptions.onFlush(renderer));
         verify(mockClient).resetStream();
         assertFalse(LiveCaptions.onRelease(null));

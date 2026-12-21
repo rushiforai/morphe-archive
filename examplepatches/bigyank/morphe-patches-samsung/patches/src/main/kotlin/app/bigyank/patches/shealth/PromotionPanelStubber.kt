@@ -1,19 +1,14 @@
 package app.bigyank.patches.shealth
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /**
  * Stub the Discover+ promotion (ad) card display path, content-scanned.
@@ -25,12 +20,14 @@ import com.android.tools.smali.dexlib2.util.MethodUtil
  * Unit singleton the original body already references — so the card state
  * never reaches LOADING/SUCCESS and the panel stays in its pre-fetch state.
  */
-internal fun BytecodePatchContext.stubPromotionDisplayPath() {
+internal fun stubPromotionDisplayPath() {
     classDefForEach { classDef ->
         if (!classDef.type.contains("promotion/discoverplus")) return@classDefForEach
-
         val stubs = classDef.methods.mapNotNull { method ->
             if (!isPromotionDisplayPath(method)) return@mapNotNull null
+            // `sget-object vN, Lunit;->a:Lunit;` — the self-typed singleton field the
+            // original body returns from its no-network path; Unit is obfuscated per
+            // build, so the reference is lifted from the method itself.
             val unitField = method.findUnitSingletonField() ?: return@mapNotNull null
             method to "sget-object v0, $unitField\nreturn-object v0"
         }
@@ -38,10 +35,9 @@ internal fun BytecodePatchContext.stubPromotionDisplayPath() {
 
         val mutableClass = mutableClassDefBy(classDef)
         stubs.forEach { (method, body) ->
-            val mutableMethod = mutableClass.methods.firstOrNull { candidate ->
-                MethodUtil.methodSignaturesMatch(candidate, method)
-            } ?: return@forEach
-            mutableMethod.replacePromotionBody(body)
+            // Prepend the early exit; the original body stays as dead code and the
+            // try blocks keep covering their original ranges.
+            mutableClass.findMutableMethodOf(method).addInstructions(0, body)
         }
     }
 }
@@ -57,41 +53,16 @@ private fun isPromotionDisplayPath(method: Method): Boolean {
     return method.stringConstants().contains(PROMOTION_LOG_TAG)
 }
 
-/** `sget-object vN, Lunit;->a:Lunit;` — the self-typed singleton field the
- *  original body returns from its no-network path; Unit is obfuscated per
- *  build, so the reference is lifted from the method itself. */
 private fun Method.findUnitSingletonField(): String? {
     val impl = implementation ?: return null
-    impl.instructions.forEach { instruction ->
-        if (instruction.opcode != Opcode.SGET_OBJECT) return@forEach
-        val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference ?: return@forEach
-        if (ref.name == "a" && ref.definingClass == ref.type) {
-            return "${ref.definingClass}->${ref.name}:${ref.type}"
-        }
-    }
-    return null
-}
-
-private fun Method.stringConstants(): Set<String> {
-    val impl = implementation ?: return emptySet()
     return impl.instructions.mapNotNull { instruction ->
-        if (instruction.opcode != Opcode.CONST_STRING && instruction.opcode != Opcode.CONST_STRING_JUMBO) {
-            return@mapNotNull null
+        if (instruction.opcode != Opcode.SGET_OBJECT) return@mapNotNull null
+        val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            ?: return@mapNotNull null
+        if (ref.name == "a" && ref.definingClass == ref.type) {
+            "${ref.definingClass}->${ref.name}:${ref.type}"
+        } else {
+            null
         }
-        ((instruction as ReferenceInstruction).reference as? StringReference)?.string
-    }.toSet()
-}
-
-private fun MutableMethod.replacePromotionBody(stubBody: String) {
-    val impl = implementation as? MutableMethodImplementation ?: return
-    impl.clearExceptionHandlers()
-    removeInstructions(0, impl.instructions.count())
-    addInstructions(0, stubBody)
-}
-
-private fun MutableMethodImplementation.clearExceptionHandlers() {
-    val tryBlocksField = MutableMethodImplementation::class.java.getDeclaredField("tryBlocks")
-    tryBlocksField.isAccessible = true
-    @Suppress("UNCHECKED_CAST")
-    (tryBlocksField.get(this) as java.util.ArrayList<*>).clear()
+    }.firstOrNull()
 }

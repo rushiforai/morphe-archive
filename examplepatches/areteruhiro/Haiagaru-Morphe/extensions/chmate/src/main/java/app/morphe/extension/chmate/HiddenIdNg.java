@@ -31,7 +31,12 @@ public final class HiddenIdNg {
     public static void addSettingsButton(LinearLayout parent, Activity activity) {
         Button button = new Button(activity);
         button.setText("5chのIDなしレスを非表示");
-        button.setOnClickListener(view -> {
+        SettingsSection.searchForm(button,()->SettingsSection.searchLabels(activity,
+                "IDのあるスレ内のIDなしレスを非表示にする"),label->showSettings(activity,label));
+        button.setOnClickListener(view -> showSettings(activity,""));
+        parent.addView(button);
+    }
+    private static void showSettings(Activity activity,String highlight) {
             LinearLayout panel = new LinearLayout(activity);
             panel.setOrientation(LinearLayout.VERTICAL);
             int padding = (int) (20 * activity.getResources().getDisplayMetrics().density);
@@ -45,14 +50,12 @@ public final class HiddenIdNg {
                     + "意図的なID非表示かは断定できないため、取得済みレスに通常のIDがあるスレだけが対象です。全レスIDなしのスレ、削除済み・システム投稿は対象外です。\n\n"
                     + "保存後はスレを閉じて開き直してください。オフにするとこの機能による非表示を解除します（既存のNG設定は維持）。");
             panel.addView(help);
-            new HaiagaruDialog.Builder(activity).setTitle("5chのIDなしレスを非表示").setView(panel)
+            new HaiagaruDialog.Builder(activity).setTitle("5chのIDなしレスを非表示").setSettingHighlight(highlight).setView(panel)
                     .setNegativeButton("キャンセル", null).setPositiveButton("保存", (dialog, which) -> {
                         enabled = toggle.isChecked();
                         context.getSharedPreferences(PREFS, 0).edit().putBoolean("enabled", enabled).apply();
                         MATCHES.clear();
                     }).show();
-        });
-        parent.addView(button);
     }
 
     private static Object field(Object value, String name) throws ReflectiveOperationException {

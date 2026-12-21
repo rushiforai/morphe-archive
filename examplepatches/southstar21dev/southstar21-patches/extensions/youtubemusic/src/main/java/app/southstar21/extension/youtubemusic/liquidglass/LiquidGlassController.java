@@ -8,6 +8,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import app.southstar21.extension.shared.liquidglass.BackdropSampler;
+import app.southstar21.extension.shared.settings.ColorMath;
+import app.southstar21.extension.shared.settings.Dims;
 
 /**
  * Turns YouTube Music's full width tab bar into a floating pill and keeps it that way.
@@ -35,8 +38,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private final StripTabs tabs;
     /** When the glass was last redrawn for what's behind it (uptime ms). */
     private long lastRefresh;
-    /** A layout pass happened: what's behind the bar may have moved. */
-    private boolean layoutChanged = true;
     private final float density;
     /** Progressive blur behind the pill. Null if it can't be added. */
     private EdgeBlurView bottomBlur;
@@ -69,11 +70,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         this.glass = new LiquidGlassDrawable(bar, density, styleSource);
         this.tabs = new StripTabs(bar);
         this.lens = new LiquidGlassLens(bar.getContext(), bar, tabs, glass, density, styleSource);
-    }
-
-    /** The glass won't show {@code view} (it stays on screen). */
-    void excludeFromGlass(View view) {
-        glass.exclude(view);
     }
 
     LiquidGlassLens lens() {
@@ -134,12 +130,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (window != null && !preview) TouchRouter.install(window, lens);
 
         bar.getViewTreeObserver().addOnPreDrawListener(this);
-        bar.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
                 v.getViewTreeObserver().addOnPreDrawListener(LiquidGlassController.this);
-                v.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
             }
 
             @Override
@@ -149,8 +143,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         });
         enforce(true);
     }
-
-    private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> layoutChanged = true;
 
     /** Layout params matching the bar's position, taller by {@code extraTop} (the lens centers itself). */
     private ViewGroup.LayoutParams overlayLayoutParams(int extraTop) {
@@ -178,6 +170,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         return new ViewGroup.LayoutParams(barLp.width, height);
     }
 
+    private final LayoutWatch layoutWatch = new LayoutWatch();
+    private final android.graphics.Rect watchArea = new android.graphics.Rect();
+
+    /** The bar's area in the window, with the song bar's row above it (its glass shares the bar's backdrop). */
+    private android.graphics.Rect watchArea() {
+        int top = barPosition[1] - Dims.dp(density, 96);
+        watchArea.set(0, top, bar.getRootView().getWidth(), barPosition[1] + bar.getHeight() + bottomInset);
+        return watchArea;
+    }
+
     /** Frames skipped in a row because the bar had to be laid out again (see onPreDraw). */
     private int skippedFrames;
     /** This pre-draw put the strip's padding back (YouTube Music had replaced it). */
@@ -190,18 +192,19 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             boolean stripWasRequested = stripBefore != null && stripBefore.isLayoutRequested();
             stripPadded = false;
             // Redraw the glass only when what's behind it can have changed: while a finger is
-            // down or content scrolls (flings included), after a layout pass, when the bar itself
-            // moved (the player sheet sliding it down), and once a second for anything else
-            // (images loading). Redrawing every frame schedules another frame each time, so the
-            // app never stopped drawing. (YouTube Music redraws on its own while the mini
+            // down or content scrolls (flings included), when something the recording keeps as it
+            // was changed, when the bar itself moved (the player sheet sliding it down), and once
+            // a second for anything else. Redrawing every frame schedules another frame each
+            // time, so the app never stopped drawing. (YouTube Music redraws on its own while the mini
             // player's title scrolls; the glass needn't follow every one of those frames.)
             long now = android.os.SystemClock.uptimeMillis();
             bar.getLocationInWindow(barPosition);
             boolean moved = barPosition[0] != lastBarPosition[0] || barPosition[1] != lastBarPosition[1];
-            boolean refresh = layoutChanged || Interaction.moving(now) || moved || now - lastRefresh > 1000;
+            // Something under the glass that the recording keeps as it was changed (see LayoutWatch).
+            boolean changed = layoutWatch.changed((ViewGroup) bar.getParent(), bar, watchArea());
+            boolean refresh = changed || Interaction.moving(now) || moved || now - lastRefresh > 1000;
             enforce(refresh);
             if (refresh) {
-                layoutChanged = false;
                 lastRefresh = now;
                 lastBarPosition[0] = barPosition[0];
                 lastBarPosition[1] = barPosition[1];
@@ -209,7 +212,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
             tabs.update();
             enforceStripPadding();
-            lens.sync(refresh);
+            lens.layout.sync(refresh);
             // YouTube Music re-applies its own padding (or rebuilds the tabs) when switching tabs.
             // Putting ours back asks for a new layout, but this frame would still be drawn with
             // YouTube Music's: a flash of a full width, squashed bar. Skip it and draw after the
@@ -315,12 +318,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         glass.setHostColorHint(bg instanceof ColorDrawable ? ((ColorDrawable) bg).getColor() : null);
     }
 
-    /** Light or dark regardless of the app; null to follow the system theme. */
-    void forceDark(Boolean dark) {
-        forcedDark = dark;
-        bar.invalidate();
-    }
-
     /** YouTube Music is dark whatever the system theme. */
     private Boolean forcedDark = Boolean.TRUE;
 
@@ -328,19 +325,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (forcedDark != null) return forcedDark;
         Integer hint = glass.getHostColorHint();
         if (hint != null && Color.alpha(hint) > 0x80) {
-            return luminance(hint) < 0.4f;
+            return ColorMath.luminance(hint) < 0.4f;
         }
         int mode = bar.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private static float luminance(int color) {
-        return (0.2126f * Color.red(color) + 0.7152f * Color.green(color)
-                + 0.0722f * Color.blue(color)) / 255f;
-    }
-
     /** 0 = the bar spans the row, 1 = it makes room for the docked player on its right. */
     private float dockProgress;
+    /** When the narrowing last stepped (uptime ms), 0 while it's at rest. */
+    private long lastDockStep;
     /** The bar's margin changed in this pre-draw: its new layout is one frame behind, which is fine. */
     private boolean dockMoved;
 
@@ -356,10 +350,19 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // Nobody sees the bar move while it's hidden or sliding: change it in one step
             // rather than a relayout every frame.
             dockProgress = target;
+            lastDockStep = 0;
         } else if (dockProgress != target) {
-            dockProgress += (target - dockProgress) * 0.3f;
-            if (Math.abs(target - dockProgress) < 0.01f) dockProgress = target;
-            else bar.postInvalidateOnAnimation();
+            // 30% of the way each 60Hz frame, as fast on any refresh rate.
+            long now = android.os.SystemClock.uptimeMillis();
+            float frames = lastDockStep == 0 ? 1f : Math.max(0f, Math.min(4f, (now - lastDockStep) / 16.67f));
+            lastDockStep = now;
+            dockProgress += (target - dockProgress) * (1f - (float) Math.pow(0.7, frames));
+            if (Math.abs(target - dockProgress) < 0.01f) {
+                dockProgress = target;
+                lastDockStep = 0;
+            } else {
+                bar.postInvalidateOnAnimation();
+            }
         }
         int margin = Math.round(dockProgress * dp(Dock.widthDp() + Dock.gapDp()));
         if (setRightMargin(bar, margin)) dockMoved = true;
@@ -408,8 +411,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // it all the time (every half second or so on the Search tab). Never touch it: the pill
         // is made from the strip's padding instead (see enforceStripPadding), and only follows
         // the bar's padding here.
-        if (bar.getPaddingLeft() != basePadLeft || bar.getPaddingRight() != basePadRight
-                || bar.getPaddingBottom() != basePadBottom) {
+        if (bar.getPaddingLeft() != basePadLeft || bar.getPaddingTop() != basePadTop
+                || bar.getPaddingRight() != basePadRight || bar.getPaddingBottom() != basePadBottom) {
             basePadLeft = bar.getPaddingLeft();
             basePadTop = bar.getPaddingTop();
             basePadRight = bar.getPaddingRight();
@@ -428,11 +431,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
         // The strip's padding grows the pill from the tabs' own height (48dp) to the chosen one.
         ViewGroup strip = tabs.strip();
-        int tabsHeight = strip != null && strip.getChildCount() > 0 && strip.getChildAt(0).getHeight() > 0
-                ? strip.getChildAt(0).getHeight() : dp(48);
-        if (appliedForWidth == width && appliedForTabsHeight == tabsHeight) return;
+        View firstTab = strip != null && strip.getChildCount() > 0 ? strip.getChildAt(0) : null;
+        int tabsHeight = firstTab != null && firstTab.getHeight() > 0 ? firstTab.getHeight() : dp(48);
+        int lift = firstTab != null ? contentLift(firstTab) : 0;
+        if (appliedForWidth == width && appliedForTabsHeight == tabsHeight && appliedLift == lift) return;
         appliedForWidth = width;
         appliedForTabsHeight = tabsHeight;
+        appliedLift = lift;
 
         int gap = dp(style.bottomGapDp);
         int grow = Math.max(0, dp(style.heightDp) - tabsHeight);
@@ -447,11 +452,44 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         Dock.leftInset = basePadLeft + side;
 
         stripLeft = stripRight = side + inner;
-        stripTop = grow / 2;
-        stripBottom = grow - grow / 2 + gap;
+        // Centred on the pill by what the tabs show (icon and label), not by their boxes.
+        lift = Math.min(lift, grow / 2);
+        stripTop = grow / 2 - lift;
+        stripBottom = grow - grow / 2 + gap + lift;
 
         glass.setPillInsets(basePadLeft + side, basePadTop, basePadRight + side, basePadBottom + gap);
         bar.invalidateOutline();
+    }
+
+    private int appliedLift;
+
+    /**
+     * How far a tab's icon and label sit below the tab's middle, in px: YouTube Music's tabs
+     * leave more room above the icon than below the label.
+     */
+    private static int contentLift(View tab) {
+        if (!(tab instanceof ViewGroup) || tab.getHeight() == 0) return 0;
+        int[] span = {Integer.MAX_VALUE, Integer.MIN_VALUE};
+        contentSpan((ViewGroup) tab, 0, span, 0);
+        if (span[0] >= span[1]) return 0;
+        int above = span[0], below = tab.getHeight() - span[1];
+        return Math.max(0, (above - below) / 2);
+    }
+
+    /** The top and bottom of the visible leaf views under {@code group}, in its coordinates. */
+    private static void contentSpan(ViewGroup group, int top, int[] span, int depth) {
+        if (depth > 3) return;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE || child.getHeight() == 0) continue;
+            int childTop = top + child.getTop();
+            if (child instanceof ViewGroup && ((ViewGroup) child).getChildCount() > 0) {
+                contentSpan((ViewGroup) child, childTop, span, depth + 1);
+            } else {
+                span[0] = Math.min(span[0], childTop + child.getPaddingTop());
+                span[1] = Math.max(span[1], childTop + child.getHeight() - child.getPaddingBottom());
+            }
+        }
     }
 
     /** The strip's padding: the pill's height and side insets (-1 until the bar is measured). */
@@ -474,6 +512,6 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     }
 
     private int dp(int value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 }

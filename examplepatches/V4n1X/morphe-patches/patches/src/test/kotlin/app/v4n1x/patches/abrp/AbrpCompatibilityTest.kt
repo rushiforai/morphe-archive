@@ -402,8 +402,8 @@ private fun testOriginalPackage(packageFile: File) = runBlocking {
     check(bundle.isFile) { "Built patch bundle not found: $bundle" }
 
     val loaded = loadPatchesFromJar(setOf(bundle))
-    check(loaded.count { it.name != null } == 13) {
-        "Bundle must contain the five SoundCloud patches, Parcello, Native Camera and the six ABRP patches."
+    check(loaded.count { it.name != null } == 15) {
+        "Bundle must contain the five SoundCloud patches, Parcello, Native Camera, the six ABRP patches and the two Chargeprice patches."
     }
     val requested = setOf(
         "Unlock Premium",

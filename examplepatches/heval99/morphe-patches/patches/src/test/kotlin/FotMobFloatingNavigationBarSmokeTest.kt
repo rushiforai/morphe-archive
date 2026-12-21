@@ -1,5 +1,4 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_REGISTRY_CLASS
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR_CLASS
 import app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR_PAGE
@@ -193,7 +192,7 @@ class FotMobFloatingNavigationBarSmokeTest {
             "Registry.encoded() was not rewritten",
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
-        assertEquals(HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
+        assertEquals(encodeRegistry(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
     }
 
     @Test

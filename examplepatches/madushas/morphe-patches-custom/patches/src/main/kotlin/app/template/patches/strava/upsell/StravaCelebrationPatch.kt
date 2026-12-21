@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -98,5 +100,5 @@ internal fun BytecodePatchContext.applyStravaCelebrationGates() {
     val sheet = mutableClassDefBy(sheetType)
     sheet.methods.add(buildCelebrationShowMethod(sheetType))
 
-    println("Morphe settings: celebration gates wired (2 activities + detail sheet)")
+    patchLog("Morphe settings: celebration gates wired (2 activities + detail sheet)")
 }

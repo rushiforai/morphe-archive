@@ -1,6 +1,7 @@
 package app.template.patches.sofascore.misc.font
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
@@ -11,8 +12,16 @@ import kotlin.math.roundToInt
 /** The weight a Sofascore font resource stands for (it picks weights by resource, not by style). */
 internal enum class FontSlotWeight(val weight: Int) { REGULAR(400), MEDIUM(500), BOLD(700) }
 
-/** One of Sofascore's font resources: its file, the weight it stands for, and whether it is condensed. */
-internal class SofascoreFont(val path: String, val slot: FontSlotWeight, val condensed: Boolean = false) {
+/**
+ * One of Sofascore's font resources: its file, the weight it stands for, whether it is condensed, and whether it
+ * is a fixed-width digit font (score digits, clocks) that stays stock unless the user also replaces digits.
+ */
+internal class SofascoreFont(
+    val path: String,
+    val slot: FontSlotWeight,
+    val condensed: Boolean = false,
+    val tabular: Boolean = false,
+) {
     val name: String get() = path.substringAfterLast('/').substringBefore('.')
     val xmlPath: String get() = "res/font/$name.xml"
 }
@@ -21,12 +30,13 @@ internal class SofascoreFont(val path: String, val slot: FontSlotWeight, val con
  * The nine font resources Sofascore ships (26.11.30: font/0x7f090000-0x7f090008, no font-family XMLs). XML styles
  * pick a weight by naming one of them (fontFamily=@font/sofascore_sans_bold), Views and the Compose font
  * families load them by id. optimistic_vf has no reference in the code or the resource table; it is replaced
- * like the others. Score digits (roboto_medium_numbers) and mono text get the custom font too.
+ * like the others. Score digits (roboto_medium_numbers) and mono text (match clocks) are fixed-width so score
+ * columns line up; they stay stock unless "Replace score digits" is on (2026-12-19).
  */
 internal val SOFASCORE_FONTS = listOf(
     SofascoreFont("res/font/optimistic_vf.ttf", FontSlotWeight.REGULAR),
-    SofascoreFont("res/font/roboto_medium_numbers.ttf", FontSlotWeight.MEDIUM),
-    SofascoreFont("res/font/sofascore_mono_regular.otf", FontSlotWeight.REGULAR),
+    SofascoreFont("res/font/roboto_medium_numbers.ttf", FontSlotWeight.MEDIUM, tabular = true),
+    SofascoreFont("res/font/sofascore_mono_regular.otf", FontSlotWeight.REGULAR, tabular = true),
     SofascoreFont("res/font/sofascore_sans_bold.otf", FontSlotWeight.BOLD),
     SofascoreFont("res/font/sofascore_sans_bold_condensed.otf", FontSlotWeight.BOLD, condensed = true),
     SofascoreFont("res/font/sofascore_sans_medium.otf", FontSlotWeight.MEDIUM),
@@ -149,11 +159,20 @@ private val boldFontFileOption = filePathOption(
     allowedExtensions = listOf("ttf", "otf"),
 ) { true }
 
+private val replaceDigitsOption = booleanOption(
+    key = "replaceDigits",
+    default = false,
+    title = "Replace score digits",
+    description = "Also uses the font for scores and clocks. Off keeps Sofascore's fixed-width digits so columns line up.",
+    required = true,
+)
+
 /**
- * Adds the user's font file (and the optional medium and bold files) as new font resources and turns each of
- * Sofascore's nine font resources into a font-family XML of the same name and id that points at one of them
- * with the weight that resource stands for. The app loads those resources through its XML styles, Views and
- * Compose font families, so this covers the app's own text; Android's system/emoji fallbacks are unchanged.
+ * Adds the user's font file (and the optional medium and bold files) as new font resources and turns
+ * Sofascore's font resources into font-family XMLs of the same name and id that point at one of them with the
+ * weight that resource stands for: seven of the nine by default, all nine with the replace-digits option (the
+ * two tabular digit fonts otherwise stay stock so scores and clocks keep fixed-width digits). The app loads
+ * those resources through its XML styles, Views and Compose font families, so this covers the app's own text; Android's system/emoji fallbacks are unchanged.
  * With a variable font each resource gets its own weight (and condensed ones a narrower width) from the
  * font's axes; with static files, medium and bold text use the medium/bold files when given and the font
  * file's own weight otherwise.
@@ -169,6 +188,7 @@ val useCustomFontPatch = resourcePatch(
     fontFileOption()
     mediumFontFileOption()
     boldFontFileOption()
+    replaceDigitsOption()
 
     execute {
         val regular = loadFont("Font file", fontFileOption.value.orEmpty(), CUSTOM_FONT_RESOURCE)
@@ -188,8 +208,10 @@ val useCustomFontPatch = resourcePatch(
 
         // 2. Each stock font file becomes a font-family XML with the same name, so its resource id, the
         //    styles and the code that name it stay the same.
-        decode(*SOFASCORE_FONTS.map { it.path }.toTypedArray())
-        for (font in SOFASCORE_FONTS) {
+        //    The fixed-width digit fonts stay stock unless the user asked for them too.
+        val targets = SOFASCORE_FONTS.filter { replaceDigitsOption.value == true || !it.tabular }
+        decode(*targets.map { it.path }.toTypedArray())
+        for (font in targets) {
             if (!get(font.path).isFile) throw PatchException("${font.path} not found")
             val custom = when (font.slot) {
                 FontSlotWeight.REGULAR -> regular

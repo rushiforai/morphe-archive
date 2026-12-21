@@ -1,20 +1,22 @@
 package app.southstar21.extension.youtubemusic.player;
 
-import android.app.Notification;
-import android.app.NotificationManager;
 import android.content.Context;
 import android.media.AudioTrack;
 import android.media.MediaMetadata;
+import android.media.VolumeShaper;
 import android.media.session.MediaController;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
-import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
-import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.settings.Settings;
@@ -22,10 +24,13 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
 /**
  * Player tweaks' fades: the volume rises over a song's first seconds and falls over its last.
  * <p>
- * The audio output (Media3's audio sink) sets its track's volume in one method; the patch passes
- * that volume through {@link #volume}, which keeps the track and the volume it asked for. While a
- * fade is set, a ticker on a thread of its own scales the track's volume by where the song is,
- * read from YouTube Music's own media session (the one its playback notification carries).
+ * The audio output (Media3's audio sink) hands the patch its track whenever it sets the track's
+ * volume. While a fade is set, a ticker on a thread of its own fades the tracks with volume
+ * shapers, which scale whatever volume a track is given (by YouTube Music, or by another patch
+ * such as Morphe Patches' Smart loudness control), so the fade never fights over the volume.
+ * There can be more than one track: Morphe Patches' Crossfade plays two songs at once.
+ * Where the song is comes from YouTube Music's own media session (the one its playback
+ * notification carries).
  * The session's position is only sent now and then, so the one worked out between can run a
  * little ahead (after a seek, while the song buffers) until a pause puts it right. So a pause
  * keeps the level reached while playing, and playback going on glides from it to the level for
@@ -45,10 +50,14 @@ public final class PlayerFade {
     private static final long IDLE_TICK_MS = 400;
     private static final long SESSION_RETRY_MS = 3000;
 
-    private static WeakReference<AudioTrack> track = new WeakReference<>(null);
-    /** The volume the audio output asked for, and the one last set on the track. */
-    private static volatile float base = 1f;
-    private static volatile float applied = -1f;
+    /** The audio output's tracks, each with its shaper. Guarded by the class lock. */
+    private static final Map<AudioTrack, Shaped> tracks = new WeakHashMap<>();
+
+    /** A track's shaper, held here (one that's garbage collected is closed), and its level. */
+    private static final class Shaped {
+        VolumeShaper shaper;
+        float level = 1f;
+    }
 
     /** The fade's scale last worked out while playing, kept while paused. */
     private static volatile float held = -1f;
@@ -64,35 +73,48 @@ public final class PlayerFade {
     private static Handler handler;
     private static boolean ticking;
     private static final Runnable TICK = PlayerFade::tick;
-    private static MediaController controller;
+    private static volatile MediaController controller;
     private static long sessionCheckedAt;
 
     private PlayerFade() {
     }
 
-    /** Called by the patch with the volume the audio output is about to give its track. */
-    public static float volume(AudioTrack audioTrack, float volume) {
+    /**
+     * Called by the patch whenever the audio output sets its track's volume, which it also does
+     * for each new track before it plays: a new track starts at the fade's level.
+     */
+    public static void track(AudioTrack audioTrack) {
         try {
-            if (!PlayerTweaksPatch.isIncluded() || audioTrack == null) return volume;
-            if (track.get() != audioTrack) track = new WeakReference<>(audioTrack);
-            base = volume;
-            if (!fading()) {
-                applied = volume;
-                return volume;
+            if (!PlayerTweaksPatch.isIncluded() || audioTrack == null) return;
+            boolean added;
+            synchronized (PlayerFade.class) {
+                added = !tracks.containsKey(audioTrack);
+                if (added) tracks.put(audioTrack, new Shaped());
             }
+            if (!fading()) return;
+            // The ticker's thread first: the media session's callbacks run on it.
             start();
-            float scaled = volume * gain();
-            applied = scaled;
-            return scaled;
+            if (added) {
+                float level = gain();
+                synchronized (PlayerFade.class) {
+                    Shaped shaped = tracks.get(audioTrack);
+                    if (shaped != null && level < 1f && !shape(audioTrack, shaped, level, false)) {
+                        tracks.remove(audioTrack);
+                    }
+                }
+            }
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Fade", t);
-            return volume;
         }
     }
 
     /** The fade settings changed: the ticker starts, or puts the volume back. */
     public static void refresh() {
-        if (track.get() != null) start();
+        boolean any;
+        synchronized (PlayerFade.class) {
+            any = !tracks.isEmpty();
+        }
+        if (any) start();
     }
 
     private static boolean fading() {
@@ -120,24 +142,30 @@ public final class PlayerFade {
     private static void tick() {
         long next = TICK_MS;
         try {
-            AudioTrack audioTrack = track.get();
-            if (audioTrack == null || !fading()) {
-                // Off, or no track: the volume asked for, and the ticker stops.
-                if (audioTrack != null && applied != base) {
-                    audioTrack.setVolume(base);
-                    applied = base;
-                }
+            if (!fading()) {
+                // Off: the shapers go, and the ticker stops.
                 synchronized (PlayerFade.class) {
+                    for (Shaped shaped : tracks.values()) unshape(shaped);
                     ticking = false;
                 }
                 return;
             }
-            float volume = base * gain();
-            if (Math.abs(volume - applied) > 0.001f) {
-                audioTrack.setVolume(volume);
-                applied = volume;
+            float level = gain();
+            synchronized (PlayerFade.class) {
+                if (tracks.isEmpty()) {
+                    ticking = false;
+                    return;
+                }
+                List<AudioTrack> released = new ArrayList<>();
+                for (Map.Entry<AudioTrack, Shaped> entry : tracks.entrySet()) {
+                    Shaped shaped = entry.getValue();
+                    boolean change = shaped.shaper == null ? level < 0.999f : Math.abs(level - shaped.level) > 0.001f;
+                    if (change && !shape(entry.getKey(), shaped, level, true)) released.add(entry.getKey());
+                }
+                for (AudioTrack audioTrack : released) tracks.remove(audioTrack);
             }
-            PlaybackState state = controller == null ? null : controller.getPlaybackState();
+            MediaController session = controller;
+            PlaybackState state = session == null ? null : session.getPlaybackState();
             if (state == null || state.getState() != PlaybackState.STATE_PLAYING) next = IDLE_TICK_MS;
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Fade", t);
@@ -146,8 +174,61 @@ public final class PlayerFade {
         handler.postDelayed(TICK, next);
     }
 
+    /**
+     * Puts {@code audioTrack}'s volume at {@code level} of what it's given: over a tick when
+     * {@code glide}, else at once. False if the track was released. Holding the class lock.
+     */
+    private static boolean shape(AudioTrack audioTrack, Shaped shaped, float level, boolean glide) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        level = Math.max(0f, Math.min(1f, level));
+        VolumeShaper.Configuration config = new VolumeShaper.Configuration.Builder()
+                .setInterpolatorType(VolumeShaper.Configuration.INTERPOLATOR_TYPE_LINEAR)
+                .setCurve(new float[]{0f, 1f}, new float[]{level, level})
+                .setDuration(glide ? TICK_MS : 1)
+                .build();
+        try {
+            if (shaped.shaper == null) {
+                VolumeShaper created = audioTrack.createVolumeShaper(config);
+                created.apply(VolumeShaper.Operation.PLAY);
+                shaped.shaper = created;
+            } else {
+                // Joined: the glide starts from the level the shaper is at.
+                shaped.shaper.replace(config, VolumeShaper.Operation.PLAY, glide);
+            }
+            shaped.level = level;
+            return true;
+        } catch (RuntimeException e) {
+            // Released, or in a state that takes no shaper (IllegalStateException, or
+            // IllegalArgumentException for other errors): a new track comes with the next song.
+            unshape(shaped);
+            return false;
+        }
+    }
+
+    /** Takes the shaper off its track, which plays at the volume it's given again. Holding the class lock. */
+    private static void unshape(Shaped shaped) {
+        if (shaped.shaper != null) {
+            try {
+                shaped.shaper.close();
+            } catch (Throwable ignored) {
+                // Released with its track.
+            }
+        }
+        shaped.shaper = null;
+        shaped.level = 1f;
+    }
+
+    /** Guards the pause and resume state below: gain() runs on the player's thread and the ticker's. */
+    private static final Object GAIN_LOCK = new Object();
+
     /** The volume's scale for where the song is now: 1 outside the fades. */
     private static float gain() {
+        synchronized (GAIN_LOCK) {
+            return gainLocked();
+        }
+    }
+
+    private static float gainLocked() {
         MediaController session = session();
         if (session == null) return 1f;
         PlaybackState state = session.getPlaybackState();
@@ -206,7 +287,10 @@ public final class PlayerFade {
         return Math.max(0, Math.min(length - 1, index));
     }
 
-    /** YouTube Music's media session, from its playback notification. */
+    /**
+     * YouTube Music's media session, from its playback notification (see Playback). Kept until
+     * the session ends rather than looked up every few seconds: its callbacks drive the fade.
+     */
     private static MediaController session() {
         if (controller != null) return controller;
         long now = SystemClock.elapsedRealtime();
@@ -214,26 +298,20 @@ public final class PlayerFade {
         sessionCheckedAt = now;
         Context context = Settings.context();
         if (context == null) return null;
-        NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null) return null;
-        for (StatusBarNotification posted : manager.getActiveNotifications()) {
-            Object token = posted.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
-            if (token instanceof MediaSession.Token) {
-                controller = new MediaController(context, (MediaSession.Token) token);
-                controller.registerCallback(new MediaController.Callback() {
-                    @Override
-                    public void onSessionDestroyed() {
-                        controller = null;
-                    }
-
-                    @Override
-                    public void onPlaybackStateChanged(PlaybackState state) {
-                        kick();
-                    }
-                }, handler);
-                return controller;
+        MediaSession.Token token = Playback.notificationSession(context);
+        if (token == null) return null;
+        controller = new MediaController(context, token);
+        controller.registerCallback(new MediaController.Callback() {
+            @Override
+            public void onSessionDestroyed() {
+                controller = null;
             }
-        }
-        return null;
+
+            @Override
+            public void onPlaybackStateChanged(PlaybackState state) {
+                kick();
+            }
+        }, handler);
+        return controller;
     }
 }

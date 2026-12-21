@@ -1,3 +1,4 @@
 .claude/
 *.log
 launcher/update-url.txt
+launcher/disabled.txt

@@ -122,9 +122,12 @@ gradle-app.setting
 # Dependency directories
 node_modules/
 
-# gradle properties, due to Github token
-/gradle.properties
+# Kotlin compiler sessions and error logs
+.kotlin/
 
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Bundle signing key, see CONTRIBUTING.md
+morphe-signing.key

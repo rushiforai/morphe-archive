@@ -1,3 +1,23 @@
+## [2.2.0](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0...v2.2.0) (2026-12-20)
+
+### ✨ New Features
+
+* **twitch:** switch proxy and hide ads when an ad is detected ([7241a74](https://github.com/Ayufa/ayufa-patches/commit/7241a74a37b861557b2b2a2e53f701a045ed54a2))
+
+### 🐛 Bug Fixes
+
+* **twitch:** fix garbled localized labels for the ad switch setting ([ae9a6b5](https://github.com/Ayufa/ayufa-patches/commit/ae9a6b59d1a111616f52f715cbf2a3a7c03ed22f))
+
+## [2.2.0-dev.1](https://github.com/Ayufa/ayufa-patches/compare/v2.1.0...v2.2.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **twitch:** switch proxy and hide ads when an ad is detected ([7241a74](https://github.com/Ayufa/ayufa-patches/commit/7241a74a37b861557b2b2a2e53f701a045ed54a2))
+
+### 🐛 Bug Fixes
+
+* **twitch:** fix garbled localized labels for the ad switch setting ([ae9a6b5](https://github.com/Ayufa/ayufa-patches/commit/ae9a6b59d1a111616f52f715cbf2a3a7c03ed22f))
+
 ## [2.1.0](https://github.com/Ayufa/ayufa-patches/compare/v2.0.0...v2.1.0) (2026-12-20)
 
 ### ✨ New Features

@@ -26,7 +26,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install apkeep
         run: |
@@ -46,6 +46,8 @@ jobs:
           SUPPORTED="$(grep -oE 'version = "[0-9.]+"' patches/src/main/kotlin/app/bigyank/patches/shared/Constants.kt \
             | grep -oE '[0-9]+(\.[0-9]+){3}' || true)"
           echo "newest=$NEWEST" >> "$GITHUB_OUTPUT"
+          # Newest supported release — the dex-diff baseline for the runbook.
+          echo "baseline=$(sort -V <<<"$SUPPORTED" | tail -1)" >> "$GITHUB_OUTPUT"
           if grep -qx "$NEWEST" <<<"$SUPPORTED"; then
             echo "supported=true" >> "$GITHUB_OUTPUT"
           else
@@ -56,6 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NEWEST: ${{ steps.versions.outputs.newest }}
+          BASELINE: ${{ steps.versions.outputs.baseline }}
           SUPPORTED: ${{ steps.versions.outputs.supported }}
         run: |
           OPEN="$(gh issue list --label app-update --state open --json number,title --jq '.[] | select(.title | contains(env.NEWEST)) | .number')"
@@ -71,15 +74,21 @@ jobs:
             echo "Issue #$OPEN already tracks $NEWEST; no action."
             exit 0
           fi
-          gh issue create --label app-update \
-            --title "feat: Samsung Health $NEWEST released on APKPure" \
-            --body "APKPure lists **$NEWEST** as the newest Samsung Health release; it is not in \`Constants.kt\` AppTargets yet.
+          # gh issue create refuses an unknown label, so make sure it exists.
+          gh label create app-update --color 1D76DB \
+            --description "New Samsung Health release that needs a version bump" || true
+          cat > "$RUNNER_TEMP/issue.md" <<EOF
+          APKPure lists **$NEWEST** as the newest Samsung Health release; it is not in \`Constants.kt\` AppTargets yet.
 
           ## Runbook (single loop)
 
           1. Verify it is a **stable** build, not a beta (check the APKMirror listing).
-          2. \`scripts/version-loop.sh $NEWEST --diff 7.00.6.011 --rea\` — diff + pre-flight + drift evidence.
-          3. If green: add \`AppTarget(version = \"$NEWEST\")\`, build, desktop-verify (\`--patch\`), device-test on Knox 0x1.
+          2. \`scripts/version-loop.sh $NEWEST --diff $BASELINE --rea\` — diff + pre-flight + drift evidence.
+          3. If green: add \`AppTarget(version = "$NEWEST")\`, build, desktop-verify (\`--patch\`), device-test on Knox 0x1.
           4. Conventional commit + PR; close this issue.
 
-          Auto-opened by the version-watch workflow."
+          Auto-opened by the version-watch workflow.
+          EOF
+          gh issue create --label app-update \
+            --title "feat: Samsung Health $NEWEST released on APKPure" \
+            --body-file "$RUNNER_TEMP/issue.md"

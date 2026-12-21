@@ -26,6 +26,11 @@ final class NativeSearchReplay {
     };
     private static Archive shellOwner;
 
+    static synchronized void clear() {
+        SHELLS.clear();
+        shellOwner = null;
+    }
+
     static final class RequestSpec {
         final String author, pane, rawQuery, after, queryId;
         final boolean hasOtherScope;
@@ -268,6 +273,7 @@ final class NativeSearchReplay {
         if (filteredEdges.length() == 0 && (requireMatches || !scopedIds.isEmpty())) return false;
         JSONArray preserved = new JSONArray();
         JSONArray scopedEdges = scopedMain.optJSONArray("edges");
+        boolean keptEmpty = false;
         if (scopedEdges != null) {
             for (int i = 0; i < scopedEdges.length(); i++) {
                 JSONObject edge = scopedEdges.optJSONObject(i);
@@ -275,12 +281,83 @@ final class NativeSearchReplay {
                 String type = node == null ? "" : node.optString("__typename", "");
                 if ("SearchScopeSwitcher".equals(type) || "SearchSpellCorrectionApplied".equals(type)) {
                     preserved.put(edge);
+                } else if (filteredEdges.length() == 0 && !keptEmpty && "SearchErrorMessage".equals(type)) {
+                    preserved.put(edge);
+                    keptEmpty = true;
                 }
             }
         }
         for (int i = 0; i < filteredEdges.length(); i++) preserved.put(filteredEdges.get(i));
+        if (filteredEdges.length() == 0 && !keptEmpty && scopedLayout.has("telemetry")) {
+            preserved.put(SearchRows.empty(scopedLayout.getJSONObject("telemetry")));
+        }
         scopedMain.put("edges", preserved);
         applyPageInfo(scopedMain, unscopedMain.optJSONObject("pageInfo"), false, filteredEdges.length() > 0, spec.pane);
+        return true;
+    }
+
+    /**
+     * Ensures a terminal first page with zero result rows shows Reddit's native empty state exactly once
+     * (even when {@code SearchScopeSwitcher} is present), and never leaves an empty state beside real hits
+     * or on continuation pages.
+     */
+    static boolean ensureEmptyState(JSONObject reply) throws JSONException {
+        return ensureEmptyState(reply, true);
+    }
+
+    static boolean ensureEmptyState(JSONObject reply, boolean first) throws JSONException {
+        JSONObject layout = componentsOf(reply);
+        JSONObject main = layout == null ? null : layout.optJSONObject("main");
+        JSONArray edges = main == null ? null : main.optJSONArray("edges");
+        if (edges == null) return false;
+        JSONObject pageInfo = main.optJSONObject("pageInfo");
+        boolean paged = !first || pageInfo != null && (pageInfo.optBoolean("hasNextPage", false)
+                || pageInfo.optBoolean("hasPreviousPage", false));
+        boolean hasResults = false;
+        int emptyCount = 0;
+        for (int i = 0; i < edges.length(); i++) {
+            JSONObject edge = edges.optJSONObject(i);
+            JSONObject node = edge == null ? null : edge.optJSONObject("node");
+            if (node == null) continue;
+            String type = node.optString("__typename", "");
+            if ("SearchListComponent".equals(type) || "SearchGridComponent".equals(type)) {
+                JSONArray children = node.optJSONArray("children");
+                if (children != null && children.length() > 0) hasResults = true;
+            } else if ("SearchErrorMessage".equals(type)) {
+                emptyCount++;
+            }
+        }
+        if (hasResults || paged) {
+            if (emptyCount == 0) return false;
+            JSONArray cleaned = new JSONArray();
+            for (int i = 0; i < edges.length(); i++) {
+                JSONObject edge = edges.optJSONObject(i);
+                JSONObject node = edge == null ? null : edge.optJSONObject("node");
+                if (node != null && "SearchErrorMessage".equals(node.optString("__typename", ""))) continue;
+                cleaned.put(edge);
+            }
+            main.put("edges", cleaned);
+            return true;
+        }
+        if (emptyCount == 1) return false;
+        if (emptyCount > 1) {
+            JSONArray deduped = new JSONArray();
+            boolean kept = false;
+            for (int i = 0; i < edges.length(); i++) {
+                JSONObject edge = edges.optJSONObject(i);
+                JSONObject node = edge == null ? null : edge.optJSONObject("node");
+                if (node != null && "SearchErrorMessage".equals(node.optString("__typename", ""))) {
+                    if (kept) continue;
+                    kept = true;
+                }
+                deduped.put(edge);
+            }
+            main.put("edges", deduped);
+            return true;
+        }
+        JSONObject telemetry = layout.optJSONObject("telemetry");
+        if (telemetry == null || telemetry.optJSONObject("trackingContext") == null) return false;
+        edges.put(SearchRows.empty(telemetry));
         return true;
     }
 

@@ -8,7 +8,7 @@ import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 val netMonsterBypassPairIpPatch = bytecodePatch(
     name = "Bypass PairIP",
     description = "Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.",
-    default = true
+    default = true,
 ) {
     compatibleWith(NETMONSTER_COMPATIBILITY)
 

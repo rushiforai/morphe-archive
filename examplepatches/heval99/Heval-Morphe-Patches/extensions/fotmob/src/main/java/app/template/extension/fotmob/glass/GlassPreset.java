@@ -36,7 +36,18 @@ enum GlassPreset {
     /** A solid bar in the app's colour, without blur. */
     SOLID("Solid",
             GlassSetting.OPACITY, "100",
-            GlassChoice.STYLE, GlassChoice.TINTED);
+            GlassChoice.STYLE, GlassChoice.TINTED),
+
+    /**
+     * Material 3 style (2026-12-19): a flat, opaque tonal bar with fully round ends and the pill selection, no
+     * blur, refraction or border. Cheaper to draw than glass.
+     */
+    MATERIAL("Material",
+            GlassSetting.OPACITY, "100",
+            GlassSetting.REFRACTION, "0",
+            GlassChoice.STYLE, GlassChoice.TINTED,
+            GlassChoice.ROUND_ENDS, GlassChoice.ROUND,
+            FloatingBarSetting.EDGE, "0");
 
     static final String CUSTOM_TITLE = "Custom";
 

@@ -18,7 +18,9 @@ def main():
     parser.add_argument("--json-jar", type=Path, help="Use an already downloaded org.json jar for offline checks")
     args = parser.parse_args()
     tests = Path(__file__).resolve().parent
-    sources = list((tests.parent / "src/main/java/app/morphe/extension/swiftbackup").glob("*.java"))
+    # The production AppBridge is a placeholder the patch fills in; tests compile their own model of it.
+    sources = [p for p in (tests.parent / "src/main/java/app/morphe/extension/swiftbackup").glob("*.java")
+               if p.name != "AppBridge.java"]
     with tempfile.TemporaryDirectory(prefix="swiftbackup-tests-") as scratch:
         scratch = Path(scratch)
         jar = args.json_jar.resolve() if args.json_jar else scratch / "json.jar"

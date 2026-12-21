@@ -1,0 +1,15 @@
+{
+  "version": "1.4.0/code44",
+  "nativeHooks": 27,
+  "addedDeclarations": 2,
+  "reviewed": [
+    "Q1 load: savedTitle uses reader v1/result v0; keepTitle uses v1 and result v37; stage uses continuation v2/result v6; commit uses v6",
+    "Startup: ReaderCold arm uses reader v13/index v14/fallback v11-v12; viewport restore uses reader v7/viewport v2",
+    "Menu early render uses v47-v49; native chapter-entry insertion and skip label restored at the final native call",
+    "Storage deletion keeps the actual native key and raw-retention behavior",
+    "TextTranslateContent still takes raw/translated plus two List arguments; offscreen raw result uses two empty lists",
+    "Translated result constructor `(String, ArrayList)` and getter c() remain; public field a is retained",
+    "Edit-event anchor mapping uses v69-v74 at the new equal-length, clamp and fallback sites; bounds are clamped and maxed",
+    "TTS provider uses new provider class/field a; lookahead amplification remains bounded; Premium tuple uses the new pair class"
+  ]
+}

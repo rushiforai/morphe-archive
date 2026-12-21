@@ -1,6 +1,6 @@
 # Settings export and import
 
-Swift Backup 5.1.0 includes native settings export/import but exposes both preferences only for
+Swift Backup 5.1.x includes native settings export/import but exposes both preferences only for
 anonymous users. Signed-in users also encounter four anonymous checks inside the file-picker click
 handler. This patch makes the two controls visible and opens the existing JSON pickers regardless
 of account type. It preserves account state, the original serialization format, and unrelated
@@ -38,6 +38,6 @@ Export includes app settings, favorites, and blacklist data. Import uses the app
 and can replace existing settings; this patch does not automatically import anything or add cloud sync.
 When importing more than 100 blacklist entries, also apply **Swift Backup Blacklist Limit** beforehand.
 
-Verification: compile the patch and apply it to the stock 5.1.0 APK with `--validate`, together with
+Verification: compile the patch and apply it to a stock 5.1.x APK with `--validate`, together with
 the other Swift Backup patches. On a signed-in session verify that both rows appear and open the
 system create/open-document pickers. Cancel the pickers when checking without modifying user data.

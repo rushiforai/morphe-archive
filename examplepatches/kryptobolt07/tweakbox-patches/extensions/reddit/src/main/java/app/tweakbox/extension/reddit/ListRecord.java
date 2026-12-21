@@ -1,6 +1,7 @@
 package app.tweakbox.extension.reddit;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Compact projection of a native listing. Never retain response bodies, signed media URLs or tracking data. */
@@ -8,9 +9,15 @@ final class ListRecord {
     final String id, post, title, author, community, type, preview;
     final long created;
     final boolean adult;
+    private final JSONObject meta;
 
     ListRecord(String id, String post, String title, String author, String community, String type,
                String preview, long created, boolean adult) {
+        this(id, post, title, author, community, type, preview, created, adult, new JSONObject());
+    }
+
+    ListRecord(String id, String post, String title, String author, String community, String type,
+               String preview, long created, boolean adult, JSONObject meta) {
         this.id = id;
         this.post = post;
         this.title = clip(title, 512);
@@ -20,47 +27,65 @@ final class ListRecord {
         this.preview = clip(preview, 2048);
         this.created = created;
         this.adult = adult;
+        this.meta = meta == null ? new JSONObject() : meta;
     }
 
     private static String clip(String value, int length) {
-        return value.length() <= length ? value : value.substring(0, length);
+        String text = value == null ? "" : value;
+        return text.length() <= length ? text : text.substring(0, length);
+    }
+
+    ListRecord withMetadata(JSONObject data) {
+        return new ListRecord(id, post, title, author, community, type, preview, created, adult, data);
+    }
+
+    JSONObject meta() {
+        return meta;
     }
 
     static ListRecord saved(JSONObject node, boolean comment) {
         if (node == null) return null;
-        String id = node.optString(comment ? "id" : "groupId", "");
-        if (!id.matches(comment ? "t1_[a-z0-9]{1,13}" : "t3_[a-z0-9]{1,13}")) return null;
-        String community = ActivityFilters.community(node);
-        long created = ActivityRows.edgeTime(node, comment);
-        if (comment) {
-            JSONObject parent = node.optJSONObject("postInfo"), content = node.optJSONObject("content");
-            if (parent == null || content == null || !parent.optString("id").matches("t3_[a-z0-9]{1,13}")) return null;
-            return new ListRecord(id, parent.optString("id"), parent.optString("title", ""), "", community,
-                    "COMMENT", content.optString("preview", ""), created, false);
+        try {
+            String id = node.optString(comment ? "id" : "groupId", "");
+            if (!id.matches(comment ? "t1_[a-z0-9]{1,13}" : "t3_[a-z0-9]{1,13}")) return null;
+            JSONObject meta = SavedProjection.metaSaved(node, comment);
+            long created = meta.optLong("created_utc", ActivityRows.edgeTime(node, comment));
+            if (created <= 0) created = ActivityRows.edgeTime(node, comment);
+            boolean adult = meta.optBoolean("over_18");
+            if (comment) {
+                JSONObject parent = node.optJSONObject("postInfo"), content = node.optJSONObject("content");
+                if (parent == null || content == null || !parent.optString("id").matches("t3_[a-z0-9]{1,13}")) return null;
+                return new ListRecord(id, parent.optString("id"), meta.optString("title", ""),
+                        meta.optString("author", ""), meta.optString("subreddit", ActivityFilters.community(node)),
+                        "COMMENT", content.optString("preview", ""), created, adult, meta);
+            }
+            String title = meta.optString("title", "");
+            if (title.isEmpty()) return null;
+            String community = meta.optString("subreddit", "");
+            if (community.isEmpty()) community = ActivityFilters.community(node);
+            return new ListRecord(id, id, title, meta.optString("author", ""), community,
+                    PersonalModel.kind(meta), meta.optString("selftext", ""), created, adult, meta);
+        } catch (JSONException | RuntimeException error) {
+            return null;
         }
-        JSONArray cells = node.optJSONArray("cells");
-        String title = "", author = "", body = "";
-        boolean adult = false;
-        for (int i = 0; cells != null && i < cells.length(); i++) {
-            JSONObject cell = cells.optJSONObject(i);
-            if (cell == null) continue;
-            String kind = cell.optString("__typename");
-            if ("TitleCell".equals(kind)) title = cell.optString("title", "");
-            if ("MetadataCell".equals(kind)) author = cell.optString("authorName", "");
-            if ("TextCell".equals(kind) || "PreviewTextCell".equals(kind)) body = cell.optString("text", cell.optString("preview", ""));
-            if ("IndicatorsCell".equals(kind)) adult = cell.optString("indicators").contains("NSFW");
-        }
-        if (title.isEmpty()) return null;
-        return new ListRecord(id, id, title, author, community, ActivityFilters.classifyNode(node).name(),
-                body, created, adult);
     }
 
     static ListRecord archived(JSONObject row) {
         String bare = Archive.bare(row.optString("id", null), "t3_");
         if (bare == null || !ThreadRecovery.allowed(row) || row.isNull("title")) return null;
-        return new ListRecord("t3_" + bare, "t3_" + bare, row.optString("title"), row.optString("author", ""),
-                row.optString("subreddit", ""), ActivityFilters.classifyRecord(row).name(),
-                row.optString("selftext", ""), row.optLong("created_utc"), row.optBoolean("over_18"));
+        try {
+            JSONObject meta = PersonalModel.metaArchived(row);
+            String title = meta.optString("title", row.optString("title"));
+            String author = meta.optString("author", row.optString("author", ""));
+            String community = meta.optString("subreddit", row.optString("subreddit", ""));
+            long created = meta.optLong("created_utc", row.optLong("created_utc"));
+            boolean adult = meta.optBoolean("over_18", row.optBoolean("over_18"));
+            return new ListRecord("t3_" + bare, "t3_" + bare, title, author, community,
+                    PersonalModel.kind(meta), meta.optString("selftext", row.optString("selftext", "")),
+                    created, adult, meta);
+        } catch (JSONException | RuntimeException error) {
+            return null;
+        }
     }
 
     static ListRecord history(JSONObject node) {
@@ -68,13 +93,17 @@ final class ListRecord {
         String id = node.optString("id", "");
         String title = node.optString("postTitle", node.optString("title", ""));
         if (!id.matches("t3_[a-z0-9]{1,13}") || title.isEmpty()) return null;
-        JSONObject author = node.optJSONObject("authorInfo"), body = node.optJSONObject("content");
-        String type = !node.isNull("crosspostRoot") ? "CROSSPOST" : node.optBoolean("isSelfPost") ? "TEXT"
-                : !node.isNull("gallery") ? "GALLERY" : node.optBoolean("isVideo") ? "VIDEO"
-                : node.optString("url").contains("i.redd.it/") ? "IMAGE" : "LINK";
-        return new ListRecord(id, id, title, author == null ? "" : author.optString("name", ""),
-                ActivityFilters.community(node), type, body == null ? "" : body.optString("markdown", ""),
-                ActivityRows.edgeTime(node, false), node.optBoolean("isNsfw"));
+        try {
+            JSONObject meta = HistoryProjection.metaHistory(node);
+            String author = meta.optString("author", "");
+            String community = meta.optString("subreddit", ActivityFilters.community(node));
+            long created = meta.optLong("created_utc", ActivityRows.edgeTime(node, false));
+            boolean adult = meta.optBoolean("over_18", node.optBoolean("isNsfw"));
+            return new ListRecord(id, id, title, author, community, PersonalModel.kind(meta),
+                    meta.optString("selftext", ""), created, adult, meta);
+        } catch (JSONException | RuntimeException error) {
+            return null;
+        }
     }
 
     boolean matches(String[] words, String sub, String kind, DateSheet.Choice date) {

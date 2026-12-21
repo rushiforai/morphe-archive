@@ -5,9 +5,11 @@
 package app.morphe.patches.facebook.coexist
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.RegisterLiveness
@@ -129,7 +131,7 @@ internal fun appLabelPatch(appName: () -> String?) = patch {
             // Checked before the manifest changes, so a build without it is refused untouched.
             // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet.
             decode(STRINGS)
-            if (!get(STRINGS, false).exists()) throw PatchException("$OPTION: Facebook has no $STRINGS to hold the name.")
+            if (!resourceFile(STRINGS, false).exists()) throw PatchException("$OPTION: Facebook has no $STRINGS to hold the name.")
             val relabeled = document("AndroidManifest.xml").use { it.labelWith("@string/$APP_NAME_STRING") }
             document(STRINGS).use { it.putAppName(name) }
             patchLog.info("$OPTION: the app is called \"$name\" under its icon and in App info ($relabeled launcher entries and screens).")
@@ -147,7 +149,7 @@ private const val TASK_DESCRIPTION = "Landroid/app/ActivityManager\$TaskDescript
  * classDefForEach for [taskLabels]: only the classes naming TaskDescription (the reference index), every class
  * [taskLabels] can find a label in. Reading every class of the app took about 1 s of the patch step.
  */
-internal fun BytecodePatchContext.forEachTaskDescriptionClass(block: (ClassDef) -> Unit) =
+internal fun forEachTaskDescriptionClass(block: (ClassDef) -> Unit) =
     classDefForEachReferencing(types = listOf(TASK_DESCRIPTION), block = block)
 
 /** A task description Facebook makes from a label: the [method], the constructor at [at] and the label's register. */

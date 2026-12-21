@@ -1,11 +1,11 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-10.
  */
 package app.morphe.extension.music.patches.flyout;
 
-import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.widget.TextView;
 
@@ -48,10 +48,11 @@ final class FlyoutDownloadItem {
             if (presenter == null) return;
 
             String videoId = videoIdOf(presenter);
-            if (videoId == null || !LocalDownloadManager.offersRemove(videoId)) return;
+            String action = videoId == null ? null : LocalDownloadManager.actionLabel(videoId);
+            if (action == null) return;
 
             // The app sets the label after this hook, so the new text is set once that has run.
-            Utils.runOnMainThreadDelayed(() -> textView.setText(str("morphe_music_remove_download")), 0L);
+            Utils.runOnMainThreadDelayed(() -> textView.setText(action), 0L);
         } catch (Exception ex) {
             Logger.printException(() -> "FlyoutDownloadItem: could not relabel the Download item", ex);
         }

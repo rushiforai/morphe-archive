@@ -46,17 +46,11 @@ private val quickSettingsTileResourcePatch = resourcePatch {
             service.setAttribute("android:exported", "true")
             service.setAttribute("android:icon", "@android:drawable/ic_menu_camera")
             service.setAttribute("android:label", "Locket Snap")
-            service.setAttribute(
-                "android:permission",
-                "android.permission.BIND_QUICK_SETTINGS_TILE"
-            )
+            service.setAttribute("android:permission", "android.permission.BIND_QUICK_SETTINGS_TILE")
 
             val intentFilter = manifest.createElement("intent-filter")
             val action = manifest.createElement("action")
-            action.setAttribute(
-                "android:name",
-                "android.service.quicksettings.action.QS_TILE"
-            )
+            action.setAttribute("android:name", "android.service.quicksettings.action.QS_TILE")
             intentFilter.appendChild(action)
             service.appendChild(intentFilter)
             application.appendChild(service)
@@ -66,17 +60,13 @@ private val quickSettingsTileResourcePatch = resourcePatch {
 }
 
 @Suppress("unused")
-val locketQuickSettingsTilePatch = bytecodePatch(
-    name = "Quick Settings tile",
-    description = "Registers a Quick Settings 'Locket Snap' tile that opens the camera.",
-    default = true
-) {
+val locketQuickSettingsTilePatch = bytecodePatch(name = "Quick Settings tile",
+    description = "Registers a Quick Settings 'Locket Snap' tile that opens the camera.", default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.SYSTEM)
     dependsOn(quickSettingsTileResourcePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-
     }
 }

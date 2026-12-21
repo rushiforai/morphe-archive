@@ -117,7 +117,7 @@ val customOfflineVideosLimitPatch = bytecodePatch(
         // The download limit choices: an enum found by the constants it declares, whose custom
         // entry is built with the limit, the minutes and the size the extension overrides.
         val options = OfflineModeOptionEnumFingerprint.method
-        // The enum's own type, off the match. It was written here as LX/0v1e;, which is the
+        // The enum's own type, off the match. It was written here as LX/0mE9;, which is the
         // 46.2.3 name and nothing else.
         val optionEnum = options.definingClass
         val customEnumFieldWriteIndex = options.indexOfFirstInstructionOrThrow {
@@ -258,6 +258,18 @@ val customOfflineVideosLimitPatch = bytecodePatch(
             null
         }
 
+        val prefetch = try {
+            prepareFeedPrefetch(
+                FeedStrategyFingerprint.method,
+                FeedPlayerTasksFingerprint.method,
+                FeedRequestFingerprint.method,
+            )
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out feed preloading on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+
         settingsStatus.addInstruction(
             0,
             "invoke-static {}, " +
@@ -352,6 +364,15 @@ val customOfflineVideosLimitPatch = bytecodePatch(
                 0,
                 "invoke-static {}, " +
                     "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableOfflineBestQuality()V",
+            )
+        }
+
+        prefetch?.let { install ->
+            install()
+            settingsStatus.addInstruction(
+                0,
+                "invoke-static {}, " +
+                    "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableFeedPrefetch()V",
             )
         }
 

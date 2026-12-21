@@ -1,0 +1,31 @@
+# Adapted from .github/workflows/app_updates.yml in https://github.com/hxreborn/morphe-patches
+# (commit 910eb4e, GPL-3.0). Modified in December 2026: only opens the version pull request.
+name: App version
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 6 * * *"
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: app-version
+  cancel-in-progress: false
+
+jobs:
+  bump-pr:
+    name: Open or update the version pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check for a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/bump_pr.py

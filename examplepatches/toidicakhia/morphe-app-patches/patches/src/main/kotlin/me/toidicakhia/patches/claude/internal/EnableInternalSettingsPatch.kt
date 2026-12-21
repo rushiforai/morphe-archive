@@ -26,9 +26,9 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 val claudeEnableInternalSettingsPatch = bytecodePatch(
     name = "Enable internal settings",
     description = "Shows the internal settings bubble, unlocking the built-in " +
-            "GrowthBook override editor, endpoint selection and debug toggles. " +
-            "Server-backed tools may still require an employee account.",
-    default = false
+        "GrowthBook override editor, endpoint selection and debug toggles. " +
+        "Server-backed tools may still require an employee account.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 

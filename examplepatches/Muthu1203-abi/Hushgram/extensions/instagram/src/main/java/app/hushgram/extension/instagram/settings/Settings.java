@@ -6532,6 +6532,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_resume_feed_videos", FALSE);
 
     /**
+     * The reel you were watching in the Reels viewer picks up where you left it when you come back
+     * from Messages or another tab, while Instagram stays open ({@link app.hushgram.extension.instagram.media.ResumePlayback},
+     * Muthu build). A reel you swipe away from and back to still starts over. In memory only. Off to start.
+     */
+    public static final BooleanSetting RESUME_REELS =
+            new BooleanSetting("hushgram_resume_reels", FALSE);
+
+    /**
      * HDR photos and reels don't brighten the screen: every headroom Instagram asks Android for is
      * none, HDR color mode is the default one, the screen's HDR/SDR ratio reads as none, the screen
      * reads as one without HDR outside the camera's recording helper, and Instagram's extended range

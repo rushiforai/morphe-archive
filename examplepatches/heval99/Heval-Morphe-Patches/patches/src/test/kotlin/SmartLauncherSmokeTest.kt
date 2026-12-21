@@ -2,6 +2,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -48,7 +49,7 @@ class SmartLauncherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.6 build 030",
+            version = "6.6 build 031",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide promotions",
@@ -56,9 +57,11 @@ class SmartLauncherSmokeTest {
                 "Enable Premium",
                 "Fix Galaxy Buds3 Pro widget",
                 "Hide hidden apps entry",
+                "Longer calendar look-ahead",
+                "Shorter random wallpaper interval",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 660300,
+            versionCode = 660310,
         )
         // 0. Spoof signature: the extension carries the Play certificate (SHA-1 is the second constant
         //    the app compares against) and no direct getPackageInfo(String, ..) call is left.
@@ -143,7 +146,15 @@ class SmartLauncherSmokeTest {
         val blank = head.single { it.opcode == Opcode.CONST_STRING } as OneRegisterInstruction
         assertEquals(schedule, blank.registerA, "periodic promo schedule parameter is not the one blanked")
         assertEquals("", (blank as ReferenceInstruction).reference.let { (it as StringReference).string })
-        assertEquals(Opcode.INVOKE_DIRECT, init.instructions()[6].opcode, "constructor body does not follow the overwrites")
+        // The stock body follows the six overwrites unchanged (6.6 build 031 starts it with an
+        // invoke-virtual/range, earlier builds with the super constructor).
+        val stockInit = StockMethods.find(init) ?: error("stock SLConfig constructor not found")
+        assertEquals(stockInit.implementation!!.registerCount, init.implementation!!.registerCount, "SLConfig constructor register count changed")
+        assertEquals(
+            stockInit.instructions().map { it.opcode },
+            init.instructions().drop(6).map { it.opcode },
+            "constructor body does not follow the overwrites",
+        )
 
         // The paywall and leaving-premium parameters are not overwritten.
         val paywall = registers["isLeavingPremiumExperienceEnabled"]?.first
@@ -355,11 +366,124 @@ class SmartLauncherSmokeTest {
         val titleLoad = ctorCode[attachAt - 1]
         assertEquals(Opcode.IGET_OBJECT, titleLoad.opcode)
         assertEquals("Landroid/widget/TextView;", titleLoad.fieldRef()?.type)
+        // 6.6 build 031: the constructor has 19 registers (p0 = v16), so `this` is first copied to v1
+        // with move-object/from16; the field read and the call both use that copy.
+        val thisCopy = ctorCode[attachAt - 2]
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, thisCopy.opcode, "this is not copied before the title read")
+        assertEquals(drawerConstructor.p(0), (thisCopy as TwoRegisterInstruction).registerB, "the copied register is not this")
+        assertEquals(thisCopy.registerA, (titleLoad as TwoRegisterInstruction).registerB, "the title is not read from the copy of this")
+        val attachCall = ctorCode[attachAt] as FiveRegisterInstruction
+        assertEquals(listOf(titleLoad.registerA, thisCopy.registerA), listOf(attachCall.registerC, attachCall.registerD), "attach does not get (title, this)")
         // The field is the one findViewById(id/action_title) is stored into.
         val titleStore = ctorCode.first { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.type == "Landroid/widget/TextView;" }
         assertEquals(titleStore.fieldRef()?.name, titleLoad.fieldRef()?.name, "the listener is attached to another field")
         assertTrue(
             ctorCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x7f0a004e },
             "id/action_title is not loaded by the Drawer constructor",
-        )    }
+        )
+
+        // 8. Settings defaults in the registry's static initializer: each patched constructor call gets its
+        //    constant argument set right before it and the stock constant restored right after it.
+        val registry = methods.single { (_, m) ->
+            m.name == "<clinit>" && m.implementation != null &&
+                m.instructions().any { it.stringRef() == "pref_calendar_look_ahead_hours" } &&
+                m.instructions().any { it.stringRef() == "feedRssBeakyNewsBannerDismissed" }
+        }.second
+        val swapped = mutableListOf<Int>()
+        fun assertSwap(method: Method, invokeAt: Int, argument: Int, stockValue: Int, newValue: Int, label: String) {
+            val code = method.instructions()
+            val register = when (val call = code[invokeAt]) {
+                is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG)[argument]
+                is RegisterRangeInstruction -> call.startRegister + argument
+                else -> error("$label: not an invoke")
+            }
+            val before = code[invokeAt - 1]
+            val after = code[invokeAt + 1]
+            assertEquals(Opcode.CONST, before.opcode, "$label: no const before the call")
+            assertEquals(register, (before as OneRegisterInstruction).registerA, "$label: the const sets another register")
+            assertEquals(newValue, (before as NarrowLiteralInstruction).narrowLiteral, "$label: wrong value")
+            assertEquals(Opcode.CONST, after.opcode, "$label: the stock value is not restored")
+            assertEquals(register, (after as OneRegisterInstruction).registerA, "$label: the restore sets another register")
+            assertEquals(stockValue, (after as NarrowLiteralInstruction).narrowLiteral, "$label: the restore is not the stock value")
+            swapped += invokeAt - 1
+            swapped += invokeAt + 1
+        }
+        fun settingCall(key: String): Int {
+            val code = registry.instructions()
+            val at = code.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.stringRef() == key }
+            assertTrue(at >= 0, "no $key in the registry")
+            return (at + 1 until at + 8).first { code[it].opcode == Opcode.INVOKE_DIRECT && code[it].methodRef()?.name == "<init>" }
+        }
+        // 8. Hide promotions: the Beaky News banner and tip start out dismissed.
+        assertSwap(registry, settingCall("feedRssBeakyNewsBannerDismissed"), 2, 0, 1, "Beaky News banner")
+        assertSwap(registry, settingCall("feedRssBeakyNewsTipDismissed"), 2, 0, 1, "Beaky News tip")
+        // Stock: those arguments really are false at the call (the registers are set once and reused, no backward jump).
+        val stockRegistry = StockMethods.find(registry) ?: error("stock registry not found")
+        val registryShape = registry.instructions().filterIndexed { i, _ -> i !in swapped }
+        assertEquals(stockRegistry.instructions().map { it.opcode }, registryShape.map { it.opcode }, "the registry changed beyond the two swaps")
+        run {
+            val stockCode = stockRegistry.instructions()
+            fun stockArgument(key: String, argument: Int): Int {
+                val at = stockCode.indexOfFirst { it.opcode == Opcode.CONST_STRING && it.stringRef() == key }
+                val call = (at + 1 until at + 8).first { stockCode[it].opcode == Opcode.INVOKE_DIRECT }
+                val register = (stockCode[call] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE)[argument] }
+                val writes = stockCode.take(call).filter { (it as? OneRegisterInstruction)?.registerA == register && it.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) }
+                return (writes.last() as NarrowLiteralInstruction).narrowLiteral
+            }
+            assertEquals(0, stockArgument("feedRssBeakyNewsBannerDismissed", 2), "stock Beaky banner default")
+            assertEquals(0, stockArgument("feedRssBeakyNewsTipDismissed", 2), "stock Beaky tip default")
+        }
+
+        // 10. Longer calendar look-ahead: the calendar widget's look-ahead slider (string/prefCalendarLookaheadDaysTitle,
+        //     7..21 days in steps of 7) now ends at 91; its minimum, step and the widget's default stay stock.
+        val lookAheadTitle = 0x7f13061d
+        val sliders = methods.filter { (_, m) ->
+            m.implementation != null && m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == lookAheadTitle }
+        }.map { it.second }
+        assertEquals(1, sliders.size, "methods loading the look-ahead title: ${sliders.map { "${it.definingClass}->${it.name}" }}")
+        val slider = sliders.single()
+        val sliderCode = slider.instructions()
+        val titleAt = sliderCode.indexOfFirst { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == lookAheadTitle }
+        val sliderRow = (titleAt + 1 until titleAt + 10).first { sliderCode[it].opcode == Opcode.INVOKE_DIRECT_RANGE }
+        val rowCall = sliderCode[sliderRow] as RegisterRangeInstruction
+        assertEquals(8, rowCall.registerCount, "the slider row does not take 7 arguments")
+        assertEquals(rowCall.startRegister + 2, (sliderCode[titleAt] as OneRegisterInstruction).registerA, "the title is not the row's title argument")
+        swapped.clear()
+        assertSwap(slider, sliderRow, 4, 21, 91, "look-ahead maximum")
+        fun rangeLiteral(argument: Int) = sliderCode.subList(0, sliderRow - 1)
+            .last { (it as? OneRegisterInstruction)?.registerA == rowCall.startRegister + argument }
+            .let { (it as NarrowLiteralInstruction).narrowLiteral }
+        assertEquals(7, rangeLiteral(3), "the slider minimum changed")
+        assertEquals(7, rangeLiteral(5), "the slider step changed")
+        val stockSlider = StockMethods.find(slider) ?: error("stock calendar options not found")
+        assertEquals(
+            stockSlider.instructions().map { it.opcode },
+            sliderCode.filterIndexed { i, _ -> i !in swapped }.map { it.opcode },
+            "the calendar options changed beyond the slider maximum",
+        )
+
+        // 9. Shorter random wallpaper interval: the interval row's minimum (3600 s) becomes 900 s, the maximum stays 30 days.
+        val wallpaper = methods.single { (_, m) ->
+            m.implementation != null && m.instructions().any { it.stringRef() == "randomWallpaperSection" } &&
+                m.instructions().any { it.stringRef() == "wallpaperCaptureNotifications" }
+        }.second
+        val wallpaperCode = wallpaper.instructions()
+        val section = wallpaperCode.indexOfFirst { it.stringRef() == "randomWallpaperSection" }
+        val row = (section + 1 until wallpaperCode.size).first {
+            wallpaperCode[it].opcode == Opcode.INVOKE_DIRECT && wallpaperCode[it].methodRef()?.let { r ->
+                r.name == "<init>" && r.parameterTypes.drop(1).map(CharSequence::toString) == listOf("I", "I", "I")
+            } == true
+        }
+        swapped.clear()
+        assertSwap(wallpaper, row, 3, 3600, 900, "random wallpaper minimum")
+        val maxRegister = (wallpaperCode[row] as FiveRegisterInstruction).registerG
+        val maxWrite = wallpaperCode.subList(0, row).last { (it as? OneRegisterInstruction)?.registerA == maxRegister }
+        assertEquals(2592000, (maxWrite as NarrowLiteralInstruction).narrowLiteral, "the row's maximum changed")
+        val stockWallpaper = StockMethods.find(wallpaper) ?: error("stock wallpaper settings not found")
+        assertEquals(
+            stockWallpaper.instructions().map { it.opcode },
+            wallpaperCode.filterIndexed { i, _ -> i !in swapped }.map { it.opcode },
+            "the wallpaper settings changed beyond the minimum",
+        )
+    }
 }

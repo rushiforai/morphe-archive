@@ -34,6 +34,10 @@ public final class MyDialogHooks {
             MyDialogEntry.attach(activity);
         } catch (Throwable ignored) {
         }
+        try {
+            MyDialogDarkSurfaces.attach(activity);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static boolean disableAppsFlyer() {
@@ -58,7 +62,7 @@ public final class MyDialogHooks {
      * hidden flags, AI FAB removal) are listed on the settings page's
      * "Built-in changes" note instead — they cannot honour a switch.
      */
-    private static Setting<?>[] definitions() {
+    static Setting<?>[] definitions() {
         return new Setting<?>[] {
                 new Setting<>(MyDialogSettings.APPSFLYER, Boolean.class, true, false, true),
                 new Setting<>(MyDialogSettings.CLEVERTAP, Boolean.class, true, false, true),

@@ -24,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -80,6 +81,9 @@ public final class AppIcon {
     private static volatile boolean registered;
     /** Facebook's screens started and not yet stopped, on the main thread. */
     private static int started;
+    /** Last successful card update. A stock task description can invalidate the icon on any thread. */
+    private static int refreshedTask = -1;
+    @Nullable private static volatile Bitmap refreshedIcon;
 
     /** The recent apps icon last drawn, and the launcher entry and size it was drawn for. */
     private static final Object DRAWN_LOCK = new Object();
@@ -235,7 +239,11 @@ public final class AppIcon {
     public static Bitmap taskIcon(@Nullable Bitmap facebooks) {
         try {
             HookStatus.invoked(FamilyNames.APP_ICON);
-            if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) return facebooks;
+            if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) {
+                // Facebook can replace the card before the user toggles back on and goes Home.
+                refreshedIcon = null;
+                return facebooks;
+            }
             Context context = Utils.getContext();
             if (context == null) return facebooks;
             Bitmap icon = launcherIcon(context);
@@ -280,12 +288,65 @@ public final class AppIcon {
         if (started > 0) started--;
         if (started > 0 || activity.isChangingConfigurations()) return;
         Context app = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-        Utils.runOnBackgroundThread(() -> apply(app));
+        WeakReference<Activity> screen = new WeakReference<>(activity);
+        Utils.runOnBackgroundThread(() -> {
+            apply(app);
+            try {
+                if (!Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) {
+                    refreshedIcon = null;
+                    return;
+                }
+                Bitmap icon = launcherIcon(app);
+                Utils.runOnMainThread(() -> refreshTask(screen.get(), icon));
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.APP_ICON, "recent apps icon", failure);
+            }
+        });
+    }
+
+    /**
+     * Tapping the new launcher icon can bring the same screen back without Facebook making a new
+     * task description (#697). Keep that task's own label and primary color, including a custom
+     * app name. Leave it alone if another screen took over while the launcher was changing.
+     */
+    @SuppressWarnings("deprecation") // The builder takes a resource id, while Facebook uses a bitmap.
+    private static void refreshTask(@Nullable Activity activity, Bitmap icon) {
+        try {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                    || !Utils.settingsReady() || !Settings.APP_ICON_IN_RECENTS.get()) return;
+            ActivityManager manager = activity.getSystemService(ActivityManager.class);
+            int id = activity.getTaskId();
+            if (manager == null || id < 0 || (refreshedTask == id && refreshedIcon == icon)) return;
+            for (ActivityManager.AppTask task : manager.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info;
+                try {
+                    info = task.getTaskInfo();
+                } catch (IllegalArgumentException gone) {
+                    continue; // The task closed since Android listed it.
+                }
+                if (info == null || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.id) != id) continue;
+                // The launch intent can name an alias while Android lists its target on top.
+                ComponentName top = info.topActivity;
+                if (top == null || (!top.equals(activity.getComponentName())
+                        && !top.equals(new ComponentName(activity, activity.getClass())))) return;
+                ActivityManager.TaskDescription card = info.taskDescription;
+                if (card == null) return;
+                activity.setTaskDescription(new ActivityManager.TaskDescription(card.getLabel(), icon, card.getPrimaryColor()));
+                refreshedTask = id;
+                refreshedIcon = icon;
+                HookStatus.counted(FamilyNames.APP_ICON, RECENTS_ICON);
+                return;
+            }
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.APP_ICON, "recent apps icon", failure);
+        }
     }
 
     /** Forgets what this process knows, as a new process would. */
     static void forgetForTests() {
         started = 0;
+        refreshedTask = -1;
+        refreshedIcon = null;
         synchronized (DRAWN_LOCK) {
             drawn = null;
             drawnFor = null;

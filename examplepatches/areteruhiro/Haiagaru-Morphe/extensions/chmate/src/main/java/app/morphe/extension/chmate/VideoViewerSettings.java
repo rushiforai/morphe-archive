@@ -52,9 +52,10 @@ public final class VideoViewerSettings {
         button.setText("画像・GIF・動画ビューアの操作設定");
         button.setEnabled(VideoViewerActivity.installed(activity));
         button.setOnClickListener(v -> show(activity));
+        SettingsSection.searchForm(button, () -> form(activity), label -> show(activity,label));
         layout.addView(button);
     }
-    static void show(Activity activity) {
+    private static LinearLayout form(Activity activity) {
         SharedPreferences prefs = prefs(activity);
         LinearLayout body = new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
@@ -96,7 +97,6 @@ public final class VideoViewerSettings {
                 + "明るさはこの画面内だけ、音量は端末のメディア音量を変更します。"
                 + "YouTubeは公式Webプレーヤーの操作を使います。広告・地域制限・埋め込み制限などは回避しません。");
         body.addView(note);
-        ScrollView scroll = new ScrollView(activity); scroll.addView(body);
         LiveSettings live=new LiveSettings(prefs,()->body.invalidate());
         live.toggle(brightness,"videoSwipeBrightness");live.toggle(volume,"videoSwipeVolume");
         live.toggle(autoplay,"videoAutoplay");
@@ -119,7 +119,12 @@ public final class VideoViewerSettings {
             }
             public void onNothingSelected(android.widget.AdapterView<?> parent){}
         });
-        new HaiagaruDialog.Builder(activity).setTitle("ビューアの操作設定").setView(scroll)
+        return body;
+    }
+    static void show(Activity activity){show(activity,"");}
+    private static void show(Activity activity,String highlight) {
+        ScrollView scroll=new ScrollView(activity);scroll.addView(form(activity));
+        new HaiagaruDialog.Builder(activity).setTitle("ビューアの操作設定").setView(scroll).setSettingHighlight(highlight)
                 .setNegativeButton("戻る",null).show();
     }
     private static void numberSetting(LinearLayout body, Activity activity,String label,String key,int initial,int min,int max){

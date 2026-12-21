@@ -4,8 +4,10 @@ import android.content.SharedPreferences;
 
 import java.util.concurrent.Callable;
 
+import app.southstar21.extension.shared.settings.ValueSlider;
+
 /** A number picked with a slider between {@link #min} and {@link #max}. */
-public final class IntSetting extends Setting {
+public final class IntSetting extends Setting implements ValueSlider.Range {
     public final int min;
     public final int max;
     /** Shown after the value, e.g. "dp" or "%". */
@@ -49,5 +51,25 @@ public final class IntSetting extends Setting {
 
     private int clamp(int value) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    @Override
+    public String title() {
+        return title;
+    }
+
+    @Override
+    public int min() {
+        return min;
+    }
+
+    @Override
+    public int max() {
+        return max;
+    }
+
+    @Override
+    public String unit() {
+        return unit;
     }
 }

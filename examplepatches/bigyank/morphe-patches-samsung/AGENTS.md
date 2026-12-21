@@ -7,13 +7,13 @@ Handoff doc for agents continuing work on **Samsung Health Morphe patches**. Rea
 | Item | Value |
 |------|--------|
 | **Repo** | https://github.com/bigyank/morphe-patches-samsung |
-| **Latest release** | **v1.1.0** — stable; Knox 0x1 device-verified |
-| **Morphe plugin** | `app.morphe.patches` 1.3.0 |
-| **Target app** | Samsung Health `com.sec.android.app.shealth` — **latest: 7.00.0.107** (also 6.32.0.001, 6.31.3.013) |
+| **Latest release** | **v1.4.0** — stable; Knox 0x1 device-verified |
+| **Morphe plugin** | `software.morphe.patches` 2.3.1 (patcher **2.9.0**, no token needed — deps from Gradle Plugin Portal / Maven Central) |
+| **Target app** | Samsung Health `com.sec.android.app.shealth` — **latest: 7.00.6.011** (also 7.00.0.107, 6.32.0.001, 6.31.3.013) |
 | **User scenario** | Knox tripped (0x1), **unrooted** Samsung phone; stock Health blocks Knox/integrity; patched Health must launch, login, and sync |
 | **Patch source URL** | `https://github.com/bigyank/morphe-patches-samsung` |
 
-**Working setup (device-verified on v1.0.16):** Morphe Manager, **both patches enabled**, process runtime **1280 MB**, default Morphe keystore (no custom JKS). Test device: SM-S911B, Android 16, Knox 0x1: launch, account sync, Galaxy Fit3 wearable sync confirmed.
+**Working setup (device-verified on v1.0.16):** Morphe Manager, **all patches enabled**, process runtime **1280 MB**, default Morphe keystore (no custom JKS). Test device: SM-S911B, Android 16, Knox 0x1: launch, account sync, Galaxy Fit3 wearable sync confirmed.
 
 ---
 
@@ -25,7 +25,7 @@ Patch Samsung Health **on-device** via [Morphe Manager](https://morphe.software/
 
 ### Patches (all default-on)
 
-1. **Disable Knox integrity checks** — stubs 17 Knox/SAK/warranty SDK methods plus content-scanned OOBE gates (`OobeKnoxStubber.kt`).
+1. **Disable Knox integrity checks** — stubs 16 Knox/SAK/warranty SDK methods plus content-scanned OOBE gates (`OobeKnoxStubber.kt`).
 2. **Bypass Samsung Account provider checks** — dex string replace + provider stubs so login does not hit Samsung Account’s signature-checked `AccountManagerProvider`.
 3. **Hide home promotion panel** (v1.4.0+) — content-scanned stub of the Discover+ ad card load path (`PromotionPanelStubber.kt`); no-ops on builds without the promotion package.
 
@@ -70,6 +70,10 @@ Semantic-release on push to `main`. Conventional commits: `fix:`, `feat:`, `refa
 | **1.0.14** | Extra Knox SDK stubs + OOBE fingerprints (OOBE hardcoded names failed on 6.32) |
 | **1.0.15** | OOBE content scan fix; SM-S911B launch + account + Fit3 sync verified |
 | **1.0.16** | `$this$isRooted` dex scan + AUDIT.md; full SamsungAppsPatcher Health parity (dex-only) |
+| **1.1.0** | Stable bundle; 7.00.0.107 support |
+| **1.2.0** | 7.00.0.107 promoted; account path covers the 7.x refactor |
+| **1.3.0** | 7.00.6.011 support; obfuscated SAK classes handled by scan |
+| **1.4.0** | `hideHomePromotionPanelPatch` (issue #6); dex-diff stage + version-watch automation |
 
 Full comparison with SamsungAppsPatcher: [AUDIT.md](./AUDIT.md).
 
@@ -88,12 +92,11 @@ morphe-patches-samsung/
 │       ├── AccountBypassPatch.kt    # val bypassSamsungAccountSignatureCheckPatch
 │       ├── PromotionPatch.kt        # val hideHomePromotionPanelPatch (Discover+ ad card)
 │       ├── Fingerprints.kt          # All method fingerprints (Knox + account)
-│       ├── BytecodeStubUtils.kt     # stubReturnFalse, stubZeroReturn, replaceMethodBody
+│       ├── BytecodeStubUtils.kt     # stub helpers, body replacement, instruction inspection
 │       ├── OobeKnoxStubber.kt       # content-scanned OOBE Knox/root gate stubs
 │       ├── SakSupportedStubber.kt   # content-scanned obfuscated isSakSupported stubs
 │       ├── PromotionPanelStubber.kt # content-scanned Discover+ ad card display-path stub
-│       ├── AccountProviderStubber.kt# content-scanned 7.x account fetch rewrite
-│       ├── AccountManagerLookup.kt  # smali bodies for AccountManager redirects
+│       ├── AccountProviderStubber.kt# content-scanned 7.x account fetch null stub
 │       └── SigninPackageReplacer.kt # replaceSigninPackageInDex()
 ├── scripts/
 │   ├── version-loop.sh              # single-loop version bump entrypoint (--patch, --rea, --diff stages)
@@ -101,7 +104,8 @@ morphe-patches-samsung/
 │   ├── verify_patched.py            # asserts stubs landed in a patched APK's dex
 │   ├── dex_diff.py                  # old→new APK target-set delta (fingerprints + heuristic classes)
 │   ├── rea.sh                       # REA wrapper; auto-downloads the jadx-headless-mcp engine
-│   └── rea_drift.py                 # decompiles every drifted fingerprint → rea-drift-<version>.md
+│   ├── rea_drift.py                 # decompiles every drifted fingerprint → rea-drift-<version>.md
+│   └── tests/test_scripts.py        # unit tests: python↔kotlin coupling + dex checks (no APK needed)
 ├── .agents/skills/shealth-version-bump/SKILL.md  # full loop runbook for agents
 ├── patches/build.gradle.kts         # Morphe bundle metadata; -Xcontext-receivers
 ├── patches-list.json                # Auto-updated by release CI — do not hand-edit
@@ -134,7 +138,7 @@ Stubs **stable SDK methods** plus **content-scanned OOBE/root gates** (`OobeKnox
 - `IcccAdapter.checkKnoxCompromised`
 - `KnoxControl` (3 methods)
 - `IKnoxControl$Stub$Proxy` (`isKnoxAvailable`, `requestKeyInitForKnox`)
-- `SakChecker.isSupported`, `c6r.isSakSupported`
+- `SakChecker.isSupported`
 - OOBE: content-scanned Knox popups, `HomeAppCloseActivity` root check, `KnoxHandlerViewModel` flag getter/setter, `$this$isRooted` file checks (see `OobeKnoxStubber.kt`)
 
 **Out of scope:** manifest/res multiuser patches and custom cert allowlists.
@@ -144,35 +148,40 @@ Stubs **stable SDK methods** plus **content-scanned OOBE/root gates** (`OobeKnox
 Three layers, **dex-only**:
 
 1. **Provider bool stubs** → return false:
-   - `SamsungAccountUtils.isAccountProviderSupported`
+   - `SamsungAccountUtils.isAccountProviderSupported` (6.3x no-arg / 7.x Context variants)
+   - `AccountCountryLookup.isAccountProviderSupported`
    - `Util.getSupportAccountManagerProvider`
    - `Util.isAccountSignedInFromAccountManagerProvider`
 
-2. **`getSamsungAccountId` redirect** → `AccountManager.getAccountsByType("com.osp.app.signin")` (real account type; dummy package is for other strings only).
+2. **Account-ID fetch stubs** → return null: 6.x `SamsungAccountUtils.getSamsungAccountId`
+   (optional fingerprint) and the 7.x `SamsungAccountDataSourceImpl.invokeSuspend`
+   ContentResolver provider call (`AccountProviderStubber.kt` content scan).
 
-3. **Dex string replace** — all `com.osp.app.signin` → `com.notsamsung.dummy` in const-strings and static field defaults (`SigninPackageReplacer.kt`).
+3. **Dex string replace** — all `com.osp.app.signin` → `com.notsamsung.dummy` in
+   const-strings and static field defaults (`SigninPackageReplacer.kt`).
 
 Manifest/res may still contain `com.osp.app.signin` in sync-adapter XML — **that is OK**; runtime provider calls were the login blocker.
 
+Historical note: v1.0.11–v1.4.0 wrote an `AccountManager.getAccountsByType` redirect here, but the signin string replace rewrote its account-type string too, so it always returned null on-device. The null stub makes that explicit; a real AccountManager lookup would need a device re-test before shipping.
+
 ### Stub implementation rules (`BytecodeStubUtils.kt`)
 
-Critical Morphe 1.3 constraints:
+Morphe patcher 2.9 API (migrated from 1.3):
 
-- Helpers are **`BytecodePatchContext` extension functions** — called from `execute { }` only.
-- **`fingerprint.method.apply { }`** — receiver is Morphe `MutableMethod`; smali `addInstructions(String)` / `removeInstructions` work here.
-- **Do not** call smali helpers on plain `Method` or `MutableMethodImplementation` outside `apply`.
-- **Do not** use top-level `context(_: BytecodePatchContext)` — needs `-Xcontext-parameters` and breaks CI.
-- Simple stubs: try reflection to swap `implementation`, else in-place wipe with try/catch cleared.
-- Custom bodies (`getSamsungAccountId`): always in-place wipe (preserves register count).
+- `bytecodePatch`/`BytecodePatchContext` are gone — patches use `patch(name, description, default) { }` and the scan/stub helpers are **plain top-level functions** (the context is global while an APK is patched).
+- Fingerprint stubs: `XxxFingerprint.returnZero()` / `.returnNull()` (hard — throw on miss) and `.returnZeroIfPresent()` / `.returnNullIfPresent()` (tolerated miss) — thin wrappers over the patcher's `returnEarly(value)`. `returnZero` picks `false` for `Z` and `0` for `I` from the method's own return type: `returnEarly` type-checks, so four Knox targets that return `int` (`checkKnoxCompromisedInternal`, `IcccAdapter.checkKnoxCompromised`, `checkWarrantyBit`, `checkKnoxInitMigCondition`) fail with "Mismatch between override type and Method return type" if handed a boolean.
+- **Stubs prepend, not wipe**: `returnEarly` inserts the constant return at index 0; the original body stays as dead code and every try block keeps covering its original range. The old wipe + try/catch-clearing reflection is gone (the v1.0.4 VerifyError class of bug is impossible by construction).
+- Content-scan stubbers use `stubMatches(classGate, match)` — one shared scan/stub loop returning `StubReturn` (`ZERO` / `NULL` / `VOID`); stubbers only supply predicates. Classes without hits are never made mutable.
+- The promotion stub returns the obfuscated Kotlin Unit singleton, so it prepends `sget-object v0, <field>` + `return-object v0` via `addInstructions(0, …)` with the field lifted from the method body — same prepend semantics as `returnEarly`.
+- Const-string replacement uses the patcher's `replaceStrings(...)` (one pass, handles jumbo); static field defaults (which `replaceStrings` skips) are swept in `SigninPackageReplacer.kt`.
 
 ---
 
 ## Build & CI
 
-### Local (needs GitHub Packages auth)
+### Local (no token needed)
 
 ```bash
-export GITHUB_TOKEN="$(gh auth token)"   # needs read:packages
 ./gradlew :patches:buildAndroid generatePatchesList clean
 ```
 
@@ -184,9 +193,9 @@ CI runs the same Gradle command on push to `main`, then semantic-release publish
 
 | Error | Fix |
 |-------|-----|
-| `No context argument for BytecodePatchContext` | Use `BytecodePatchContext` extension functions; call from `execute { }` |
-| `addInstructions` type mismatch on `MutableMethodImplementation` | Use smali string overload inside `fingerprint.method.apply { }` |
-| `context parameters is experimental` | Do not use `context(_: BytecodePatchContext)` syntax in helpers |
+| `Unresolved reference: returnEarly / findMutableMethodOf` | Import from `app.morphe.patcher.util`; `findMutableMethodOf` is a `MutableClass` extension: `mutableClass.findMutableMethodOf(method)` |
+| `Unresolved reference: classDefBy / mutableClassDefBy / replaceStrings` | Top-level functions live in `app.morphe.patcher.patch` since patcher 2.3 |
+| `checkAndroidApi` (AnimalSniffer) fails | Patch code used a JDK API missing on Android API 26 — rework with dexlib2/patcher types |
 
 ---
 
@@ -210,7 +219,7 @@ CI runs the same Gradle command on push to `main`, then semantic-release publish
 
 ### Login fails after patch
 
-- Confirm both patches enabled and **[latest release](https://github.com/bigyank/morphe-patches-samsung/releases/latest)** (v1.0.16+).
+- Confirm all patches enabled and **[latest release](https://github.com/bigyank/morphe-patches-samsung/releases/latest)** (v1.4.0+).
 - Capture logcat during login; search for `SignatureInfoDbHelper` / `AccountManagerProvider`.
 - If provider lines appear → account patch did not apply (wrong version, patch disabled, or fingerprint mismatch on new Health build).
 
@@ -222,7 +231,7 @@ CI runs the same Gradle command on push to `main`, then semantic-release publish
 
 ### VerifyError on launch
 
-- Usually stale try/catch after partial stub — ensure `clearExceptionHandlers()` runs before in-place replace.
+- Historical cause (pre-2.9 bundles): stale try/catch after a body wipe. Patcher 2.9 stubs prepend instead of wiping, so a freshly built bundle cannot have this bug — if it appears, suspect an old bundle or a patcher regression.
 - Check Knox fingerprints match target APK (access flags, method names).
 
 ---
@@ -240,7 +249,7 @@ scripts/version-loop.sh <version> --patch             # + desktop patch via morp
 
 1. **Discover** — the version-watch workflow auto-opens an `app-update` issue when APKPure lists an untracked release; manually, `apkeep -a com.sec.android.app.shealth -l -d apk-pure /tmp` (newest may be a beta — target the newest **stable**, cross-check APKMirror via web tools).
 2. **Run the loop** — downloads the APK via `apkeep` (APKPure) into `.cache/apks/`, then `preflight_fingerprints.py` verifies all fingerprints + scan heuristics against the dex without running Morphe. JSON report: `.cache/apks/preflight-<version>.json`.
-3. **Interpret** — hard failures are non-optional fingerprint drift or `account_provider_fetch` with zero hits. Everything else (missing `c6r`, missing `getSamsungAccountId`, OOBE scans at 0 hits on 7.x) is expected; see the skill's interpretation table.
+3. **Interpret** — hard failures are non-optional fingerprint drift or `account_provider_fetch` with zero hits. Everything else (optional fingerprint variants, OOBE scans at 0 hits on 7.x) is expected; see the skill's interpretation table.
 4. **Fix drift** — start with `--diff` (what actually moved on the patch surface) and `--rea` (decompiled evidence per drifted fingerprint). Fall back to androguard snippets (skill §3a) or jadx + `jadx-ai-mcp` / `jadx-morphe` plugins for live xref/smali inspection. **Drift policy:** prefer migrating a drifted target to a content-scanned stubber over re-pinning exact signatures (ReVanced v22 dropped fingerprints for matchers for the same reason). Extend `*Stubber.kt` heuristics — never hardcode obfuscated names.
 5. **Add `AppTarget(version = "x.y.z")`** in `Constants.kt`.
 6. **Build** (`./gradlew :patches:buildAndroid generatePatchesList clean`), **device-test on Knox 0x1** (launch, login, sync), then PR with device model + Knox status + results.
@@ -255,7 +264,7 @@ No device verification → do not claim support in docs.
 2. **Keep account patch dex-only** — string replace + provider stubs only.
 3. **Keep all patches default-on** unless there is a proven reason not to.
 4. **Do not rename** `bypassSamsungAccountSignatureCheckPatch` / `disableKnoxIntegrityChecksPatch` vals.
-5. **Bytecode helpers** must be `BytecodePatchContext` extensions with work inside `fingerprint.method.apply { }`.
+5. **Stubs go through `returnEarly` / the prepend pattern** — never wipe method bodies or clear try/catch tables by hand; never reintroduce reflection on patcher internals.
 6. **Default Morphe keystore is sufficient** — do not require custom JKS in docs or patch metadata.
 7. **Do not commit** unless the user asks.
 
@@ -276,8 +285,7 @@ No device verification → do not claim support in docs.
 git clone https://github.com/bigyank/morphe-patches-samsung.git
 cd morphe-patches-samsung
 
-# Build (with auth)
-export GITHUB_TOKEN="$(gh auth token)"
+# Build (no token needed since the patcher moved to Maven Central)
 ./gradlew :patches:buildAndroid generatePatchesList clean
 
 # Check latest release
@@ -293,7 +301,7 @@ scripts/version-loop.sh 7.00.6.011 --diff 7.00.0.107
 scripts/version-loop.sh 7.00.6.011 --rea        # markdown drift report after pre-flight
 scripts/rea.sh inspect-android-method \
   .cache/apks/com.sec.android.app.shealth@7.00.6.011.apk \
-  com.samsung.android.sdk.healthdata.privileged.samsungaccount.SamsungAccountUtils getSamsungAccountId
+  com.samsung.android.sdk.healthdata.privileged.samsungaccount.SamsungAccountUtils isAccountProviderSupported
 
 # Patch verification on CI (released bundle vs a stock APK, ~5 min)
 gh workflow run patch-verify.yml --field version=7.00.6.011
@@ -304,18 +312,19 @@ gh run list --repo bigyank/morphe-patches-samsung --limit 3
 
 ---
 
-## Current status (as of v1.3.0)
+## Current status (as of v2.0.x)
 
-- **CI:** green (`./gradlew :patches:buildAndroid generatePatchesList clean`)
-- **Device:** launch, account sync, Galaxy Fit3 wearable sync confirmed on SM-S911B, Knox 0x1; 7.00.6.011 device-verified via v1.3.0-dev.1; v1.4.0-dev.2 device-verified (promotion panel gone, Knox bypass + account + sync intact)
+- **Toolchain:** Morphe patcher 2.9 / Gradle plugin 2.3.1 / Gradle 9.9.4, no build token. `generatePatchesList` depends on `buildAndroid`: the release pipeline publishes what that task leaves in `build/libs`, and only `buildAndroid` adds `classes.dex` (plugin 1.x put it in `jar`)
+- **CI:** `./gradlew :patches:buildAndroid generatePatchesList clean` and the release's `./gradlew generatePatchesList` pass locally on the v2.0.0 sources; the Release workflow run on the v2.0.0 commit is the GitHub-runner record
+- **Device:** launch, account sync, Galaxy Fit3 wearable sync confirmed on SM-S911B, Knox 0x1; 7.00.6.011 device-verified via v1.3.0-dev.1; v1.4.0-dev.2 device-verified (promotion panel gone, Knox bypass + account + sync intact) — all on 1.x-patcher bundles. **The v2.0.0 bundle is desktop-verified only**: Morphe Desktop 2.7.0 patches stock 6.31.3.013, `scripts/verify_patched.py` passes, and the per-method dex comparison with the v1.4.0 output shows the same changed methods with the original bodies kept behind the stubs (plus `getSamsungAccountId`, now a null stub, and one stub in front of a method that already returned false). Launch, Samsung Account login and sync need a device re-test before it counts as device-verified
 - **Stable targets:** Samsung Health 7.00.6.011 / 7.00.0.107 / 6.32.0.001 / 6.31.3.013 with all default-on patches
-- **Version loop:** `scripts/version-loop.sh` validated end-to-end on desktop — pre-flight PASS on 7.00.0.107 (baseline), 7.00.6.011, and 6.32.0.001; stage 4 (`--patch`) proven with both the released and locally built bundles (18/18 stubs, account redirect, signin replace). Stage 4 is version-gated: the patcher no-ops on versions missing from `Constants.kt` AppTargets — the script detects this and instructs to add the AppTarget + rebuild first
+- **Version loop:** `scripts/version-loop.sh` validated end-to-end on desktop — pre-flight PASS on 7.00.0.107 (baseline), 7.00.6.011, and 6.32.0.001; stage 4 (`--patch`) proven with both the released and locally built bundles (18/18 stubs, account fetch stub, signin replace). Stage 4 is version-gated: the patcher no-ops on versions missing from `Constants.kt` AppTargets — the script detects this and instructs to add the AppTarget + rebuild first
 - **REA integration:** `rea-agents` CLI 6.5.0 + jadx-headless-mcp 0.7.1 engine (auto-downloaded to `.cache/tools/` by `scripts/rea.sh`). `version-loop.sh --rea` decompiles every drifted fingerprint into `.cache/apks/rea-drift-<version>.md`; validated on 6.32.0.001 (version-expected fingerprint drift explained with decompiled Java, `AccountCountryLookup` correctly reported absent). REA adb commands (`install-adb-package --replace`, `collect-adb-bugreport`) documented in the skill for device sessions — untested, no device attached yet
 - **Dex diff:** `version-loop.sh <ver> --diff <baseline>` (stage 1a, `scripts/dex_diff.py`) — target-set delta between two APKs with per-method body hashes + REA follow-up commands; validated on 7.00.0.107→7.00.6.011 (257 focused rows: `c6r` add, promotion/Knox churn, obfuscation renames)
 - **Version watch:** `.github/workflows/version-watch.yml` — daily APKPure poll via `apkeep -l`; auto-opens an `app-update` issue for untracked releases, auto-closes once the version ships in `Constants.kt`. APKMirror RSS is Cloudflare-blocked (403 probe) — APKPure list is the machine path
 - **Patch verification (CI):** `.github/workflows/patch-verify.yml` — manual dispatch; ubuntu-latest downloads the stock APK, patches with a released bundle (morphe-desktop CLI), and runs `verify_patched.py` (~5 min); uploads the patched APK as artifact. Validated green on 7.00.6.011 with the v1.4.0 bundle. An emulator launch-gate revision was attempted and **dropped** — hosted runners cannot reliably emulate arm-only apps (macOS runners block nested HVF on macos-14/15; Linux ubuntu runners needed KVM udev workarounds, and ARM-translation emulation destabilized the emulator mid-launch); runtime validation stays device-only
 - **Workflow activation note:** `schedule:`/`workflow_dispatch` workflows register only from the **default branch** — version-watch and patch-verify activated on the v1.4.0 promotion merge. Treat CI workflow failures as workflow bugs (`ci:` commits — no release), not patch regressions
 - **Known variant note:** APKPure universal 6.32.0.001 lacks the OOBE gate shapes the APKMirror build has (pre-flight reports them as drift intel: `HomeAppCloseActivity->onCreate`, `gdc->k`); SDK fingerprint stubs still cover Knox
-- **Build auth:** `gh` token carries `read:packages` (device-flow refresh); export both `GITHUB_ACTOR` and `GITHUB_TOKEN` for Gradle — username is required for the GitHub Packages Basic auth pair
-- **Open issues triaged:** #7 Watch4 sync = gate lives in Galaxy Wearable + watch-side signature trust (outside Health dex, documented gap in AUDIT.md); #6 ad panel = feasible dex-only patch (`PromotionDiscoverCardViewModel.j` in `home/promotion/discoverplus/`), not yet implemented; #2/#10 = new-app scope (Health Monitor / Gallery), framework is reusable
+- **Build auth:** none needed since the patcher 2.x migration — dependencies come from the Gradle Plugin Portal and Maven Central (the old GitHub Packages `read:packages` requirement is gone)
+- **Open issues triaged:** #7 Watch4 sync = gate lives in Galaxy Wearable + watch-side signature trust (outside Health dex, documented gap in AUDIT.md); #6 ad panel = **shipped in v1.4.0** (`hideHomePromotionPanelPatch`) — close when confirmed on more devices; #2/#10 = new-app scope (Health Monitor / Gallery), framework is reusable
 - **Open work:** separate Wearable Morphe repo if expanding scope — see [AUDIT.md](./AUDIT.md)

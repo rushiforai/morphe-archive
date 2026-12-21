@@ -26,7 +26,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -34,15 +33,12 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.Locale;
-
-import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketAutoSave {
 
-    private LocketAutoSave() {
-    }
+    private LocketAutoSave() {}
 
     public static void save(Path path) {
         try {
@@ -53,8 +49,9 @@ public final class LocketAutoSave {
             String name = source.getName();
             File parent = source.getParentFile();
             boolean mainUpload = name.contains("-main.")
-                    || (parent != null && "media".equals(parent.getName())
-                    && !name.toLowerCase(Locale.US).contains("thumbnail"));
+                    || (parent != null
+                            && "media".equals(parent.getName())
+                            && !name.toLowerCase(Locale.US).contains("thumbnail"));
             if (!mainUpload) {
                 return;
             }
@@ -63,9 +60,10 @@ public final class LocketAutoSave {
                 return;
             }
             Uri saved = saveToGallery(context, source);
-            LocketLogger.d("LocketAutoSave", "Saved sent moment "
-                    + name + " size=" + source.length()
-                    + (saved != null ? " to " + saved : " (already present)"));
+            LocketLogger.d(
+                    "LocketAutoSave",
+                    "Saved sent moment " + name + " size=" + source.length()
+                            + (saved != null ? " to " + saved : " (already present)"));
         } catch (Throwable error) {
             LocketLogger.e("LocketAutoSave", "Failed to auto-save sent moment", error);
         }
@@ -77,8 +75,7 @@ public final class LocketAutoSave {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, source.getName());
             values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                    Environment.DIRECTORY_DCIM + "/Locket");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DCIM + "/Locket");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri collection = mimeType.startsWith("video/")
                     ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -90,7 +87,7 @@ public final class LocketAutoSave {
             }
             try {
                 try (OutputStream out = context.getContentResolver().openOutputStream(uri);
-                     FileInputStream in = new FileInputStream(source)) {
+                        FileInputStream in = new FileInputStream(source)) {
                     if (out == null) {
                         throw new IOException("Could not open MediaStore output stream for " + uri);
                     }
@@ -108,8 +105,7 @@ public final class LocketAutoSave {
             }
             return uri;
         }
-        File dir = new File(Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DCIM), "Locket");
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Locket");
         if (!dir.exists()) {
             dir.mkdirs();
         }
@@ -118,7 +114,7 @@ public final class LocketAutoSave {
             return null;
         }
         try (FileOutputStream out = new FileOutputStream(target);
-             FileInputStream in = new FileInputStream(source)) {
+                FileInputStream in = new FileInputStream(source)) {
             copy(in, out);
         } catch (Exception copyError) {
             //noinspection ResultOfMethodCallIgnored

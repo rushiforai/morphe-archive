@@ -818,23 +818,24 @@ def build_database(root=ROOT, *, restore=True):
         if not isinstance(settings, dict) or not isinstance(settings.get("patches"), str):
             continue
         url = normalized_source(settings["patches"], root)
-        source_id = digest(url.lower().encode())[:16]
+        source_key = url.lower()
+        source_id = digest(source_key.encode())[:16]
         base = settings.get("alias") or re.sub(r"-(latest|stable|dev)$", "", key)
         channel = (
             "latest"
             if settings.get("latest")
             else ("dev" if settings.get("prerelease") else "stable")
         )
-        parsed = urlparse(url)
-        namespace, repo = parsed.path.strip("/").rsplit("/", 1)
-        source = sources.setdefault(
-            source_id,
-            {
+        source = sources.get(source_id)
+        if source is None:
+            parsed = urlparse(url)
+            namespace, repo = parsed.path.strip("/").rsplit("/", 1)
+            source = sources[source_id] = {
                 "id": source_id,
                 "url": url,
                 "host": parsed.hostname,
-                "enabled": url.lower() not in disabled,
-                "unavailable_reason": unavailable.get(url.lower()),
+                "enabled": source_key not in disabled,
+                "unavailable_reason": unavailable.get(source_key),
                 "namespace": namespace,
                 "repo": repo,
                 "aliases": [],
@@ -849,13 +850,12 @@ def build_database(root=ROOT, *, restore=True):
                     "repo_pushed_at": None,
                     "is_repo_archived": None,
                 },
-            },
-        )
-        enriched = repository_metadata.get(url.lower(), {}).get("source_metadatum")
-        if isinstance(enriched, dict):
-            source["source_metadatum"].update(
-                {key: value for key, value in enriched.items() if key in source["source_metadatum"]}
-            )
+            }
+            enriched = repository_metadata.get(source_key, {}).get("source_metadatum")
+            if isinstance(enriched, dict):
+                source["source_metadatum"].update(
+                    {k: v for k, v in enriched.items() if k in source["source_metadatum"]}
+                )
         if base not in source["aliases"]:
             source["aliases"].append(base)
         if not source["enabled"]:
@@ -1137,8 +1137,6 @@ def build_database(root=ROOT, *, restore=True):
             )
             if channel == "stable":
                 bundle["is_prerelease"] = False
-        if identity not in source["bundles"]:
-            source["bundles"].append(identity)
     for identity, item in history.items():
         if item["bundle"]["source_id"] not in sources:
             continue
@@ -1195,7 +1193,6 @@ def build_database(root=ROOT, *, restore=True):
                             unattributed=bundle.get("patcher_runtime") is None,
                         ))
             bundles[identity] = bundle
-            sources[bundle["source_id"]]["bundles"].append(identity)
 
     # Upstream upserts one record per source/version/release category. Keep the
     # previously published ID while replacing its artifact and extraction proof.
@@ -1532,14 +1529,11 @@ def build_database(root=ROOT, *, restore=True):
             ):
                 retained_lists.setdefault(retained, {}).update(binding)
     bundles, details, input_bundles = canonical, canonical_details, canonical_inputs
-    for source in sources.values():
-        source["bundles"] = [
-            key for key, bundle in bundles.items() if bundle["source_id"] == source["id"]
-        ]
 
     # History can survive without a restored extraction input. Runtime changes
     # must still make its paused failures eligible in the published catalog.
-    for bundle in bundles.values():
+    for identity, bundle in bundles.items():
+        sources[bundle["source_id"]]["bundles"].append(identity)
         if not valid_recorded_runtime(bundle.get("patcher_runtime")):
             bundle["patcher_runtime"] = None
         if bundle.get("extraction_terminal"):
@@ -1595,29 +1589,6 @@ def build_database(root=ROOT, *, restore=True):
             newest[category] = bundle
     for bundle in newest.values():
         bundle["is_latest"] = True
-    # Keep internal dependency helper metadata in private history/checkpoints, not
-    # public patch counts, search results, or app compatibility indexes.
-    internal_details, public_positions = {}, {}
-    for identity, bundle in bundles.items():
-        inventory = details.get(identity, [])
-        internal_details[identity] = []
-        public_positions[identity] = []
-        for position, patch in enumerate(inventory):
-            if is_internal_patch(patch, bundle["bundle_type"]):
-                internal_details[identity].append(patch)
-            else:
-                public_positions[identity].append(position)
-        public = [inventory[position] for position in public_positions[identity]]
-        bundle["packages"] = sorted(
-            {package["name"] for patch in public for package in packages_for(patch)}
-        )
-        bundle.pop("extracted_patch_count", None)
-        if bundle["metadata_status"] == "verified":
-            bundle["patch_count"] = len(public)
-            if internal_details[identity]:
-                # Retained D1 rows contain only the public patches.
-                bundle["extracted_patch_count"] = len(inventory)
-
     identifiers = read_json(output / "ids.json", {})
     next_ids = {table: max(mapping.values(), default=0) for table, mapping in identifiers.items()}
 
@@ -1642,9 +1613,18 @@ def build_database(root=ROOT, *, restore=True):
             bundle.pop("reseam_bundle", None)
         bundle["legacy_id"] = numeric_id("bundle", bundle["id"])
     rows = []
+    internal_details, public_positions = {}, {}
     for identity, patches in sorted(details.items()):
-        for position in public_positions[identity]:
-            patch = patches[position]
+        bundle = bundles[identity]
+        internal_details[identity] = internal = []
+        public_positions[identity] = positions = []
+        package_names = set()
+        for position, patch in enumerate(patches):
+            # Dependency helpers stay in private history at their original positions.
+            if is_internal_patch(patch, bundle["bundle_type"]):
+                internal.append(patch)
+                continue
+            positions.append(position)
             packages = packages_for(patch)
             rows.append(
                 {
@@ -1654,15 +1634,22 @@ def build_database(root=ROOT, *, restore=True):
                     "id": f"{identity}:{position}",
                     "legacy_id": numeric_id("patch", f"{identity}:{position}"),
                     "bundle_id": identity,
-                    "source_id": bundles[identity]["source_id"],
+                    "source_id": bundle["source_id"],
                     "packages": packages,
-                    "metadata_status": bundles[identity]["metadata_status"],
-                    "patch_metadata_version": bundles[identity]["patch_metadata_version"],
+                    "metadata_status": bundle["metadata_status"],
+                    "patch_metadata_version": bundle["patch_metadata_version"],
                 }
             )
             for package in packages:
+                package_names.add(package["name"])
                 for version in package["versions"] or [None]:
                     numeric_id("package", package_key(package, version))
+        bundle["packages"] = sorted(package_names)
+        bundle.pop("extracted_patch_count", None)
+        if bundle["metadata_status"] == "verified":
+            bundle["patch_count"] = len(positions)
+            if internal:
+                bundle["extracted_patch_count"] = len(patches)
     app_metadata = read_json(output / "app-metadata.json", {})
     app_metadata["overrides"] = read_json(root / "config/apps.json", {})
     files = public_indexes(
@@ -1785,11 +1772,19 @@ _DEDUP_PAGE_TEXTS = 128
 def add_search_text(search, short_search, text, page_id):
     # A bigram and the trigram starting at the same position share a bucket number.
     for char in set(text):
-        add_page(short_search.setdefault(_CHAR_BUCKETS[ord(char) % 16], {}), char, page_id)
+        key = _CHAR_BUCKETS[ord(char) % 16]
+        postings = short_search.get(key)
+        if postings is None:
+            postings = short_search[key] = {}
+        add_page(postings, char, page_id)
     for position in range(len(text) - 1):
         pair = text[position : position + 2]
         bucket = (ord(pair[0]) % 16) * 16 + ord(pair[1]) % 16
-        add_page(short_search.setdefault(_BIGRAM_BUCKETS[bucket], {}), pair, page_id)
+        key = _BIGRAM_BUCKETS[bucket]
+        postings = short_search.get(key)
+        if postings is None:
+            postings = short_search[key] = {}
+        add_page(postings, pair, page_id)
         if position + 2 < len(text):
             add_page(search[_TRIGRAM_BUCKETS[bucket]], text[position : position + 3], page_id)
 
@@ -1937,14 +1932,15 @@ def public_indexes(
         if sources[value["source_id"]]["enabled"] and value.get("availability") != "unavailable"
     }
 
-    def is_public(row):
-        return row["bundle_id"] in public_bundles and not is_internal_patch(row)
-
-    public_rows = [row for row in rows if is_public(row)]
+    public_rows = []
+    visibility = bytearray()
     public_packages = set()
     package_records, app_versions = {}, {}
     for row in rows:
-        public = is_public(row)
+        public = row["bundle_id"] in public_bundles and not is_internal_patch(row)
+        visibility.append(public)
+        if public:
+            public_rows.append(row)
         if "options" in row:
             row["options"] = public_patch_options(row["options"])
         for package in row["packages"]:
@@ -2025,8 +2021,8 @@ def public_indexes(
         # text within a page, bounded to 128 entries to cap memory; longer or
         # later duplicates are still correct because add_page is idempotent.
         seen_text = set()
-        for row in page:
-            public = is_public(row)
+        for position, row in enumerate(page, start):
+            public = visibility[position]
             if public:
                 index["patch_ids"][str(row["legacy_id"])] = [page_id]
                 # SQL name = '' cannot match NULL. Keep the two apart before

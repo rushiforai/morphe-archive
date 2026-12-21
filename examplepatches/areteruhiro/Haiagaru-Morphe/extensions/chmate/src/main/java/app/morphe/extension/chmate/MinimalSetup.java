@@ -22,12 +22,12 @@ final class MinimalSetup {
         if(a.isFinishing()||a.isDestroyed())return;
         LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);
         TextView info=new TextView(a);info.setText("おすすめ構成の項目をONにし、下記のOFF項目を無効にします。記載のないHaiagaru追加機能のスイッチもOFFにします。数値・除外リストなどの設定値、認証情報、登録済みルール、履歴、ChMate標準設定は保持します。\n\n"
-            +"・エッヂの記者ID表示＆NG\n・"+ReporterSearchUi.ACTION+"\n・エッヂ過去ログ検索のツールバー\n・設定リンクから設定を開く\n・Kyodemo／必死チェッカーの専用ビューア\n"
+            +"・エッヂの記者ID表示＆NG\n・"+ReporterSearchUi.ACTION+"\n・エッヂ過去ログ検索のツールバー\n・設定リンクから設定を開く\n・端末情報以外にも何か書いてくださいを非表示（242）\n・Kyodemo／必死チェッカーの専用ビューア\n"
             +"・5ch.netのリンクを5ch.ioに変換\n・過去ログ自動取得\n・広告削除\n・ビューア\n・URLサムネイル取得\n・過去ログ検索\n・191の接続再利用抑止・代替IPへの切替高速化・進捗通知の集約\n\n"
             +"スレ一覧画像・通信量記録・ﾜｯﾁｮｲ長押しの追加項目・人気レス表示などはOFFにします。動画リンクの自動取得は「画像のみ」、動画サムネイル生成はONです（サムネイル生成時に元動画を取得する場合があります）。GIFはChMate標準に任せます。画像URLもChMate標準に任せます。Web／Xカード表示はOFFで、カード画像の自動取得設定はWi-Fi時のみです。スレ一覧画像機能自体はOFFです。\n"
             +"エキスパート設定の最適化10項目と、NG判定の連鎖照合高速化はONにします。\n\n"
             +"通信互換性の修正や安全対策は残ります。ビューアなどは該当パッチの導入が必要です。外部掲示板の利用設定とローカル自動バックアップも維持します。あとから個別に変更できます。");
-        if(adsOnly)info.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能だけをONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。後から個別に変更できます。");
+        if(adsOnly)info.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能、端末情報のみの投稿案内を非表示（242）をONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。後から個別に変更できます。");
         panel.addView(info);
         Switch on=new Switch(a);on.setText(adsOnly?"広告削除だけの構成を有効にする":"最低限構成を有効にする");on.setChecked(false);panel.addView(on);
         new HaiagaruDialog.Builder(a).setTitle("Haiagaruの初期設定").setView(panel)

@@ -10,8 +10,8 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
-import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
@@ -42,15 +42,20 @@ public final class HomeBackgroundPatch {
         try {
             if (installedOn.get() == activity) return;
             installedOn = new WeakReference<>(activity);
-            backgroundId = LiquidGlassNavBarPatch.id(activity, "background_image_container");
+            backgroundId = Res.id(activity, "background_image_container");
             if (backgroundId == 0) return;
             ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
             observer.addOnGlobalLayoutListener(() -> layoutPending = true);
-            // Before the frame is drawn, so the picture never flashes up for a frame.
+            // Before the frame is drawn, so the picture never flashes up for a frame. Without a
+            // layout only the copies already hidden are looked at: YouTube Music can show one
+            // again without one (from invisible, nothing needs laying out).
             observer.addOnPreDrawListener(() -> {
-                if (!layoutPending) return true;
-                layoutPending = false;
-                apply(activity);
+                if (layoutPending) {
+                    layoutPending = false;
+                    apply(activity);
+                } else {
+                    hideAgain();
+                }
                 return true;
             });
             apply(activity);
@@ -62,7 +67,7 @@ public final class HomeBackgroundPatch {
     /** The setting changed: hides the picture, or shows it again. */
     public static void refresh() {
         Activity activity = installedOn.get();
-        if (activity == null) return;
+        if (activity == null || !isIncluded()) return;
         if (Settings.hideHomeBackground()) {
             apply(activity);
             return;
@@ -76,8 +81,20 @@ public final class HomeBackgroundPatch {
 
     private static void apply(Activity activity) {
         try {
-            if (!Settings.hideHomeBackground()) return;
+            if (!isIncluded() || !Settings.hideHomeBackground()) return;
             hideAll(activity.getWindow().getDecorView());
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Hide Home background", t);
+        }
+    }
+
+    /** The copies this hid that YouTube Music showed again. */
+    private static void hideAgain() {
+        try {
+            if (hidden.isEmpty() || !isIncluded() || !Settings.hideHomeBackground()) return;
+            for (View view : hidden.keySet()) {
+                if (view != null && view.getVisibility() == View.VISIBLE) view.setVisibility(View.INVISIBLE);
+            }
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Hide Home background", t);
         }

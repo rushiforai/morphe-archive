@@ -1,0 +1,1 @@
+import java.util.*;public class hij {public final String id,url;public final Map<String,String> title;public hij(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static hij a(hij old,Map<String,String> title){return new hij(old.id,old.url,title);}}

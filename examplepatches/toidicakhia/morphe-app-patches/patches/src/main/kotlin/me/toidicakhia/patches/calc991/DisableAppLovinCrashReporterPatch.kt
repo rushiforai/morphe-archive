@@ -5,11 +5,9 @@ import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
 @Suppress("unused")
-val disableAppLovinCrashReporterPatch = bytecodePatch(
-    name = "Disable AppLovin crash reporter",
+val disableAppLovinCrashReporterPatch = bytecodePatch(name = "Disable AppLovin crash reporter",
     description = "Prevents the AppLovin native crash reporter library and its signal handlers from being installed.",
-    default = true
-) {
+    default = true) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
     dependsOn(pairIpBypassPatch)
 

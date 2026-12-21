@@ -29,6 +29,7 @@ final class SearchStreams {
     private static final long BUDGET_MS = 6500;
     /** Reddit ends paging at an empty page, so a page with nothing to show yet reads on up to this long. */
     private static final long EMPTY_BUDGET_MS = 15000;
+    private static final int ARCHIVE_READS = 4;
     private static final int LIVE_READS = 2;
     private static final int RANKED_ARCHIVE_READS = 2;
     private static final AtomicLong IDS = new AtomicLong();
@@ -64,6 +65,8 @@ final class SearchStreams {
         final JSONObject shell, telemetry;
         final SearchMerge merge;
         String liveAfter, archiveAfter;
+        boolean displayed;
+        String retryKey;
         /** Shape log only: the last shown row's time and how many rows broke newest-first order. */
         long lastShown = Long.MAX_VALUE;
         int outOfOrder;
@@ -96,11 +99,52 @@ final class SearchStreams {
             shell = old.shell;
             telemetry = old.telemetry;
             merge = new SearchMerge(old.merge);
+            displayed = old.displayed;
+            retryKey = old.retryKey;
             liveAfter = old.liveAfter;
             archiveAfter = old.archiveAfter;
             lastShown = old.lastShown;
             outOfOrder = old.outOfOrder;
         }
+    }
+
+    static void clear() {
+        synchronized (STREAMS) {
+            STREAMS.clear();
+            streamsOwner = null;
+        }
+    }
+
+    // A native retry has no after cursor. Match the exact scope, term, filters and pane across query IDs.
+    static String retryKey(JSONObject payload) {
+        JSONObject vars = payload == null ? null : payload.optJSONObject("variables");
+        if (vars == null || vars.optJSONArray("filters") == null || vars.optJSONArray("filters").length() == 0
+                || vars.optJSONArray("options") == null || vars.isNull("query")) return null;
+        java.util.TreeMap<String, String> fields = new java.util.TreeMap<>();
+        java.util.Iterator<String> keys = vars.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!"queryId".equals(key)) fields.put(key, String.valueOf(vars.opt(key)));
+        }
+        String digest = ArchiveStore.digest(new JSONObject(fields).toString());
+        return digest == null ? null : "pending:" + digest;
+    }
+
+    static String pending(JSONObject payload, Archive owner, boolean profiles, boolean communities) {
+        synchronized (STREAMS) {
+            if (streamsOwner != owner) return null;
+            boolean paused = false;
+            for (String id : STREAMS.keySet()) if (id.startsWith("pending:")) { paused = true; break; }
+            if (!paused) return null;
+        }
+        String key = retryKey(payload);
+        Stream stored;
+        synchronized (STREAMS) {
+            stored = streamsOwner == owner ? STREAMS.get(key) : null;
+        }
+        if (stored == null || !(stored.community ? communities : profiles) || (!stored.merge.archiveDone && !owner.active())
+                || (stored.nsfwAllowed && NsfwPolicy.hidden())) return null;
+        return key;
     }
 
     static boolean isCursor(String after) {
@@ -112,7 +156,7 @@ final class SearchStreams {
      * {@code live} fetches Reddit's later pages for this stream only while the reply is being answered.
      */
     static boolean first(JSONObject reply, NativeSearch search, Archive owner, Live live, boolean liveHandled,
-                         boolean publicLookup, boolean nsfwAllowed) throws Exception {
+                         boolean publicLookup, boolean nsfwAllowed, JSONObject payload) throws Exception {
         JSONObject layout = NativeSearchReplay.componentsOf(reply);
         JSONObject main = layout == null ? null : layout.optJSONObject("main");
         if (main == null || main.optJSONArray("edges") == null) return false;
@@ -125,6 +169,7 @@ final class SearchStreams {
             if (layout.has(key) && !layout.isNull(key)) shell.put(key, new JSONObject(layout.getJSONObject(key).toString()));
         }
         Stream stream = new Stream(search, shell, layout.optJSONObject("telemetry"), liveHandled, nsfwAllowed);
+
         JSONObject info = main.optJSONObject("pageInfo");
         boolean liveMore = info != null && info.optBoolean("hasNextPage") && !info.isNull("endCursor");
         stream.liveAfter = liveMore ? info.optString("endCursor") : null;
@@ -138,12 +183,10 @@ final class SearchStreams {
             if (found != null) stream.merge.addArchive(candidates(found.records, stream, ActivityIndex.Source.PUBLIC),
                     0, stream.merge.archiveDone);
         }
-        Page page = fill(stream, owner, index, live, false);
-        if (page.rows.length() == 0 && !stream.merge.more() && !page.failed && rows.isEmpty()) {
-            return false; // Reddit's own empty state stays.
-        }
+        Page page = fill(stream, owner, index, live);
         JSONArray edges = new JSONArray();
-        boolean hasRows = page.rows.length() > 0, placed = false;
+        boolean hasRows = page.rows.length() > 0, placed = false, keptNativeEmpty = false;
+        boolean dropNativeEmpty = hasRows || stream.merge.more() || page.failed;
         for (int i = 0; i < kept.length(); i++) {
             JSONObject edge = kept.getJSONObject(i);
             if (edge.has(RESULTS)) {
@@ -153,20 +196,19 @@ final class SearchStreams {
                 continue;
             }
             JSONObject node = edge.optJSONObject("node");
-            if (hasRows && node != null && "SearchErrorMessage".equals(node.optString("__typename"))) continue;
+            if (node != null && "SearchErrorMessage".equals(node.optString("__typename"))) {
+                if (dropNativeEmpty || keptNativeEmpty) continue;
+                keptNativeEmpty = true;
+            }
             edges.put(edge);
         }
         if (hasRows && !placed) edges.put(container(page.rows, stream));
-        else if (!stream.merge.more() || page.failed) {
-            boolean nativeEmpty = false;
-            for (int i = 0; i < edges.length(); i++) {
-                JSONObject node = edges.getJSONObject(i).optJSONObject("node");
-                nativeEmpty |= node != null && "SearchErrorMessage".equals(node.optString("__typename"));
-            }
-            if (!nativeEmpty || page.failed) edges.put(SearchRows.empty(stream.telemetry, page.failed));
+        else if (!hasRows && (!stream.merge.more() || page.failed)) {
+            if (!keptNativeEmpty) edges.put(SearchRows.empty(stream.telemetry, page.failed));
         }
         main.put("edges", edges);
-        pageInfo(main, stream, owner, false);
+        if (!hasRows && stream.merge.more()) stream.retryKey = retryKey(payload);
+        finish(main, edges, stream, owner, page);
         if (Diagnostics.RECORDING) log("first", stream, page);
         return true;
     }
@@ -177,19 +219,18 @@ final class SearchStreams {
         synchronized (STREAMS) {
             stored = streamsOwner == owner ? STREAMS.get(cursor) : null;
         }
-        if (stored == null) return null;
+        if (stored == null || owner != Archive.session() || (stored.nsfwAllowed && NsfwPolicy.hidden())) return null;
         Stream stream = new Stream(stored);
         ActivityIndex index = owner.activity.existing(stream.name, stream.community);
         try {
             if (index == null || !owner.active()) stream.merge.addArchive(new ArrayList<>(), 0, true);
-            Page page = fill(stream, owner, index, live, true);
-            if (page.rows.length() == 0 && page.failed) throw new IOException("Archive page unavailable");
-            if (page.rows.length() == 0 && stream.merge.more()) {
-                // Nothing was shown from this read, so its progress can stand in for the cursor: Reddit's retry
-                // carries on the scan where it stopped instead of ending the results at an empty page.
+            Page page = fill(stream, owner, index, live);
+            if (owner != Archive.session()) return null;
+            if (page.rows.length() == 0 && stream.displayed && (page.failed || stream.merge.more())) {
+                // Appending a zero-row page terminates Reddit's list. Keep its native pagination retry
+                // footer and advance the existing cursor, without clearing already displayed rows.
                 store(cursor, stream, owner);
-                if (Diagnostics.RECORDING) log("pending", stream, page);
-                throw new IOException("Search still reading");
+                throw new IOException(page.failed ? "Archive page unavailable" : "Search scan paused");
             }
             JSONObject layout = new JSONObject().put("__typename", "SearchResultsMainLayout");
             for (String key : new String[]{"appliedState", "top", "telemetry"}) {
@@ -199,13 +240,36 @@ final class SearchStreams {
             if (page.rows.length() > 0) edges.put(container(page.rows, stream));
             JSONObject main = new JSONObject().put("edges", edges).put("pageInfo", new JSONObject());
             layout.put("main", main);
-            pageInfo(main, stream, owner, true);
+            if (!stream.displayed && page.rows.length() == 0 && (page.failed || !stream.merge.more())) {
+                edges.put(SearchRows.empty(stream.telemetry, page.failed));
+            }
+            finish(main, edges, stream, owner, page);
+            if (cursor.equals(stream.retryKey) && (stream.displayed || !stream.merge.more())) {
+                synchronized (STREAMS) {
+                    if (STREAMS.get(cursor) == stored) STREAMS.remove(cursor);
+                }
+            }
             if (Diagnostics.RECORDING) log("next", stream, page);
             return new JSONObject().put("data", new JSONObject().put("search", new JSONObject()
                     .put("dynamic", new JSONObject().put("components", layout))));
         } catch (JSONException invalid) {
             throw new IOException("Search page could not be built", invalid);
         }
+    }
+
+    /** Reddit stops at an empty page even with a cursor. Offer its retry action to resume the scan. */
+    private static void finish(JSONObject main, JSONArray edges, Stream stream, Archive owner, Page page)
+            throws JSONException {
+        boolean previous = stream.displayed;
+        stream.displayed |= page.rows.length() != 0;
+        if (!stream.displayed && stream.merge.more() && stream.retryKey != null) {
+            if (!page.failed) edges.put(SearchRows.loadMore(stream.telemetry));
+            store(stream.retryKey, stream, owner);
+            main.put("pageInfo", new JSONObject().put("hasNextPage", false)
+                    .put("hasPreviousPage", false).put("endCursor", JSONObject.NULL));
+            return;
+        }
+        pageInfo(main, stream, owner, previous);
     }
 
     private static final class Page {
@@ -215,7 +279,7 @@ final class SearchStreams {
     }
 
     /** Reads whichever source the sort waits on until a page is ready or the time budget runs out. */
-    private static Page fill(Stream stream, Archive owner, ActivityIndex index, Live live, boolean continuation)
+    private static Page fill(Stream stream, Archive owner, ActivityIndex index, Live live)
             throws IOException, JSONException {
         Page page = new Page();
         SearchMerge merge = stream.merge;
@@ -223,9 +287,30 @@ final class SearchStreams {
         long start = System.nanoTime();
         long deadline = start + TimeUnit.MILLISECONDS.toNanos(BUDGET_MS);
         long emptyDeadline = start + TimeUnit.MILLISECONDS.toNanos(EMPTY_BUDGET_MS);
-        while (System.nanoTime() < (merge.ready() == 0 ? emptyDeadline : deadline)) {
-            boolean wantRanked = ranked && !merge.archiveDone && page.archiveReads < RANKED_ARCHIVE_READS;
-            if (!wantRanked && merge.ready() >= PAGE) break;
+        do {
+            readUntilReady(stream, owner, index, live, page, emptyDeadline, deadline, ranked);
+            List<SearchMerge.Row> taken = merge.take(PAGE);
+            if (taken.isEmpty()) break;
+            render(taken, stream, owner, page);
+            if (Diagnostics.RECORDING) for (SearchMerge.Row row : taken) {
+                if (merge.knownShown(row.id)) {
+                    if (row.time > stream.lastShown) stream.outOfOrder++;
+                    stream.lastShown = Math.min(stream.lastShown, row.time);
+                }
+            }
+            // A whole batch of text-only posts can be discarded by the Media renderer.
+        } while (page.rows.length() == 0 && !page.failed && merge.more() && System.nanoTime() < emptyDeadline);
+        return page;
+    }
+
+    private static void readUntilReady(Stream stream, Archive owner, ActivityIndex index, Live live, Page page,
+                                       long emptyDeadline, long deadline, boolean ranked) throws IOException, JSONException {
+        SearchMerge merge = stream.merge;
+        while (owner == Archive.session()) {
+            int ready = merge.ready();
+            if (System.nanoTime() >= (ready == 0 ? emptyDeadline : deadline)) break;
+            boolean wantRanked = ranked && merge.bufferedArchive() < PAGE && !merge.archiveDone && page.archiveReads < RANKED_ARCHIVE_READS;
+            if (!wantRanked && ready >= PAGE) break;
             SearchMerge.Lane lane = wantRanked ? SearchMerge.Lane.ARCHIVE : merge.next();
             if (lane == SearchMerge.Lane.NONE) break;
             if (lane == SearchMerge.Lane.LIVE) {
@@ -247,6 +332,7 @@ final class SearchStreams {
                 merge.addLive(liveRows(edges == null ? new JSONArray() : edges, stream, null), after == null);
                 stream.liveAfter = after;
             } else {
+                if (page.archiveReads >= ARCHIVE_READS) break;
                 if (!readArchive(stream, owner, index)) {
                     page.failed = true;
                     break;
@@ -254,15 +340,6 @@ final class SearchStreams {
                 page.archiveReads++;
             }
         }
-        List<SearchMerge.Row> taken = merge.take(PAGE);
-        render(taken, stream, owner, page);
-        if (Diagnostics.RECORDING) for (SearchMerge.Row row : taken) {
-            if (merge.knownShown(row.id)) {
-                if (row.time > stream.lastShown) stream.outOfOrder++;
-                stream.lastShown = Math.min(stream.lastShown, row.time);
-            }
-        }
-        return page;
     }
 
     /** One archive page for the scope. False when the archive could not answer now. */
@@ -463,6 +540,7 @@ final class SearchStreams {
 
     private static void store(String cursor, Stream stream, Archive owner) {
         synchronized (STREAMS) {
+            if (owner != Archive.session()) return;
             if (streamsOwner != owner) {
                 STREAMS.clear();
                 streamsOwner = owner;

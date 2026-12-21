@@ -1,11 +1,16 @@
 [versions]
 morphe-patcher = "2.8.2"
+# Read by the Morphe Gradle plugin, which fails without it, although nothing here uses it.
 #noinspection GradleDependency
 smali = "a68ae1212f"
 gson = "2.14.0"
+junit = "4.13.2"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
-# Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
+junit = { module = "junit:junit", version.ref = "junit" }
+# Gradle plugins adds the dependency during build, this declaration is here only so the version is in one place.
+# Dependabot can't read GitHub Packages (no registry is configured for it), so it never proposes a new
+# morphe-patcher: check the version against Morphe CLI's release when you bump the CLI (see check_patcher_version.sh).
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

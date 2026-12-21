@@ -19,6 +19,7 @@ private const val NO_ADS_LOADER = "Playing media without ads, as no AdsLoader wa
 private const val NO_ADS_PROVIDER =
     "Playing media without ads. Configure ad support by calling setAdsLoaderProvider and setAdViewProvider."
 private const val ADOBE_NULL_STATUS_LOG = "setPrivacyStatus failed - privacyStatus is null."
+private const val PLAYER_CONFIGURATION = "PlayerConfiguration(articleUrl="
 
 private val GEMIUS_EVENTS = listOf(
     "Lcom/gemius/sdk/audience/BaseEvent;",
@@ -43,7 +44,7 @@ class Tv2NyhederSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads neuters every GMA load entry point`() {
+    fun `Disable ads neuters every GMA load entry point and Turn off video autoplay gates autoplay on full screen`() {
         val root = repoRoot()
         val apk = File(root, "apks/tv2nyheder/base.apk")
 
@@ -56,7 +57,7 @@ class Tv2NyhederSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Turn off video autoplay"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -115,6 +116,50 @@ class Tv2NyhederSmokeTest {
         check((at + 1 until noLoader).any { j ->
             insns[j].opcode == Opcode.IGET_OBJECT && (insns[j] as TwoRegisterInstruction).registerB == register
         }) { "the nulled field is not dereferenced before the \"no AdsLoader\" log" }
+
+        // 3. Turn off video autoplay: PlayerConfiguration (found by its toString prefix) gains one
+        //    and-int/2addr in its primary constructor, isAutoPlay &= isFullScreen right before
+        //    isAutoPlay is stored; everything else is stock.
+        val configs = classes.filter { c ->
+            c.methods.any { m -> m.name == "toString" && m.instructions().any { it.string() == PLAYER_CONFIGURATION } }
+        }
+        check(configs.size == 1) { "expected one PlayerConfiguration, found ${configs.size}" }
+        val config = configs.single()
+        val toString = config.method("toString", emptyList())
+        val toStringInsns = toString.instructions()
+        val labels = toStringInsns.mapNotNull { it.string() }.filter { it.startsWith(", is") }
+        check(labels.take(3) == listOf(", isMuted=", ", isAutoPlay=", ", isFullScreen=")) { "toString labels $labels" }
+        val flags = toStringInsns.filter { it.opcode == Opcode.IGET_BOOLEAN }
+            .map { ((it as ReferenceInstruction).reference as FieldReference).name }
+        val init = config.method("<init>", listOf("Ljava/lang/String;", "Z", "Z", "Z", "Z", "Z"))
+        val stockInit = StockMethods.find(init) ?: error("stock PlayerConfiguration constructor not found")
+        val initInsns = init.instructions()
+        val stockInitInsns = stockInit.instructions()
+        fun store(insns: List<Instruction>, field: String) = insns.indexOfFirst {
+            it.opcode == Opcode.IPUT_BOOLEAN && ((it as ReferenceInstruction).reference as FieldReference).name == field
+        }
+        val autoPlayStore = store(stockInitInsns, flags[1])
+        val registers = stockInit.implementation!!.registerCount
+        // Stock: p3 is isAutoPlay and p4 isFullScreen (p0 this, p1 articleUrl, p2 isMuted).
+        val autoPlay = (stockInitInsns[autoPlayStore] as TwoRegisterInstruction).registerA
+        val fullScreen = (stockInitInsns[store(stockInitInsns, flags[2])] as TwoRegisterInstruction).registerA
+        check(autoPlay == registers - 4 && fullScreen == registers - 3) {
+            "stock stores isAutoPlay from v$autoPlay and isFullScreen from v$fullScreen (frame $registers)"
+        }
+        check(stockInitInsns.none { it is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction }) {
+            "stock constructor is not straight-line"
+        }
+        val and = initInsns[autoPlayStore]
+        check(and.opcode == Opcode.AND_INT_2ADDR && (and as TwoRegisterInstruction).registerA == autoPlay &&
+            and.registerB == fullScreen) {
+            "instruction before the isAutoPlay store is ${and.opcode}, not and-int/2addr v$autoPlay, v$fullScreen"
+        }
+        check(initInsns.filterIndexed { i, _ -> i != autoPlayStore }.map { it.opcode } == stockInitInsns.map { it.opcode }) {
+            "PlayerConfiguration constructor changed beyond the inserted and-int"
+        }
+        check(initInsns.filterIndexed { i, _ -> i != autoPlayStore }.map { (it as? TwoRegisterInstruction)?.registerA } ==
+            stockInitInsns.map { (it as? TwoRegisterInstruction)?.registerA }) { "constructor store registers changed" }
+        check(init.implementation!!.registerCount == registers) { "constructor frame changed" }
     }
 
     @Test

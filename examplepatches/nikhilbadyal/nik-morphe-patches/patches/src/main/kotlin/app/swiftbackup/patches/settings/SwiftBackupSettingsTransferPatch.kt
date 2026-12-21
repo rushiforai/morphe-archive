@@ -4,6 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.swiftbackup.patches.shared.Constants.COMPATIBILITY_SWIFTBACKUP
+import app.swiftbackup.patches.shared.SettingsTransferClickFingerprint
+import app.swiftbackup.patches.shared.SettingsTransferVisibilityFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction

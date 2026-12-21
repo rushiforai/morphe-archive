@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketDisableStoreReviewPromptsPatch = locketConfigTogglePatch(
     name = "Disable store review prompts",
-    description = "Stops Locket asking you to review it on the Play Store. " +
-            "Applies after restart.",
+    description = "Stops Locket asking you to review it on the Play Store. " + "Applies after restart.",
     category = LocketCategories.PRIVACY,
     markMethod = "markStoreReviewSilencerPatchApplied",
 )

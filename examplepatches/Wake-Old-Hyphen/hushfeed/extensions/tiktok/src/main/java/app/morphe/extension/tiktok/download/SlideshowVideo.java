@@ -264,7 +264,7 @@ public final class SlideshowVideo {
         }
         Context app = context.getApplicationContext();
         SaveProgress progress = SaveProgress.queued(1, Settings.DOWNLOAD_PROGRESS.get());
-        boolean checkSaved = Settings.CHECK_SAVED_VIDEOS.get();
+        boolean checkSaved = !VideoStore.privateSave(app) && Settings.CHECK_SAVED_VIDEOS.get();
         // Read as the save is accepted: a forget in settings while it runs leaves it unrecorded.
         long archiveGeneration = SavedVideoArchive.generation();
         AtomicBoolean asking = new AtomicBoolean();
@@ -302,7 +302,7 @@ public final class SlideshowVideo {
                             ? L10n.t("Save stopped when Wi-Fi dropped. Retry on Wi-Fi.")
                             : L10n.t("Couldn't make the video. Try again."));
                 } else {
-                    if (checkSaved) SavedVideoArchive.rememberQuietly(app, id, saved[0], archiveGeneration);
+                    if (checkSaved && !saved[0].inVault) SavedVideoArchive.rememberQuietly(app, id, saved[0], archiveGeneration);
                     SaveNotice.savedVideo(silent[0]
                             ? L10n.f("Saved to %1$s, but without sound", path)
                             : L10n.f("Saved the photos as a video in %1$s", path), saved[0]);
@@ -746,6 +746,10 @@ public final class SlideshowVideo {
      * download last: it's drawn again into the photos' video, so a logo would go with it.
      */
     static List<String> clipSources(Object video) {
+        if (!DownloadsPatch.shouldRemoveWatermark()) {
+            List<String> marked = VideoDownloads.urls(VideoDownloads.stampedAddress(video));
+            if (!marked.isEmpty()) return marked;
+        }
         List<String> sources = new ArrayList<>();
         for (String[] field : new String[][]{{"getDownloadNoWatermarkAddr", "downloadNoWatermarkAddr"},
                 {"getPlayAddr", "playAddr"}, {"getDownloadAddr", "downloadAddr"}}) {

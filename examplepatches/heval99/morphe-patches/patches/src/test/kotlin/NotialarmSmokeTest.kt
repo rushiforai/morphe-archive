@@ -36,7 +36,7 @@ class NotialarmSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.3.51",
+            version = "1.3.52",
             patchNames = setOf("Disable license check", "Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

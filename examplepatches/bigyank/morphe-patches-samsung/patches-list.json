@@ -1,12 +1,12 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs.",
-  "version": "1.4.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Bypass Samsung Account provider checks",
-      "description": "Replaces com.osp.app.signin with com.notsamsung.dummy in dex and routes account lookups through Android AccountManager instead of Samsung Account's provider.",
+      "description": "Replaces com.osp.app.signin with com.notsamsung.dummy in dex and disables Samsung Account's signature-checked provider lookups, so login works on a re-signed build.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.sec.android.app.shealth",
@@ -15,29 +15,34 @@
           "apkFileType": "APK",
           "appIconColor": "#1DC9A0",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "7.00.6.011",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "7.00.0.107",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.32.0.001",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.31.3.013",
+              "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -49,7 +54,7 @@
       "name": "Disable Knox integrity checks",
       "description": "Bypass Knox, root, warranty bit, and SAK checks so Samsung Health runs on Knox-tripped devices (0x1) without root.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.sec.android.app.shealth",
@@ -58,29 +63,34 @@
           "apkFileType": "APK",
           "appIconColor": "#1DC9A0",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "7.00.6.011",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "7.00.0.107",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.32.0.001",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.31.3.013",
+              "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -92,7 +102,7 @@
       "name": "Hide home promotion panel",
       "description": "Removes the Discover+ advertising card from the home screen by replicating the app's own offline early-exit in the promotion load path. No-ops on builds without the promotion package.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.sec.android.app.shealth",
@@ -101,29 +111,34 @@
           "apkFileType": "APK",
           "appIconColor": "#1DC9A0",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "7.00.6.011",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "7.00.0.107",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.32.0.001",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
               "version": "6.31.3.013",
+              "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]

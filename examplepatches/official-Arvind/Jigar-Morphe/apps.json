@@ -168,6 +168,15 @@
       "menu": "Settings · Premium",
       "highlights": "💎",
       "blurb": "Premium unlocked & Play Store check bypassed"
+    },
+    "io.gh.reisxd.tizentube.cobalt": {
+      "name": "TizenTube Cobalt",
+      "slug": "tizentube-cobalt",
+      "category": "Video & music",
+      "file": "APK",
+      "menu": "Always on",
+      "highlights": "🎞️",
+      "blurb": "Unlocks 2160p 4K60 & 4K HDR quality selection on 720p/1080p TVs"
     }
   }
 }

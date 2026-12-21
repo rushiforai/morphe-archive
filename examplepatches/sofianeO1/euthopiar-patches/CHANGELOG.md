@@ -1,3 +1,9 @@
+## [1.58.0](https://github.com/sofianeO1/euthopiar-patches/compare/v1.57.1...v1.58.0) (2026-12-20)
+
+### ✨ New Features
+
+* **pixel-camera:** develop the shot RAW on the ISP while HDR+ runs ([#75](https://github.com/sofianeO1/euthopiar-patches/issues/75)) ([ceccb43](https://github.com/sofianeO1/euthopiar-patches/commit/ceccb436b163aa0ce16c8b23fc790b80fb96af8c))
+
 ## [1.57.1](https://github.com/sofianeO1/euthopiar-patches/compare/v1.57.0...v1.57.1) (2026-12-19)
 
 ### 🐛 Bug Fixes

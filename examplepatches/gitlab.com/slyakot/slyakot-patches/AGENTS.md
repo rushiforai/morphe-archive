@@ -1,0 +1,118 @@
+# Slyakot Patches: agent guide
+
+Every thread in this project develops [Morphe](https://morphe.software/) patches for
+this repo, usually to patch a new app or add to or update an existing one. Read this
+file first. [UPDATE.md](UPDATE.md) is the detailed maintainer guide (per-app
+fingerprints, build order, adding apps, releases); this file covers the environment
+and the workflow, and does not repeat it.
+
+## 1. Start of every thread
+
+```bash
+scripts/setup-dev-env.sh
+```
+
+It is idempotent and takes under a second once everything is installed. It
+installs anything missing, writes the gitignored `local.properties`, logs `glab` in,
+and prints a status table. Use `--check` to check without installing. T3 Code also runs
+it when it creates a worktree. Do not install tools by hand or in `/tmp`: `/tmp` is
+wiped when the container restarts, which is why earlier threads kept losing them.
+
+## 2. Tools (all on PATH)
+
+Installed under `~/.local/share/android-tools` (persistent), with wrappers in
+`~/.local/bin`:
+
+| Command | What |
+|---|---|
+| `java`, `javac`, `keytool` | Temurin JDK 21 (Gradle uses it; no `JAVA_HOME` needed) |
+| `adb`, `aapt2`, `apksigner`, `zipalign`, `d8`, `dexdump`, `sdkmanager` | Android SDK (`platforms;android-35`, `build-tools;35.0.0`) |
+| `apktool` | apktool 3.x (`apktool d app.apk -o out/`) |
+| `jadx` | jadx CLI (`jadx -d out/ app.apk`). jadx renames obfuscated classes (`p172ft` = `Lft/`), so confirm every name in smali before writing a fingerprint |
+| `morphe-desktop` | Morphe Desktop CLI for applying the bundle to a real APK |
+| `glab` | GitLab CLI, already logged in |
+| `androguard`, `apkInspector` | Python APK analysis (in `~/.local/bin`) |
+
+`morphe-desktop` signs with the keystore in
+`~/.local/share/android-tools/morphe/morphe-data/morphe.keystore`. Never delete or
+replace it: patched test APKs must keep the same key to install over each other.
+
+To add a tool, add it to `scripts/setup-dev-env.sh` so the next thread has it too.
+
+## 3. GitLab access: never ask the user for a token
+
+- `origin` is `https://gitlab.com/slyakot/slyakot-patches` (the default branch is
+  `main`, and `dev` is for prereleases). The `github` remote and the GitHub account
+  are suspended: do not use them or `gh`.
+- A personal access token named **T3** (scopes `api`, `write_repository`, expires
+  **2027-12-17**) is stored in `~/.config/git/slyakot-gitlab-credentials` (mode
+  600). Git uses it through a global credential helper, and `glab` is logged in with it. The
+  project's CI/CD variable `GITLAB_TOKEN` holds the same token.
+- So `git push`, `glab ci status`, `glab ci view`, `glab ci trace <job>`,
+  `glab ci retry`, `glab issue list`, `glab variable list` and `glab api ...` all
+  work without asking the user.
+- Only if `scripts/setup-dev-env.sh --check` reports GitLab access **FAILING**
+  (expired or revoked token): ask for a new token with T3's `request_secret` using
+  `delivery: "file"`, never in chat. Write it to the credential file as
+  `https://oauth2:<token>@gitlab.com`, `chmod 600` it, and rerun the setup script. Then update the CI
+  variable with `glab variable update GITLAB_TOKEN --masked < token-file`, and
+  update the expiry date in this file. Never print, log or commit the token.
+
+## 4. Working files
+
+- Original APKs/bundles go in `dist/<app>/` (for example `dist/tunein/TuneIn_40.0.apkm`).
+  `dist/` and `backup/` are gitignored and persistent.
+- Keep decompiled output in `dist/<app>/decompiled/<version>/{jadx,apktool}/` so later
+  threads can reuse it rather than decompiling again. Only throwaway output belongs in
+  the session scratchpad.
+- Never commit APKs, `.mpp` files, keystores, `local.properties` or `backup/` data.
+
+## 5. Workflow for a patch
+
+1. **Find the code.** Decompile (section 4), locate the method in smali, and prefer
+   fingerprints built from strings, parameter types and opcodes over obfuscated
+   class names. Follow the existing app layout:
+   `patches/src/main/kotlin/io/github/slyakotdev/patches/<app>/{shared,pro,theme,misc}/`.
+   Runtime Java helpers go in `extensions/extension/src/main/java/io/github/slyakotdev/extension/<app>/`.
+2. **New app:** follow UPDATE.md §3, including adding it to `APPS` in
+   `scripts/check_app_update.py` with a `scripts/latest-<app>-version.txt`.
+3. **Patch metadata:** a clear `name` and `description`, and `compatibleWith(...)` pinned
+   to the tested versions. Use `default = true` unless the patch is niche or opt-in (for
+   example *Unlock developer settings* is `default = false`).
+4. **Build:** `./gradlew buildAndroid`, then confirm `classes.dex` and
+   `extensions/extension.mpe` are in `patches/build/libs/patches-<version>.mpp`.
+5. **Prove it:** apply the patch with
+   `morphe-desktop patch -p patches/build/libs/patches-<version>.mpp -e "<Patch name>" -o=<out>.apk <original>`,
+   (add `--exclusive` to apply only the `-e` patches), then `apktool d` or `dexdump` the output and confirm the injected code is there. Say
+   what you verified, and what still needs testing on the user's phone. This machine
+   has no connected Android device: on-device checks happen through the user, who
+   installs the build with Morphe Manager and may send logcats or screenshots.
+6. **Docs:** update the app's section in `README.md` ("Supported patches" and
+   "Supported versions") and its reference list in UPDATE.md §4.2. Then regenerate the
+   generated tables (UPDATE.md §5): `./gradlew generatePatchesList`, then
+   `python3 scripts/generate_patches_readme.py slyakot/slyakot-patches main patches-list.json README.md`,
+   then run `./gradlew buildAndroid` **last** (because `generatePatchesList` leaves a
+   JVM-only `.mpp` that Morphe Manager rejects).
+
+## 6. Commits and releases
+
+- Use Conventional Commits with an app scope. semantic-release turns these into
+  versions (`.releaserc`):
+  - `feat(tunein): ...` is a minor release (a new patch or app).
+  - `fix(...)` and `perf(...)` are patch releases.
+  - `bump(childgrowthtracker): support A.2026.12.01` is a patch release listed under
+    "Updated App Support". Use it when adding support for a new app version.
+  - `docs`, `chore`, `ci` and `refactor` publish nothing.
+- **Pushing publishes a release** to Morphe Manager users, so push only when the
+  user asks. The usual path is:
+  1. Push to `dev`, which publishes a prerelease `vX.Y.Z-dev.N`. The user tests it
+     with **Use prereleases** turned on in Morphe Manager.
+  2. When the user approves, fast-forward `main` to `dev` and push. This publishes the
+     stable release, and CI fast-forwards `dev` back to `main`.
+- CI pushes its own `chore: Release ...` / `Publish ...` commits (`[skip ci]`), so run
+  `git pull --rebase origin <branch>` before committing or pushing. Never hand-edit
+  `gradle.properties` `version`, `CHANGELOG.md` or `patches-bundle.json`: CI writes
+  them.
+- After pushing, watch the pipeline with `glab ci status --branch <branch>` (or
+  `glab ci view`) and report the result with the pipeline URL. If `release` fails
+  with `EINVALIDGLTOKEN`, see section 3.

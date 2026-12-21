@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-27.
@@ -21,6 +22,33 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 public class LibraryLandingLogicTest {
+    @Test public void onlyTheSingleSelectedSongsFilterTakesTheLocalQueue() {
+        assertTrue(LibraryLandingLogic.songsFilter(2, true, "Show songs", "Songs"));
+        assertTrue(LibraryLandingLogic.songsFilter(2, true, "Mostrar músicas", "Músicas"));
+        assertFalse(LibraryLandingLogic.songsFilter(5, false, "Show songs", "Songs"));
+        assertFalse(LibraryLandingLogic.songsFilter(2, false, "Show songs", "Songs"));
+        assertFalse(LibraryLandingLogic.songsFilter(6, true, "Show downloaded songs", "Songs"));
+        assertFalse(LibraryLandingLogic.songsFilter(2, true, "Show podcasts", "Songs"));
+        assertFalse(LibraryLandingLogic.songsFilter(2, true, "Show albums", "Songs"));
+    }
+
+    @Test public void coldSongsRequestsTracksRatherThanTheDefaultDownloadsShelf() throws IOException {
+        byte[] cancel = new ProtoWriter().int32(4, 6).string(7, "cancel").string(8, "cancel").toByteArray();
+        byte[] downloads = new ProtoWriter().string(1, "Downloads").toByteArray();
+        byte[] row = new ProtoWriter().message(1, cancel).message(1, downloads).toByteArray();
+        var chips = ProtoFields.all(LibraryLandingLogic.loadingSongs(row, "Songs"), 1);
+        assertTrue(LibraryLandingLogic.isPlainCommand(ProtoFields.one(ProtoFields.one(chips.get(0), 3), 0xa1a4ad6)));
+        assertArrayEquals(downloads, chips.get(1));
+        assertNull(LibraryLandingLogic.loadingSongs(downloads, "Songs"));
+        byte[] chip = chips.get(2);
+        byte[] tap = ProtoFields.one(ProtoFields.one(chip, 2), 0xa1a4ad6);
+        byte[] group = ProtoFields.one(ProtoFields.one(tap, 120_837_120), 1);
+        byte[] continuation = ProtoFields.one(group, 60_487_319);
+        assertEquals(DownloadsPageLogic.Layout.SONGS, DownloadsPageLogic.layoutOf(ProtoFields.string(continuation, 1)));
+        assertEquals(1, ProtoFields.varint(continuation, 4));
+        assertTrue(LibraryLandingLogic.isPlainCommand(ProtoFields.one(ProtoFields.one(chip, 3), 0xa1a4ad6)));
+    }
+
     private static final int SECTION_CONTENT = 1;
     private static final int ITEM_CONTENT = 50_195_462;
     private static final int MESSAGE_SLOT = 1;
@@ -32,7 +60,7 @@ public class LibraryLandingLogicTest {
     private static final String LANDING = "FEmusic_library_landing";
 
     private static final DownloadsPageLogic.Labels LABELS = new DownloadsPageLogic.Labels("Albums and playlists",
-            "No Playlist", "Playlist", count -> count + " songs");
+            "No Playlist", "Playlist", count -> count + " songs", (row, count) -> count);
     private static final DownloadsPageLogic.Taps TAPS = new DownloadsPageLogic.Taps() {
         @Override public byte[] source(SourceRow row) {
             return ("source:" + row.sourceId()).getBytes(StandardCharsets.UTF_8);

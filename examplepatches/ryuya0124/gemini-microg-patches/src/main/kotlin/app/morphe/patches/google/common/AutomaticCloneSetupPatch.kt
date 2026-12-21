@@ -113,6 +113,6 @@ val automaticCloneSetupPatch = rawResourcePatch(
                 }
             }
         }
-        println("[AutomaticCloneSetup] $clone: ${snapshot.permissions.size} permissions and ${snapshot.providers.size} providers isolated")
+        patchLogger.info("[AutomaticCloneSetup] $clone: ${snapshot.permissions.size} permissions and ${snapshot.providers.size} providers isolated")
     }
 }

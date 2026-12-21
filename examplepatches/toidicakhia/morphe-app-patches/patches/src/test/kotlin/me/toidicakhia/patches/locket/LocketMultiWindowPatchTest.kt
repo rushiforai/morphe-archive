@@ -1,14 +1,14 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/locket/LocketMultiWindowPatchTest.kt
 package me.toidicakhia.patches.locket
 
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.*
 import me.toidicakhia.patches.locket.fixes.applyMultiWindowToManifest
 import me.toidicakhia.patches.locket.fixes.isValidMultiWindowOrientation
 import me.toidicakhia.patches.locket.fixes.locketMultiWindowPatch
 import me.toidicakhia.patches.locket.fixes.mergeMultiWindowConfigChanges
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.*
 
 class LocketMultiWindowPatchTest {
 
@@ -32,7 +32,8 @@ class LocketMultiWindowPatchTest {
                         android:configChanges="keyboardHidden|uiMode"/>
                     <activity android:name=".ShareActivity" android:screenOrientation="portrait"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
 
         assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
@@ -45,10 +46,8 @@ class LocketMultiWindowPatchTest {
         assertEquals("portrait", main.getAttribute("android:screenOrientation"))
         assertEquals("", main.getAttribute("android:maxAspectRatio"))
         assertEquals("", main.getAttribute("android:minAspectRatio"))
-        assertEquals(
-            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-            main.getAttribute("android:configChanges"),
-        )
+        assertEquals("keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            main.getAttribute("android:configChanges"))
         // Picture-in-Picture stays untouched: this patch is split-screen/freeform only.
         assertEquals("", main.getAttribute("android:supportsPictureInPicture"))
 
@@ -58,10 +57,8 @@ class LocketMultiWindowPatchTest {
 
         // Re-applying is idempotent: no duplicated configChanges flags.
         assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
-        assertEquals(
-            "keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-            main.getAttribute("android:configChanges"),
-        )
+        assertEquals("keyboardHidden|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            main.getAttribute("android:configChanges"))
     }
 
     @Test
@@ -77,10 +74,8 @@ class LocketMultiWindowPatchTest {
             val main = activities(manifest).single()
             assertEquals(mode, main.getAttribute("android:screenOrientation"))
             assertEquals("true", main.getAttribute("android:resizeableActivity"))
-            assertEquals(
-                "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-                main.getAttribute("android:configChanges"),
-            )
+            assertEquals("screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+                main.getAttribute("android:configChanges"))
         }
     }
 
@@ -99,24 +94,41 @@ class LocketMultiWindowPatchTest {
     }
 
     @Test
-    fun `activity-alias targeting MainActivity is updated too`() {
+    fun `activity-alias targeting MainActivity only gets resizeableActivity and not activity-only attributes`() {
         val manifest = parseXml(
             """<manifest><application>
-                <activity android:name=".OtherActivity"/>
+                <activity android:name="com.locket.app.MainActivity" android:screenOrientation="locked"/>
                 <activity-alias android:name=".MainAlias"
                     android:targetActivity="com.locket.app.MainActivity"
-                    android:screenOrientation="locked"/>
+                    android:screenOrientation="locked"
+                    android:maxAspectRatio="2.4"
+                    android:minAspectRatio="0.5"
+                    android:configChanges="uiMode"/>
             </application></manifest>""",
         )
 
         assertTrue(applyMultiWindowToManifest(manifest, "portrait"))
+        val main = activities(manifest).single()
+        assertEquals("true", main.getAttribute("android:resizeableActivity"))
+        assertEquals("portrait", main.getAttribute("android:screenOrientation"))
+        assertEquals("screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            main.getAttribute("android:configChanges"))
+
         val alias = activities(manifest, "activity-alias").single()
         assertEquals("true", alias.getAttribute("android:resizeableActivity"))
-        assertEquals("portrait", alias.getAttribute("android:screenOrientation"))
-        assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-            alias.getAttribute("android:configChanges"),
+        assertEquals("locked", alias.getAttribute("android:screenOrientation"))
+        assertEquals("2.4", alias.getAttribute("android:maxAspectRatio"))
+        assertEquals("0.5", alias.getAttribute("android:minAspectRatio"))
+        assertEquals("uiMode", alias.getAttribute("android:configChanges"))
+
+        val aliasOnlyManifest = parseXml(
+            """<manifest><application>
+                <activity android:name=".OtherActivity"/>
+                <activity-alias android:name=".MainAlias"
+                    android:targetActivity="com.locket.app.MainActivity"/>
+            </application></manifest>""",
         )
+        assertFalse(applyMultiWindowToManifest(aliasOnlyManifest, "portrait"))
     }
 
     @Test
@@ -132,18 +144,12 @@ class LocketMultiWindowPatchTest {
 
     @Test
     fun `mergeMultiWindowConfigChanges unions flags including density and fontScale and deduplicates`() {
-        assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-            mergeMultiWindowConfigChanges(null),
-        )
-        assertEquals(
-            "screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
-            mergeMultiWindowConfigChanges(""),
-        )
-        assertEquals(
-            "orientation|screenSize|density|smallestScreenSize|screenLayout|fontScale",
-            mergeMultiWindowConfigChanges(" orientation | screenSize | density "),
-        )
+        assertEquals("screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            mergeMultiWindowConfigChanges(null))
+        assertEquals("screenSize|smallestScreenSize|screenLayout|orientation|density|fontScale",
+            mergeMultiWindowConfigChanges(""))
+        assertEquals("orientation|screenSize|density|smallestScreenSize|screenLayout|fontScale",
+            mergeMultiWindowConfigChanges(" orientation | screenSize | density "))
     }
 
     @Test
@@ -156,7 +162,7 @@ class LocketMultiWindowPatchTest {
         )
         @Suppress("UNCHECKED_CAST")
         val option = locketMultiWindowPatch.options["orientationMode"]
-                as app.morphe.patcher.patch.Option<String>
+            as app.morphe.patcher.patch.Option<String>
         assertEquals("portrait", option.default)
         assertEquals(
             mapOf(

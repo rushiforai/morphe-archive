@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-11-23T21:09:56",
-  "description": "## [1.2.0](https://github.com/josselinonduty/morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-23)\n\n### ✨ New Features\n\n* **snapchat:** add one-time modified-app disclaimer ([4d64827](https://github.com/josselinonduty/morphe-patches/commit/4d64827ec58e8238ad51331ffbfbb73be93be597))",
-  "download_url": "https://github.com/josselinonduty/morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-21T00:16:53",
+  "description": "## [1.5.0](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-21)\n\n### ✨ New Features\n\n* **snapchat:** block swiping and targeting removed tabs, resources ([bf0f5b5](https://github.com/josselinonduty/morphe-patches/commit/bf0f5b5dc45a5cc78b147e928e827bad4a452eea))\n* **snapchat:** choose the default tab ([d4c481c](https://github.com/josselinonduty/morphe-patches/commit/d4c481c94e03e279e6c72af0ce0f3903d5f2b31a))\n* **snapchat:** disable cameras and choose the default one ([ca5ac73](https://github.com/josselinonduty/morphe-patches/commit/ca5ac7384094dffa47de2ca78a3dc5e1e2144352))",
+  "download_url": "https://github.com/josselinonduty/morphe-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0",
+  "version": "1.5.0",
   "public_key": "OmxxYdeQIlukOZ4Tnh1iuEXSMzi1goFAA2aOMxgFXhc="
 }

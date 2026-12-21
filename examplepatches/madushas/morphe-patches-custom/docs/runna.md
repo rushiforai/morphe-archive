@@ -1,6 +1,6 @@
 # Runna patches
 
-**App:** Runna (`com.runbuddy.prod`) · targets **8.63.0** and **9.0.0** · APKS split bundle · React Native / Hermes.
+**App:** Runna (`com.runbuddy.prod`) · targets **8.63.0**, **9.0.0** and **9.1.0** · APKS split bundle · React Native / Hermes.
 
 Evidence for this audit: current patch sources plus the 8.63.0 apktool tree at
 `~/dev/sandbox/runna_patch/work/apktool` and decompiled Hermes at
@@ -74,6 +74,125 @@ rewrite; its JS init remains, with the native transport-side telemetry already c
 | Startup trackers | Embrace, Iterable, AppsFlyer, Mixpanel and native Sentry startup are suppressed. | Intercom initialization deliberately remains because Support depends on it. |
 | Manifest/native analytics | Firebase AppMeasurement components and Sentry providers are disabled; official Firebase opt-outs and Facebook automatic-event flag are set. | Facebook initialization remains because removing it caused the logged-in splash hang. Explicit JS event bridges are not covered by these flags alone. |
 | Expo dev surface | Three expo-development-client deep links are removed. | Native dev-menu modules are not removed by this patch. |
+
+## Google Maps API key (9.1.0, 2026-12-20)
+
+Runna reads its Google Maps key from the string resource
+`google_maps_api_key_android` through the manifest meta-data
+`com.google.android.geo.API_KEY`. After Morphe re-signs the APK, the stock key fails
+Google's package + signing-certificate restriction: real GMS (26.49.34) logs
+`Error requesting API token. StatusCode=INVALID_ARGUMENT` and the in-app Maps SDK logs
+`Authorization failure` with the new certificate. The recording screen then shows a
+blank map with the Google watermark.
+
+**What does not fix it:** app-process signature spoofing (`Spoof app signature` /
+`PackageInfo.CREATOR`) changes the certificate printed by the in-app SDK, but GMS
+validates the token out of process and still rejects it. Native `TileOverlay` also does
+not render on an unauthorized Google map (`TileProvider.getTile` is never called).
+MicroG-RE's Mapbox renderer can draw OSM tiles, but the Runna recording camera/location
+did not follow without probe-only workarounds and the whole GMS reroute had FCM/AD-ID
+regressions; it is not a shipping path in this bundle.
+
+**What ships:** `Custom Google Maps API key` (`default = false`, Morphe option
+`apiKey`). Supply your own billing-enabled Google Cloud Maps SDK for Android key,
+restricted to package `com.runbuddy.prod` and the **SHA-1 of the certificate the
+patched build is signed with** (the Morphe key or your own key). The patch validates
+the key format (`AIza...`, 39 chars), refuses missing/duplicate/nested manifest string
+entries and XML DTD/entity/XInclude declarations before editing, never logs or echoes
+the key, and replaces only `google_maps_api_key_android`. Leaving `apiKey` empty keeps
+Runna's original key; there is no environment variable and no placeholder fallback.
+
+The `Provide Original app certificate` / `Fix Firebase` certificate path also now lets
+manual `manualCertSha1`/`manualCertSha256`/`manualCertBase64` values override auto
+extraction (and derives/validates digests from Base64 DER), so apps with rotated
+signing keys like Runna 9.1.0 do not silently use the wrong signer.
+
+## OpenStreetMap base map (no API key) (9.1.0, 2026-12-20)
+
+**What ships:** `OpenStreetMap base map (no API key)` (`com.runbuddy.prod`, `default = false`,
+no options). Enable it in Morphe Manager for a keyless map; it requires internet access for
+the selected tile provider and shows that provider's attribution. It is off by default so
+stock builds and the Google-key path are unchanged unless chosen.
+
+**How it works:**
+
+- Patch anchor: `com.rnmaps.maps.c0.c(rd.c)` (the react-native-maps on-map-ready callback,
+  classes4.dex in Runna 9.1.0). The single injection calls
+  `RunnaOsmMap.onMapReady(host, map)`; a missing/ambiguous anchor fails patch time.
+- `extensions/extension.mpe` ships `app.template.extension.runna.RunnaOsmMap`, a WebView
+  slippy map rendering raster tiles on a canvas with a provider attribution line.
+- The WebView overlay is added inside the Google map container view (`FrameLayout`) above the
+  unauthorized Google surface. Map touches are handled by the overlay: one-finger drag pans,
+  two-finger pinch zooms, double-tap zooms in; a manual drag turns off auto-follow for the
+  current map instance. The overlay owns map gestures because the unauthorized Google map
+  does not process camera gestures on a re-signed build.
+- **Map styles:** the on-map `Map` pill button (top-left) opens a native popup with four
+  keyless styles and persists the choice in `morphe_runna_osm` SharedPreferences (`map_style`):
+  - `Roads (OpenStreetMap)` — `tile.openstreetmap.org` raster roads, attribution
+    `© OpenStreetMap contributors`.
+  - `Satellite (Esri)` — Esri `World_Imagery` (`server.arcgisonline.com`), attribution
+    `Imagery © Esri, Maxar, Earthstar Geographics`.
+  - `Terrain (Esri Topo)` — Esri `World_Topo_Map`, attribution
+    `Tiles © Esri - DeLorme, NAVTEQ, USGS, NPS, OpenStreetMap contributors`.
+  - `Dark (OSM style)` — OpenStreetMap roads tiles drawn through a canvas grayscale/invert
+    filter, attribution `© OpenStreetMap contributors (dark style)`.
+  The style button label updates to `Map` / `Sat` / `Topo` / `Dark`.
+  (OpenTopoMap was evaluated and its tiles did not render on the device; CARTO dark tiles
+  returned an `API KEY REQUIRED` watermark, so neither ships.)
+- **Direction marker:** Android `Location` fixes are converted to a heading in
+  `updateHeading()` — provider bearing/speed when available, otherwise the bearing between
+  consecutive accepted fixes (1.5–200 m moves). The canvas draws a blue navigation arrow
+  rotated to `lastHeading` with a white outline and a translucent accuracy ring sized from
+  the fix accuracy in metres; the initial/unmoving heading is north.
+- **Recenter:** the circular `◎` control below the style button sets `followUser = true` and
+  `userInteracted = false`, resets the camera dedupe keys, centers Runna's native map at the
+  latest fix through `c0.t0(CameraPosition)`, and pushes the same camera immediately to the
+  OSM canvas. Subsequent location fixes follow again.
+- Location comes from Android `LocationManager` (GPS, network, passive). The filter prefers
+  newer, more accurate fixes and never lets a coarser or stale network/fused fix overwrite a
+  GPS/mock fix. Auto-follow centers the map on the current location at zoom 15.5 by calling
+  `c0.t0(CameraPosition)` — the same native camera path Runna's JS uses. Initial location and
+  camera work are posted until after `c0.c` has assigned its `rd.c` wrapper (calling `t0` inside
+  the callback throws a null-pointer; the posted path avoids that). If native camera control
+  ever throws, the overlay falls back to driving its own OSM camera directly.
+- The current map camera is read from `rd.c.i()` (`CameraPosition` fields `a` LatLng and
+  `b`/`c`/`d` zoom/tilt/bearing; `LatLng` fields `a`/`b`) so camera state stays in sync with the
+  OSM renderer; camera changes are also mirrored into the OSM canvas.
+- Runna's live route is a react-native-maps polyline feature child
+  (`com.rnmaps.maps.u`, coordinates list of `LatLng`). The extension reads the feature list via
+  `c0.getFeatureCount()` / `c0.e0(index)`, extracts each polyline's coordinate list, and mirrors
+  it into the OSM canvas as an orange stroke (`window.osmSetRoutes`). This is needed because
+  the native Google polyline is drawn underneath the OSM overlay.
+- Runna's own location event listener receives the forwarded fixes through the react-native-maps
+  inner location callback (`c0$e.a(Location)`), preserving its JS location state.
+
+**Device verification (2026-12-20):** Runna 9.1.0 (APKS container code 2099) patched with the
+default bundle plus this patch, signed with the Morphe key, installed on the test device
+(Android 15, arm64-v8a). With the phone stationary and mock GPS locations changing every
+~1.5–2 s along a predictable London path (`adb shell cmd location providers set-test-provider-location`):
+
+- Pre-run and expanded recording map showed map tiles around the simulated location (not the
+  blank Google watermark map).
+- When started, the run timer/distance advanced (e.g. 0.12–0.18 km, ~3:40–11:30/km over the
+  synthetic route), the map auto-followed the moving arrow, and the orange route polyline grew
+  behind it.
+- The directional arrow pointed north-east along the simulated route and the accuracy ring was
+  visible. A swipe on the map panned the canvas (before/after screenshots differed across the
+  map region); double-tap zoom changed the zoom level; auto-follow stayed off after the manual
+  pan. Tapping the `◎` recenter control re-centered the map on the arrow, and a subsequent
+  simulated GPS fix followed the arrow again.
+- The on-map style menu was opened and all four styles were loaded and inspected on device:
+  Roads (OSM streets), Satellite (Esri imagery), Terrain (Esri `World_Topo_Map`) and Dark
+  (filtered OSM streets), with the button label and attribution updating each time and the
+  route/arrow staying visible; the chosen style persisted across app restart.
+- No `FATAL EXCEPTION` or extension failure logs appeared. The test workout was discarded.
+
+**Boundaries / known gaps:** all styles are online tiles only (no offline cache; respect each
+provider's tile usage policy), Google map layers/traffic/POI overlays and Google markers are
+not mirrored, only the route polyline is mirrored, and the dark style is OSM roads tiles with
+a canvas filter rather than a dedicated dark vector style. Auto-follow resumes when a new map
+view is created or when the `◎` recenter control is tapped. The patch is intentionally opt-in
+(`default = false`) pending wider device verification across Runna versions.
 
 ## Ready additional patch candidates
 
@@ -213,3 +332,104 @@ inconsistent state).
   endpoints while allowing login, plan download and Support traffic.
 - A free-account plan A/B to confirm the narrowed subscription replacements still
   unlock the same weeks without changing restore/subscription-management state.
+
+## 9.1.0 re-anchor (2026-12-18)
+
+VersionCode 2099 (BuildConfig 0x833), targetSdk 36. Full verification:
+
+| Surface | Result |
+|---|---|
+| Native anchors | 39/40 class refs resolve; the only absent name is the 8.63.0-era `Lkj/s;` mentioned in a Fingerprints.kt comment — the live fingerprint uses `LOj/s;`, present |
+| RevenueCat EntitlementInfosMapperKt.map | present, name-stable (premium unlock holds) |
+| expo-fetch premium-rewrite callback | unchanged from 9.0.0: lambda `Lzj/e$c;`, resolver `LOj/s;` |
+| Hermes anchors | lockedV3, FREE_TRIAL_LOCKED, subscriptionStatusV2, ROUTE_PAYWALL_STACK, runna.com/events all present in the bundle |
+| Refer-card hijack | "Refer a friend" + "Each friend you refer" labels present |
+| Tree diff 9.0.0 to 9.1.0 | one Embrace ProjectConfigImpl class, BuildConfig, two tab icons (support to messaging), expo runtime-version string, bundle bytes |
+| Fixture patch | 17 patches applied, 0 failures |
+| Device | launches 0 FATAL; profile card hijacked ("Morphe patches"); Morphe settings opens with all sections (PREMIUM / STARTUP TRACKERS / PRIVACY) |
+
+<!-- FINGERPRINT_HEALTH_GENERATED -->
+## Generated fingerprint health — Runna 8.63.0
+
+Fixture: `Runna 8.63.0` (`com.runbuddy.prod`) — matched against the 71 fingerprints registered by bundle class initialisation (fingerprints built lazily inside patch execute bodies are not enumerable without running each app's patches) on 2026-12-19. Generated by `tools/fingerprint-health --format markdown <fixture>`; rerun after re-anchoring. Historical re-anchor notes above remain version-specific prose.
+
+<details>
+<summary>Totals: 71 fingerprints — 0 matches: 61, 1 match: 8, 2+ matches: 2, renamed-name anchors: 19</summary>
+
+| Fingerprint | Matches | Renamed-name anchor | Anchor kind |
+|---|---:|---|---|
+| `Fingerprint(definingClass=LE4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LF4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LG4/a;, name=c, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LH4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LI4/c;, name=b, returnType=Ljava/util/Map;, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LI4/c;, name=c, returnType=Z, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/ActivityLifecycleCallback;, name=b, returnType=V, parameters=[Landroid/app/Application;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/network/api/CtApi;, name=h, returnType=Ljava/lang/String;, parameters=[Z])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/react/CleverTapRnAPI;, name=a, returnType=V, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/facebook/appevents/AppEventQueue;, name=h, returnType=V, parameters=[Lcom/facebook/appevents/AccessTokenAppIdPair;, Lcom/facebook` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/facebook/internal/FetchedAppSettingsManager;, name=i, returnType=V, parameters=[Landroid/content/Context;, Ljava/lang/String;, Lj` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/application/FirebaseUserUpdater;, name=a, returnType=V, parameters=[Lcom/skillshare/skillshareapi/api/model` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/util/analytics/mixpanel/MixpanelTracker;, name=a, returnType=V, parameters=[Lcom/skillshare/Skillshare/util` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/toyberman/RNSslPinningModule$2;, name=c, returnType=V, parameters=[Lcom/facebook/react/bridge/WritableMap;, Ljava/lang/String;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lio/sentry/android/core/SentryAndroid;, name=b, returnType=V, parameters=[Landroid/content/Context;, Lio/sentry/android/core/AndroidLo` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=a2, returnType=V, parameters=[Z])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=c2, returnType=V, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/CustomCertificatePinner;, name=d, returnType=V, parameters=[[Ljava/security/cert/X509Certificate;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lpa1;, name=a, returnType=V, parameters=[Ljava/lang/String;, Ljava/util/Map;])` | 0 | yes | renamed-name |
+| `ExpoFetchTextResponseFingerprint` | 0 | no | behavioural/other |
+| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[This should never happen., MetadataValueReader, com.google.android.gms])` | 0 | no | strings |
+| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[com.google.android.gms.version, com.google.app.id])` | 0 | no | strings |
+| `Fingerprint(accessFlags=static constructor, parameters=[], custom)` | 0 | no | behavioural/other |
+| `Fingerprint(custom)` | 0 | no | behavioural/other |
+| `Fingerprint(custom) (#2)` | 0 | no | behavioural/other |
+| `Fingerprint(custom) (#3)` | 0 | no | behavioural/other |
+| `Fingerprint(definingClass=Lcom/adobe/marketing/mobile/MobileCore;, name=registerExtensions, returnType=V, parameters=[Ljava/util/List;, Lcom/adobe/marketing/mob` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=initialize, returnType=V, parameters=[Lcom/blueshift/model/Configuration;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=trackAppOpen, returnType=V, parameters=[Z])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/CleverTapAPI;, name=H2, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDebuggedMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDevelopmentSettingsMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;, name=getFingerprintHashForPackage, accessFlags=private, ` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/google/firebase/perf/network/FirebasePerfUrlConnection;, name=instrument, returnType=Ljava/lang/Object;, parameters=[Ljava/lang/O` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/nike/mpe/capability/design/implementation/internal/DefaultDesignManager;, name=useDarkMode, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/singular/sdk/Singular;, name=init, returnType=Z, parameters=[Landroid/content/Context;, Lcom/singular/sdk/SingularConfig;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/VideoMetadata;, name=isLocked, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/user/AppUser;, name=isMember, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/sslpublickeypinning/SslPublicKeyPinningModule;, name=initializeCertificatePinner, returnType=V, parameters=[Lcom/facebook/react/b` | 0 | no | class-name |
+| `Fingerprint(definingClass=Ljd1;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=A1, returnType=V, parameters=[I])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=B1, returnType=V, parameters=[I, Z])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=Z1, returnType=V, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=isSSLPinningBypassed, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=performComprehensiveSecurityCheck, returnType=Z, parameters=[Landroid/content/Con` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=verifyAppSignature, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityValidator;, name=isSecure, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/utils/NativeUtilsModule;, name=verifyInstallerId, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/App;, name=attachBaseContext, returnType=V, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/HomeActivity;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/tweak/TweaksActivity$a;, name=onSharedPreferenceChanged, returnType=V, parameters=[Landroid/content/SharedPreferences;, Ljava` | 0 | no | class-name |
+| `Fingerprint(filters=[StringFilter, StringFilter])` | 0 | no | filters |
+| `Fingerprint(filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(filters=[StringFilter]) (#2)` | 0 | no | filters |
+| `Fingerprint(name=invoke, returnType=Ljava/lang/Object;, parameters=[], strings=[visitPopupDate, visitPopupCount])` | 0 | no | strings |
+| `Fingerprint(returnType=Ljava/lang/String;, parameters=[Ljava/lang/String;, Ljavax/crypto/SecretKey;], filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=Ljava/lang/String;, strings=[securityLevel])` | 0 | no | strings |
+| `Fingerprint(returnType=V, filters=[StringFilter, StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=V, filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=Z, filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(strings=[edef8ba9-79d6-4ace-a3c8-27dcd51d21ed])` | 0 | no | strings |
+| `Fingerprint(custom) (#4)` | 2 | no | behavioural/other |
+| `Fingerprint(returnType=V, parameters=[Landroid/os/Bundle;], custom)` | 21 | no | behavioural/other |
+| `EntitlementInfosMapperFingerprint` | 1 | no | class-name |
+| `ExpoUpdatesEnabledFingerprint` | 1 | no | strings |
+| `Fingerprint(accessFlags=public static, returnType=V, parameters=[L, I], strings=[Google Play Services not available])` | 1 | no | strings |
+| `Fingerprint(accessFlags=public, returnType=V, parameters=[], custom)` | 1 | no | behavioural/other |
+| `Fingerprint(definingClass=Lcom/appsflyer/reactnative/RNAppsFlyerModule;, name=callSdkInternal, returnType=Ljava/lang/String;, parameters=[Lcom/facebook/react/br` | 1 | no | class-name |
+| `Fingerprint(definingClass=Lcom/learnium/RNDeviceInfo/RNDeviceModule;, name=isEmulatorSync, returnType=Z, parameters=[])` | 1 | no | class-name |
+| `Fingerprint(returnType=Ljava/lang/String;, custom)` | 1 | no | behavioural/other |
+| `Fingerprint(returnType=Ljava/net/HttpURLConnection;, parameters=[Ljava/net/URL;, Ljava/lang/String;], strings=[X-Android-Cert, Firebase Installations Service is` | 1 | no | strings |
+
+Totals: 71 fingerprints — 0 matches: 61, 1 match: 8, 2+ matches: 2, renamed-name anchors: 19
+
+</details>

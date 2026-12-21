@@ -1,0 +1,1 @@
+import java.util.*;public class qxk {public final String id,url;public final Map<String,String> title;public qxk(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static qxk a(qxk old,Map<String,String> title){return new qxk(old.id,old.url,title);}}

@@ -9,11 +9,12 @@ To add the source manually, use `https://github.com/V4n1X/morphe-patches` under 
 ## Available patches
 
 <!-- PATCHES_START -->
-**Bundle:** [v1.7.2](https://github.com/V4n1X/morphe-patches/releases/tag/v1.7.2) · 13 patches
+**Bundle:** [v1.8.1](https://github.com/V4n1X/morphe-patches/releases/tag/v1.8.1) · 15 patches
 
 | App | Supported versions | Patches |
 | --- | --- | --- |
 | **ABRP** | 🧪 `8.0.3` | Allow custom Android Auto hosts<br>Developer role selector<br>Disable analytics collection<br>Disable expo-updates<br>Force dark theme<br>Unlock Premium |
+| **Chargeprice** | `4.5.1`<br>`4.5.2` | Disable analytics and Crashlytics<br>Unlock Premium features |
 | **Native Camera** | `1.4.8` | Unlock Native Camera Pro |
 | **Parcello** | 🧪 `2.2.20` | Disable ads |
 | **SoundCloud** | `2026.11.02-release`<br>`2026.08.26-release`<br>🧪 `2026.09.23-release`<br>`2026.11.20-release` | AMOLED dark theme<br>Disable analytics<br>Disable consent popup<br>Enable SoundCloud Go<br>Material You dynamic theme |

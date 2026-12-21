@@ -32,7 +32,14 @@ public final class ChoiceSetting extends Setting {
     /** The stored value that counts as off for "N on"; the default unless set. */
     private Integer off;
 
+    /** The choice stored as {@code stored}, with its key and default. */
+    public ChoiceSetting(Settings.StoredInt stored, String title, String summary, String[] labels) {
+        this(stored.key, title, summary, labels, stored.defaultValue, stored::get, stored::set);
+    }
+
     /**
+     * For a choice {@link Settings} keeps another way, e.g. as a switch.
+     *
      * @param defaultValue the stored value {@link Settings} falls back to for {@code key}
      */
     public ChoiceSetting(String key, String title, String summary, String[] labels, int defaultValue, Getter getter,

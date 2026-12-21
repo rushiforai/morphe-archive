@@ -6,26 +6,27 @@ package app.morphe.patches.facebook.stories.rings
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.profile.bloksNodeFactsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -128,10 +129,10 @@ val hideStoryRingsPatch = patch(
         "comments and on profiles, one for each. All start off. Turn them on in Hushfacebook settings > Stories.",
 ) {
     category("Stories")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyRings")
         hideStoryRings()
         enableStatus("storyRings")
@@ -175,7 +176,7 @@ internal fun isRingEnum(classDef: ClassDef): Boolean =
         classDef.methods.any { method -> method.name == "<clinit>" && RING_NAMES.all { holdsString(method, it) } }
 
 /** The types of the classes whose [where] (`<init>` or `<clinit>`) loads [name]. */
-private fun BytecodePatchContext.componentTypes(name: String, where: String): Set<String> =
+private fun componentTypes(name: String, where: String): Set<String> =
     classDefByStrings(name, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
         .filter { classDef -> classDef.methods.any { it.name == where && holdsString(it, name) } }
@@ -184,7 +185,7 @@ private fun BytecodePatchContext.componentTypes(name: String, where: String): Se
         .ifEmpty { refuse("no class names itself $name") }
 
 /** The check of the one feed header decorator building one of [components]. */
-private fun BytecodePatchContext.decoratorCheck(components: Set<String>, what: String): Method {
+private fun decoratorCheck(components: Set<String>, what: String): Method {
     val found = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = components) { classDef ->
         if (isDecoratorOf(classDef, components) && found.none { it.type == classDef.type }) found += classDef
@@ -194,7 +195,7 @@ private fun BytecodePatchContext.decoratorCheck(components: Set<String>, what: S
 }
 
 /** The two statics the feed asks about a header picture's ring: the story one, then the LIVE one. */
-internal fun BytecodePatchContext.feedRingChecks(): List<MethodReference> {
+internal fun feedRingChecks(): List<MethodReference> {
     val storyCheck = decoratorCheck(componentTypes(STORY_RING_COMPONENT, "<init>"), "story ring")
     val liveCheck = decoratorCheck(componentTypes(LIVE_RING_COMPONENT, "<clinit>"), "LIVE ring")
     val story = actorChecksCalled(storyCheck).filter { it.parameterNames() == listOf(GRAPHQL_ACTOR, "Z", "Z") }
@@ -206,7 +207,7 @@ internal fun BytecodePatchContext.feedRingChecks(): List<MethodReference> {
 }
 
 /** The ring kind enum: the one argument of the profile photo's constructor that is it. */
-internal fun BytecodePatchContext.ringEnum(): String {
+internal fun ringEnum(): String {
     val photo = classDefByOrNull(PROFILE_PHOTO) ?: refuse("$PROFILE_PHOTO isn't in this build")
     val constructor = photo.methods.singleOrNull { it.name == "<init>" } ?: refuse("$PROFILE_PHOTO has more than one constructor")
     val found = constructor.parameterNames().filter { type -> classDefByOrNull(type)?.let(::isRingEnum) == true }
@@ -219,7 +220,7 @@ internal fun BytecodePatchContext.ringEnum(): String {
  * argument after the ring kind (LX/0Cvl;-><init>(LX/02lb;LX/054y;Function0)), and Facebook itself
  * builds the no-ring state with every argument null, so any further arguments must be objects too.
  */
-private fun BytecodePatchContext.ringStateConstructor(type: String, ring: String): Method? {
+private fun ringStateConstructor(type: String, ring: String): Method? {
     val classDef = classDefByOrNull(type) ?: return null
     val constructor = classDef.methods.singleOrNull { it.name == "<init>" } ?: return null
     val parameters = constructor.parameterNames()
@@ -247,7 +248,7 @@ private fun buildsReturnType(method: Method): Boolean = method.code().any { inst
  * answers a ring state too but only looks one up, calling the helper (LX/02MD;->A0M) or reading a
  * static, so a helper must build the state it answers.
  */
-internal fun BytecodePatchContext.commentRingState(ring: String): Pair<Method, Method> {
+internal fun commentRingState(ring: String): Pair<Method, Method> {
     val holders = classDefByStrings(STORY_RING_PLUGIN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     fun isHelper(method: Method) = AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
@@ -276,7 +277,7 @@ internal fun BytecodePatchContext.commentRingState(ring: String): Pair<Method, M
 }
 
 /** The renders that test for a profile ring, by the tags they give the picture. */
-internal fun BytecodePatchContext.profileRingRenders(): List<Pair<ClassDef, Method>> =
+internal fun profileRingRenders(): List<Pair<ClassDef, Method>> =
     classDefByStrings(PROFILE_RING_TAGS.last(), StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef ->
@@ -343,8 +344,54 @@ internal fun ringStateRead(render: Method, ring: String, classOf: (String) -> Cl
     return reads.singleOrNull()
 }
 
+private const val ACCESSIBILITY = "on_accessibility_focus_change is never called on a text component; put the accessibility extension on a container around the text instead"
+private const val DESCRIBE = "Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V"
+private const val BIND_PICTURE = "$STORY_RINGS->bindPicture(Landroid/view/View;Ljava/lang/Object;)V"
+private const val UNBIND_PICTURE = "$STORY_RINGS->unbindPicture(Landroid/view/View;)V"
+
+/**
+ * The Bloks accessibility binder hands the photo host and its component to the extension after
+ * binding the description. Both parameter registers are reused before that call on 589 and 590.
+ * The component's local copy survives it, in a different register on the Android 9 builds.
+ * Unbinding the description gives the next item the original border.
+ */
+private fun bindBloksPictures() {
+    val binder = classDefByStrings(ACCESSIBILITY, StringComparisonType.EQUALS).singleOrNull()
+        ?: refuse("missing Bloks accessibility binder")
+    val methods = binder.methods.filter {
+        val args = it.parameterNames()
+        it.returnType == "V" && args.size == 4 && args[1] == args[2] && args.last() == "Ljava/lang/Object;" &&
+            it.code().count { ins -> (ins as? ReferenceInstruction)?.reference?.toString() == DESCRIBE } == 1
+    }
+    val bind = methods.singleOrNull { holdsString(it, ACCESSIBILITY) }
+        ?: refuse("expected one Bloks description binder")
+    val unbind = methods.singleOrNull { it != bind && it.parameterNames() == bind.parameterNames() }
+        ?: refuse("expected one Bloks description unbinder")
+    val owner = mutableClassDefBy(binder.type)
+    for (method in listOf(bind, unbind)) {
+        val code = method.code()
+        val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == DESCRIBE }
+        val view = (code[at] as FiveRegisterInstruction).registerC
+        val mutable = owner.findMutableMethodOf(method)
+        if (method == unbind) {
+            mutable.addInstructionsAtControlFlowLabel(at, "invoke-static { v$view }, $UNBIND_PICTURE")
+            continue
+        }
+        val parameter = method.parameterRegisterNumber(2)
+        val copy = code.take(10).indexOfFirst {
+            it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == parameter
+        }
+        if (copy !in 0 until at) refuse("missing Bloks component copy")
+        val model = (code[copy] as TwoRegisterInstruction).registerA
+        if (model > 15 || (copy + 1 until at).any {
+                code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == model
+            }) refuse("Bloks component local reused before the description")
+        mutable.addInstructions(at + 1, "invoke-static { v$view, v$model }, $BIND_PICTURE")
+    }
+}
+
 /** Finds everything first, so a build without one of the parts refuses before any code changes. */
-internal fun BytecodePatchContext.hideStoryRings() {
+internal fun hideStoryRings() {
     val feedChecks = feedRingChecks()
     val ring = ringEnum()
     val (helper, ringState) = commentRingState(ring)
@@ -371,6 +418,8 @@ internal fun BytecodePatchContext.hideStoryRings() {
             "result's ring grays only by the id it keeps of its own")
     }
 
+    bindBloksPictures()
+
     for (check in feedChecks) {
         val method = mutableClassDefBy(check.definingClass).methods.singleOrNull {
             it.name == check.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
@@ -383,7 +432,7 @@ internal fun BytecodePatchContext.hideStoryRings() {
     mutableHelper.requireLocals(STORY_RINGS_PATCH, 2)
     // The state with no ring: null for every argument, as Facebook builds it (one per argument, 3 on 587).
     val nulls = List(ringState.parameterTypes.size) { "v0" }.joinToString(", ")
-    mutableHelper.addInstructionsWithLabels(
+    mutableHelper.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_COMMENT_RING

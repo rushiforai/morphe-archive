@@ -459,6 +459,8 @@ fun applyPatches(
     onPatchedApk: (File) -> Unit = {},
     // Patch name to (option key to value), set before the patches run (every other option keeps its default).
     options: Map<String, Map<String, Any?>> = emptyMap(),
+    // False for a run of resource-only patches, which emits no dex.
+    expectDex: Boolean = true,
 ): List<ClassDef> {
     val target = allPatches.filter { patch ->
         patch.name in patchNames &&
@@ -510,7 +512,7 @@ fun applyPatches(
             assertNull(r.exception, "patch '${r.patch.name}' failed: $causes")
         }
         val result = patcher.get()
-        assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
+        if (expectDex) assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
         val output = result.resources.resourcesApk
             ?: workDir.resolve("patched-unsigned.apk").also { copy ->
                 Files.copy(apk.toPath(), copy.toPath(), StandardCopyOption.REPLACE_EXISTING)

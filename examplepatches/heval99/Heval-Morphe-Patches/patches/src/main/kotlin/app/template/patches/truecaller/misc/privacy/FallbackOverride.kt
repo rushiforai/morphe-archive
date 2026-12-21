@@ -3,7 +3,7 @@ package app.template.patches.truecaller.misc.privacy
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -54,7 +54,7 @@ internal fun MutableMethod.overrideFallback(call: Int, what: String, override: (
                     if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
                 val locals = implementation!!.registerCount - parameterRegisters
                 val exclude = (callRegisters + listOfNotNull(result)).distinct().toIntArray()
-                val scratch = runCatching { findFreeRegister(call, *exclude) }.getOrNull()
+                val scratch = runCatching { findFreeRegisterChecked(call, *exclude) }.getOrNull()
                 if (scratch == null || scratch !in 0 until locals || scratch in exclude) {
                     throw PatchException("$what: v$fallback is not a literal and no local is free to keep it")
                 }

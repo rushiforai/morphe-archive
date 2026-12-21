@@ -3,6 +3,9 @@ package app.template.patches.smartlauncher.misc.promotions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SMARTLAUNCHER
+import app.template.patches.smartlauncher.misc.SettingsRegistryFingerprint
+import app.template.patches.smartlauncher.misc.replaceConstantArgument
+import app.template.patches.smartlauncher.misc.settingConstructor
 import app.template.patches.smartlauncher.misc.signature.spoofSignaturePatch
 import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.iface.Method
@@ -22,6 +25,9 @@ internal val PROMOTION_PROPERTIES = mapOf(
     // The reader skips parsing when the schedule is empty (it clears its list first).
     "periodicPromoSchedule" to STRING,
 )
+
+/** Settings that stop the news feed's Beaky News banner and tip once true (stock: false until dismissed). */
+internal val BEAKY_DISMISSED_KEYS = listOf("feedRssBeakyNewsBannerDismissed", "feedRssBeakyNewsTipDismissed")
 
 private val LABEL = Regex(""", (\w+)=(null)?""")
 private val PREFIX = Regex("""\((\w+)=""")
@@ -64,7 +70,9 @@ internal fun configParameterRegisters(toString: Method, constructor: Method): Ma
  * The config object carries the promotion switches from the default and the fetched config
  * alike, built by its single constructor. At the start of that constructor the rating prompt,
  * scheduled and seasonal promos, survey tip and Pro banner parameters are overwritten with
- * false, and the periodic promo schedule with an empty string.
+ * false, and the periodic promo schedule with an empty string. The news feed's banner and tip for
+ * the developer's Beaky News app show until they are dismissed once; their "dismissed" settings
+ * start out true instead of false.
  */
 @Suppress("unused")
 val hidePromotionsPatch = bytecodePatch(
@@ -92,5 +100,12 @@ val hidePromotionsPatch = bytecodePatch(
         }
 
         constructor.addInstructionsChecked(0, code.joinToString("\n"))
+
+        // The Beaky News banner and tip in the news feed: "dismissed" from the start.
+        val registry = SettingsRegistryFingerprint.method
+        BEAKY_DISMISSED_KEYS.forEach { key ->
+            val setting = registry.settingConstructor(key, "Z", "Hide promotions")
+            registry.replaceConstantArgument(setting, argument = 2, expected = 0, replacement = 1, what = "Hide promotions")
+        }
     }
 }

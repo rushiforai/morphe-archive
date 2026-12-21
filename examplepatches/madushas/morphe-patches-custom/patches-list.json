@@ -1,63 +1,7 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
-    {
-      "name": "AMOLED dark theme",
-      "description": "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED screens — saves battery and looks cleaner at night. The dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is untouched.",
-      "default": true,
-      "category": "Theme",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "486.11",
-              "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
     {
       "name": "AMOLED dark theme",
       "description": "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED screens — saves battery and looks cleaner at night. The dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is untouched.",
@@ -104,6 +48,18 @@
                 "ARMEABI_V7A": 12400619,
                 "X86_64": 12400619,
                 "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,
@@ -136,6 +92,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -251,6 +219,16 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "20.5",
+              "versionCodes": {
+                "ARM64_V8A": 205,
+                "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -279,6 +257,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -383,6 +373,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -391,8 +393,8 @@
     },
     {
       "name": "Custom API response rewrites",
-      "description": "Rewrites fields in the API responses the app receives (plan locks, subscription state, catalogue flags) using `from|to` pairs supplied at patch time in the RUNNA_RESPONSE_REWRITES environment variable. Unset → the patch does nothing.",
-      "default": true,
+      "description": "Rewrites fields in the API responses the app receives (plan locks, subscription state, catalogue flags) using `from|to` pairs supplied in the runnaResponseRewrites option.",
+      "default": false,
       "category": "Customisation",
       "compatiblePackages": [
         {
@@ -427,11 +429,99 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "runnaResponseRewrites",
+          "title": "API response rewrites",
+          "description": "Semicolon-separated `from|to` pairs applied to every Expo fetch text response body. Empty = patch cannot be applied.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom Google Maps API key",
+      "description": "Replaces Runna's Google Maps API key with your own billing-enabled Google Cloud Maps SDK for Android key, restricted to package com.runbuddy.prod and the SHA-1 of the signing certificate this patched build uses. Without a matching key the map shows only the Google watermark after re-signing because the stock key is tied to Runna's certificate. Enter the key in the apiKey option; leave it empty to keep Runna's original key. Off by default.",
+      "default": false,
+      "category": "Fixes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "apiKey",
+          "title": "Google Maps API key",
+          "description": "Optional billing-enabled Google Maps SDK for Android key for this re-signed Runna build. Leave empty to keep Runna's original key. Create it in your own Google Cloud project and restrict it to package com.runbuddy.prod plus the signing certificate's SHA-1; do not use the stock key or another app's key.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Custom app name",
@@ -471,68 +561,14 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "runnaAppName",
-          "title": "Custom launcher name",
-          "description": "The app name shown in the launcher and app drawer. Empty = keep \"Runna\".",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Custom app name",
-      "description": "Renames the Strava app on your home screen (Settings > Apps) to the value of the stravaAppName option. Leave the option empty to keep the original name.",
-      "default": false,
-      "category": "Theme",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             },
             {
-              "version": "486.11",
+              "version": "9.1.0",
               "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -543,9 +579,9 @@
       ],
       "options": [
         {
-          "key": "stravaAppName",
+          "key": "runnaAppName",
           "title": "Custom launcher name",
-          "description": "The app name shown in the launcher and app drawer. Empty = keep \"Strava\".",
+          "description": "The app name shown in the launcher and app drawer. Empty = keep \"Runna\".",
           "required": false,
           "type": "kotlin.String",
           "default": "",
@@ -603,6 +639,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -621,8 +669,8 @@
     },
     {
       "name": "Custom share-screen overlays",
-      "description": "Swaps the share-screen SVG overlays (gradient, Parkrun gradient, Running Day logo) for custom artwork. The files are picked at patch time with the RUNNA_SHARE_GRADIENT / RUNNA_SHARE_PARKRUN / RUNNA_SHARE_LOGO / RUNNA_SHARE_LOGO_MONO environment variables; unset variables keep the stock overlay, so the patch does nothing on its own.",
-      "default": true,
+      "description": "Swaps the share-screen SVG overlays (gradient, Parkrun gradient, Running Day logo) for custom artwork. Set any of the shareGradient / shareParkrun / shareLogo / shareLogoMono options to a local file path; unset options keep the stock overlay.",
+      "default": false,
       "category": "Customisation",
       "compatiblePackages": [
         {
@@ -657,16 +705,65 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "shareGradient",
+          "title": "Gradient overlay file",
+          "description": "Local path to a .skiasvg replacing the share-screen gradient.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "shareParkrun",
+          "title": "Parkrun gradient overlay file",
+          "description": "Local path to a .skiasvg replacing the Parkrun gradient.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "shareLogo",
+          "title": "Running Day logo file",
+          "description": "Local path to a .skiasvg replacing the Global Running Day logo.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "shareLogoMono",
+          "title": "Monochrome Running Day logo file",
+          "description": "Local path to a .skiasvg replacing the monochrome Global Running Day logo.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Custom string overrides",
-      "description": "Swaps hardcoded strings in the Hermes bundle using a list of same-length replacements (`from|to` per line), read from the file named by the RUNNA_STRING_OVERRIDES environment variable. Unset → the patch does nothing.",
-      "default": true,
+      "description": "Swaps hardcoded strings in the Hermes bundle using a list of same-length replacements (`from|to` per line) supplied in the runnaStringOverrides option.",
+      "default": false,
       "category": "Customisation",
       "compatiblePackages": [
         {
@@ -701,11 +798,33 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "runnaStringOverrides",
+          "title": "String overrides",
+          "description": "One `from|to` same-length replacement per line; lines starting with # are comments. Empty = patch cannot be applied.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Data viewer capture",
@@ -835,42 +954,44 @@
       "options": []
     },
     {
-      "name": "Debug: log premium hooks (alpha)",
-      "description": "ALPHA ONLY — log markers for the premium entitlement spoof and the plan-response rewrite gate (tag MorpheRunna). Use to triage freezes and verify the gate scopes correctly. Remove before any release build.",
-      "default": false,
-      "category": "Debug",
+      "name": "Disable App Check",
+      "description": "Forces Hutch's own JS DISABLE_APP_CHECK kill switch on at both the startup verifyAppCheck gate and the API getAppCheckHeaders path, so the \"We couldn't verify this app\" blocking screen never appears on a re-signed install. Avoids Play Integrity attestation entirely.",
+      "default": true,
+      "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.runbuddy.prod",
-          "name": "Runna",
+          "packageName": "com.omobio.etisalatone",
+          "name": "Hutch",
           "description": null,
           "apkFileType": "APKS",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
+          "appIconColor": "#EE1C25",
+          "signatures": [
+            "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "8.63.0",
+              "version": "5.0.0",
               "versionCodes": {
-                "ARM64_V8A": 2090,
-                "ARMEABI_V7A": 2090,
-                "X86_64": 2090,
-                "X86": 2090
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             },
             {
-              "version": "9.0.0",
+              "version": "4.4.1",
               "versionCodes": {
-                "ARM64_V8A": 2098,
-                "ARMEABI_V7A": 2098,
-                "X86_64": 2098,
-                "X86": 2098
+                "ARM64_V8A": 400426001,
+                "ARMEABI_V7A": 400426001,
+                "X86_64": 400426001,
+                "X86": 400426001
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -1296,6 +1417,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1340,6 +1473,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1380,6 +1525,18 @@
                 "ARMEABI_V7A": 2098,
                 "X86_64": 2098,
                 "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1555,6 +1712,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1571,7 +1740,7 @@
     },
     {
       "name": "Disable SSL pinning",
-      "description": "Unpins the react-native-ssl-pinning OkHttp client so HTTPS traffic can be intercepted, and trusts user-installed CAs (targetSdk 35). Normal TLS validation stays intact.",
+      "description": "Unpins the react-native-ssl-public-key-pinning OkHttp client so HTTPS traffic can be intercepted, drops the app's own certificate pin-set and trusts user-installed CAs (targetSdk 36). Normal TLS validation stays intact.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1579,13 +1748,25 @@
           "packageName": "com.omobio.etisalatone",
           "name": "Hutch",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#EE1C25",
           "signatures": [
             "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "4.4.1",
               "versionCodes": {
@@ -1768,6 +1949,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -1792,13 +1985,25 @@
           "packageName": "com.omobio.etisalatone",
           "name": "Hutch",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#EE1C25",
           "signatures": [
             "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "4.4.1",
               "versionCodes": {
@@ -1981,6 +2186,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2065,9 +2282,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -2123,13 +2339,25 @@
           "packageName": "com.omobio.etisalatone",
           "name": "Hutch",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#EE1C25",
           "signatures": [
             "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "4.4.1",
               "versionCodes": {
@@ -2214,6 +2442,16 @@
               "version": "17.3",
               "versionCodes": {
                 "ARM64_V8A": 173
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.5",
+              "versionCodes": {
+                "ARM64_V8A": 205,
+                "ARMEABI_V7A": 205
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2383,9 +2621,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -2419,6 +2656,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2563,9 +2812,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -2609,9 +2857,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -2657,6 +2904,18 @@
                 "ARMEABI_V7A": 2098,
                 "X86_64": 2098,
                 "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2717,58 +2976,14 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Extra settings screen",
-      "description": "Adds a dedicated 'Extra Settings' menu at the top of the app Settings to toggle patch features on or off — theme mode switching, patch toggles and patch info. Accent color is a build-time option.",
-      "default": true,
-      "category": "Interface",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             },
             {
-              "version": "486.11",
+              "version": "494.14",
               "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2777,45 +2992,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "stravaAccent",
-          "title": "Accent color",
-          "description": "Replaces the Strava orange brand color family app-wide.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "Strava orange",
-          "values": {
-            "Strava orange": "Strava orange",
-            "Material You (Android 12+)": "Material You (Android 12+)",
-            "Blue": "Blue",
-            "Green": "Green",
-            "Purple": "Purple",
-            "Pink": "Pink",
-            "Teal": "Teal",
-            "Red": "Red",
-            "Mono": "Mono"
-          }
-        },
-        {
-          "key": "suConsoleExport",
-          "title": "Export SuperUser debug console",
-          "description": "Exports Strava's hidden SuperUserToolsActivity for adb access (feature-switch console, modular-UI tools, network settings). DEBUG-ONLY: any on-device app could then launch it. Off by default.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "unlockShareOverlays",
-          "title": "Unlock share overlay designs",
-          "description": "Removes the subscriber lock from the sticker/share overlay carousel (all client-rendered designs become selectable).",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Extract native libraries (emulator support)",
@@ -2855,6 +3032,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -2911,58 +3100,14 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Extract native libraries (emulator support)",
-      "description": "Flips android:extractNativeLibs to true so the ARM-only libraries are unpacked to disk. Required to run Strava on x86_64 emulators with ARM translation (otherwise it dies at startup with 'couldn't find DSO to load'). On real devices it only costs disk space.",
-      "default": false,
-      "category": "Misc",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             },
             {
-              "version": "486.11",
+              "version": "494.14",
               "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3023,6 +3168,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3079,6 +3236,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3119,6 +3288,18 @@
                 "ARMEABI_V7A": 2098,
                 "X86_64": 2098,
                 "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3290,6 +3471,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3364,6 +3557,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3716,6 +3921,16 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "20.5",
+              "versionCodes": {
+                "ARM64_V8A": 205,
+                "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -3744,6 +3959,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3804,6 +4031,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -3853,6 +4092,185 @@
           }
         }
       ]
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.glassdoor.app",
+          "name": "Glassdoor",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0CAA41",
+          "signatures": [
+            "417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "13.15.1",
+              "versionCodes": {
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.omobio.etisalatone",
+          "name": "Hutch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#EE1C25",
+          "signatures": [
+            "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 400426001,
+                "ARMEABI_V7A": 400426001,
+                "X86_64": 400426001,
+                "X86": 400426001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "jooble.org",
+          "name": "Jooble",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00A0DC",
+          "signatures": [
+            "b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "1.47.0",
+              "versionCodes": {
+                "ARM64_V8A": 247611,
+                "ARMEABI_V7A": 247611,
+                "X86_64": 247611,
+                "X86": 247611
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.pryshedko.mtisland",
+          "name": "Material Capsule",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6750A4",
+          "signatures": [
+            "63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.3",
+              "versionCodes": {
+                "ARM64_V8A": 173
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "20.5",
+              "versionCodes": {
+                "ARM64_V8A": 205,
+                "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Morphe settings",
@@ -3983,6 +4401,85 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.nike.plusgps",
+          "name": "Nike Run Club",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#111111",
+          "signatures": [
+            "25512576dacc619bd925d1ea05a3e140311d31b0b853183abe1d9da8fd3f240f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.80.0",
+              "versionCodes": {
+                "ARM64_V8A": 1717895889,
+                "ARMEABI_V7A": 1717895889,
+                "X86_64": 1717895889,
+                "X86": 1717895889
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "4.80.1",
+              "versionCodes": {
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
+                "X86": 1717921629
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.pluralsight",
+          "name": "Pluralsight",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F05A28",
+          "signatures": [
+            "8f7fc4fb327d54d6669dad0715f792fded4d353ffc6055b9750524b76ae31bcf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.11.05",
+              "versionCodes": {
+                "ARM64_V8A": 903935,
+                "ARMEABI_V7A": 903935,
+                "X86_64": 903935,
+                "X86": 903935
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native Morphe settings entry (own launcher icon) with runtime privacy switches, recovery, backup/restore and diagnostics. Static compatibility changes remain built in.",
       "default": true,
       "category": "Settings",
@@ -4018,6 +4515,120 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.piyush.island",
+          "name": "Shima+ Dynamic Island",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#000000",
+          "signatures": [
+            "eebb863d29141f9157d3c50b47d05d1eb8a734d0c46781b9e3d015b71b751d1d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 9,
+                "ARMEABI_V7A": 9,
+                "X86_64": 9,
+                "X86": 9
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.skillshare.Skillshare",
+          "name": "Skillshare",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00C06F",
+          "signatures": [
+            "da27959206fe1efefc8cbeb8922f6ff3a88f615135e663afef9fdfd82b83aaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.4.81",
+              "versionCodes": {
+                "ARM64_V8A": 7706,
+                "ARMEABI_V7A": 7706,
+                "X86_64": 7706,
+                "X86": 7706
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.thina.welovedeals",
+          "name": "We Love Deals",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#E4002B",
+          "signatures": [
+            "eb7eaf29abbe462c70dddc9e6ddead80a9ee53fbbbb32a0e02bd4c7c2836953a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 87,
+                "ARMEABI_V7A": 87,
+                "X86_64": 87,
+                "X86": 87
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -4075,6 +4686,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4119,6 +4742,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4157,9 +4792,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -4193,6 +4827,74 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "OpenStreetMap base map (no API key)",
+      "description": "Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. Off by default; requires internet access for map tiles.",
+      "default": false,
+      "category": "Fixes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4237,6 +4939,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4265,6 +4979,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4410,6 +5136,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4585,6 +5323,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4647,13 +5397,25 @@
           "packageName": "com.omobio.etisalatone",
           "name": "Hutch",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#EE1C25",
           "signatures": [
             "76700e2a20bf441efba368d36e1cfc186c2ef30053e1c5ecb3fec6e32233459d"
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 400520001,
+                "ARMEABI_V7A": 400520001,
+                "X86_64": 400520001,
+                "X86": 400520001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "4.4.1",
               "versionCodes": {
@@ -4742,6 +5504,16 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "20.5",
+              "versionCodes": {
+                "ARM64_V8A": 205,
+                "ARMEABI_V7A": 205
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -4780,9 +5552,8 @@
             {
               "version": "4.80.1",
               "versionCodes": {
-                "ARM64_V8A": 1717921629,
-                "ARMEABI_V7A": 1717921629,
-                "X86_64": 1717921629,
+                "ARM64_V8A": 1717921625,
+                "ARMEABI_V7A": 1717921628,
                 "X86": 1717921629
               },
               "isExperimental": false,
@@ -4816,6 +5587,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4966,6 +5749,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5075,62 +5870,6 @@
       "name": "Remove telemetry",
       "description": "Blocks hidden background tracking: strips Sentry, Embrace, Facebook and Snowplow analytics, disables Firebase analytics, empties the advertising ID and suppresses the local analytics-event cache — better privacy and less background data. Push notifications keep working; the first-party Strava network sender remains active.",
       "default": true,
-      "category": "Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "486.11",
-              "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove telemetry",
-      "description": "Blocks hidden background tracking: strips Sentry, Embrace, Facebook and Snowplow analytics, disables Firebase analytics, empties the advertising ID and suppresses the local analytics-event cache — better privacy and less background data. Push notifications keep working; the first-party Strava network sender remains active.",
-      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -5173,6 +5912,18 @@
                 "ARMEABI_V7A": 12400619,
                 "X86_64": 12400619,
                 "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5312,62 +6063,6 @@
     },
     {
       "name": "Remove upsells & promos",
-      "description": "Hides subscription banners, upgrade pop-ups, promo cards and feed clutter. Covers Strava's server-driven modular promos (matched by shape so new server types stay covered), the subscription bottom-sheet upsells and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped.",
-      "default": true,
-      "category": "Interface",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "486.11",
-              "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove upsells & promos",
       "description": "Hides subscription banners, upgrade pop-ups, promo cards and feed clutter. Covers Strava's server-driven modular promos (matched by shape so new server types stay covered), the subscription bottom-sheet upsells and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Morphe Settings; the Settings Subscriptions section is stripped.",
       "default": true,
       "category": null,
@@ -5416,6 +6111,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5456,6 +6163,18 @@
                 "ARMEABI_V7A": 2098,
                 "X86_64": 2098,
                 "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5631,6 +6350,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5687,6 +6418,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5719,6 +6462,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -5747,6 +6502,18 @@
                 "ARMEABI_V7A": 2709,
                 "X86_64": 2709,
                 "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.143.0",
+              "versionCodes": {
+                "ARM64_V8A": 2785,
+                "ARMEABI_V7A": 2785,
+                "X86_64": 2785,
+                "X86": 2785
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6001,6 +6768,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -6045,58 +6824,14 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock Premium",
-      "description": "Unlocks paid Strava Subscriber features — training analysis, advanced stats and the subscriber surfaces — by spoofing the PAID subscription state with a far-future expiry. Also re-enables password login after OTP.",
-      "default": true,
-      "category": "Premium",
-      "compatiblePackages": [
-        {
-          "packageName": "com.strava",
-          "name": "Strava",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#FC4C02",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "486.9",
-              "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193,
-                "X86_64": 12400193,
-                "X86": 12400193
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             },
             {
-              "version": "486.11",
+              "version": "9.1.0",
               "versionCodes": {
-                "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195,
-                "X86_64": 12400195,
-                "X86": 12400195
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "490.15",
-              "versionCodes": {
-                "ARM64_V8A": 12400619,
-                "ARMEABI_V7A": 12400619,
-                "X86_64": 12400619,
-                "X86": 12400619
+                "ARM64_V8A": 2099,
+                "ARMEABI_V7A": 2099,
+                "X86_64": 2099,
+                "X86": 2099
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6153,6 +6888,18 @@
                 "ARMEABI_V7A": 12400619,
                 "X86_64": 12400619,
                 "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "494.14",
+              "versionCodes": {
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,

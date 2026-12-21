@@ -11,8 +11,37 @@ internal object HistoryClearFingerprint : Fingerprint(
     strings = listOf("news_returned_post_ids_v1"),
     filters = listOf(
         methodCall(definingClass = "Ljava/util/AbstractCollection;", name = "clear"),
+        fieldAccess(type = "Lcom/reddit/session/Session;"),
         methodCall(definingClass = "Lcom/reddit/session/Session;", name = "isIncognito"),
     ),
+)
+
+internal object HistoryReadFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/feeds/impl/data/RedditRecentPostHistory\$recordViews\$1;",
+    name = "invokeSuspend",
+    filters = listOf(
+        fieldAccess(type = "Ljava/util/LinkedHashSet;"),
+        methodCall(definingClass = "Lkotlin/collections/CollectionsKt;", returnType = "Ljava/util/List;"),
+        fieldAccess(type = "Lcom/reddit/session/Session;"),
+        methodCall(definingClass = "Lcom/reddit/session/Session;", name = "isIncognito"),
+    ),
+)
+
+internal object RecentIdsFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/feeds/impl/data/RedditRecentPostHistory\$getIds\$2;",
+    name = "invokeSuspend",
+    filters = listOf(
+        fieldAccess(type = "Ljava/util/LinkedHashSet;"),
+        methodCall(definingClass = "Lkotlin/collections/CollectionsKt;", returnType = "Ljava/util/List;"),
+    ),
+)
+
+internal object PersonalPostsFingerprint : Fingerprint(
+    name = "name", parameters = emptyList(), returnType = "Ljava/lang/String;", strings = listOf("PostsByIds"),
+)
+
+internal object PersonalCommentsFingerprint : Fingerprint(
+    name = "name", parameters = emptyList(), returnType = "Ljava/lang/String;", strings = listOf("LiveCommentsByIds"),
 )
 
 internal object SearchPostsFingerprint : Fingerprint(
@@ -27,6 +56,41 @@ internal object SearchCommentsFingerprint : Fingerprint(
     parameters = emptyList(),
     returnType = "Ljava/lang/String;",
     strings = listOf("SearchComments"),
+)
+
+internal object SavedPostsFeedSduiFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("SavedPostsFeedSdui"),
+)
+
+internal object SavedCommentsFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("SavedComments"),
+)
+
+internal object UpvotedPostsFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("UpvotedPosts"),
+)
+
+internal object DownvotedPostsFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("DownvotedPosts"),
+)
+
+internal object HiddenPostsFingerprint : Fingerprint(
+    name = "name",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf("HiddenPosts"),
 )
 
 internal const val MOD_STATUS = "Lcom/reddit/ui/compose/ds/CreditBarModerationStatus;"

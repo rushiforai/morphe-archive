@@ -58,6 +58,8 @@ internal val gboardSelectionCapsBytecodePatch = bytecodePatch(
     compatibleWith(gboardCompatibility18_8Release())
 
     execute {
+        if (listOf(SELECTION_MANAGER, TEXT_PROCESSOR)
+                .any { mutableClassDefByOrNull(it) == null }) return@execute
         // Hook 1: SelectionManager.nextSelectionCaseForKeyEvent
         val selectionManager = mutableClass(SELECTION_MANAGER)
         val nextSelectionCase = selectionManager.methods.firstOrNull { method ->

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "Auto-lock home screen editing",
@@ -18,16 +18,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 031",
+              "version": "6.6 build 032",
               "versionCodes": {
-                "ARM64_V8A": 660310,
-                "ARMEABI_V7A": 660310,
-                "X86_64": 660310,
-                "X86": 660310
+                "ARM64_V8A": 660320,
+                "ARMEABI_V7A": 660320,
+                "X86_64": 660320,
+                "X86": 660320
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
+              "description": "Universal APK, version code 660320."
             }
           ]
         }
@@ -99,16 +99,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 031",
+              "version": "6.6 build 032",
               "versionCodes": {
-                "ARM64_V8A": 660310,
-                "ARMEABI_V7A": 660310,
-                "X86_64": 660310,
-                "X86": 660310
+                "ARM64_V8A": 660320,
+                "ARMEABI_V7A": 660320,
+                "X86_64": 660320,
+                "X86": 660320
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
+              "description": "Universal APK, version code 660320."
             }
           ]
         }
@@ -147,7 +147,7 @@
     },
     {
       "name": "Fix Galaxy Buds3 Pro widget",
-      "description": "Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size.",
+      "description": "Fixes widget configuration on Samsung One UI 8.5, keeps the layout in sync, and fits the Disconnected status on one line.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -161,16 +161,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 031",
+              "version": "6.6 build 032",
               "versionCodes": {
-                "ARM64_V8A": 660310,
-                "ARMEABI_V7A": 660310,
-                "X86_64": 660310,
-                "X86": 660310
+                "ARM64_V8A": 660320,
+                "ARMEABI_V7A": 660320,
+                "X86_64": 660320,
+                "X86": 660320
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
+              "description": "Universal APK, version code 660320."
             }
           ]
         }
@@ -253,16 +253,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 031",
+              "version": "6.6 build 032",
               "versionCodes": {
-                "ARM64_V8A": 660310,
-                "ARMEABI_V7A": 660310,
-                "X86_64": 660310,
-                "X86": 660310
+                "ARM64_V8A": 660320,
+                "ARMEABI_V7A": 660320,
+                "X86_64": 660320,
+                "X86": 660320
               },
               "isExperimental": false,
               "minSdk": null,
-              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
+              "description": "Universal APK, version code 660320."
             }
           ]
         }
@@ -312,7 +312,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0 build 012",
+              "version": "1.0 build 013",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

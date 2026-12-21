@@ -11,7 +11,7 @@ pluginManagement {
 }
 
 plugins {
-    id("software.morphe.patches") version "2.3.0"
+    id("software.morphe.patches") version "2.3.1"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -24,8 +24,6 @@ settings {
         proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
     }
 }
-
-include(":patches:stub")
 
 // Include morphe-patcher as composite builds if they exist locally
 mapOf(

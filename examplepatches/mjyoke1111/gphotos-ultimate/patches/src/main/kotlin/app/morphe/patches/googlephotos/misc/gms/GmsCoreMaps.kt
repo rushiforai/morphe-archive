@@ -79,8 +79,8 @@ internal fun BytecodePatchContext.applyGmsCoreMaps() {
                         val next = insns.getOrNull(idx + 1)
                         if (next is OneRegisterInstruction && next.opcode.name.startsWith("move-result", ignoreCase = true)) {
                             val mm = mutableClassDefBy(cDef).findMutableMethodOf(method)
-                            mm.addInstruction(idx + 1, "invoke-static {v${next.registerA}}, $MAP_HELPER->isInfoPanelMapKillswitched(Z)Z")
-                            mm.addInstruction(idx + 2, "move-result v${next.registerA}")
+                            mm.addInstruction(idx + 2, "invoke-static {v${next.registerA}}, $MAP_HELPER->isInfoPanelMapKillswitched(Z)Z")
+                            mm.addInstruction(idx + 3, "move-result v${next.registerA}")
                             patched = true
                         }
                     }

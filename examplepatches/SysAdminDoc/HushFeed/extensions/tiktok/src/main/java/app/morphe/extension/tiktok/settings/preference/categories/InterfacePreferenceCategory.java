@@ -150,6 +150,9 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the whole column on the right, from the avatar down to the music disc.",
                     Settings.HIDE_FEED_ACTION_BAR
             ));
+            addPreference(new TogglePreference(context, "Move video buttons to the bottom",
+                    "Put Like, Comments, Save and Share below the caption on the main feed.",
+                    Settings.BOTTOM_VIDEO_ACTIONS));
             // Two choices, not four. The right column has no room between its slots, so a
             // glyph grown by more than a quarter lands on the count under it or the button
             // above it (S22, 2026-09-17); 1.5x and 2x were offered before that was measured.
@@ -594,7 +597,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.COUNTRY_DATE_UNDER_CAPTION
             ));
             NumberInputPreference countryDateSize = new NumberInputPreference(context, "Country and date text size",
-                    L10n.f(context, "Use 0 to match the post date's size, or %1$d to %2$d. Sizes only the line under the caption and keeps Android's font scaling.",
+                    L10n.f(context, "Use 0 for the usual size or %1$d to %2$d for the country and date, beside the name or under the caption.",
                             FeedTextSize.MIN_TEXT_SIZE, FeedTextSize.MAX_TEXT_SIZE),
                     Settings.COUNTRY_DATE_TEXT_SIZE, "%1$s point", "%1$s points") {
                 @Override protected int clamp(int value) { return FeedTextSize.clampSize(value); }
@@ -604,7 +607,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new NumberInputPreference(
                     context,
                     "Country and date opacity",
-                    "How solid the line under the caption is drawn, from 10 to 100. Lower lets more of the video show through.",
+                    "Choose 10 to 100 for the country and date. Lower values let more of the video show through.",
                     Settings.COUNTRY_DATE_OPACITY, "%1$s%%"
             ));
             addPreference(new TogglePreference(
@@ -632,6 +635,14 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Show engagement rate",
                     "Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.",
                     Settings.SHOW_ENGAGEMENT_RATE
+            ));
+        }
+        if (SettingsStatus.feedTextSizeEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the creator's name",
+                    "Hide the name or @username above the caption. The date stays visible.",
+                    Settings.HIDE_FEED_AUTHOR
             ));
         }
         if (SettingsStatus.videoOverlaysEnabled || SettingsStatus.liteFeedOverlaysEnabled) {
@@ -785,6 +796,9 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                         Settings.HIDE_FOLLOWING_LIVE_ROW
                 ));
             }
+            addPreference(new TogglePreference(context, "Glass feed tabs",
+                    "Show glass behind Following, For You and the other tabs at the top of the feed.",
+                    Settings.GLASS_FEED_TABS));
             addPreference(new TogglePreference(
                     context,
                     "Glass Stories button on Following",
@@ -1093,7 +1107,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Fade the video controls",
                     "Fade the buttons, caption and tabs over the video to this level instead of hiding them. 100 leaves them as TikTok draws them. Faded controls still take taps. At 0 the buttons and caption are hidden, and the tabs stay at 10.",
                     Settings.FADE_CONTROLS_OPACITY, "%1$s%%"
-            ));
+            ).withSlider());
             addPreference(new NumberInputPreference(
                     context,
                     "Fade the name, date and caption",
@@ -1174,8 +1188,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             ));
             addPreference(new ChoicePreference(context, "Glass opacity", Settings.GLASS_OPACITY,
                     new String[]{"Most see-through", "More see-through", "Standard", "Frosted"},
-                    new String[]{"clear", "light", "standard", "frosted"})
-                    .withNote("How much of the video shows through the glass pill on the main feed. Most see-through shows the most and Frosted the least."));
+                    new String[]{"clear", "light", "standard", "frosted"}).withSlider()
+                    .withNote("Choose how much shows through glass sheets and the bottom bar."));
             addPreference(new TogglePreference(
                     context,
                     "Glass lens on the current tab",
@@ -1235,7 +1249,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
             addPreference(new TogglePreference(
                     context,
                     "Glass sheets and menus",
-                    "Draws the comment sheet, the share sheet, a video's long-press menu, the profile's side menu and Hushfeed's own windows as glass in their own color, with a thin bright edge. On Android 12 and up what's behind them is blurred. Glass opacity and Pill corners set how solid and how round they are. A LIVE room's own panels stay as they are.",
+                    "Use glass for sheets, long-press menus, message alerts and block warnings. Android 12 and up can blur the background. LIVE panels stay as they are.",
                     Settings.GLASS_SHEETS
             ));
             addPreference(new TogglePreference(

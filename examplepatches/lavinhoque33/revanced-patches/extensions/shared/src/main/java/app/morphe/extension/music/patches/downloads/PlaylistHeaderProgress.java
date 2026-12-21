@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-18.
@@ -65,11 +66,9 @@ final class PlaylistHeaderProgress {
         }
 
         boolean resume = !running && progress != null;
-        resumeSource = resume ? sourceId : null;
-        if (view.isClickable() != resume) {
-            view.setClickable(resume);
-            view.setFocusable(resume);
-        }
+        resumeSource = sourceId;
+        view.setClickable(true);
+        view.setFocusable(true);
         if (!java.util.Objects.equals(shownProgress, progress) || shownResume != resume || view.length() == 0) {
             String text = progress == null
                     ? app.morphe.extension.shared.utils.StringRef.str("morphe_music_downloads_starting")
@@ -101,7 +100,11 @@ final class PlaylistHeaderProgress {
         view.setVisibility(View.INVISIBLE);
         view.setOnClickListener(ignored -> {
             String source = resumeSource;
-            if (source != null) PlaylistDownloads.resume(source);
+            if (source != null) PlaylistDownloads.onDownloadButton(source);
+        });
+        view.setOnLongClickListener(ignored -> {
+            if (resumeSource != null) StreamSheet.source(resumeSource);
+            return true;
         });
         container.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));

@@ -73,13 +73,14 @@ final class RamblerBanglaAiSection {
             addToggle(act, container, "Show Bangla AI toolbar button", "Exposes the Bangla AI button in Gboard's toolbar catalog and Second Toolbar.",
                     snap.showToolbarButton, v -> { RamblerBanglaAiSettings.writeShowToolbarButton(act, v); notifyToolbar(act, onRefresh); });
         }
-        addToggle(act, container, "Bangla Smart Replies (Short / Polite / Formal)", "Shows 1-tap Short, Polite, and Formal Bangla reply chips in empty compose bars and the Bangla AI sheet.",
+        String stripNote = RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS ? "" : " (Requires 'At-Mention & Email Strip Suggestions' patch for inline strip chips)";
+        addToggle(act, container, "Bangla Smart Replies (Short / Polite / Formal)", "Shows 1-tap Short, Polite, and Formal Bangla reply chips in empty compose bars and the Bangla AI sheet." + stripNote,
                 snap.smartRepliesEnabled, v -> { RamblerBanglaAiSettings.writeSmartRepliesEnabled(act, v); notifyToolbar(act, onRefresh); });
         if (snap.smartRepliesEnabled) {
             addToggle(act, container, "Use safe clipboard text as reply prompt", "Opt-in: inspects safe non-sensitive clipboard text as incoming message context for Smart Replies (OFF by default).",
                     snap.clipboardReplyContextEnabled, v -> { RamblerBanglaAiSettings.writeClipboardReplyContextEnabled(act, v); if (onRefresh != null) onRefresh.run(); });
         }
-        addToggle(act, container, "Context-Aware Bangla Suggestions", "Uses visible app/notification context (when enabled) + RBLM v5 + personal writing-style profile.",
+        addToggle(act, container, "Context-Aware Bangla Suggestions", "Uses visible app/notification context (when enabled) + RBLM v5 + personal writing-style profile." + stripNote,
                 snap.contextSuggestionsEnabled, v -> { RamblerBanglaAiSettings.writeContextSuggestionsEnabled(act, v); if (onRefresh != null) onRefresh.run(); });
         if (snap.contextSuggestionsEnabled) {
             addToggle(act, container, "Prioritize Bangla context chips", "Prioritize context-aware Bangla chips on Gboard's native suggestion strip when available.",

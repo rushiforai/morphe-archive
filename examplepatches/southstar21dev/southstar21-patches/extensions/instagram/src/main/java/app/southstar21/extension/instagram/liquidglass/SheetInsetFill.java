@@ -22,14 +22,16 @@ import java.lang.ref.WeakReference;
 final class SheetInsetFill extends Drawable {
     private static final String PKG = "com.instagram.android";
     /** Taller than any rounded top corner, so the copied background is flat in the strip. */
-    private static final int FLAT_PAD = 400;
+    private static final float FLAT_PAD_DP = 160f;
 
     private final View root;
     private final int contentId;
     private WeakReference<View> sheet;
     private Drawable fill;
-    /** The background {@link #fill} was copied from. */
+    /** The background {@link #fill} was copied from, and its alpha and color then (see {@link #look}). */
     private Drawable fillFrom;
+    private long fillLook;
+    private final int flatPad;
     private boolean added;
     private final int[] location = new int[2];
     private final Rect clip = new Rect();
@@ -37,6 +39,7 @@ final class SheetInsetFill extends Drawable {
     SheetInsetFill(View root) {
         this.root = root;
         contentId = root.getResources().getIdentifier("bottom_sheet_content_container", "id", PKG);
+        flatPad = Math.round(FLAT_PAD_DP * root.getResources().getDisplayMetrics().density);
     }
 
     /** Once a frame. {@code on}: the page under the sheets runs on behind the bar. */
@@ -65,10 +68,15 @@ final class SheetInsetFill extends Drawable {
             }
             return;
         }
-        if (bg != fillFrom) {
+        // Copied again when Instagram recolors or fades its own, so the strip keeps matching it.
+        long look = look(bg);
+        if (bg != fillFrom || look != fillLook) {
             fillFrom = bg;
+            fillLook = look;
             Drawable.ConstantState state = bg.getConstantState();
             fill = state != null ? state.newDrawable(root.getResources()).mutate() : null;
+            if (fill != null) fill.setAlpha(bg.getAlpha());
+            invalidateSelf();
         }
         if (!added) {
             root.getOverlay().add(this);
@@ -79,6 +87,18 @@ final class SheetInsetFill extends Drawable {
             setBounds(0, top, root.getWidth(), root.getHeight());
             invalidateSelf();
         }
+    }
+
+    /** A background's alpha and, for a plain color or shape, its color. */
+    private static long look(Drawable bg) {
+        int color = 0;
+        if (bg instanceof android.graphics.drawable.ColorDrawable) {
+            color = ((android.graphics.drawable.ColorDrawable) bg).getColor();
+        } else if (bg instanceof android.graphics.drawable.GradientDrawable
+                && ((android.graphics.drawable.GradientDrawable) bg).getColor() != null) {
+            color = ((android.graphics.drawable.GradientDrawable) bg).getColor().getDefaultColor();
+        }
+        return ((long) bg.getAlpha() << 32) | (color & 0xFFFFFFFFL);
     }
 
     private View content() {
@@ -109,7 +129,7 @@ final class SheetInsetFill extends Drawable {
         int save = canvas.save();
         clip.set(b);
         canvas.clipRect(clip);
-        fill.setBounds(b.left, b.top - FLAT_PAD, b.right, b.bottom);
+        fill.setBounds(b.left, b.top - flatPad, b.right, b.bottom);
         fill.draw(canvas);
         canvas.restoreToCount(save);
     }

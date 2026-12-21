@@ -271,7 +271,20 @@ public final class Pins {
     public static void useProfile(int which) {
         phoneColumns = PHONE_COLUMNS;
         tvColumns = TV_COLUMNS;
-        if (which == PROFILE_SKTECH) {
+        exactIdMatching = false;
+        if (which == PROFILE_FALCONCAST) {
+            // FalconCast 4.3.4 (14): q7.c is the category model. Field c is the provider API
+            // route (verified non-empty and unique in the live 54-row payload); a is the label.
+            // h7/f inherits the real ArrayList d and the app's k(List) setter from h7/b. The
+            // setter must be used on reorder because it rebuilds a null selector sentinel at the
+            // configured index. The shared base adapter also serves other model families, so the
+            // onSubmit() exact-model guard leaves those lists untouched.
+            //
+            // API routes are opaque, case-sensitive keys: label-oriented squash/heal logic must
+            // not lowercase a URL path or query and accidentally alias a distinct category.
+            app = new App("q7.c", "c", "a", "d", "u", "v", "k");
+            exactIdMatching = true;
+        } else if (which == PROFILE_SKTECH) {
             // SK Tech TV 2.8: same model (mc.b, name in `a`, logo in `b`) and the same holder
             // fields (gc.b keeps the card in `u` and the title in `v`), but the adapter was
             // merged into one multi-view-type class, g4.m, and its list lives in `g`.
@@ -340,6 +353,28 @@ public final class Pins {
             // and the bind read the rows from, so naming it fixes the "no list registered" dropout
             // that PlayZ suffered in stage 6. It is never written - `g(List)` is the app's own path.
             app = new App("xr", "a", "a", "d", "u", "v", "g", null, false, true);
+        } else if (which == PROFILE_LIVXOW) {
+            // LivXow 2.5 (com.livxow.tv) is a sibling fork of the CricZ tree: same mc.b model
+            // (a = name, used as both label and stable value), same ec.b.j(List) setter writing
+            // into the final ArrayList e, same ec.d.d row bind reading card u / title v. Names
+            // verified against the 2.5 (versionCode 7) disassembly; nothing here is guessed.
+            app = new App("mc.b", "a", "a", "e", "u", "v", "j", null, false, true);
+        } else if (which == PROFILE_AK47) {
+            // AK47 Sports 1.7 (app.aksports.live): w5/b comes off categories.txt - a is the JSON
+            // name (only a "psp_" prefix is stripped, so the trailing space in 'Spain ' survives),
+            // b the logo, c the playlist api, d the type. The row draws a on a TextView; the card
+            // is p5/a.u and the title p5/a.v; the list lives in the writable ArrayList p5/b.f and
+            // the adapter has no setter - the fragment writes the field directly, which is the
+            // SK Tech shape.
+            //
+            // id is `c` (the api), not `a` (the label). The provider ships duplicate labels -
+            // 'Spain ' and 'Spain', Puerto Rico twice, USA twice - and squash() folds them into
+            // one key, so a title id pinned both twins from one press, kept the other twin's badge
+            // after an unpin, and let foldRenamedPins() re-attribute the pin to whichever twin a
+            // refresh happened to list first - the "sometimes it jumps back" symptom. The api is
+            // unique per row except where two rows are genuinely the same playlist, and pinning
+            // those together is correct.
+            app = new App("w5.b", "c", "a", "f", "u", "v");
         }
         // Any other value keeps the Playfy profile, which is the default. That is deliberate:
         // an unknown profile in a patched app behaves exactly like an unpatched one, never like a
@@ -352,6 +387,9 @@ public final class Pins {
     private static final int PROFILE_CRICZ = 3;
     private static final int PROFILE_CRICFY = 4;
     private static final int PROFILE_CREXIFY = 5;
+    private static final int PROFILE_LIVXOW = 6;
+    private static final int PROFILE_AK47 = 7;
+    private static final int PROFILE_FALCONCAST = 8;
 
     /**
      * Full form: also names the row holder's card and title fields.
@@ -394,6 +432,11 @@ public final class Pins {
     private static final int PHONE_COLUMNS = 4;
     private static volatile int phoneColumns = PHONE_COLUMNS;
     private static volatile int tvColumns = TV_COLUMNS;
+    /**
+     * URL/API identities are exact opaque keys, not category labels. Case-folding a URL path or
+     * query can merge two distinct endpoints, so the FalconCast profile disables label healing.
+     */
+    private static volatile boolean exactIdMatching;
 
     /**
      * ids of the pinned categories, in the order they were pinned.
@@ -650,6 +693,7 @@ public final class Pins {
     private static boolean isPinnedId(String id, Set<String> pins) {
         if (id == null || pins == null || pins.isEmpty()) return false;
         if (pins.contains(id)) return true;
+        if (exactIdMatching) return false;       // API/URL identities are byte-for-byte keys
         String k = squash(id);
         if (k.length() == 0) return false;
         for (String p : pins) {
@@ -1177,7 +1221,7 @@ public final class Pins {
      */
     private static void healPinSpelling(List list) {
         try {
-            if (list == null || list.isEmpty()) return;
+            if (exactIdMatching || list == null || list.isEmpty()) return;
             Set<String> pins = current();
             if (pins.isEmpty()) return;
             List<String> order = new ArrayList<String>(pins);
@@ -2743,8 +2787,10 @@ public final class Pins {
                 // Both setters may append a loading sentinel to their own live list. Remove only
                 // the indexed sentinel on resubmit; incoming app lists and other nulls stay intact.
                 String model = modelName();
-                String owner = "xr".equals(model) ? "qk" : "yc.b".equals(model) ? "oc.b" : null;
-                String loadingField = "xr".equals(model) ? "e" : "f";
+                String owner = "xr".equals(model) ? "qk"
+                        : "yc.b".equals(model) ? "oc.b"
+                        : "q7.c".equals(model) ? "h7.b" : null;
+                String loadingField = "xr".equals(model) || "q7.c".equals(model) ? "e" : "f";
                 if (owner != null && list == adapterList(adapter) && Class.forName(owner).isInstance(adapter)) {
                     int loading = intField(adapter, loadingField, -1);
                     if (loading >= 0 && loading < list.size() && list.get(loading) == null) {

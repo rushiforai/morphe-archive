@@ -1,0 +1,1 @@
+import java.util.*;public class hkj {public final String id,url;public final Map<String,String> title;public hkj(String id,String url,Map<String,String> title){this.id=id;this.url=url;this.title=title;}public static hkj a(hkj old,Map<String,String> title){return new hkj(old.id,old.url,title);}}

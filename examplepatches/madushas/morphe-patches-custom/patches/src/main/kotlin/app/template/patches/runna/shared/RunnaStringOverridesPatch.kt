@@ -1,10 +1,13 @@
 package app.template.patches.runna.shared
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import app.template.patches.shared.HERMES_BUNDLE_PATH
 import app.template.patches.shared.hermesApply
-import java.io.File
+import app.template.patches.shared.patchLog
+import app.template.patches.shared.sha256Hex
 
 /**
  * Generic string-override hook for the Hermes bundle.
@@ -14,9 +17,8 @@ import java.io.File
  * same-length replacement. The helper fails loudly when a pattern is missing or
  * ambiguous, so a typo can never silently corrupt the bundle.
  *
- * The overrides are read from a plain-text file whose path is given in the
- * RUNNA_STRING_OVERRIDES environment variable — one replacement per line,
- * `from|to`, with `#` starting a comment:
+ * Overrides are supplied through the `runnaStringOverrides` Morphe string
+ * option — one replacement per line, `from|to`, with `#` starting a comment:
  *
  * ```
  * # the JS event tracker endpoint
@@ -27,48 +29,70 @@ import java.io.File
  * Both strings must have the same byte length (the Hermes string table stores
  * lengths inline; changing one would shift every following offset).
  *
- * With the variable unset the patch does nothing — it is safe to ship enabled.
+ * The patch is off by default; when explicitly enabled it refuses an empty
+ * option instead of silently doing nothing.
  */
-private const val OVERRIDES_ENV = "RUNNA_STRING_OVERRIDES"
+internal fun parseStringOverrideSpec(raw: String): Set<Pair<String, String>> =
+    raw.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("|") }
+        .map { line ->
+            val separator = line.indexOf('|')
+            line.substring(0, separator) to line.substring(separator + 1)
+        }
+        .filter { (from, to) -> from.isNotEmpty() && from != to }
+        .toSet()
 
 @Suppress("unused")
 val runnaStringOverridesPatch = patch(
     name = "Custom string overrides",
     description = "Swaps hardcoded strings in the Hermes bundle using a list of " +
-        "same-length replacements (`from|to` per line), read from the file named by " +
-        "the $OVERRIDES_ENV environment variable. Unset → the patch does nothing.",
-    default = true,
+        "same-length replacements (`from|to` per line) supplied in the " +
+        "runnaStringOverrides option.",
+    default = false,
 ) {
     category("Customisation")
     compatibleWith(COMPATIBILITY_RUNNA)
 
-    execute {
-        val path = System.getenv(OVERRIDES_ENV)?.trim()
-        if (path.isNullOrEmpty()) return@execute
+    val overridesOption by stringOption(
+        key = "runnaStringOverrides",
+        default = null,
+        title = "String overrides",
+        description = "One `from|to` same-length replacement per line; lines starting " +
+            "with # are comments. Empty = patch cannot be applied.",
+        required = false,
+    )
 
-        val file = File(path)
-        if (!file.isFile) {
-            throw app.morphe.patcher.patch.PatchException(
-                "$OVERRIDES_ENV points at a missing file: $path",
+    execute {
+        val raw = overridesOption?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            throw PatchException(
+                "Custom string overrides is enabled but runnaStringOverrides is empty. " +
+                    "Supply `from|to` lines or disable the patch.",
             )
         }
-        val overrides = file.readLines()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains("|") }
-            .map { line ->
-                val separator = line.indexOf('|')
-                line.substring(0, separator) to line.substring(separator + 1)
-            }
-            .filter { (from, to) -> from.isNotEmpty() && from != to }
-            .toSet()
 
-        if (overrides.isEmpty()) return@execute
+        val overrides = parseStringOverrideSpec(raw)
+        if (overrides.isEmpty()) {
+            throw PatchException(
+                "runnaStringOverrides contains no usable `from|to` replacements.",
+            )
+        }
+
+        patchLog(
+            "String overrides: ${overrides.size} replacement(s), " +
+                "inputSha256=${raw.toByteArray(Charsets.UTF_8).sha256Hex()}",
+        )
+        overrides.forEach { (from, to) ->
+            patchLog("String overrides: '$from' -> '$to'")
+        }
 
         hermesApply(
             overrides.map { (from, to) ->
                 from.toByteArray(Charsets.UTF_8) to to.toByteArray(Charsets.UTF_8)
             }.toSet(),
-            "$HERMES_BUNDLE_PATH (string overrides from $path)",
+            "$HERMES_BUNDLE_PATH (string overrides, inputSha256=" +
+                "${raw.toByteArray(Charsets.UTF_8).sha256Hex()})",
         )
     }
 }

@@ -1,12 +1,10 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
-import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
-import me.toidicakhia.patches.gnav.referencesString
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.gnav.referencesDescriptorSubstring
+import me.toidicakhia.patches.gnav.referencesString
 
 internal object SignatureCertCheckFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
@@ -22,37 +20,8 @@ internal object InvalidInstallGateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     custom = { method, _ ->
-        method.parameterTypes.size == 1 &&
-            method.referencesDescriptorSubstring("InvalidInstallActivity;")
+        method.parameterTypes.size == 1 && method.referencesDescriptorSubstring("InvalidInstallActivity;")
     },
-)
-
-internal object PairipCheckLicenseFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "checkLicense",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-)
-
-internal object PairipInitializeLicenseCheckFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "initializeLicenseCheck",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
-internal object PairipIsLocalCheckPassedFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "isLocalCheckPassed",
-    returnType = "Z",
-    parameters = emptyList(),
-)
-
-internal object PairipPerformLocalInstallerCheckFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "performLocalInstallerCheck",
-    returnType = "Z",
-    parameters = emptyList(),
 )
 
 internal object PhoneSigningCertDerFingerprint : Fingerprint(
@@ -82,8 +51,7 @@ internal object XiaomiHandshakeCertFingerprint : Fingerprint(
         "SHA-1",
     ),
     custom = { method, _ ->
-        method.parameterTypes.size == 2 &&
-            method.parameterTypes[0].toString() == "Z"
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == "Z"
     },
 )
 
@@ -96,19 +64,13 @@ internal object XiaomiTransportFactoryFingerprint : Fingerprint(
     },
 )
 
-internal object XiaomiVelaConfigFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
+internal object XiaomiVelaConfigFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
     returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="),
-)
+    strings = listOf("XiaomiVelaConfig(watchPackageName=com.gnavigation.mobile, fallbackDeviceId="))
 
-internal object XiaomiDirectBleConfigFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
+internal object XiaomiDirectBleConfigFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
     returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="),
-)
+    strings = listOf("XiaomiDirectBleConfig(watchPackageName=com.gnavigation.mobile, deviceAddress="))
 
 internal object XiaomiDirectTransportFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
@@ -126,12 +88,8 @@ internal object XiaomiDirectPairingStoreFingerprint : Fingerprint(
     ),
 )
 
-internal object XiaomiPairingProfileFingerprint : Fingerprint(
-    name = "toString",
-    parameters = emptyList(),
-    returnType = "Ljava/lang/String;",
-    strings = listOf("XiaomiPairingProfile(address="),
-)
+internal object XiaomiPairingProfileFingerprint : Fingerprint(name = "toString", parameters = emptyList(),
+    returnType = "Ljava/lang/String;", strings = listOf("XiaomiPairingProfile(address="))
 
 internal object DeviceSettingsStateFingerprint : Fingerprint(
     name = "toString",
@@ -153,8 +111,7 @@ internal object XiaomiWatchAppStatusFingerprint : Fingerprint(
         "WATCH_APP_UNVERIFIED",
     ),
     custom = { method, _ ->
-        method.parameterTypes.size == 2 &&
-            method.parameterTypes[0].toString() == GNAV_MAIN_ACTIVITY_DESCRIPTOR
+        method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == GNAV_MAIN_ACTIVITY_DESCRIPTOR
     },
 )
 

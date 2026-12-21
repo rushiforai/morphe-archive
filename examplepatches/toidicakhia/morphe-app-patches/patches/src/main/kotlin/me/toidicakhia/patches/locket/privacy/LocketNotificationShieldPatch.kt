@@ -28,6 +28,7 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketWidgetPushHandlerFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -36,9 +37,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketNotificationShieldPatch = bytecodePatch(
     name = "Notification privacy shield",
     description = "Silences push notifications (no sender or message previews) " +
-            "while on; widget updates pause too. Controlled by a Locket Extra " +
-            "switch (off by default).",
-    default = false
+        "while on; widget updates pause too. Controlled by a Locket Extra " +
+        "switch (off by default).",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -52,6 +53,7 @@ val locketNotificationShieldPatch = bytecodePatch(
         }
 
         LocketWidgetPushHandlerFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "WidgetPushService.d")
             addInstructions(
                 0,
                 """
@@ -61,7 +63,7 @@ val locketNotificationShieldPatch = bytecodePatch(
                     return-void
                     :shield_off
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

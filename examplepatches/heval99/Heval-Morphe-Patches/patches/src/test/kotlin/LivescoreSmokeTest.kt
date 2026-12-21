@@ -89,7 +89,7 @@ class LivescoreSmokeTest {
     }
 
     @Test
-    fun `Hide betting content, Disable telemetry and Disable ads change the targets`() {
+    fun `Hide betting content, Disable telemetry, Disable ads, Disable nags and Disable update prompts change the targets`() {
         val root = repoRoot()
         val apk = File(root, "apks/livescore/base.apk")
 
@@ -97,16 +97,84 @@ class LivescoreSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        val stock = patchedApkClasses(apk)
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
             version = "10.6",
-            patchNames = setOf("Disable ads", "Hide betting content", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Hide betting content", "Disable telemetry", "Disable nags", "Disable update prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
         fun cls(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
+        val stockByType = stock.associateBy { it.type }
+
+        // ---- Disable nags: each automatic pop-up returns at once; its stock body follows unchanged. ----
+        val chooser = "Lcom/livescore/features/tooltips/PopupChoreographer;"
+        val nags = listOf(
+            Triple("Lcom/livescore/feedback/FeedbackPopupUseCase;", "handlePopup", listOf(chooser)),
+            Triple("Lcom/livescore/features/welcome_login_dialog/LoginPromptPopupUseCase;", "handlePopup", listOf(chooser)),
+            Triple("Lcom/livescore/whats_new_modal/WhatsNewDialogExtKt;", "showWhatsNewMEVDialog", listOf(chooser)),
+            Triple(
+                "Lcom/livescore/architecture/recommended_content/educate_sheet/EducateUserPopupUseCase;", "handlePopup",
+                listOf(chooser, "Lcom/livescore/domain/base/Sport;", "Lcom/livescore/architecture/AppRouter;"),
+            ),
+            Triple("Lgamesys/corp/sportsbook/client/SystemReviewFlowProvider;", "requestSystemReview", listOf("Landroid/app/Activity;")),
+        )
+        for ((type, name, params) in nags) {
+            val patched = cls(type).method(name, params)
+            assertReturnsEarlyVoid(patched, "$type->$name")
+            assertEquals(
+                stockByType.getValue(type).method(name, params).instructions().map { it.opcode },
+                patched.instructions().drop(1).map { it.opcode },
+                "$type->$name: stock body after the early return",
+            )
+        }
+        // Left alone: the Settings "What's new" row, the tooltips' showPopup, the sync-app and Language sheets.
+        for ((type, name) in listOf(
+            "Lcom/livescore/whats_new_modal/WhatsNewDialogExtKt;" to "showWhatsNewSettingsDialog",
+            "Lcom/livescore/architecture/sync_app/SyncAppPopupKt;" to "showSyncAppPopup",
+            "Lcom/livescore/architecture/popups/PopupExtKt;" to "showEcosystemEducationDialog",
+        )) {
+            assertEquals(
+                stockByType.getValue(type).methods.single { it.name == name }.instructions().map { it.opcode },
+                cls(type).methods.single { it.name == name }.instructions().map { it.opcode },
+                "$type->$name must be left alone",
+            )
+        }
+
+        // ---- Disable update prompts: only the optional half of isAppUpdateRequired is forced false. ----
+        val updateParams = listOf("Lcom/livescore/architecture/config/entities/AppUpdateSettings;")
+        val session = "Lcom/livescore/architecture/session/ConfigSessionUseCase;"
+        val required = cls(session).method("isAppUpdateRequired", updateParams)
+        val reqInsns = required.instructions()
+        val dueAt = reqInsns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "isTimeToShowUpdateDialog"
+        }
+        assertTrue(dueAt > 0, "isAppUpdateRequired: no isTimeToShowUpdateDialog call")
+        val due = (reqInsns[dueAt + 1] as OneRegisterInstruction).registerA
+        val forcedDue = reqInsns[dueAt + 2]
+        assertTrue(
+            reqInsns[dueAt + 1].opcode == Opcode.MOVE_RESULT && forcedDue is NarrowLiteralInstruction &&
+                forcedDue.narrowLiteral == 0 && (forcedDue as OneRegisterInstruction).registerA == due,
+            "isAppUpdateRequired: the update-due result (v$due) is not forced false right after it is read",
+        )
+        // The force result still decides: the first if-nez reads the isForceUpdate result, the second the forced one.
+        val forceAt = reqInsns.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name?.startsWith("isForceUpdate") == true
+        }
+        val force = (reqInsns[forceAt + 1] as OneRegisterInstruction).registerA
+        assertTrue(
+            force != due && reqInsns[dueAt + 3].opcode == Opcode.IF_NEZ && (reqInsns[dueAt + 3] as OneRegisterInstruction).registerA == force &&
+                reqInsns[dueAt + 4].opcode == Opcode.IF_NEZ && (reqInsns[dueAt + 4] as OneRegisterInstruction).registerA == due,
+            "isAppUpdateRequired: the force-update check (v$force) must stay stock",
+        )
+        assertEquals(
+            stockByType.getValue(session).method("isAppUpdateRequired", updateParams).instructions().map { it.opcode },
+            reqInsns.filterIndexed { index, _ -> index != dueAt + 2 }.map { it.opcode },
+            "isAppUpdateRequired: stock code around the hook",
+        )
 
         // ---- Disable ads ----
         assertForcedBoolean(

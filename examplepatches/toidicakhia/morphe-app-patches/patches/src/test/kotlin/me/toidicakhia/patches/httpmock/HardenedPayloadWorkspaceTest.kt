@@ -50,11 +50,8 @@ class HardenedPayloadWorkspaceTest {
     @Test
     fun `validateMatches requires all four VIP methods when VIP enabled`() {
         assertFailsWith<PatchException> {
-            validatePayloadMatches(
-                matched = setOf(PayloadReplacement.VIP_IS_USER),
-                enableVip = true,
-                enableSecurityCheck = false,
-            )
+            validatePayloadMatches(matched = setOf(PayloadReplacement.VIP_IS_USER),
+                enableVip = true, enableSecurityCheck = false)
         }
         assertFailsWith<PatchException> {
             validatePayloadMatches(
@@ -82,17 +79,10 @@ class HardenedPayloadWorkspaceTest {
     @Test
     fun `validateMatches requires security check when enabled`() {
         assertFailsWith<PatchException> {
-            validatePayloadMatches(
-                matched = emptySet(),
-                enableVip = false,
-                enableSecurityCheck = true,
-            )
+            validatePayloadMatches(matched = emptySet(), enableVip = false, enableSecurityCheck = true)
         }
-        validatePayloadMatches(
-            matched = setOf(PayloadReplacement.SECURITY_CHECK),
-            enableVip = false,
-            enableSecurityCheck = true,
-        )
+        validatePayloadMatches(matched = setOf(PayloadReplacement.SECURITY_CHECK),
+            enableVip = false, enableSecurityCheck = true)
     }
 
     @Test
@@ -122,7 +112,7 @@ class HardenedPayloadWorkspaceTest {
                     AccessFlags.PRIVATE.value,
                     null,
                     emptySet(),
-                    null
+                    null,
                 ),
                 ImmutableField(
                     VIP_CONFIG_CLASS,
@@ -131,7 +121,7 @@ class HardenedPayloadWorkspaceTest {
                     AccessFlags.PRIVATE.value,
                     null,
                     emptySet(),
-                    null
+                    null,
                 ),
             ),
             listOf(
@@ -268,10 +258,8 @@ class HardenedPayloadWorkspaceTest {
                 ),
                 result.matched,
             )
-            assertEquals(
-                inputBytes.copyOfRange(0, 8).toString(Charsets.US_ASCII),
-                result.bytes.copyOfRange(0, 8).toString(Charsets.US_ASCII),
-            )
+            assertEquals(inputBytes.copyOfRange(0, 8).toString(Charsets.US_ASCII),
+                result.bytes.copyOfRange(0, 8).toString(Charsets.US_ASCII))
             tmpOut.writeBytes(result.bytes)
             val reloaded = DexFileFactory.loadDexFile(tmpOut, null)
             assertEquals(inputOpcodes.api, reloaded.opcodes.api)

@@ -274,8 +274,9 @@ val hideHiddenAppsEntryPatch = bytecodePatch(
         constructor.addInstructionsAtControlFlowLabelChecked(
             returnAt,
             """
-                iget-object v0, p0, $DRAWER_VIEW->${titleField.name}:$TEXT_VIEW
-                invoke-static {v0, p0}, $HIDDEN_APPS->attach(${TEXT_VIEW}Landroid/view/View;)V
+                move-object/from16 v1, p0
+                iget-object v0, v1, $DRAWER_VIEW->${titleField.name}:$TEXT_VIEW
+                invoke-static {v0, v1}, $HIDDEN_APPS->attach(${TEXT_VIEW}Landroid/view/View;)V
             """.trimIndent(),
         )
     }

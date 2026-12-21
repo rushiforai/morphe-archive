@@ -312,6 +312,11 @@ class ShowFullPostTextFixtureTest {
                     .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
                 assertEquals("$name: the immersive text post's component", 1, textPosts.size)
                 val textPost = textPosts.single()
+                // The reference index also visits hash collisions, and an unindexed run visits
+                // every class. Neither layout may claim the other one's text.
+                val candidates = listOf(immersive.single(), textPost)
+                assertEquals(listOf(textPost), candidates.filter { isPostComponent(it, IMMERSIVE_TEXT_POST) })
+                assertEquals(immersive, candidates.filter { isPostComponent(it, "FDSImmersivePostSATP") })
                 val selfTypedLoads = textPost.methods.associateWith { method ->
                     val code = method.implementation?.instructions?.toList().orEmpty()
                     code.indices.filter { at ->
@@ -348,36 +353,58 @@ class ShowFullPostTextFixtureTest {
                 assertTrue("$name: the short text post's headline style isn't loaded into a sizer: $loadedStyles",
                     loadedStyles.any { it?.startsWith("HEADLINE") == true })
                 assertTrue("$name: the long text post's body style isn't loaded into a sizer: $loadedStyles", "BODY_3" in loadedStyles)
-                val classes = FixtureDex.classes(bundle, foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
+                val rich = FixtureDex.classesHolding(bundle, "rich_text_custom_background").flatMap { it.methods }
+                    .single { loadsString(it, "com.facebook.feed.rows.sections.text.StoryRichTextComponentSpec") }
+                val richCode = rich.code()
+                val richStore = richCode.indices.single { at ->
+                    val field = (richCode[at] as? ReferenceInstruction)?.reference as? FieldReference
+                    richCode[at].opcode == Opcode.IPUT && field?.type == "I" &&
+                        richCode[at - 1].opcode == Opcode.IPUT_BOOLEAN && richCode[at + 1].opcode == Opcode.IGET
+                }
+                val classes = FixtureDex.classes(bundle, setOf(rich.definingClass) +
+                    foldTypes(found) + cut.method.definingClass + captionTypes(bundle, found) +
                     askers.map { it.definingClass } + listOfNotNull(wrapper?.definingClass) + styled.single().definingClass +
                     immersiveText.definingClass + backgroundSizer.definingClass + textPost.type + styleEnum.type)
 
                 // Negative control: without the state class that flips it, no caption state is taken.
                 val stateless = PatchContexts.of(classes.filterKeys { it !in states }.values.toList())
                 assertThrows("$name: a caption state was found with no state class flipping it", PatchException::class.java) {
-                    stateless.findCaptionStart()
+                    findCaptionStart()
                 }
                 val owner = classes.getValue(cut.method.definingClass)
                 val original = cut.method.code()
 
                 val context = PatchContexts.of((classes.values + ExtensionDex.classDef(SETTINGS_STATUS)).toList())
-                val fold = context.findFold(cut.storyField)
+                val fold = findFold(cut.storyField)
                 assertEquals("$name: where the cut and the post's state are kept",
                     expected[version]?.get(abi),
                     Place(cut.method.definingClass, cut.register, cut.story, fold.first.definingClass, fold.tap.definingClass))
                 assertEquals("$name: the story's field", "Ljava/lang/Object;", cut.storyField.type)
                 val firstOriginal = fold.first.code()
                 val tapOriginal = fold.tap.code()
-                val caption = context.findCaptionStart()
+                val caption = findCaptionStart()
                 assertEquals("$name: the caption's first state is set by its component", captionComponent, caption.method.definingClass)
                 val captionOriginal = caption.method.code()
                 val prop = captionOriginal[caption.index]
                 assertEquals("$name: the caption's prop is read", Opcode.IGET_BOOLEAN, prop.opcode)
                 assertEquals(captionComponent, ((prop as ReferenceInstruction).reference as FieldReference).definingClass)
-                val size = context.methodsWithString(STYLED_FONT).mapNotNull(::styledSize).single()
+                val size = methodsWithString(STYLED_FONT).mapNotNull(::styledSize).single()
                 val sizeOriginal = size.method.code()
 
                 showFullPostTextPatch.execute(context)
+
+                val richPatched = context.mutableClassDefBy(rich.definingClass).methods.single {
+                    it.name == rich.name && it.parameterTypes == rich.parameterTypes
+                }.code()
+                assertTrue("$name: custom backgrounds still use the large text size", richPatched[richStore].names(PLAIN_SIZE))
+                val pixels = (richCode[richStore] as TwoRegisterInstruction).registerA
+                assertEquals(pixels to 1, (richPatched[richStore] as RegisterRangeInstruction).let {
+                    it.startRegister to it.registerCount
+                })
+                assertEquals(Opcode.MOVE_RESULT, richPatched[richStore + 1].opcode)
+                assertEquals(pixels, (richPatched[richStore + 1] as OneRegisterInstruction).registerA)
+                assertEquals(richCode.map(::kind),
+                    richPatched.filterIndexed { at, _ -> at !in richStore..richStore + 1 }.map(::kind))
 
                 // A styled post's size goes through the extension right before it's stored, and every
                 // jump that went to the store lands on the hook.

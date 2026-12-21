@@ -22,14 +22,11 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private val packagePattern = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
-private val JAVA_RESERVED_KEYWORDS = setOf(
-    "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class",
-    "const", "continue", "default", "do", "double", "else", "enum", "extends", "false",
-    "final", "finally", "float", "for", "goto", "if", "implements", "import", "instanceof",
-    "int", "interface", "long", "native", "new", "null", "package", "private", "protected",
-    "public", "return", "short", "static", "strictfp", "super", "switch", "synchronized",
-    "this", "throw", "throws", "transient", "true", "try", "void", "volatile", "while",
-)
+private val JAVA_RESERVED_KEYWORDS = setOf("abstract", "assert", "boolean", "break", "byte", "case", "catch", "char",
+    "class", "const", "continue", "default", "do", "double", "else", "enum", "extends", "false", "final", "finally",
+    "float", "for", "goto", "if", "implements", "import", "instanceof", "int", "interface", "long", "native", "new",
+    "null", "package", "private", "protected", "public", "return", "short", "static", "strictfp", "super", "switch",
+    "synchronized", "this", "throw", "throws", "transient", "true", "try", "void", "volatile", "while")
 private const val RECEIVER_PERMISSION_SUFFIX = ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 private const val ANDROID_PACKAGE_HEADER = "X-Android-Package"
 private const val FIREBASE_AUTH_API_PREFIX = "Lcom/google/android/gms/internal/firebase-auth-api/"
@@ -38,20 +35,10 @@ private val URL_CONNECTION_TYPES = setOf("Ljava/net/URLConnection;", "Ljava/net/
 private val HEADER_SETTER_METHODS = setOf("setRequestProperty", "addRequestProperty")
 private val MAP_TYPES = setOf("Ljava/util/HashMap;", "Ljava/util/Map;")
 private const val HEADER_SEARCH_WINDOW = 12
-private val FIREBASE_REG_VALIDATOR_MARKERS = setOf(
-    "Failed requirement.",
-    "1:[0-9]+:android:[a-f0-9]+",
-    "REPLACE_",
-)
+private val FIREBASE_REG_VALIDATOR_MARKERS = setOf("Failed requirement.", "1:[0-9]+:android:[a-f0-9]+", "REPLACE_")
 
-private fun findKeyValueInvokeSites(
-    instructions: List<Instruction>,
-    keyLiteral: String,
-    definingClasses: Set<String>,
-    methodNames: Set<String>,
-    parameterTypes: List<String>,
-    returnType: String,
-): List<Pair<Int, Int>> {
+private fun findKeyValueInvokeSites(instructions: List<Instruction>, keyLiteral: String, definingClasses: Set<String>,
+    methodNames: Set<String>, parameterTypes: List<String>, returnType: String): List<Pair<Int, Int>> {
     val sites = mutableListOf<Pair<Int, Int>>()
     for (index in instructions.indices) {
         val instruction = instructions[index]
@@ -102,32 +89,17 @@ private fun findKeyValueInvokeSites(
 }
 
 internal fun findFirebaseAndroidPackageHeaderSites(instructions: List<Instruction>): List<Pair<Int, Int>> =
-    findKeyValueInvokeSites(
-        instructions = instructions,
-        keyLiteral = ANDROID_PACKAGE_HEADER,
-        definingClasses = URL_CONNECTION_TYPES,
-        methodNames = HEADER_SETTER_METHODS,
-        parameterTypes = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
-        returnType = "V",
-    )
+    findKeyValueInvokeSites(instructions = instructions, keyLiteral = ANDROID_PACKAGE_HEADER,
+        definingClasses = URL_CONNECTION_TYPES, methodNames = HEADER_SETTER_METHODS,
+        parameterTypes = listOf("Ljava/lang/String;", "Ljava/lang/String;"), returnType = "V")
 
 internal fun findRemoteConfigBodyPackageNameSites(instructions: List<Instruction>): List<Pair<Int, Int>> =
-    findKeyValueInvokeSites(
-        instructions = instructions,
-        keyLiteral = "packageName",
-        definingClasses = MAP_TYPES,
+    findKeyValueInvokeSites(instructions = instructions, keyLiteral = "packageName", definingClasses = MAP_TYPES,
         methodNames = setOf("put"),
-        parameterTypes = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
-        returnType = "Ljava/lang/Object;",
-    )
+        parameterTypes = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 
-internal fun isFirebaseRegistrationValidator(
-    classType: String,
-    isStatic: Boolean,
-    parameterTypes: List<CharSequence>,
-    returnType: String,
-    instructions: List<Instruction>,
-): Boolean {
+internal fun isFirebaseRegistrationValidator(classType: String, isStatic: Boolean, parameterTypes: List<CharSequence>,
+    returnType: String, instructions: List<Instruction>): Boolean {
     if (isStatic || returnType != classType) return false
     if (parameterTypes.size != 1 || parameterTypes[0].toString() != "Ljava/lang/String;") return false
     val found = mutableSetOf<String>()
@@ -145,7 +117,7 @@ internal fun isFirebaseRegistrationValidator(
 }
 
 private val locketSpoofFirebasePackagePatch = bytecodePatch(
-    description = "Spoofs the Android package name to the original Locket package for Firebase registration and requests on cloned builds."
+    description = "Spoofs the Android package name to the original Locket package for Firebase registration and requests on cloned builds.",
 ) {
     execute {
         val headerTargetTypes = mutableListOf<String>()
@@ -159,20 +131,17 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
             var hasHeader = false
             for (method in classDef.methods) {
                 val instructions = method.implementation?.instructions?.toList() ?: continue
-                if (!hasHeader && instructions.any { instruction ->
+                if (!hasHeader &&
+                    instructions.any { instruction ->
                         ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
                             ANDROID_PACKAGE_HEADER
                     }
                 ) {
                     hasHeader = true
                 }
-                if (isFirebaseRegistrationValidator(
-                        classType = classDef.type,
-                        isStatic = AccessFlags.STATIC.isSet(method.accessFlags),
-                        parameterTypes = method.parameterTypes,
-                        returnType = method.returnType,
-                        instructions = instructions,
-                    )
+                if (isFirebaseRegistrationValidator(classType = classDef.type,
+                        isStatic = AccessFlags.STATIC.isSet(method.accessFlags), parameterTypes = method.parameterTypes,
+                        returnType = method.returnType, instructions = instructions)
                 ) {
                     validatorTargets.add(classDef.type to method.name)
                 }
@@ -203,13 +172,13 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
         if (patchedSites == 0 || !patchedFirebaseAuth) {
             throw PatchException(
                 "Expected Firebase Auth X-Android-Package header sites to spoof, patched=$patchedSites " +
-                    "(firebaseAuth=$patchedFirebaseAuth)."
+                    "(firebaseAuth=$patchedFirebaseAuth).",
             )
         }
 
         if (validatorTargets.size != 1) {
             throw PatchException(
-                "Expected exactly 1 FirebaseRegistration package validator method, found ${validatorTargets.size}: $validatorTargets"
+                "Expected exactly 1 FirebaseRegistration package validator method, found ${validatorTargets.size}: $validatorTargets",
             )
         }
         val (validatorType, validatorMethodName) = validatorTargets.single()
@@ -230,7 +199,7 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
 
         if (!hasConfigFetchClient) {
             throw PatchException(
-                "Expected $CONFIG_FETCH_HTTP_CLIENT_TYPE in DEX for Remote Config packageName spoofing."
+                "Expected $CONFIG_FETCH_HTTP_CLIENT_TYPE in DEX for Remote Config packageName spoofing.",
             )
         }
         var patchedBodySites = 0
@@ -246,7 +215,7 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
         }
         if (patchedBodySites == 0) {
             throw PatchException(
-                "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE."
+                "Expected Remote Config JSON body packageName site in $CONFIG_FETCH_HTTP_CLIENT_TYPE.",
             )
         }
     }
@@ -254,7 +223,9 @@ private val locketSpoofFirebasePackagePatch = bytecodePatch(
 
 internal fun cloneLocketManifest(manifest: Document, packageName: String, label: String) {
     val root = manifest.documentElement
-    if (root.getAttribute("package") != LOCKET_PACKAGE_NAME) throw PatchException("Expected the original Locket package.")
+    if (root.getAttribute("package") != LOCKET_PACKAGE_NAME) {
+        throw PatchException("Expected the original Locket package.")
+    }
     val app = root.getElementsByTagName("application").item(0) as? Element
         ?: throw PatchException("Missing Locket application in AndroidManifest.xml.")
 
@@ -274,13 +245,23 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
     app.setAttribute("android:label", label)
     for ((provider, authority) in renamedProviders) provider.setAttribute("android:authorities", authority)
 
-    for (tag in listOf("permission", "uses-permission")) {
-        val permissions = root.getElementsByTagName(tag)
-        for (i in 0 until permissions.length) {
-            val permission = permissions.item(i) as Element
-            if (permission.getAttribute("android:name") == LOCKET_PACKAGE_NAME + RECEIVER_PERMISSION_SUFFIX) {
-                permission.setAttribute("android:name", packageName + RECEIVER_PERMISSION_SUFFIX)
-            }
+    val originalPermissionPrefix = "$LOCKET_PACKAGE_NAME."
+    val renamedPermissions = mutableSetOf<String>()
+    val declaredPermissions = root.getElementsByTagName("permission")
+    for (i in 0 until declaredPermissions.length) {
+        val permission = declaredPermissions.item(i) as Element
+        val name = permission.getAttribute("android:name")
+        if (name.startsWith(originalPermissionPrefix)) {
+            renamedPermissions.add(name)
+            permission.setAttribute("android:name", packageName + name.removePrefix(LOCKET_PACKAGE_NAME))
+        }
+    }
+    val usesPermissions = root.getElementsByTagName("uses-permission")
+    for (i in 0 until usesPermissions.length) {
+        val permission = usesPermissions.item(i) as Element
+        val name = permission.getAttribute("android:name")
+        if (name in renamedPermissions || name == LOCKET_PACKAGE_NAME + RECEIVER_PERMISSION_SUFFIX) {
+            permission.setAttribute("android:name", packageName + name.removePrefix(LOCKET_PACKAGE_NAME))
         }
     }
 
@@ -302,7 +283,7 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
 val locketCloneAppPatch = resourcePatch(
     name = "Clone app",
     description = "Install Locket alongside the original with separate app data. Use a unique package name " +
-            "for each clone. Some sign-in methods and app links may not work.",
+        "for each clone. Some sign-in methods and app links may not work.",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

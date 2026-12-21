@@ -223,8 +223,8 @@ public final class SavedOnMap {
             if (changed) {
                 refresh();
             }
-            if ((changed || !wanted) && Shapes.mobileSpeedCamerasPatched() && MobileCameraOverlay.anyTrapFeatureActive()) {
-                MobileCameraOverlay.requestTransitUiSync();
+            if ((changed || !wanted) && Shapes.flockAvoidPatched()) {
+                Steer.refreshTransitState();
             }
             return true;
         } catch (Throwable t) {

@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-08.
  */
 
@@ -84,10 +85,14 @@ final class OfflineSheetFrame {
         return scroll;
     }
 
-    /** A 48 dp row in the sheet foreground, with a ripple that reads on light, dark and Glass surfaces. */
+    /**
+     * A 48 dp row in the sheet foreground, with the mark at the start of the title text and a ripple that reads
+     * on light, dark and Glass surfaces.
+     */
     static void styleRow(CompoundButton row, int foreground) {
         row.setTextSize(16);
         row.setTextColor(foreground);
+        OfflineUi.alignButtonToContentStart(row);
         row.setButtonTintList(ColorStateList.valueOf(foreground));
         row.setMinHeight(Dim.dp48);
         row.setMinimumHeight(Dim.dp48);

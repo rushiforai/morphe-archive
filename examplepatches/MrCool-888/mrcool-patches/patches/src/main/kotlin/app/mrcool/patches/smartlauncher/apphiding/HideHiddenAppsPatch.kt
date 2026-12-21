@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.mrcool.patches.smartlauncher.shared.addBridge
 import app.mrcool.patches.smartlauncher.shared.references
-import app.mrcool.patches.smartlauncher.smartLauncherUiPatch
+import app.mrcool.patches.smartlauncher.smartLauncher032UiPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -17,23 +17,23 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION = "Lapp/mrcool/extension/smartlauncher/HiddenApps;"
 private const val DRAWER_PANEL = "Lginlemon/flower/panels/drawer/DrawerPanel;"
-private const val GET_APP = "Luv9;->G()Lginlemon/flower/App;"
+private const val GET_APP = "Law9;->I()Lginlemon/flower/App;"
 private const val IS_ENABLED = "$EXTENSION->isEnabled(Landroid/content/Context;)Z"
 private const val LIST = "Ljava/util/List;"
-private const val FILTER_NAME = "filterSection031"
+private const val FILTER_NAME = "filterSection032"
 private const val FILTER_SECTION = "$EXTENSION->$FILTER_NAME($LIST)$LIST"
 private const val LEGACY_FILTER_SECTION =
     "$EXTENSION->$FILTER_NAME(Landroid/content/Context;$LIST)$LIST"
-private const val ATTACH_TITLE = "$EXTENSION->attachTitle031(Landroid/view/View;)V"
+private const val ATTACH_TITLE = "$EXTENSION->attachTitle032(Landroid/view/View;)V"
 private const val OPEN_HIDDEN_APPS = "$DRAWER_PANEL->W()V"
 private const val INSTALL_TOGGLE = "$EXTENSION->installToggle(Landroid/app/Activity;)V"
 
 @Suppress("unused")
-val hideHiddenAppsPatch = smartLauncherUiPatch(
+val hideHiddenAppsPatch = smartLauncher032UiPatch(
     name = "True app hiding",
     description = "Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on the All apps title opens Hidden apps.",
 ) {
-    val sectionItems = "Le29;->a:Ljava/util/List;"
+    val sectionItems = "Ll29;->a:Ljava/util/List;"
 
     execute {
         // The three-dot button normally opens the native quick settings sheet.

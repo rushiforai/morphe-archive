@@ -58,6 +58,11 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
             isExperimental = false,
             description = "Glyphchemy 18.8.3 fork target.",
         ),
+        AppTarget(
+            version = "18.8.3.1022711984-release-arm64-v8a",
+            isExperimental = false,
+            description = "Glyphchemy 18.8.3 release target.",
+        ),
     ),
 )
 

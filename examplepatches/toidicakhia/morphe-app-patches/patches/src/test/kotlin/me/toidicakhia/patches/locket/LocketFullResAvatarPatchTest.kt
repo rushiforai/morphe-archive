@@ -1,11 +1,11 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
-import me.toidicakhia.patches.locket.ui.locketFullResAvatarPatch
-import me.toidicakhia.patches.shared.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.ui.locketFullResAvatarPatch
+import me.toidicakhia.patches.shared.Constants
 
 class LocketFullResAvatarPatchTest {
 
@@ -22,10 +22,8 @@ class LocketFullResAvatarPatchTest {
         assertEquals("Full-res avatar viewer & save", locketFullResAvatarPatch.name)
         assertTrue(locketFullResAvatarPatch.default)
         assertEquals(LocketCategories.APPEARANCE, locketFullResAvatarPatch.category)
-        assertTrue(
-            locketFullResAvatarPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
-            "Patch must be compatible with LOCKET_COMPATIBILITY"
-        )
+        assertTrue(locketFullResAvatarPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
+            "Patch must be compatible with LOCKET_COMPATIBILITY")
     }
 
     @Test
@@ -46,9 +44,9 @@ class LocketFullResAvatarPatchTest {
                 "Lbn6;",
                 "Lso6;",
                 "I",
-                "I"
+                "I",
             ),
-            readFingerprintProp(LocketAvatarComposableFingerprint, "getParameters")
+            readFingerprintProp(LocketAvatarComposableFingerprint, "getParameters"),
         )
         assertEquals("V", readFingerprintProp(LocketAvatarComposableFingerprint, "getReturnType"))
     }
@@ -74,9 +72,9 @@ class LocketFullResAvatarPatchTest {
                 "Lso6;",
                 "I",
                 "I",
-                "I"
+                "I",
             ),
-            readFingerprintProp(LocketRemoteImageComposableFingerprint, "getParameters")
+            readFingerprintProp(LocketRemoteImageComposableFingerprint, "getParameters"),
         )
         assertEquals("V", readFingerprintProp(LocketRemoteImageComposableFingerprint, "getReturnType"))
     }

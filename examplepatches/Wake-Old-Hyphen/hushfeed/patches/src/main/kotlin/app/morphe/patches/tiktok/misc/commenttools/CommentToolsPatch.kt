@@ -159,7 +159,7 @@ internal fun MutableMethod.resolveCommentSuggestionGate(): CommentToolsWrite {
 }
 
 /**
- * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/163C;`
+ * The comment like-and-hate view's bind. The view keeps no name from build to build (`LX/0nvj;`
  * on 46.2.3, `LX/0lNa;` on 46.8.3), but the line its bind logs is the same on every build and in
  * no other method of the app.
  */
@@ -257,6 +257,11 @@ val commentToolsPatch = bytecodePatch(
         // The patcher keeps writes made by a patch that later fails. Each resolver below returns
         // a deferred write, so even the last reply/list/register refusal leaves the APK untouched.
         applyAfterCommentToolsPreflight(
+            { StickerTabListFingerprint.method.resolveStickerTabs() },
+            {
+                val network = PopularStickerPageFingerprint.method
+                network.resolveTrendingStickers(mutableClassDefBy(network.definingClass).methods)
+            },
             {
                 // The keyword filter judges a translation as TikTok's text completion finishes,
                 // before the text lands in the comment. It is hooked here, not only by Translate
@@ -283,6 +288,12 @@ val commentToolsPatch = bytecodePatch(
                 write
             },
             { CommentSearchHeaderFactoryFingerprint.method.resolveCommentSearchSuggestions() },
+            {
+                val api = classDefByOrNull(COMMENT_REPLY_API)
+                    ?: throw PatchException("Comment tools: missing reply API")
+                CommentReplyPageFingerprint.method.resolveReplyPageSize(api)
+            },
+            { GuestReplyTapFingerprint.method.resolveGuestReplies(GuestReplyResultFingerprint.method) },
             {
                 val gate = commentSuggestionGate { classDefByOrNull(it) }
                 mutableClassDefBy(gate.definingClass).findMutableMethodOf(gate).resolveCommentSuggestionGate()

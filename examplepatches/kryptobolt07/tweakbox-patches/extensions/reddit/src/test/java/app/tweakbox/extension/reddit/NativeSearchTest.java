@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class NativeSearchTest {
-    private static JSONObject layout(String path, String pane) throws Exception {
+    static JSONObject layout(String path, String pane) throws Exception {
         JSONObject state = new JSONObject().put("pane", pane).put("query", "update");
         JSONObject search = new JSONObject().put("scope", new JSONObject().put("path", path));
         JSONObject telemetry = new JSONObject().put("trackingContext", new JSONObject().put("search", search));

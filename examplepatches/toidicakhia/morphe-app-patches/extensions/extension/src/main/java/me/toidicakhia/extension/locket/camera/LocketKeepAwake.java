@@ -26,8 +26,7 @@ import android.view.WindowManager;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 public final class LocketKeepAwake {
-    private LocketKeepAwake() {
-    }
+    private LocketKeepAwake() {}
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {

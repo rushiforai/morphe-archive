@@ -7,8 +7,8 @@ package app.morphe.patches.facebook.media.silence
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.downloads.reel.moreSheet
@@ -23,7 +23,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -79,7 +78,7 @@ val skipSilentPartsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every sink is found and checked before any is changed, so a build with a sink of a new
         // shape stops instead of skipping silence in only some players.
         val applies = silenceApplies()
@@ -186,7 +185,7 @@ internal fun silenceApply(method: Method): SilenceApply? {
  * Every audio sink's hand-off of the skip-silence flag outside the extension. Throws when there's
  * none: Facebook's players apply their parameters some other way then.
  */
-internal fun BytecodePatchContext.silenceApplies(): List<SilenceApply> {
+internal fun silenceApplies(): List<SilenceApply> {
     val applies = mutableListOf<SilenceApply>()
     // A hand-off calls the listener's SILENCE_CHANGED.
     classDefForEachReferencing(names = listOf(SILENCE_CHANGED)) { classDef ->

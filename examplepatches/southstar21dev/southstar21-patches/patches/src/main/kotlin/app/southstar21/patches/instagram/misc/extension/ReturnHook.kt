@@ -32,7 +32,7 @@ internal fun MutableMethod.hookReturnedObjects(hook: String, castType: String? =
                 move-result-object v$register
                 ${if (castType != null) "check-cast v$register, $castType" else ""}
                 return-object v$register
-            """
+            """,
         )
     }
 }

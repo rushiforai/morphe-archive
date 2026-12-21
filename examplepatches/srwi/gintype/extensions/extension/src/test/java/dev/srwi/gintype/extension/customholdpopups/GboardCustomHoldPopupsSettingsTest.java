@@ -185,4 +185,22 @@ public class GboardCustomHoldPopupsSettingsTest {
         assertEquals(2, GboardCustomHoldPopupsAction.computeDeleteWordLength("hello\n  "));
         assertEquals(3, GboardCustomHoldPopupsAction.computeDeleteWordLength("   "));
     }
+
+    @Test
+    public void testFormatPopupLabelTruncatesLongSnippetsAndPreservesShortAndEmojiClusters() {
+        assertEquals("", GboardCustomHoldPopupsSettings.formatPopupLabel(null));
+        assertEquals("", GboardCustomHoldPopupsSettings.formatPopupLabel(""));
+        assertEquals("€", GboardCustomHoldPopupsSettings.formatPopupLabel("€"));
+        assertEquals("test", GboardCustomHoldPopupsSettings.formatPopupLabel("test"));
+        assertEquals("max\u2026",
+                GboardCustomHoldPopupsSettings.formatPopupLabel("max.mustermann@example.com"));
+        assertEquals("hel\u2026",
+                GboardCustomHoldPopupsSettings.formatPopupLabel("  hello world  "));
+        // Single emoji, skin-tone emoji, flag, and ZWJ family emoji remain intact
+        assertEquals("🚀", GboardCustomHoldPopupsSettings.formatPopupLabel("🚀"));
+        assertEquals("👍🏽", GboardCustomHoldPopupsSettings.formatPopupLabel("👍🏽"));
+        assertEquals("🇩🇪", GboardCustomHoldPopupsSettings.formatPopupLabel("🇩🇪"));
+        assertEquals("👨\u200D👩\u200D👧\u200D👦",
+                GboardCustomHoldPopupsSettings.formatPopupLabel("👨\u200D👩\u200D👧\u200D👦"));
+    }
 }

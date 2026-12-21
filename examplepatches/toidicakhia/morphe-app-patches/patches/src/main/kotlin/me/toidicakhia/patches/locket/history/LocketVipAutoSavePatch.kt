@@ -25,8 +25,8 @@ import me.toidicakhia.patches.locket.locketMarkerPatch
 val locketVipAutoSavePatch = locketMarkerPatch(
     name = "VIP auto-save",
     description = "Automatically archives incoming photos and videos from starred VIP friends " +
-            "into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) " +
-            "with persistent deduplication.",
+        "into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) " +
+        "with persistent deduplication.",
     category = LocketCategories.HISTORY,
     markMethod = "markVipAutoSavePatchApplied",
     default = true,

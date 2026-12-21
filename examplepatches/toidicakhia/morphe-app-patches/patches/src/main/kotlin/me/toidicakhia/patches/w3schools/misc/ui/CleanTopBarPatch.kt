@@ -19,16 +19,13 @@ private val TOPBAR_STATS_ARRAY_END_REGEX = Regex(
     """(\])(;return"column"===$IDENT\?\(0,$IDENT\.jsx\)\("div",\{className:"flex w-full flex-col gap-1",children:$IDENT\.map\()""",
 )
 
-internal fun cleanTopBarToggle(
-    hideXp: Boolean = false,
-    hideStreak: Boolean = true,
-    hideEnergy: Boolean = false,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun cleanTopBarToggle(hideXp: Boolean = false,
+    hideStreak: Boolean = true, hideEnergy: Boolean = false): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_CLEAN_TOP_BAR,
     title = "Clean top bar",
     description = "Hide selected XP, Streak, or Energy pills from the top bar",
     category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
+    defaultEnabled = false,
     requiresReload = false,
     subOptions = listOf(
         AkiraSubOptionSpec(
@@ -51,35 +48,18 @@ internal fun cleanTopBarToggle(
 
 internal val CLEAN_TOP_BAR_TOGGLE: AkiraToggleSpec = cleanTopBarToggle()
 
-internal fun cleanTopBarRules(
-    hideXp: Boolean = false,
-    hideStreak: Boolean = true,
-    hideEnergy: Boolean = false,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_CLEAN_TOP_BAR,
-        defaultEnabled = true,
-    )
-    val hideXpExpr = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_XP,
-        defaultEnabled = hideXp,
-    )
-    val hideStreakExpr = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_STREAK,
-        defaultEnabled = hideStreak,
-    )
-    val hideEnergyExpr = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_ENERGY,
-        defaultEnabled = hideEnergy,
-    )
+internal fun cleanTopBarRules(hideXp: Boolean = false,
+    hideStreak: Boolean = true, hideEnergy: Boolean = false): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_CLEAN_TOP_BAR, defaultEnabled = false)
+    val hideXpExpr = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_XP, defaultEnabled = hideXp)
+    val hideStreakExpr = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_STREAK, defaultEnabled = hideStreak)
+    val hideEnergyExpr = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_CLEAN_TOP_BAR_ENERGY, defaultEnabled = hideEnergy)
 
     return listOf(
         ChunkRule(
             id = "CleanTopBar.subscribeLive",
             prefilter = {
-                it.contains("EnergyTopBarBatteryIcon") &&
-                        it.contains("useAuthenticator") &&
-                        it.contains("useState")
+                it.contains("EnergyTopBarBatteryIcon") && it.contains("useAuthenticator") && it.contains("useState")
             },
             regex = TOPBAR_LIVE_HOOK_REGEX,
             ownerPatch = PATCH_NAME,
@@ -91,8 +71,7 @@ internal fun cleanTopBarRules(
         ChunkRule(
             id = "CleanTopBar.filterStats",
             prefilter = {
-                it.contains("EnergyTopBarBatteryIcon") &&
-                        it.contains("flex w-full flex-col gap-1")
+                it.contains("EnergyTopBarBatteryIcon") && it.contains("flex w-full flex-col gap-1")
             },
             regex = TOPBAR_STATS_ARRAY_END_REGEX,
             ownerPatch = PATCH_NAME,
@@ -106,8 +85,8 @@ internal fun cleanTopBarRules(
 @Suppress("unused")
 val cleanTopBarPatch = rawResourcePatch(
     name = PATCH_NAME,
-    description = "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> W3Schools patches.",
-    default = false,
+    description = "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Off by default; enable and choose pills in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

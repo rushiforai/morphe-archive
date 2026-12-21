@@ -230,7 +230,7 @@ class FeedReelsShowcaseTest {
                 }
                 val unpatched = FixtureDex.classes(bundle, setOf(funnel.definingClass)).getValue(funnel.definingClass)
                 val expected = funnelHandOffs(funnel, unpatched).map(::signatureOf)
-                val wrapper = context.addNewEdgeToCollection()
+                val wrapper = addNewEdgeToCollection()
                 val bodies = funnelHandOffs(wrapper, context.mutableClassDefBy(wrapper.definingClass)).map(::signatureOf)
                 assertEquals("${bundle.name}: the hand-off once the guard is in", expected, bodies)
                 assertEquals("${bundle.name}: the funnel only wraps one body", 1, bodies.size)
@@ -423,7 +423,7 @@ class FeedReelsShowcaseTest {
             for (bundle in bundles) {
                 val name = bundle.name
                 val context = PatchContexts.of(reelsRowSlice(bundle).distinctBy { it.type })
-                val row = context.findReelsRowTitle()
+                val row = findReelsRowTitle()
                 val original = row.render.implementation!!.instructions.toList()
                 val read = original[row.title]
                 assertEquals("$name: the title's type", "Ljava/lang/String;",
@@ -445,7 +445,7 @@ class FeedReelsShowcaseTest {
                 val slotIcon = slotCall.registerD
                 val iconType = ((slotCall as ReferenceInstruction).reference as MethodReference).parameterTypes[0].toString()
 
-                context.hideReelsRowTitle()
+                hideReelsRowTitle()
 
                 val patched = context.mutableClassDefBy(row.render.definingClass).methods.single {
                     it.name == row.render.name &&

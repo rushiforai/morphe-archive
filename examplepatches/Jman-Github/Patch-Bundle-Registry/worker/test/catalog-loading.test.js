@@ -2,9 +2,170 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {runInNewContext} from "node:vm";
+import {Catalog, filterResult, selectRows, packageQueryMatcher} from "../../shared/catalog.js";
 import {ApiCatalog} from "../../shared/api-catalog.js";
 import {patchMatchesSearch,patchDisplayName,reseamInternalSearchAlias} from "../../shared/site.js";
 import {d1Fixture} from "./d1-fixture.js";
+
+test("Catalog selection keeps nested date, null, distinct and filter semantics",()=>{
+  const rows=Object.freeze([
+    {id:4, job:{started_at:"2026-01-01T02:00:00+03:00"}, name:"a"},
+    {id:3, job:null, name:"b"},
+    {id:2, job:{started_at:"2026-01-01T00:00:00Z"}, name:"a"},
+    {id:1, job:{started_at:null}, name:"c"}
+  ]);
+  const order_by=[{job:{started_at:"desc_nulls_last"}},{id:"desc"}];
+  const page=selectRows(rows,{order_by, distinct_on:["name"],offset:1,limit:2});
+  assert.deepEqual(page,{data:[rows[1],rows[3]],offset:1,limit:2,total:3});
+  assert.deepEqual(selectRows(rows,{order_by}).data.map(row=>row.id),[2,4,3,1]);
+  const text=rows.map(row=>({...row,job:{...row.job,__kind:"bundle"}}));
+  assert.deepEqual(selectRows(text,{order_by}).data.map(row=>row.id),[4,2,3,1]);
+  assert.equal(filterResult(rows[0],{job:{started_at:{_in:["2025-12-31T23:00:00Z"]}}}),true);
+  assert.equal(filterResult({started_at:"bad"},{started_at:{_eq:"bad"}}),true);
+  assert.throws(()=>selectRows([],{order_by:{id:"bad"}}),/Invalid order direction/);
+  assert.throws(()=>selectRows(rows,{where:false}),/Invalid or excessively nested filter/);
+});
+
+test("Unicode search intersects postings without reordering cached shards",async()=>{
+  const catalog=new Catalog("https://catalog.test");
+  const q="😀abc", pages=Object.freeze(["b","a","c"]);
+  const files={"search-unicode-v2/0-0.json":{},"search-unicode-v2/0-1.json":{"😀ab":["c","a","b"]},
+    "search-unicode-v2/1-2.json":{abc:["a","b"]}};
+  for (const page of pages) files[page]=Object.freeze([1,2].map(i=>({id:page+i,bundle_id:"x",
+    metadata_status:"verified",name:q,packages:[]})));
+  catalog.manifest={files};
+  catalog.patchIndex=async()=>({pages});
+  catalog.file=async name=>files[name];
+  for (const reverse_pages of [true,false]) {
+    const result=await catalog.patchRows({q,reverse_pages,bundle_rows:[{id:"x"}]});
+    assert.equal(result.candidate_pages,2);
+    assert.deepEqual(result.rows.map(row=>row.id),reverse_pages?["a2","a1","b2","b1"]:["b1","b2","a1","a2"]);
+  }
+});
+
+test("Scoped search honors both a bundle ID and a bundle list",async()=>{
+  const catalog=new Catalog("https://catalog.test");
+  catalog.manifest={files:{"patch-bundle-index.json":{}}};
+  const index={a:["first","shared"],b:["shared","last"]};
+  catalog.file=async name=>name==="patch-bundle-index.json" ? index :
+    ["a","b"].map(bundle_id=>({bundle_id,name,metadata_status:"verified",packages:[]}));
+  const args={bundle_rows:[{id:"a"},{id:"b"}],bundle_id:"a"};
+  assert.equal((await catalog.patchRows(args)).candidate_pages,2);
+  const result=await catalog.patchRows({...args,bundle_ids:["a","b"]});
+  assert.deepEqual(result.rows.map(row=>row.name),["first","shared"]);
+  const disjoint=await catalog.patchRows({...args,bundle_ids:["b"]});
+  assert.equal(disjoint.candidate_pages,1);
+  assert.deepEqual(disjoint.rows,[]);
+});
+
+async function browseCatalog(catalog, bundles, search, packageQuery = "", setup = () => {}) {
+  const source = await readFile(new URL("../../web/app.js",import.meta.url),"utf8");
+  const progress = [];
+  const env = {catalog, allBundles:bundles, currentTab:"bundles", currentSearchQuery:search,
+    currentPackageFilter:packageQuery, currentFilter:"all", currentSourceUrl:"", currentBundleType:"",
+    currentBundleVersion:"", searchSequence:0, filteredBundles:[], resetFilters:{}, searchRetry:{},
+    status:{set textContent(value){progress.push(value);}}, historyWarning:{}, progress,
+    matchesReleaseFilter:()=>true, patchDisplayName, packageQueryMatcher, reseamInternalSearchAlias,
+    resetResultsScroll(){}, saveBrowsePreferences(){}, setupVirtualizer(){}, updateStatus(){}, clearVirtualizer(){},
+    recoverGeneration(error){throw error;}};
+  runInNewContext(source.slice(source.indexOf("function transformPatch("), source.indexOf("async function bundlePatches(")) +
+    source.slice(source.indexOf("async function renderFilteredBundles("), source.indexOf("function renderFilteredApps(")),env);
+  setup(env);
+  await env.renderFilteredBundles();
+  return env;
+}
+
+test("Browse keeps text and package matches on one patch unless bundle text matches",async()=>{
+  const bundles = ["split","same","metadata","disabled","hidden","no-package"].map(id=>({id,
+    description:id==="metadata" || id==="no-package" ? "Video" : ""}));
+  const catalog = new Catalog("https://catalog.test");
+  catalog.manifest={files:{"patch-bundle-index.json":{}}};
+  catalog.bundles=async()=>bundles.map(b=>({...b,source:{enabled:b.id!=="disabled"}}));
+  const row=(bundle_id,name,pkg)=>({id:name,bundle_id,name,hidden:bundle_id==="hidden",packages:[{name:pkg,versions:["1"]}]});
+  catalog.file=async name=>name==="patch-bundle-index.json" ? Object.fromEntries(bundles.map(b=>[b.id,["page"]])) :
+    [row("split","Video","wrong"),row("split","Audio","com.app"),row("metadata","Audio","com.app"),
+      row("same","Video","com.app"),row("hidden","Video","com.app"),row("disabled","Video","com.app")];
+  const env=await browseCatalog(catalog,bundles,"video","com.app@1");
+  assert.deepEqual(env.filteredBundles.map(b=>b.id),["same","metadata"]);
+});
+
+test("Browse prepares one plan across cursors without expanding packages or retaining patch rows",async()=>{
+  const catalog=new ApiCatalog("https://catalog.test");
+  const pages=Array.from({length:13},(_,i)=>String(i).padStart(2,"0"));
+  const bundles=[{id:"ok"}];
+  let plans=0, postings=0, inventories=0, expansions=0;
+  const row={bundle_id:"ok",id:"one",name:"ABC",packages:[{name:"pkg",versions:["1","2"],
+    get icon_url(){expansions++;return null;}}]};
+  catalog.manifest={files:{"patch-bundle-index.json":{},"search/1.json":{}}};
+  catalog.bundles=async()=>{inventories++;return [...bundles,{id:"other"}];};
+  catalog.file=async name=>{
+    if(name==="patch-bundle-index.json"){plans++;return {ok:pages};}
+    if(name==="search/1.json"){postings++;return {abc:pages};}
+    return name==="12" ? [row] : [{...row,bundle_id:"other"}];
+  };
+  const env=await browseCatalog(catalog,bundles,"abc");
+  assert.deepEqual(env.filteredBundles.map(b=>b.id),["ok"]);
+  assert.equal(env.progress.at(-1),"Searching patches... 12 of 13 index pages checked.");
+  assert.deepEqual({plans,postings,inventories,expansions},{plans:1,postings:1,inventories:1,expansions:0});
+  assert.equal(env.filteredBundles[0],bundles[0]);
+  const page=await catalog.patchRows({bundle_ids:["ok"],q:"abc",page_cursor:12,include_unverified:true});
+  assert.deepEqual(page.rows.map(p=>p.patch_packages.map(item=>item.package.version)),[["1","2"]]);
+  assert.equal(page.rows[0].bundle,bundles[0]);
+  assert.equal(expansions,2);
+});
+
+test("Static website details skip expansion but retain compatibility versions", async()=>{
+  const source=await readFile(new URL("../../web/app.js",import.meta.url),"utf8");
+  const catalog=new Catalog("https://catalog.test");
+  const bundle={id:"bundle"};
+  let expansions=0;
+  const patch={id:"patch",name:"Video",bundle_id:bundle.id,packages:[{name:"pkg",versions:["1","2"],
+    get icon_url(){expansions++;return null;}}]};
+  catalog.manifest={files:{"patch-bundle-index.json":{}}};
+  catalog.bundles=async()=>[bundle];
+  catalog.file=async name=>name==="patch-bundle-index.json" ? {bundle:["page"]} : [patch];
+  const env={catalog};
+  runInNewContext(source.slice(source.indexOf("function transformPatch("),source.indexOf("async function comparisonReleases(")),env);
+  const patches=await env.bundlePatches(bundle);
+  assert.deepEqual(patches[0].compatiblePackages[0].versions,["1","2"]);
+  assert.equal(expansions,0);
+  const full=await catalog.patchRows({bundle_id:bundle.id,include_unverified:true,compact:true});
+  assert.equal(full.rows[0].patch_packages.length,2);
+  assert.equal(expansions,2);
+});
+
+test("Browse ignores superseded plans, pages and stale catalog errors",async()=>{
+  for (const stage of ["plan","page","error"]) {
+    const cursors=[];
+    const env=await browseCatalog({},[{id:"ok"}],"abc","",state=>{
+      state.catalog.preparePatchRows=async()=>{
+        if(stage==="plan") state.searchSequence++;
+        return async cursor=>{
+          cursors.push(cursor);
+          state.catalog={};
+          if(stage==="error") throw new Error("old catalog");
+          return {rows:[],next_cursor:12,candidate_pages:13};
+        };
+      };
+    });
+    assert.deepEqual(cursors,stage==="plan" ? [] : [0]);
+    assert.deepEqual(env.progress,["Searching bundles and patches..."]);
+  }
+});
+
+test("Parallel pages start at the actual first page length and keep comparison overrides",async()=>{
+  const api=new ApiCatalog("https://api.test");
+  api.manifest={generation:"a".repeat(24)};
+  api.fetcher=async input=>{
+    const params=new URL(input).searchParams, offset=Number(params.get("offset"));
+    const length=offset ? Number(params.get("limit")) : 7;
+    if (offset===7) await new Promise(resolve=>setImmediate(resolve));
+    return Response.json({total:109,data:Array.from({length},(_,i)=>({id:offset+i,patch_count:5,
+      comparison_patch_count:i===0?0:null}))});
+  };
+  assert.deepEqual((await api.bundles()).map(row=>row.id),Array.from({length:109},(_,i)=>i));
+  assert.deepEqual(await api.comparisonCounts(new Set([7,8,107,109])),new Map([[7,0],[8,5],[107,0]]));
+});
 
 test("Bundle summaries omit repeated inventories and load full changelogs on demand",async()=>{
   const f=d1Fixture();
@@ -117,8 +278,7 @@ test("Browse includes Reseam internal patches found by readable-name search alia
     allBundles:[bundle],filteredBundles:[],searchSequence:0,status:{textContent:""},historyWarning:{textContent:""},resetFilters:{hidden:true},searchRetry:{hidden:true},
     resetResultsScroll(){},saveBrowsePreferences(){},setupVirtualizer(){},updateStatus(){},
     matchesReleaseFilter(){return true;},reseamInternalSearchAlias,patchDisplayName,
-    transformPatch:patch=>({...patch,compatiblePackages:[]}),
-    catalog:{async patchRows(args){
+    catalog:{preparePatchRows:args=>async()=>{
       calls.push({q:args.q,ids:args.bundle_ids});
       return {rows:args.q==="feedfilter" ? [{id:"patch-id",bundle_id:bundle.id,
         name:"app.reseam.patches.tiktok.feed.feedFilter",description:"",packages:[],hidden:true}] : [],
@@ -130,12 +290,11 @@ test("Browse includes Reseam internal patches found by readable-name search alia
   assert.deepEqual(calls.map(call=>call.q),["feed filter","feedfilter"]);
   assert.equal(calls[1].ids.length,1);
   assert.equal(env.filteredBundles.length,1);
-  assert.equal(env.filteredBundles[0].patches.length,1);
-  assert.equal(patchDisplayName(env.filteredBundles[0].patches[0]),"Feed Filter");
+  assert.equal(env.filteredBundles[0],bundle);
 
   const ordinaryCalls=[];
   const ordinary={...env,searchSequence:0,filteredBundles:[],
-    catalog:{async patchRows(args){
+    catalog:{preparePatchRows:args=>async()=>{
       ordinaryCalls.push(args.q);
       return {rows:[{id:"named",bundle_id:bundle.id,name:"Feed filter",
         description:"",packages:[],hidden:false}],next_cursor:null};
@@ -143,12 +302,12 @@ test("Browse includes Reseam internal patches found by readable-name search alia
   runInNewContext(code+"\nthis.runBrowse=renderFilteredBundles;",ordinary);
   await ordinary.runBrowse();
   assert.deepEqual(ordinaryCalls,["feed filter","feedfilter"]);
-  assert.equal(ordinary.filteredBundles[0].patches.length,1);
+  assert.deepEqual(ordinary.filteredBundles,[bundle]);
 
   // A normal hit from another publisher must not suppress the internal Reseam hit.
   const otherBundle={id:"ordinary-release",bundleType:"ReVanced:v22",version:"v1"};
   const mixed={...env,searchSequence:0,filteredBundles:[],allBundles:[bundle,otherBundle],
-    catalog:{async patchRows(args){
+    catalog:{preparePatchRows:args=>async()=>{
       return {rows:args.q==="feed filter" ? [{id:"public-patch",bundle_id:otherBundle.id,
         name:"Feed filter",description:"",packages:[],hidden:false}] :
         [{id:"internal-patch",bundle_id:bundle.id,
@@ -158,12 +317,12 @@ test("Browse includes Reseam internal patches found by readable-name search alia
   runInNewContext(code+"\nthis.runBrowse=renderFilteredBundles;",mixed);
   await mixed.runBrowse();
   assert.deepEqual(mixed.filteredBundles.map(item=>item.id),[bundle.id,otherBundle.id]);
-  assert.equal(mixed.filteredBundles[0].patches.length,1);
+  assert.equal(mixed.filteredBundles[0],bundle);
 
   let cleared = false;
   const failed = {...env, filteredBundles:[bundle], recoverGeneration:async()=>false,
     clearVirtualizer(){ cleared = true; },
-    catalog:{async patchRows(){ throw new Error("Temporary failure"); }}};
+    catalog:{async preparePatchRows(){ throw new Error("Temporary failure"); }}};
   runInNewContext(code+"\nthis.runBrowse=renderFilteredBundles;",failed);
   await failed.runBrowse();
   assert.equal(failed.filteredBundles.length,0);
@@ -175,7 +334,7 @@ test("Browse includes Reseam internal patches found by readable-name search alia
   const spaced={...env,searchSequence:0,filteredBundles:[],currentSearchQuery:"feed  filter"};
   runInNewContext(code+"\nthis.runBrowse=renderFilteredBundles;",spaced);
   await spaced.runBrowse();
-  assert.equal(spaced.filteredBundles[0].patches.length,1);
+  assert.deepEqual(spaced.filteredBundles,[bundle]);
 });
 
 test("A missing public name does not turn a patch into an internal patch",async()=>{
@@ -244,7 +403,7 @@ test("A second catalog rollover during a refresh render cannot wait on its own r
       currentTab, currentSourceUrl:"", currentBundleVersion:"", currentBundleType:"", currentFilter:"all",
       currentSearchQuery:"video", currentPackageFilter:"", allBundles:[{id:"a"}], searchSequence:0,
       refreshingCatalog:false, activeCatalogRefresh:null, catalog:{manifest:{generation:"old"}},
-      openCatalog:async () => ({manifest:{generation:"new"}, patchRows:fail, changelogBundles:fail}),
+      openCatalog:async () => ({manifest:{generation:"new"}, preparePatchRows:fail, changelogBundles:fail}),
       async loadBundles(next) {
         env.catalog = next;
         await env.renderFilteredBundles({resetScroll:false});

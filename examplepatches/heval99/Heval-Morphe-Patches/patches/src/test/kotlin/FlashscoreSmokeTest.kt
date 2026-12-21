@@ -49,7 +49,6 @@ import app.template.patches.flashscore.spoiler.PUSH_HANDLERS
 import app.template.patches.flashscore.spoiler.SPOILER_FEATURES
 import app.template.patches.flashscore.spoiler.SPOILER_FREE
 import app.template.patches.flashscore.spoiler.SPOILER_NOTIFICATIONS
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
@@ -1726,7 +1725,7 @@ class FlashscoreSmokeTest {
         }
         // The registry lists exactly the Flashscore features (any record order: execution order),
         // the betting, polls and news switches among them with their category and restart flag.
-        val wantedRegistry = HevalRegistryCodec.encode(
+        val wantedRegistry = encodeRegistry(
             ANIMATION_FEATURES + listOf(
                 BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
                 HIDE_TEAM_LOGOS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS,
@@ -1799,6 +1798,8 @@ class FlashscoreSmokeTest {
         // Borders, dividers and tints that follow the recolored colors keep their stock shade at night.
         assertEquals("#0f2d37", nightValues["participant_logo_border"], "participant_logo_border")
         assertEquals("#001e28", nightValues["fs_support_1"], "fs_support_1")
+        // The launch screen follows the black theme at night (2026-12-19).
+        assertEquals("#000000", nightValues["splash_screen_background"], "splash_screen_background")
 
         // Colour-blind palette (2026-12-13): every listed token of the decoded values/colors.xml carries its
         // replacement (the patch itself checks the stock values first); the "no rating" grey, live red and

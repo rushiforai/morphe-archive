@@ -1,5 +1,7 @@
 package app.template.patches.strava.settings
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -95,6 +97,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
     )
 
     execute {
+        resetStravaSettingsState()
         // ── Register the activity ──────────────────────────────────────────
         document("AndroidManifest.xml").use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
@@ -134,7 +137,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
                         "com.strava.view.superuser.SuperUserToolsActivity"
                     ) {
                         el.setAttribute("android:exported", "true")
-                        println("Morphe settings: SuperUserToolsActivity exported for adb")
+                        patchLog("Morphe settings: SuperUserToolsActivity exported for adb")
                         break
                     }
                 }
@@ -252,7 +255,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
                 file.writeText(updated)
                 drawablesChanged++
             }
-        println("Morphe settings: drawable hex sweep — $drawablesChanged files -> @color/global_brand")
+        patchLog("Morphe settings: drawable hex sweep — $drawablesChanged files -> @color/global_brand")
 
         if (materialYou) {
             // Material You: point the brand family at the bundled dynamic
@@ -286,7 +289,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
             }
             writeOverlay("res/values-v31", lightEntries)
             writeOverlay("res/values-night-v31", darkEntries)
-            println(
+            patchLog(
                 "Morphe settings: accent = Material You, " +
                     "${lightEntries.size} light + ${darkEntries.size} dark dynamic overrides",
             )
@@ -360,7 +363,7 @@ internal val extraSettingsResourcePatch = resourcePatch(
             darkOverlay["extended_orange_o2"] = darken(o2, 0.9)
             writeOverlay("res/values-v31", lightOverlay)
             writeOverlay("res/values-night-v31", darkOverlay)
-            println(
+            patchLog(
                 "Morphe settings: accent = ${chosen.key}, rewrote $changed base entries + " +
                     "${lightOverlay.size} v31 overrides",
             )

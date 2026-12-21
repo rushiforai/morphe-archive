@@ -6,10 +6,11 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.southstar21.patches.instagram.shared.MainActivityConstructorFingerprint
 import app.southstar21.patches.instagram.shared.MainActivityWindowFocusFingerprint
 import app.southstar21.patches.instagram.shared.SettingsScreenCreateViewFingerprint
+import app.southstar21.util.reportedAsHook
 import com.android.tools.smali.dexlib2.Opcode
 
 internal const val INSTAGRAM_HOOKS_CLASS = "Lapp/southstar21/extension/instagram/InstagramHooks;"
-private const val SETTINGS_ROW_CLASS = "Lapp/southstar21/extension/instagram/settings/SettingsScreenRow;"
+private const val SETTINGS_ROW_CLASS = "Lapp/southstar21/extension/instagram/menu/SettingsScreenRow;"
 
 /**
  * Bundles the Instagram extension (extensions/instagram) into the app and calls its shared
@@ -46,7 +47,7 @@ val sharedExtensionPatch = bytecodePatch {
         // read registers that are already there, so other bundles hooking the same returns still
         // find the method as they expect. Left out if this build's screen isn't found: the profile
         // button still opens the menu.
-        SettingsScreenCreateViewFingerprint.methodOrNull?.apply {
+        SettingsScreenCreateViewFingerprint.methodOrNull.reportedAsHook("Shared extension", "settings row")?.apply {
             hookReturnedObjects(
                 "$SETTINGS_ROW_CLASS->withRow(Landroid/view/View;)Landroid/view/View;",
             )

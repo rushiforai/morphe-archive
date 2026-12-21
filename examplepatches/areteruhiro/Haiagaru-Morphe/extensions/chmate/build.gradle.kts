@@ -1,7 +1,7 @@
 import com.android.build.api.dsl.ApplicationExtension
 
 plugins {
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 dependencies {

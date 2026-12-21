@@ -61,7 +61,7 @@ internal class NativeSettingsCategory(
     private val find = group.getMethod(when (version) { 191 -> "a"; 226 -> "b"; else -> "e" }, CharSequence::class.java)
     private val stock242 = if (version == 242) StockSettings242(host, fragment, screen) else null
     private val flatIndex = android.os.Build.VERSION.SDK_INT <= 27
-    private val categories = if (rootPage) settingsGroups() else emptyList()
+    private val categories = if (rootPage) settingsGroups(host) else emptyList()
     private val categoryHeadings by lazy(LazyThreadSafetyMode.NONE) {
         categories.associateWith { category ->
             SettingsSection.add(LinearLayout(host), category.title(english),
@@ -408,6 +408,10 @@ internal class NativeSettingsCategory(
     }
 
     private fun showOption(target: Row, root: View) {
+        (target.view.getTag(SettingsSection.SEARCH_OPEN_TAG) as? Runnable)?.let {
+            it.run()
+            return
+        }
         val category = detailDestinations[target.view]
         if (category != null) {
             host.startActivity(NativeSettingsPage.categoryIntent(host, category, target.label))
@@ -560,12 +564,11 @@ internal class NativeSettingsCategory(
                         val matches = searchMatches.getOrPut(category) {
                             // Index collapsed subsections too. Search should find a setting
                             // even when its parent section has not been expanded yet.
-                            flatten(settingsRows(form, includeHidden = true)).mapNotNull { item ->
+                            searchableSettingsRows(form).mapNotNull { item ->
                                 item.searchRank(terms, searchTexts)?.let { RankedSetting(item, it) }
                             }
                         }
                         for ((item, rank) in matches) {
-                            if (!item.available()) continue
                             destinations[item.control] = category.source
                             ranked[rank].add(item)
                         }
@@ -579,7 +582,8 @@ internal class NativeSettingsCategory(
             }
             else -> {
                 val visibleItems = when {
-                    body != null -> flatten(settingsRows(body, includeHidden = terms != null)) + copy
+                    body != null -> (if (terms != null) searchableSettingsRows(body)
+                        else flatten(settingsRows(body))) + copy
                     indexOnly -> {
                         detailDestinations = emptyMap()
                         categories.map { category ->
@@ -590,7 +594,8 @@ internal class NativeSettingsCategory(
                     else -> {
                         val destinations = mutableMapOf<View, String>()
                         val items = categories.flatMap { category ->
-                            val options = flatten(settingsRows(categoryBody(category), includeHidden = terms != null))
+                            val options = if (terms != null) searchableSettingsRows(categoryBody(category))
+                                else flatten(settingsRows(categoryBody(category)))
                             val details = detailRow(category)
                             if (query.isBlank()) {
                                 val heading = BoundSetting(categoryHeadings.getValue(category), category.title(english),
@@ -608,7 +613,7 @@ internal class NativeSettingsCategory(
                 if (terms == null) visibleItems else {
                     val ranked = List(5) { mutableListOf<BoundSetting>() }
                     for (item in visibleItems) {
-                        if (item.available()) item.searchRank(terms, searchTexts)?.let { ranked[it].add(item) }
+                        item.searchRank(terms, searchTexts)?.let { ranked[it].add(item) }
                     }
                     ranked.flatten()
                 }
@@ -636,12 +641,6 @@ internal class NativeSettingsCategory(
         val visible = results.mapIndexed { index, item ->
                 var row = row(item)
                 val view = row.view
-                val desiredOrder = index + 10
-                if (row.order != desiredOrder) {
-                    order.invoke(row.native, desiredOrder)
-                    row.order = desiredOrder
-                    changed = true
-                }
                 val value = when (view) {
                     is Spinner -> view.selectedItem?.toString().orEmpty()
                     is EditText -> if ((view.inputType and android.text.InputType.TYPE_MASK_VARIATION) in passwordTypes) "" else view.text.toString()
@@ -667,6 +666,13 @@ internal class NativeSettingsCategory(
                 if (stock242 != null && row.initialized && row.renderedTitle != renderedTitle) {
                     rows.remove(view)
                     row = row(item)
+                }
+                // Apply the order to the replacement too, before it is mounted.
+                val desiredOrder = index + 10
+                if (row.order != desiredOrder) {
+                    order.invoke(row.native, desiredOrder)
+                    row.order = desiredOrder
+                    changed = true
                 }
                 if (!row.initialized || row.renderedTitle != renderedTitle) {
                     title.invoke(row.native, renderedTitle)

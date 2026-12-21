@@ -3,7 +3,7 @@ group = "app.morphe"
 patches {
     about {
         name = "redditpatch"
-        description = "Morphe patches making the official Reddit Android app (2026.49.0) look and work like RIF is fun"
+        description = "Morphe patches making the official Reddit Android app (2026.49.0 to 2026.51.0) look and work like RIF is fun"
         source = "https://github.com/nullfieldloop/redditpatch"
         author = "nullfieldloop"
         contact = "https://github.com/nullfieldloop/redditpatch/issues"

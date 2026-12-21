@@ -20,20 +20,13 @@ private val ADVENT_DOOR_STATE_REGEX = Regex(
     """(return\{day:($IDENT)\+1,state:\(($IDENT)=\2\+1,($IDENT)=$IDENT\.has\(\2\+1\),)(\3>$IDENT\?"locked":\4\?"open":\3===$IDENT\?"today":"frozen")(\)\})""",
 )
 
-internal val UNLOCK_ADVENT_CALENDAR_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_UNLOCK_ADVENT_CALENDAR,
-    title = "Unlock Lynx Advent calendar",
-    description = "Unlock and unfreeze all 24 Advent calendar doors year-round",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = true,
-    requiresReload = true,
-)
+internal val UNLOCK_ADVENT_CALENDAR_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_UNLOCK_ADVENT_CALENDAR,
+    title = "Unlock Lynx Advent calendar", description = "Unlock and unfreeze all 24 Advent calendar doors year-round",
+    category = CATEGORY_INTERFACE, defaultEnabled = false, requiresReload = true)
 
 internal fun unlockAdventCalendarRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
-        UNLOCK_ADVENT_CALENDAR_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(UNLOCK_ADVENT_CALENDAR_TOGGLE.key,
+        UNLOCK_ADVENT_CALENDAR_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "UnlockAdventCalendar.devDateOverride",
@@ -74,8 +67,8 @@ internal fun unlockAdventCalendarRules(): List<ChunkRule> {
 @Suppress("unused")
 val unlockAdventCalendarPatch = rawResourcePatch(
     name = "Unlock Lynx Advent calendar",
-    description = "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    description = "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

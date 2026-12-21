@@ -24,10 +24,7 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketActivityHookPatch
 
 @Suppress("unused")
-val locketHideFromRecentsPatch = locketActivityHookPatch(
-    name = "Hide Locket in recents",
+val locketHideFromRecentsPatch = locketActivityHookPatch(name = "Hide Locket in recents",
     description = "Adds a Privacy switch to hide Locket from the recents/overview screen.",
-    category = LocketCategories.PRIVACY,
-    markMethod = "markHideFromRecentsPatchApplied",
-    helperClass = "Lme/toidicakhia/extension/locket/privacy/LocketHideFromRecents;",
-)
+    category = LocketCategories.PRIVACY, markMethod = "markHideFromRecentsPatchApplied",
+    helperClass = "Lme/toidicakhia/extension/locket/privacy/LocketHideFromRecents;")

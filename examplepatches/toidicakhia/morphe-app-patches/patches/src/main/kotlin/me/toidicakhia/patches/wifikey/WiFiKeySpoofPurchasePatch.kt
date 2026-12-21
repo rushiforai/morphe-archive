@@ -9,7 +9,7 @@ import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 val wifiKeySpoofPurchasePatch = bytecodePatch(
     name = "Spoof purchase success",
     description = "Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.",
-    default = true
+    default = true,
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
     dependsOn(wifiKeySignatureCheckPatch)
@@ -27,7 +27,7 @@ val wifiKeySpoofPurchasePatch = bytecodePatch(
             invoke-interface {p3, v0}, Lcom/wifi/wkpay/listener/PurchaseListener;->success(Lcom/wifi/wkpay/bean/PurchaseInfo;)V
             :wifikey_skip_success
             return-void
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

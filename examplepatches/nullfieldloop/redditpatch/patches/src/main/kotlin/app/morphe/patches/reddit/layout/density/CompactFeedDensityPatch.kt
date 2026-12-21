@@ -53,6 +53,7 @@ val compactFeedDensityPatch = patch(
         "Card in redditpatch settings.",
     default = true,
 ) {
+    category("Feed")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 

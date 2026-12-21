@@ -14,18 +14,15 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The engine behind Delete your posts (#635): what a run may delete and how fast.
  *
- * <p>A run takes a copy of the list you read and nothing else. It deletes one item, waits
- * {@link #PACE_MS}, deletes the next, and so on through Facebook's own delete call ({@link Deleter}),
- * so Meta sees one person deleting at a steady pace rather than a burst. Every delete it sends counts
- * toward a daily limit ({@link Tally}), failed ones too, since each still reached Facebook; once the
- * day's limit is used up the run ends and says so, and the rest waits for the next day. A delete
- * Facebook refuses is counted as failed and skipped. Stop ends the run before its next delete. Nothing
- * runs on a schedule or by itself: a run only starts from the Delete button under the list.
+ * <p>A run takes a copy of the list you read and waits before each call, including the first.
+ * Every attempt counts, even a failure or opening Facebook's confirmation for one item. That
+ * confirmation ends the run without claiming the item was deleted. Stop cancels the next call.
  */
 public final class BulkDelete {
     /** The wait between two deletes, about what a person tapping through the menus takes. */
@@ -35,7 +32,9 @@ public final class BulkDelete {
     public static final int DEFAULT_CAP = 50;
 
     /** The most the Deletes a day row takes. */
-    public static final int MAX_CAP = 500;
+    public static final int MAX_CAP = DEFAULT_CAP;
+    private static final int CAUTIOUS_CAP = 25;
+    private static final long CAUTIOUS_PACE_MS = 5_000L;
 
     /** What an item is. */
     public enum Kind {
@@ -44,7 +43,13 @@ public final class BulkDelete {
         /** Someone else's post you shared. */
         SHARE,
         /** A comment you wrote. */
-        COMMENT
+        COMMENT,
+        /** A story from the signed-in account's archive. */
+        ARCHIVE;
+
+        public boolean needsReview() {
+            return this == COMMENT || this == ARCHIVE;
+        }
     }
 
     /** One thing of yours the list can show and a run can delete. */
@@ -122,7 +127,7 @@ public final class BulkDelete {
         void after(long delayMs, Runnable step);
     }
 
-    /** Facebook's delete for one item. True when Facebook says it's gone; false or a throw is a failure. */
+    /** True for a completed post delete or a single native prompt. Cancellation means no dispatch. */
     public interface Deleter {
         boolean delete(Item item) throws Exception;
     }
@@ -132,6 +137,12 @@ public final class BulkDelete {
         int used(long now);
 
         void add(long now);
+
+        void undo(long now);
+
+        boolean warned(long now);
+
+        void warn(long now);
     }
 
     /** Where a run reports, on the thread the run steps on. */
@@ -148,7 +159,9 @@ public final class BulkDelete {
         /** Stop was tapped. */
         STOPPED,
         /** The day's limit was used up first. */
-        CAP
+        CAP,
+        /** The user must finish the deletion in Facebook. */
+        REVIEW
     }
 
     /** Where a run is. */
@@ -192,7 +205,8 @@ public final class BulkDelete {
         private final Deleter deleter;
         private final Clock clock;
         private final Tally tally;
-        private final int cap;
+        private final int configuredCap;
+        private volatile int cap;
         private final Listener listener;
         private final AtomicBoolean started = new AtomicBoolean();
         private final AtomicBoolean ended = new AtomicBoolean();
@@ -210,14 +224,26 @@ public final class BulkDelete {
             this.deleter = deleter;
             this.clock = clock;
             this.tally = tally;
-            this.cap = Math.max(1, cap);
+            this.configuredCap = Math.min(MAX_CAP, Math.max(1, cap));
+            this.cap = configuredCap;
             this.listener = listener;
         }
 
-        /** Sends the first delete at once. A run starts only once. */
+        /** Leave time for Stop before the first dispatch too. A run starts only once. */
         public void start() {
             if (!started.compareAndSet(false, true)) return;
-            clock.after(0L, this::step);
+            schedule();
+        }
+
+        private boolean refreshLimit(long now) {
+            boolean cautious = tally.warned(now);
+            cap = cautious ? Math.min(configuredCap, CAUTIOUS_CAP) : configuredCap;
+            return cautious;
+        }
+
+        private void schedule() {
+            boolean cautious = refreshLimit(clock.now());
+            clock.after(cautious ? CAUTIOUS_PACE_MS : PACE_MS, () -> step(cautious));
         }
 
         /**
@@ -237,14 +263,21 @@ public final class BulkDelete {
             return items.size();
         }
 
-        private synchronized void step() {
+        private synchronized void step(boolean waitedCautiously) {
             if (ended.get()) return;
             if (next >= items.size()) {
                 end(End.DONE);
                 return;
             }
-            if (tally.used(clock.now()) >= cap) {
+            // A dismissed list's last request can fail while this step waits on the shared worker.
+            long now = clock.now();
+            boolean cautious = refreshLimit(now);
+            if (tally.used(now) >= cap) {
                 end(End.CAP);
+                return;
+            }
+            if (cautious && !waitedCautiously) {
+                clock.after(CAUTIOUS_PACE_MS - PACE_MS, () -> step(true));
                 return;
             }
             inFlight = true;
@@ -257,17 +290,32 @@ public final class BulkDelete {
             Item item = items.get(next++);
             boolean gone;
             try {
-                tally.add(clock.now());
+                tally.add(now);
                 gone = deleter.delete(item);
+            } catch (CancellationException lostApproval) {
+                tally.undo(now);
+                inFlight = false;
+                end(End.STOPPED);
+                return;
             } catch (Throwable failure) {
                 gone = false;
             }
+            if (item.kind.needsReview() && gone) {
+                end(End.REVIEW);
+                inFlight = false;
+                return;
+            }
             // Counted before the flag drops, so a Stop that ends the run from here on counts it.
             if (gone) deleted++;
-            else failed++;
+            else {
+                failed++;
+                // The helper doesn't distinguish a warning from another refusal. Be conservative.
+                tally.warn(now);
+                cap = Math.min(cap, CAUTIOUS_CAP);
+            }
             inFlight = false;
             listener.progress(progress());
-            if (stopped) {
+            if (stopped || item.kind.needsReview()) {
                 end(End.STOPPED);
                 return;
             }
@@ -275,7 +323,7 @@ public final class BulkDelete {
                 end(End.DONE);
                 return;
             }
-            clock.after(PACE_MS, this::step);
+            schedule();
         }
 
         private Progress progress() {
@@ -299,6 +347,11 @@ public final class BulkDelete {
             int count();
 
             void save(long day, int count);
+
+            /** Other users of the daily counter have no warning state. */
+            default long warningDay() { return 0L; }
+
+            default void warn(long today) { }
         }
 
         private final Store store;
@@ -327,6 +380,22 @@ public final class BulkDelete {
             long today = dayOf(now);
             int count = store.day() == today ? Math.max(0, store.count()) : 0;
             store.save(today, count + 1);
+        }
+
+        @Override
+        public synchronized void undo(long now) {
+            long day = dayOf(now);
+            if (store.day() == day && store.count() > 0) store.save(day, store.count() - 1);
+        }
+
+        @Override
+        public boolean warned(long now) {
+            return store.warningDay() == dayOf(now);
+        }
+
+        @Override
+        public void warn(long now) {
+            store.warn(dayOf(now));
         }
     }
 }

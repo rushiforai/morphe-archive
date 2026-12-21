@@ -91,6 +91,8 @@ final class HaiagaruMegaSync {
         Button local = new Button(activity);
         local.setText("ローカルバックアップ");
         local.setOnClickListener(view -> BackupSettingsActivity.open(activity, false));
+        SettingsSection.searchForm(local, () -> settingsForm(activity, false),
+                label -> BackupSettingsActivity.open(activity, false, label));
         parent.addView(local);
         Button siki = new Button(activity);
         siki.setText("Siki PC版の閲覧履歴を開く（試験中）");
@@ -104,6 +106,9 @@ final class HaiagaruMegaSync {
         parent.addView(export);
         Button schedule = new Button(activity);
         schedule.setText("Siki PC版とのMEGA同期（試験中）");
+        SettingsSection.searchForm(schedule,()->SettingsSection.searchLabels(activity,
+                "定期同期する","同期間隔（分、15〜1440）","既存のMEGA設定・ログインを開く","同期したスレ／板（全体）","送信したスレ／板","PC側から受信したスレ／板","従来の統合ファイルを削除"),
+                label->SikiSyncJob.settings(activity));
         schedule.setOnClickListener(view -> SikiSyncJob.settings(activity));
         parent.addView(schedule);
         Button mega = new Button(activity);
@@ -112,27 +117,30 @@ final class HaiagaruMegaSync {
             if (enabled(activity)) BackupSettingsActivity.open(activity, true);
             else message(activity, "MEGA同期は追加パッチの導入とAndroid 7.0以降が必要です");
         });
+        if (enabled(activity)) SettingsSection.searchForm(mega, () -> settingsForm(activity, true),
+                label -> BackupSettingsActivity.open(activity, true, label));
         parent.addView(mega);
     }
 
-    static void maybeBackupOnStartup(Context context) {
-        // A retained session or automatic-sync preference must not bypass patch selection.
-        if (!enabled(context)) return;
-        // A process can also be started by a service. Register here, but never
-        // transfer or restore until a real Activity is resumed.
-        if (!(context instanceof Application) || !REGISTERED.compareAndSet(false, true)) return;
-        ((Application) context).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+    static void maybeBackupOnStartup(Application application) {
+        if (android.os.Build.VERSION.SDK_INT < 24 || !REGISTERED.compareAndSet(false, true)) return;
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             private boolean checked;
             @Override public void onActivityResumed(Activity activity) {
                 foreground = activity;
-                if (checked) return;
-                checked = true;
-                SharedPreferences prefs = options(activity);
-                if (!prefs.getBoolean(AUTO, false) || !HaiagaruMegaSession.hasSession(activity)) return;
-                long elapsed = System.currentTimeMillis() - prefs.getLong(LAST, 0);
-                if (elapsed >= 0 && elapsed < intervalMillis(prefs)) return;
-                int categories = prefs.getInt(CATEGORIES, HaiagaruSyncSnapshot.DEFAULT);
-                if (categories != 0) startSync(activity, categories, false);
+                if (!checked) Haiagaru.afterNextDraw(activity, () -> {
+                    if (checked || foreground != activity || activity.isFinishing() || activity.isDestroyed()) return;
+                    checked = true;
+                    // Check patch availability before reading any retained sync state.
+                    if (!enabled(activity)) return;
+                    SikiSyncJob.startOnForeground(application);
+                    SharedPreferences prefs = options(activity);
+                    if (!prefs.getBoolean(AUTO, false) || !HaiagaruMegaSession.hasSession(activity)) return;
+                    long elapsed = System.currentTimeMillis() - prefs.getLong(LAST, 0);
+                    if (elapsed >= 0 && elapsed < intervalMillis(prefs)) return;
+                    int categories = prefs.getInt(CATEGORIES, HaiagaruSyncSnapshot.DEFAULT);
+                    if (categories != 0) startSync(activity, categories, false);
+                });
             }
             @Override public void onActivityPaused(Activity activity) { if (foreground == activity) foreground = null; }
             @Override public void onActivityCreated(Activity a, Bundle b) {}

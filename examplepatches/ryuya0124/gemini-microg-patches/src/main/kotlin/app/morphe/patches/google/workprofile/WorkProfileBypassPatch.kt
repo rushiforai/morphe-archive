@@ -1,5 +1,6 @@
 package app.morphe.patches.google.workprofile
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -44,11 +45,11 @@ val bypassWorkProfilePatch = bytecodePatch(
     execute {
         val pkgName = packageMetadata.packageName
         val verName = packageMetadata.versionName
-        println("[WorkProfilePatch] Target App: $pkgName (Version: $verName)")
+        patchLogger.info("[WorkProfilePatch] Target App: $pkgName (Version: $verName)")
 
         val profile = VersionHookRegistry.requireProfile(packageMetadata)
         val spec = profile.hooks.getValue(HookId.WORK_PROFILE_BYPASS)
-        println("[WorkProfilePatch] Matched profile: ${profile.appName} ${profile.versionName}")
+        patchLogger.info("[WorkProfilePatch] Matched profile: ${profile.appName} ${profile.versionName}")
 
         var patchedCount = 0
 
@@ -124,7 +125,7 @@ val bypassWorkProfilePatch = bytecodePatch(
                 patchedCount++
             }
         } catch (e: Exception) {
-            println("[WorkProfilePatch] Fingerprint 1 note: ${e.message}")
+            patchLogger.fine("[WorkProfilePatch] Fingerprint 1 note: ${e.message}")
         }
 
         // Fingerprint 2 から対象メソッドを解決してパッチ適用
@@ -134,12 +135,12 @@ val bypassWorkProfilePatch = bytecodePatch(
                 patchedCount++
             }
         } catch (e: Exception) {
-            println("[WorkProfilePatch] Fingerprint 2 note: ${e.message}")
+            patchLogger.fine("[WorkProfilePatch] Fingerprint 2 note: ${e.message}")
         }
 
         // Tier 3: 全DEX文字列走査（フォールバック）
         if (patchedCount == 0) {
-            println("[WorkProfilePatch] Engaging Tier 3 DEX-wide search...")
+            patchLogger.info("[WorkProfilePatch] Engaging Tier 3 DEX-wide search...")
             val anchorKeyword = spec.anchorStrings[0]
             val matchingClasses = classDefByStrings(anchorKeyword)
             for (classDef in matchingClasses.filter { c -> c.methods.any { spec.matches(it) && it.implementation != null } }) {
@@ -157,7 +158,7 @@ val bypassWorkProfilePatch = bytecodePatch(
         if (patchedCount == 0) {
             throw IllegalStateException("[WorkProfilePatch] FATAL: Could not apply Work Profile bypass!")
         } else {
-            println("[WorkProfilePatch] Successfully applied Work Profile bypass ($patchedCount modifications).")
+            patchLogger.info("[WorkProfilePatch] Successfully applied Work Profile bypass ($patchedCount modifications).")
         }
     }
 }

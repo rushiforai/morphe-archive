@@ -32,6 +32,7 @@ val crashLogPatch = patch(
     description = "Saves crashes and errors on the device so you can read them in redditpatch settings.",
     default = true,
 ) {
+    category("App")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 

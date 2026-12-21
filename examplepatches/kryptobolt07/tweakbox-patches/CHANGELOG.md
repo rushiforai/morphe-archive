@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.3.0...v1.4.0) (2026-12-20)
+
+### ✨ New Features
+
+* customize profile tabs and improve Reddit search, chat and navigation ([4cf718f](https://github.com/kryptobolt07/tweakbox-patches/commit/4cf718fb92429515f8b4475479fba61c490bc398))
+
+## [1.4.0-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* customize profile tabs and improve Reddit search, chat and navigation ([4cf718f](https://github.com/kryptobolt07/tweakbox-patches/commit/4cf718fb92429515f8b4475479fba61c490bc398))
+
 ## [1.3.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.2.2...v1.3.0) (2026-12-19)
 
 ### ✨ New Features

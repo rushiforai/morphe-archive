@@ -27,8 +27,8 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketConfigEditorPatch = locketConfigTogglePatch(
     name = "Config editor",
     description = "Lets you toggle and edit any hidden feature-config (Remote Config) value " +
-            "inside Locket Extra → Debug. Your overrides are applied on top of all other toggles " +
-            "and take effect after restart; with none set, stock values are used.",
+        "inside Locket Extra → Debug. Your overrides are applied on top of all other toggles " +
+        "and take effect after restart; with none set, stock values are used.",
     category = LocketCategories.DEBUG,
     markMethod = "markConfigEditorPatchApplied",
 )

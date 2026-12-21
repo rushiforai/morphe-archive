@@ -20,16 +20,16 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import me.toidicakhia.patches.shared.gms.CREDENTIAL_HIDDEN_ACTIVITY_CLASSES
 import me.toidicakhia.patches.shared.gms.PENDING_INTENT_BAL_HELPER_NAME
 import me.toidicakhia.patches.shared.gms.PENDING_INTENT_BAL_MIN_SDK
 import me.toidicakhia.patches.shared.gms.PENDING_INTENT_BAL_START_MODE
 import me.toidicakhia.patches.shared.gms.createPendingIntentBalOptionsMethod
 import me.toidicakhia.patches.shared.gms.patchPendingIntentBalCallsites
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class MicroGPendingIntentBalTest {
     private val startIntentSender7ArgRef = ImmutableMethodReference(
@@ -61,12 +61,8 @@ class MicroGPendingIntentBalTest {
         "V",
     )
 
-    private fun buildSmaliMethod(
-        definingClass: String,
-        name: String,
-        registerCount: Int,
-        smaliBody: String,
-    ): MutableMethod {
+    private fun buildSmaliMethod(definingClass: String, name: String,
+        registerCount: Int, smaliBody: String): MutableMethod {
         val method = MutableMethod(
             ImmutableMethod(
                 definingClass,

@@ -32,6 +32,11 @@ public final class RAllComments {
         public boolean collapsed;      // UI state: children hidden
         public boolean isMore;         // "load more" placeholder
         public int moreCount;
+        /** Ids (without the t1_ prefix) of the comments a "more" row stands for; empty for "continue this thread". */
+        public List<String> moreChildren = new ArrayList<>();
+        /** Fullname of the comment (or post) a "more" row hangs under. */
+        public String parentId = "";
+        public boolean moreLoading;
         public String parentPermalink = "";
         /** Images / GIFs embedded in the comment (media_metadata and media links in the text). */
         public List<RAllMediaLinks.Media> media = new ArrayList<>();
@@ -73,8 +78,14 @@ public final class RAllComments {
                 more.depth = depth;
                 more.moreCount = d.optInt("count", 0);
                 more.id = d.optString("name", "");
+                more.parentId = d.optString("parent_id", "");
                 more.parentPermalink = permalink;
-                if (more.moreCount > 0 || d.optJSONArray("children") != null) out.add(more);
+                JSONArray ids = d.optJSONArray("children");
+                for (int j = 0; ids != null && j < ids.length(); j++) {
+                    String id = ids.optString(j, "");
+                    if (!id.isEmpty() && !"_".equals(id)) more.moreChildren.add(id);
+                }
+                if (more.moreCount > 0 || ids != null) out.add(more);
                 continue;
             }
             if (!"t1".equals(kind)) continue;
@@ -243,6 +254,174 @@ public final class RAllComments {
     }
 
     /** Indices of comments hidden because an ancestor is collapsed. */
+    /** Most comment ids Reddit's morechildren endpoint takes per request. */
+    static final int MORE_CHILDREN_BATCH = 100;
+
+    /** Text for a "more" row. */
+    public static String moreLabel(CommentItem more) {
+        if (isContinueThread(more)) return "Continue this thread";
+        int n = more.moreCount > 0 ? more.moreCount : more.moreChildren.size();
+        return n == 1 ? "View 1 more reply" : "View " + n + " more replies";
+    }
+
+    /** Reddit's "continue this thread": the replies are too deep to list, so they load as their own thread. */
+    public static boolean isContinueThread(CommentItem more) {
+        return more.moreChildren.isEmpty();
+    }
+
+    /** {@code /api/morechildren} for the first batch of a "more" row's comments. */
+    public static String moreChildrenUrl(String baseUrl, String postFullname, CommentItem more) {
+        StringBuilder ids = new StringBuilder();
+        int n = Math.min(more.moreChildren.size(), MORE_CHILDREN_BATCH);
+        for (int i = 0; i < n; i++) {
+            if (i > 0) ids.append(',');
+            ids.append(more.moreChildren.get(i));
+        }
+        String link = postFullname.startsWith("t3_") ? postFullname : "t3_" + postFullname;
+        return baseUrl + "/api/morechildren?api_type=json&raw_json=1&limit_children=false&sort=confidence&link_id="
+            + link + "&children=" + ids;
+    }
+
+    /** The thread under a "continue this thread" row: the post's comments URL focused on the parent comment. */
+    public static String continueThreadUrl(String baseUrl, String postPermalink, CommentItem more) {
+        String parent = more.parentId.startsWith("t1_") ? more.parentId.substring(3) : more.parentId;
+        String p = postPermalink.endsWith("/") ? postPermalink : postPermalink + "/";
+        return RAllFormat.buildCommentsUrl(baseUrl, p + parent, "confidence");
+    }
+
+    /**
+     * Comments from a morechildren response, in thread order and indented under the "more" row's parent.
+     * Ids past the first batch come back as a new "more" row at the end.
+     */
+    public static List<CommentItem> parseMoreChildren(String json, CommentItem more, String permalink)
+        throws Exception {
+        JSONObject root = new JSONObject(json);
+        JSONObject wrapper = root.optJSONObject("json");
+        JSONObject data = (wrapper != null ? wrapper : root).optJSONObject("data");
+        JSONArray things = data == null ? null : data.optJSONArray("things");
+        if (wrapper != null) {
+            JSONArray errors = wrapper.optJSONArray("errors");
+            if (errors != null && errors.length() > 0 && things == null) {
+                throw new IllegalStateException(errors.toString());
+            }
+        }
+        // Group by parent, keeping Reddit's order, then walk the tree from the "more" row's parent.
+        java.util.Map<String, List<JSONObject>> byParent = new java.util.LinkedHashMap<>();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        List<JSONObject> order = new ArrayList<>();
+        for (int i = 0; things != null && i < things.length(); i++) {
+            JSONObject thing = things.optJSONObject(i);
+            JSONObject d = thing == null ? null : thing.optJSONObject("data");
+            if (d == null) continue;
+            d.put("__kind", thing.optString("kind", ""));
+            String parent = d.optString("parent_id", "");
+            byParent.computeIfAbsent(parent, k -> new ArrayList<>()).add(d);
+            names.add(d.optString("name", ""));
+            order.add(d);
+        }
+        List<CommentItem> out = new ArrayList<>();
+        java.util.Set<JSONObject> done = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        emitChildren(byParent, more.parentId, more.depth, permalink, out, done);
+        // Anything whose parent wasn't in the batch or under the row's parent goes at the row's depth.
+        for (JSONObject d : order) {
+            if (done.contains(d)) continue;
+            String parent = d.optString("parent_id", "");
+            if (names.contains(parent)) continue; // emitted with its parent or will be below
+            emitOne(byParent, d, more.depth, permalink, out, done);
+        }
+        if (more.moreChildren.size() > MORE_CHILDREN_BATCH) {
+            CommentItem rest = new CommentItem();
+            rest.isMore = true;
+            rest.depth = more.depth;
+            rest.id = more.id;
+            rest.parentId = more.parentId;
+            rest.parentPermalink = more.parentPermalink;
+            rest.moreChildren = new ArrayList<>(more.moreChildren.subList(MORE_CHILDREN_BATCH, more.moreChildren.size()));
+            rest.moreCount = Math.max(rest.moreChildren.size(), more.moreCount - MORE_CHILDREN_BATCH);
+            out.add(rest);
+        }
+        return out;
+    }
+
+    private static void emitChildren(java.util.Map<String, List<JSONObject>> byParent, String parent, int depth,
+                                     String permalink, List<CommentItem> out, java.util.Set<JSONObject> done) {
+        List<JSONObject> kids = byParent.get(parent);
+        if (kids == null) return;
+        for (JSONObject d : kids) {
+            if (!done.contains(d)) emitOne(byParent, d, depth, permalink, out, done);
+        }
+    }
+
+    private static void emitOne(java.util.Map<String, List<JSONObject>> byParent, JSONObject d, int depth,
+                                String permalink, List<CommentItem> out, java.util.Set<JSONObject> done) {
+        done.add(d);
+        String kind = d.optString("__kind", "");
+        if ("more".equals(kind)) {
+            JSONObject wrapped = new JSONObject();
+            try {
+                wrapped.put("kind", "more");
+                wrapped.put("data", d);
+            } catch (Exception ignored) {
+            }
+            JSONArray one = new JSONArray();
+            one.put(wrapped);
+            flatten(one, depth, out, permalink);
+            return;
+        }
+        if (!"t1".equals(kind)) return;
+        out.add(fromData(d, depth, permalink));
+        emitChildren(byParent, d.optString("name", ""), depth + 1, permalink, out, done);
+    }
+
+    /**
+     * The replies under a "continue this thread" row, from the thread loaded at the parent comment: the parent
+     * itself is left out (it's already shown) and the rest are indented under the row.
+     */
+    public static List<CommentItem> continueThread(Result thread, CommentItem more) {
+        List<CommentItem> out = new ArrayList<>();
+        List<CommentItem> list = thread.comments;
+        int start = 0;
+        int shift = more.depth;
+        if (!list.isEmpty() && list.get(0).id.equals(more.parentId)) {
+            start = 1;
+            shift = more.depth - 1;
+        }
+        for (int i = start; i < list.size(); i++) {
+            CommentItem c = list.get(i);
+            if (start == 1 && c.depth == 0) break; // past the parent's subtree
+            c.depth += shift;
+            out.add(c);
+        }
+        return out;
+    }
+
+    /**
+     * Drops comments already on screen, with their replies (those come in through the shown comment's own
+     * "more" row), from a loaded thread.
+     */
+    public static List<CommentItem> withoutShown(List<CommentItem> loaded, java.util.Set<String> shown) {
+        List<CommentItem> out = new ArrayList<>();
+        int skipBelow = Integer.MAX_VALUE;
+        for (CommentItem c : loaded) {
+            if (c.depth > skipBelow) continue;
+            skipBelow = Integer.MAX_VALUE;
+            if (!c.isMore && shown.contains(c.id)) {
+                skipBelow = c.depth;
+                continue;
+            }
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** Where a "more" row's replies live on reddit.com: its parent comment's permalink, or the post. */
+    public static String morePermalink(String postPermalink, CommentItem more) {
+        String p = postPermalink == null ? "" : postPermalink;
+        if (more.parentId == null || !more.parentId.startsWith("t1_")) return p;
+        if (!p.endsWith("/")) p += "/";
+        return p + more.parentId.substring(3) + "/";
+    }
+
     public static boolean isHidden(List<CommentItem> list, int index) {
         CommentItem c = list.get(index);
         int depth = c.depth;

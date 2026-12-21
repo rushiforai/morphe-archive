@@ -42,6 +42,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         targets.legacyLevelMethod.addInstructions(0, "invoke-static/range {p0 .. p1}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onListeningLevel(Ljava/lang/Object;I)V")
         targets.legacyProcessingMethod.addInstructions(0, "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onProcessing(Ljava/lang/Object;)V")
         targets.legacyDoneMethod.addInstructions(0, "invoke-static/range {p0 .. p0}, $LEGACY_WAVEFORM_RUNTIME_TYPE->onStop(Ljava/lang/Object;)V")
+        installStandardVoiceWaveformHooks(targets)
     }
 }
 

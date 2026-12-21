@@ -2,9 +2,10 @@
 """Pre-flight fingerprint + heuristic verification for a Samsung Health APK.
 
 Single-loop stage 2: checks every fingerprint in Fingerprints.kt and every
-content-scan heuristic used by the Morphe patches (OobeKnoxStubber,
-SakSupportedStubber, AccountProviderStubber, SigninPackageReplacer) against
-an unpatched APK, before anything runs on-device or in a patcher.
+content-scan heuristic the Morphe patches use (OobeKnoxStubber,
+SakSupportedStubber, AccountProviderStubber, PromotionPanelStubber,
+SigninPackageReplacer) against an unpatched APK, before anything runs
+on-device or in a patcher.
 
 Severity mirrors the Kotlin patches: hard fingerprints (fingerprint.method
 throws on miss) and the login-critical account_provider_fetch scan are hard
@@ -64,6 +65,10 @@ ACCESS_FLAG_BITS = {
     "CONSTRUCTOR": 0x10000,
     "DECLARED_SYNCHRONIZED": 0x20000,
 }
+PRIVATE = ACCESS_FLAG_BITS["PRIVATE"]
+PUBLIC = ACCESS_FLAG_BITS["PUBLIC"]
+STATIC = ACCESS_FLAG_BITS["STATIC"]
+ABSTRACT = ACCESS_FLAG_BITS["ABSTRACT"]
 
 
 @dataclass
@@ -88,7 +93,7 @@ class DexMethod:
 def parse_fingerprints() -> list[Fingerprint]:
     """Regex-parse Fingerprints.kt. The file has a strictly uniform layout;
     fail loudly if it drifts so this parser is never silently wrong."""
-    src = FINGERPRINTS_KT.read_text()
+    src = FINGERPRINTS_KT.read_text(encoding="utf-8")
     block_re = re.compile(
         r"object\s+(\w+Fingerprint)\s*:\s*Fingerprint\(\s*"
         r"definingClass\s*=\s*\"([^\"]+)\",\s*"
@@ -117,21 +122,17 @@ def parse_fingerprints() -> list[Fingerprint]:
 
 
 def mark_optional(fingerprints: list[Fingerprint]) -> None:
-    """Fingerprints invoked via *IfPresent helpers are soft requirements."""
-    optional_re = re.compile(
-        r"(?:stubReturnFalseIfPresent|replaceMethodBodyIfPresent|stubZeroReturnIfPresent)"
-        r"\(\s*(\w+Fingerprint)",
-    )
+    """Fingerprints stubbed through a `…IfPresent` helper are soft requirements."""
+    optional_re = re.compile(r"(\w+Fingerprint)\.return(?:Zero|Null)IfPresent\s*\(")
     optional_names = set()
     for kt in SHEALTH_DIR.glob("*.kt"):
-        optional_names.update(optional_re.findall(kt.read_text()))
+        optional_names.update(optional_re.findall(kt.read_text(encoding="utf-8")))
     for fp in fingerprints:
-        if fp.name in optional_names:
-            fp.optional = True
+        fp.optional = fp.name in optional_names
 
 
 def supported_targets() -> list[str]:
-    src = CONSTANTS_KT.read_text()
+    src = CONSTANTS_KT.read_text(encoding="utf-8")
     return re.findall(r'AppTarget\(version\s*=\s*"([^"]+)"\)', src)
 
 
@@ -151,6 +152,14 @@ def parse_descriptor(descriptor: str) -> tuple[list[str], str]:
             out.append(params[i])
             i += 1
     return out, ret
+
+
+def make_console_safe() -> None:
+    """Windows consoles are cp1252: print unencodable report symbols (⚠) instead of
+    crashing after a multi-minute index."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
 
 
 def load_dex_index(apk_path: Path) -> tuple[dict[str, list[DexMethod]], list[bytes]]:
@@ -235,35 +244,51 @@ def ins_output(ins) -> str:
 
 
 def method_strings(meth) -> set[str]:
-    out = set()
-    for ins in meth.method_ref.get_instructions():
-        if ins_name(ins) in ("const-string", "const-string/jumbo"):
-            out.add(ins_output(ins))
-    return out
+    ref = meth.method_ref
+    if ref is None:
+        return set()
+    return {
+        ins_output(ins)
+        for ins in ref.get_instructions()
+        if ins_name(ins) in ("const-string", "const-string/jumbo")
+    }
 
 
 def method_has_instruction(meth, *names: str) -> bool:
-    for ins in meth.method_ref.get_instructions():
-        if ins_name(ins) in names:
-            return True
-    return False
+    ref = meth.method_ref
+    return ref is not None and any(ins_name(ins) in names for ins in ref.get_instructions())
+
+
+def has_body(meth) -> bool:
+    """True when the method carries code (Kotlin's `method.implementation != null`)."""
+    ref = meth.method_ref
+    return ref is not None and next(iter(ref.get_instructions()), None) is not None
 
 
 def method_references(meth, class_sub: str, method_name: str) -> bool:
-    for ins in meth.method_ref.get_instructions():
-        if not ins_name(ins).startswith("invoke-"):
-            continue
+    ref = meth.method_ref
+    if ref is None:
+        return False
+    for ins in ref.get_instructions():
         out = ins_output(ins)
-        if class_sub in out and f"->{method_name}(" in out:
+        if ins_name(ins).startswith("invoke-") and class_sub in out and f"->{method_name}(" in out:
             return True
     return False
 
 
 def method_const_class_references(meth, type_sub: str) -> bool:
-    for ins in meth.method_ref.get_instructions():
-        if ins_name(ins) == "const-class" and type_sub in ins_output(ins):
-            return True
-    return False
+    ref = meth.method_ref
+    return ref is not None and any(
+        ins_name(ins) == "const-class" and type_sub in ins_output(ins) for ins in ref.get_instructions()
+    )
+
+
+def methods_in(index: dict, class_sub: str | None = None):
+    """Yield (class, method) pairs, limited to classes whose name contains class_sub."""
+    for cls, methods in index.items():
+        if class_sub is None or class_sub in cls:
+            for m in methods:
+                yield cls, m
 
 
 def has_six_x_account_redirect(index: dict) -> bool:
@@ -303,80 +328,65 @@ def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
         )
 
     # OobeKnoxStubber.kt — isKnoxPopupLauncher
-    found = []
-    for cls, methods in index.items():
-        for m in methods:
-            if m.descriptor in ("(Landroid/app/Activity;)V", "(Landroid/app/Activity;Z)V") or (
-                m.descriptor.endswith(")V") and "Landroid/app/Activity;" in m.descriptor
-            ):
-                if m.method_ref is None:
-                    continue
-                strings = method_strings(m)
-                if not (
-                    any(k in s for s in strings for k in ("OOBE_ERROR_KNOX", "DP_DISCONNECTED_EXCEPTION"))
-                    and any("extra_error_code" in s for s in strings)
-                ):
-                    continue
-                if method_const_class_references(m, "HomeAppCloseActivity"):
-                    found.append(f"{cls}->{m.name}")
+    found = [
+        f"{cls}->{m.name}"
+        for cls, m in methods_in(index)
+        if m.descriptor.endswith(")V") and "Landroid/app/Activity;" in m.descriptor
+        and method_const_class_references(m, "HomeAppCloseActivity")
+        and (strings := method_strings(m))
+        and any(k in s for s in strings for k in ("OOBE_ERROR_KNOX", "DP_DISCONNECTED_EXCEPTION"))
+        and any("extra_error_code" in s for s in strings)
+    ]
     hits("oobe_knox_popup_launcher", len(found), found)
 
     # OobeKnoxStubber.kt — isHomeAppCloseRootCheck
     found = [
         f"{cls}->{m.name}"
-        for cls, methods in index.items() if "HomeAppCloseActivity" in cls
-        for m in methods
-        if m.descriptor == "()Z" and m.method_ref
+        for cls, m in methods_in(index, "HomeAppCloseActivity")
+        if m.descriptor == "()Z" and m.access_flags & PRIVATE
         and method_references(m, "KnoxControl", "checkWarrantyBit")
     ]
     hits("home_app_close_root_check", len(found), found)
 
     # OobeKnoxStubber.kt — KnoxHandlerViewModel flag getter/setter
     getters, setters = [], []
-    for cls, methods in index.items():
-        if "KnoxHandlerViewModel" not in cls:
+    for cls, m in methods_in(index, "KnoxHandlerViewModel"):
+        if m.access_flags & STATIC:
             continue
-        for m in methods:
-            if m.method_ref is None:
-                continue
-            if m.descriptor == "()Z" and not m.access_flags & 0x8 and method_has_instruction(m, "iget-boolean"):
-                getters.append(f"{cls}->{m.name}")
-            if m.descriptor == "(Z)V" and not m.access_flags & 0x8 and method_has_instruction(m, "iput-boolean"):
-                setters.append(f"{cls}->{m.name}")
+        if m.descriptor == "()Z" and method_has_instruction(m, "iget-boolean"):
+            getters.append(f"{cls}->{m.name}")
+        if m.descriptor == "(Z)V" and method_has_instruction(m, "iput-boolean"):
+            setters.append(f"{cls}->{m.name}")
     hits("knox_handler_viewmodel_getter", len(getters), getters)
     hits("knox_handler_viewmodel_setter", len(setters), setters)
 
     # OobeKnoxStubber.kt — isRootedFileCheck
-    found = []
-    for cls, methods in index.items():
-        for m in methods:
-            if m.descriptor != "(Ljava/io/File;)Z" or not m.access_flags & 0x8 or m.method_ref is None:
-                continue
-            if any("$this$isRooted" in s for s in method_strings(m)):
-                found.append(f"{cls}->{m.name}")
+    found = [
+        f"{cls}->{m.name}"
+        for cls, m in methods_in(index)
+        if m.descriptor == "(Ljava/io/File;)Z" and m.access_flags & STATIC
+        and any("$this$isRooted" in s for s in method_strings(m))
+    ]
     hits("rooted_file_check", len(found), found)
 
     # SakSupportedStubber.kt — obfuscated isSakSupported
     found = [
         f"{cls}->{m.name}"
-        for cls, methods in index.items()
-        if "service/health/security/sak/SakChecker" not in cls
-        for m in methods
+        for cls, m in methods_in(index)
         if m.name == "isSakSupported" and m.descriptor == "()Z"
-        and not m.access_flags & 0x400 and m.method_ref
+        and not m.access_flags & ABSTRACT and has_body(m)
+        and "service/health/security/sak/SakChecker" not in cls
     ]
     hits("obfuscated_sak_checker", len(found), found)
 
     # AccountProviderStubber.kt — SamsungAccountDataSourceImpl.invokeSuspend
-    found = []
-    for cls, methods in index.items():
-        if "SamsungAccountDataSourceImpl" not in cls:
-            continue
-        for m in methods:
-            if m.name != "invokeSuspend" or m.descriptor != "(Ljava/lang/Object;)Ljava/lang/Object;" or m.method_ref is None:
-                continue
-            if any("getSamsungAccountId" in s for s in method_strings(m)) and method_references(m, "ContentResolver", "call"):
-                found.append(f"{cls}->{m.name}")
+    found = [
+        f"{cls}->{m.name}"
+        for cls, m in methods_in(index, "SamsungAccountDataSourceImpl")
+        if m.name == "invokeSuspend" and m.descriptor == "(Ljava/lang/Object;)Ljava/lang/Object;"
+        and any("getSamsungAccountId" in s for s in method_strings(m))
+        and method_references(m, "ContentResolver", "call")
+    ]
     # Login-critical on 7.x: if this scan misses, the account ID fetch still
     # hits Samsung Account's provider and login breaks (only visible on device).
     # 6.x builds have their own getSamsungAccountId redirect — not required there.
@@ -385,17 +395,14 @@ def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
     # PromotionPanelStubber.kt — Discover+ ad card display path
     # (stable log tag; names/continuation/Unit are obfuscated per build)
     found = []
-    for cls, methods in index.items():
-        if "promotion/discoverplus" not in cls:
+    for cls, m in methods_in(index, "promotion/discoverplus"):
+        if not m.access_flags & STATIC:
             continue
-        for m in methods:
-            if m.method_ref is None or not m.access_flags & 0x8:
-                continue
-            params, ret = parse_descriptor(m.descriptor)
-            if len(params) != 2 or ret != "Ljava/lang/Object;":
-                continue
-            if any("SHEALTH#PromotionDiscoverCardViewModel" in s for s in method_strings(m)):
-                found.append(f"{cls}->{m.name}")
+        params, ret = parse_descriptor(m.descriptor)
+        if len(params) == 2 and ret == "Ljava/lang/Object;" and any(
+            "SHEALTH#PromotionDiscoverCardViewModel" in s for s in method_strings(m)
+        ):
+            found.append(f"{cls}->{m.name}")
     hits("promotion_display_path", len(found), found)
 
     # SigninPackageReplacer.kt — raw occurrence count of the account package
@@ -414,12 +421,17 @@ def run_heuristics(index: dict, dex_buffers: list[bytes]) -> list[dict]:
     # shapes. The Kotlin stubbers skip them silently — worth knowing because a
     # gate may now be unstubbed on-device.
     intel = []
-    if not (results[0]["hits"] and results[1]["hits"]):
-        callers = []
-        for cls, methods in index.items():
-            for m in methods:
-                if m.method_ref and method_references(m, "KnoxControl", "checkWarrantyBit"):
-                    callers.append(f"{cls}->{m.name}")
+    by_name = {h["heuristic"]: h for h in results}
+    if not (by_name["oobe_knox_popup_launcher"]["hits"] and by_name["home_app_close_root_check"]["hits"]):
+        # Callers outside every matched heuristic shape — matched methods are
+        # already stubbed, so only strangers are drift evidence.
+        reported = {c for h in results for c in h["classes"]}
+        callers = [
+            f"{cls}->{m.name}"
+            for cls, m in methods_in(index)
+            if method_references(m, "KnoxControl", "checkWarrantyBit")
+            and f"{cls}->{m.name}" not in reported
+        ]
         if callers:
             intel.append({"note": "checkWarrantyBit callers outside matched heuristic shapes", "classes": callers[:10]})
     if intel:
@@ -433,6 +445,7 @@ def main() -> int:
     ap.add_argument("--json-out", type=Path, default=None)
     args = ap.parse_args()
 
+    make_console_safe()
     if not args.apk.is_file():
         sys.exit(f"FATAL: APK not found: {args.apk}")
 
@@ -462,8 +475,7 @@ def main() -> int:
         else:
             line = f"  {status:16} {fp.name}" + ("  (optional)" if fp.optional else "")
             print(line)
-            if status != "OK":
-                (soft_warn if fp.optional else hard_fail).append(fp.name)
+            (soft_warn if fp.optional else hard_fail).append(fp.name)
 
     print("\nContent-scan heuristics:")
     heuristics = run_heuristics(index, dex_buffers)

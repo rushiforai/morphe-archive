@@ -1,3 +1,9 @@
+## [5.0.1](https://github.com/Sylonin/xposed-newx-patches/compare/v5.0.0...v5.0.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* support X 12.53 ([13784f5](https://github.com/Sylonin/xposed-newx-patches/commit/13784f510ccd1c4b6d1b77ab275d692686f20d67))
+
 ## [5.0.0](https://github.com/Sylonin/xposed-newx-patches/compare/v4.5.4...v5.0.0) (2026-12-13)
 
 ### ⚠ BREAKING CHANGES

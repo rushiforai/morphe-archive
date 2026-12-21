@@ -10,41 +10,26 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.ActionMode;
-import android.view.KeyEvent;
-import android.view.KeyboardShortcutGroup;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.MotionEvent;
-import android.view.SearchEvent;
-import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityEvent;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.instagram.IgIds;
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
+import app.southstar21.extension.instagram.Health;
 
 /**
  * What's happening in Instagram, as the mascot needs it: touches (observed, never consumed),
@@ -108,11 +93,11 @@ public final class MascotSignals {
     /** ...and this often otherwise, while the window draws. */
     private static final long IDLE_CHECK_MS = 1000;
     /** The view tree is walked for the screen at most this often after a layout... */
-    private static final long WALK_AFTER_LAYOUT_MS = 400;
+    static final long WALK_AFTER_LAYOUT_MS = 400;
     /** ...and after scrolling only (lists scroll without changing screens). */
     private static final long WALK_AFTER_SCROLL_MS = 1000;
     /** While the tab bar is missing it's looked for at most this often. */
-    private static final long BAR_LOOKUP_MS = 500;
+    static final long BAR_LOOKUP_MS = 500;
     /** A fragment covering at least this much of the window counts as the screen. */
     private static final float SCREEN_AREA = 0.4f;
     /** Most views one search visits; Instagram's tree is a few thousand at most. */
@@ -161,23 +146,27 @@ public final class MascotSignals {
     private static boolean reelsFired;
 
     private final WeakReference<Activity> activityRef;
-    private final WeakReference<Window> windowRef;
-    private final WeakReference<View> decorRef;
-    private Listener listener;
-    private boolean stopped;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final float density;
-    private final int touchSlop, doubleTapSlop, minFling, maxFling;
+    final WeakReference<Window> windowRef;
+    final WeakReference<View> decorRef;
+    Listener listener;
+    boolean stopped;
+    final Handler handler = new Handler(Looper.getMainLooper());
+    final float density;
+    final int touchSlop, doubleTapSlop, minFling, maxFling;
     private final float hardFling;
-    private final int tabBarId, fragmentTagId, feedTabId, clipsTabId;
+    final int tabBarId, fragmentTagId, feedTabId, clipsTabId;
 
-    private final Rect rect = new Rect();
-    private final RectF work = new RectF();
-    private final int[] location = new int[2];
-    private final Outline outline = new Outline();
+    final Rect rect = new Rect();
+    final RectF work = new RectF();
+    final int[] location = new int[2];
+    final Outline outline = new Outline();
     private long lastFailLog;
 
     // region Start and stop
+
+    /** The signals' parts, each in its own class. */
+    final SignalsTouches windowTouches = new SignalsTouches(this);
+    final SignalsTabBar tabBar = new SignalsTabBar(this);
 
     private MascotSignals(Activity activity, Listener listener) {
         this.activityRef = new WeakReference<>(activity);
@@ -193,10 +182,10 @@ public final class MascotSignals {
         this.minFling = config.getScaledMinimumFlingVelocity();
         this.maxFling = config.getScaledMaximumFlingVelocity();
         this.hardFling = Math.max(3f * minFling, HARD_FLING_DP * density);
-        this.tabBarId = findId(activity, "tab_bar");
-        this.fragmentTagId = findId(activity, "fragment_container_view_tag");
-        this.feedTabId = findId(activity, "feed_tab");
-        this.clipsTabId = findId(activity, "clips_tab");
+        this.tabBarId = IgIds.find(activity, "tab_bar");
+        this.fragmentTagId = IgIds.find(activity, "fragment_container_view_tag");
+        this.feedTabId = IgIds.find(activity, "feed_tab");
+        this.clipsTabId = IgIds.find(activity, "clips_tab");
     }
 
     /** Starts watching {@code activity}'s window. Call {@link #stop()} when the overlay goes. */
@@ -209,6 +198,7 @@ public final class MascotSignals {
             signals.begin();
         } catch (Throwable t) {
             Log.e(InstagramHooks.TAG, "Mascot signals failed to start", t);
+            Health.report(MascotPatch.FEATURE, t);
         }
         return signals;
     }
@@ -218,7 +208,7 @@ public final class MascotSignals {
         View decor = decorRef.get();
         if (window == null || decor == null) return;
         Window.Callback top = window.getCallback();
-        if (top != null) hook(window, top);
+        if (top != null) windowTouches.hook(window, top);
         ViewTreeObserver observer = decor.getViewTreeObserver();
         observer.addOnPreDrawListener(preDraw);
         observer.addOnGlobalLayoutListener(globalLayout);
@@ -235,11 +225,11 @@ public final class MascotSignals {
         stopped = true;
         try {
             Window window = windowRef.get();
-            if (tap != null) {
-                tap.owner = null;
+            if (windowTouches.tap != null) {
+                windowTouches.tap.owner = null;
                 // Still on top: put back what was there. Wrapped by someone since: stay in
                 // their chain, passing everything through.
-                if (window != null && window.getCallback() == hooked) window.setCallback(tap.base);
+                if (window != null && window.getCallback() == windowTouches.hooked) window.setCallback(windowTouches.tap.base);
             }
             View decor = decorRef.get();
             if (decor != null) {
@@ -251,13 +241,13 @@ public final class MascotSignals {
                     observer.removeOnWindowFocusChangeListener(focusChange);
                 }
             }
-            forgetBarListeners();
+            tabBar.forgetBarListeners();
             handler.removeCallbacksAndMessages(null);
             // Time from here on isn't watched: close the stretch in Reels.
             leaveReels(SystemClock.elapsedRealtime());
-            if (velocity != null) {
-                velocity.recycle();
-                velocity = null;
+            if (windowTouches.velocity != null) {
+                windowTouches.velocity.recycle();
+                windowTouches.velocity = null;
             }
         } catch (Throwable t) {
             Log.e(InstagramHooks.TAG, "Mascot signals failed to stop", t);
@@ -272,7 +262,7 @@ public final class MascotSignals {
 
     /** The current bar, or null; same values as the last {@link Listener#onBar}. Copy it to keep it. */
     public RectF bar() {
-        return barShown ? reportedBar : null;
+        return tabBar.barShown ? tabBar.reportedBar : null;
     }
 
     public Mascot.Screen screen() {
@@ -289,8 +279,8 @@ public final class MascotSignals {
      * null or empty for none.
      */
     public void setIgnoreRect(RectF r) {
-        if (r == null) ignoreRect.setEmpty();
-        else ignoreRect.set(r);
+        if (r == null) windowTouches.ignoreRect.setEmpty();
+        else windowTouches.ignoreRect.set(r);
     }
 
     /**
@@ -316,391 +306,10 @@ public final class MascotSignals {
     // region Touches: the window callback
 
     /** Our wrapper around the window's callback. Pass-through once {@code owner} is null. */
-    private abstract static class Tap {
-        final Window.Callback base;
-        volatile MascotSignals owner;
-
-        Tap(Window.Callback base, MascotSignals owner) {
-            this.base = base;
-            this.owner = owner;
-        }
-
-        final void see(MotionEvent event) {
-            MascotSignals o = owner;
-            if (o != null) o.observe(event);
-        }
-    }
-
-    /** The wrapper we installed and what it is, and the callback last seen on top of the window. */
-    private Tap tap;
-    private Window.Callback hooked;
-    private Window.Callback seenTop;
-
-    /**
-     * Wraps {@code base}. The glass bar's touch router won't wrap a callback that is already a
-     * Proxy (that's how it tells it's installed). So over a Proxy (the router is in) we're a
-     * Proxy too, which keeps it from installing twice; over anything else we're a plain class,
-     * so the router can still go on top of us when the glass bar is switched on later.
-     */
-    private void hook(Window window, Window.Callback base) {
-        Window.Callback wrapper;
-        Tap t;
-        if (Proxy.isProxyClass(base.getClass())) {
-            ProxyTap p = new ProxyTap(base, this);
-            wrapper = (Window.Callback) Proxy.newProxyInstance(Window.Callback.class.getClassLoader(),
-                    new Class<?>[]{Window.Callback.class}, p);
-            t = p;
-        } else {
-            CallbackTap c = new CallbackTap(base, this);
-            wrapper = c;
-            t = c;
-        }
-        window.setCallback(wrapper);
-        tap = t;
-        hooked = wrapper;
-        seenTop = wrapper;
-    }
-
-    /**
-     * The window's callback changed since we last looked: fine if whoever set it wrapped us,
-     * otherwise we were replaced, so we wrap the new one (the old wrapper, if it's still
-     * somewhere, passes everything through without reporting).
-     */
-    private void checkHook() {
-        Window window = windowRef.get();
-        if (window == null) return;
-        Window.Callback top = window.getCallback();
-        if (top == null || top == seenTop) return;
-        if (hooked != null && wraps(top, hooked, 0)) {
-            seenTop = top;
-            return;
-        }
-        if (tap != null) tap.owner = null;
-        hook(window, top);
-    }
-
-    /** Whether {@code from} reaches {@code target} through its callback fields (or its Proxy handler's). */
-    private static boolean wraps(Object from, Object target, int depth) {
-        if (from == target) return true;
-        if (from == null || depth > 4) return false;
-        Object holder = Proxy.isProxyClass(from.getClass()) ? Proxy.getInvocationHandler(from) : from;
-        for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            String name = c.getName();
-            // The framework's classes don't wrap callbacks, and reading their fields is restricted.
-            if (name.startsWith("android.") || name.startsWith("java.") || name.startsWith("javax.")
-                    || name.startsWith("dalvik.") || name.startsWith("com.android.")) {
-                break;
-            }
-            Field[] fields;
-            try {
-                // Throws if a field's type can't be resolved (an app class missing a dependency).
-                fields = c.getDeclaredFields();
-            } catch (Throwable t) {
-                continue;
-            }
-            for (Field field : fields) {
-                if (Modifier.isStatic(field.getModifiers())
-                        || !Window.Callback.class.isAssignableFrom(field.getType())) {
-                    continue;
-                }
-                try {
-                    field.setAccessible(true);
-                    Object value = field.get(holder);
-                    if (value != null && value != from && wraps(value, target, depth + 1)) return true;
-                } catch (Throwable ignored) {
-                    // Unreadable: can't be followed.
-                }
-            }
-        }
-        return false;
-    }
-
-    /** A plain wrapper: everything goes to {@code base}, touches are seen first. */
-    private static final class CallbackTap extends Tap implements Window.Callback {
-        CallbackTap(Window.Callback base, MascotSignals owner) {
-            super(base, owner);
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent event) {
-            see(event);
-            return base.dispatchTouchEvent(event);
-        }
-
-        @Override
-        public boolean dispatchKeyEvent(KeyEvent event) {
-            return base.dispatchKeyEvent(event);
-        }
-
-        @Override
-        public boolean dispatchKeyShortcutEvent(KeyEvent event) {
-            return base.dispatchKeyShortcutEvent(event);
-        }
-
-        @Override
-        public boolean dispatchTrackballEvent(MotionEvent event) {
-            return base.dispatchTrackballEvent(event);
-        }
-
-        @Override
-        public boolean dispatchGenericMotionEvent(MotionEvent event) {
-            return base.dispatchGenericMotionEvent(event);
-        }
-
-        @Override
-        public boolean dispatchPopulateAccessibilityEvent(AccessibilityEvent event) {
-            return base.dispatchPopulateAccessibilityEvent(event);
-        }
-
-        @Override
-        public View onCreatePanelView(int featureId) {
-            return base.onCreatePanelView(featureId);
-        }
-
-        @Override
-        public boolean onCreatePanelMenu(int featureId, Menu menu) {
-            return base.onCreatePanelMenu(featureId, menu);
-        }
-
-        @Override
-        public boolean onPreparePanel(int featureId, View view, Menu menu) {
-            return base.onPreparePanel(featureId, view, menu);
-        }
-
-        @Override
-        public boolean onMenuOpened(int featureId, Menu menu) {
-            return base.onMenuOpened(featureId, menu);
-        }
-
-        @Override
-        public boolean onMenuItemSelected(int featureId, MenuItem item) {
-            return base.onMenuItemSelected(featureId, item);
-        }
-
-        @Override
-        public void onWindowAttributesChanged(WindowManager.LayoutParams attrs) {
-            base.onWindowAttributesChanged(attrs);
-        }
-
-        @Override
-        public void onContentChanged() {
-            base.onContentChanged();
-        }
-
-        @Override
-        public void onWindowFocusChanged(boolean hasFocus) {
-            base.onWindowFocusChanged(hasFocus);
-        }
-
-        @Override
-        public void onAttachedToWindow() {
-            base.onAttachedToWindow();
-        }
-
-        @Override
-        public void onDetachedFromWindow() {
-            base.onDetachedFromWindow();
-        }
-
-        @Override
-        public void onPanelClosed(int featureId, Menu menu) {
-            base.onPanelClosed(featureId, menu);
-        }
-
-        @Override
-        public boolean onSearchRequested() {
-            return base.onSearchRequested();
-        }
-
-        @Override
-        public boolean onSearchRequested(SearchEvent searchEvent) {
-            return base.onSearchRequested(searchEvent);
-        }
-
-        @Override
-        public ActionMode onWindowStartingActionMode(ActionMode.Callback callback) {
-            return base.onWindowStartingActionMode(callback);
-        }
-
-        @Override
-        public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) {
-            return base.onWindowStartingActionMode(callback, type);
-        }
-
-        @Override
-        public void onActionModeStarted(ActionMode mode) {
-            base.onActionModeStarted(mode);
-        }
-
-        @Override
-        public void onActionModeFinished(ActionMode mode) {
-            base.onActionModeFinished(mode);
-        }
-
-        @Override
-        public void onProvideKeyboardShortcuts(List<KeyboardShortcutGroup> data, Menu menu, int deviceId) {
-            base.onProvideKeyboardShortcuts(data, menu, deviceId);
-        }
-
-        @Override
-        public void onPointerCaptureChanged(boolean hasCapture) {
-            base.onPointerCaptureChanged(hasCapture);
-        }
-    }
-
-    /** A Proxy wrapper, used over another Proxy (see {@link #hook}). */
-    private static final class ProxyTap extends Tap implements InvocationHandler {
-        ProxyTap(Window.Callback base, MascotSignals owner) {
-            super(base, owner);
-        }
-
-        @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            if (args != null && args.length == 1 && args[0] instanceof MotionEvent
-                    && "dispatchTouchEvent".equals(method.getName())) {
-                see((MotionEvent) args[0]);
-            }
-            try {
-                return method.invoke(base, args);
-            } catch (InvocationTargetException e) {
-                throw e.getCause();
-            }
-        }
-    }
-
-    private VelocityTracker velocity;
-    private boolean fingerDown;
-    private float downX, downY;
-    /** The gesture is still a tap: one finger, hasn't moved past the slop. */
-    private boolean tapCandidate;
-    /** The last single tap, a double tap's first half. 0 when there's none. */
-    private long lastTapUp;
-    private float lastTapX, lastTapY;
-    private final RectF ignoreRect = new RectF();
-
-    /** A touch on its way to Instagram. Never throws into the window. */
-    private void observe(MotionEvent event) {
-        if (stopped) return;
-        try {
-            Listener l = listener;
-            if (l != null) l.onTouch(event);
-        } catch (Throwable t) {
-            fail("Mascot touch listener failed", t);
-        }
-        // The listener may have stopped us (its menu closing the overlay, say).
-        if (stopped) return;
-        try {
-            track(event);
-        } catch (Throwable t) {
-            fail("Mascot touch tracking failed", t);
-        }
-    }
-
-    private void track(MotionEvent event) {
-        int action = event.getActionMasked();
-        if (velocity == null) velocity = VelocityTracker.obtain();
-        if (action == MotionEvent.ACTION_DOWN) {
-            velocity.clear();
-            fingerDown = true;
-            decaying = false;
-            flingPending = 0f;
-            downX = event.getX();
-            downY = event.getY();
-            tapCandidate = true;
-            pullCandidate = false;
-            startPull(downX, downY);
-        }
-        velocity.addMovement(event);
-        switch (action) {
-            case MotionEvent.ACTION_POINTER_DOWN:
-                tapCandidate = false;
-                pullCandidate = false;
-                lastTapUp = 0;
-                break;
-            case MotionEvent.ACTION_MOVE: {
-                float dx = event.getX() - downX;
-                float dy = event.getY() - downY;
-                if (tapCandidate && dx * dx + dy * dy > touchSlop * (float) touchSlop) tapCandidate = false;
-                // Moving up (the list scrolls) or sideways (paging) isn't a pull.
-                if (pullCandidate && (dy < -touchSlop || (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)))) {
-                    pullCandidate = false;
-                }
-                break;
-            }
-            case MotionEvent.ACTION_UP:
-                fingerDown = false;
-                release();
-                tap(event);
-                endPull(event);
-                break;
-            case MotionEvent.ACTION_CANCEL:
-                fingerDown = false;
-                tapCandidate = false;
-                pullCandidate = false;
-                lastTapUp = 0;
-                break;
-            default:
-                break;
-        }
-    }
-
-    /**
-     * Double taps the way GestureDetector tells them: two taps (up before the long press
-     * time, inside the touch slop), the second down within the double tap timeout of the
-     * first up and the double tap slop of the first down. Taps on the mascot or the tab bar
-     * don't count.
-     */
-    private void tap(MotionEvent up) {
-        if (!tapCandidate || up.getEventTime() - up.getDownTime() >= ViewConfiguration.getLongPressTimeout()) {
-            lastTapUp = 0;
-            return;
-        }
-        long gap = up.getDownTime() - lastTapUp;
-        float dx = downX - lastTapX;
-        float dy = downY - lastTapY;
-        if (lastTapUp != 0 && gap >= 40 && gap <= ViewConfiguration.getDoubleTapTimeout()
-                && dx * dx + dy * dy < doubleTapSlop * (float) doubleTapSlop) {
-            // A third tap starts over.
-            lastTapUp = 0;
-            float x = up.getX();
-            float y = up.getY();
-            if (ignoreRect.contains(x, y) || (barShown && reportedBar.contains(x, y))) return;
-            // Only a double tap that likes something: on a post's photo or video, or a reel.
-            if (!likelyLike(x, y)) return;
-            Listener l = listener;
-            if (l != null) l.onDoubleTap(x, y);
-            return;
-        }
-        lastTapUp = up.getEventTime();
-        lastTapX = downX;
-        lastTapY = downY;
-    }
-
-    /**
-     * Whether a double tap at (x, y) likes something: in Reels anywhere but a button or text,
-     * on the feed (or a list of posts) only on the post's photo or video, told by its size
-     * (nearly the window's width and at least {@link #MEDIA_MIN_DP} tall). One look down the
-     * tree under the point, nothing allocated.
-     */
-    private boolean likelyLike(float x, float y) {
-        View decor = decorRef.get();
-        if (decor == null) return false;
-        boolean reels = screen == Mascot.Screen.REELS;
-        if (!reels && screen != Mascot.Screen.FEED && !postsScreen) return false;
-        float w = decor.getWidth(), h = decor.getHeight();
-        View hit = viewAt(decor, x, y);
-        if (reels) {
-            return hit == null || (!(hit instanceof TextView) && buttonOf(hit, w, density) == null);
-        }
-        if (hit == null || hit instanceof TextView || isRecyclerView(hit)) return false;
-        int hw = hit.getWidth(), hh = hit.getHeight();
-        return hw >= w * MEDIA_MIN_WIDTH && hh >= MEDIA_MIN_DP * density && hh <= h * 0.85f;
-    }
-
     /** A post's photo or video is at least this share of the window's width... */
-    private static final float MEDIA_MIN_WIDTH = 0.85f;
+    static final float MEDIA_MIN_WIDTH = 0.85f;
     /** ...and at least this tall (dp). */
-    private static final float MEDIA_MIN_DP = 180f;
+    static final float MEDIA_MIN_DP = 180f;
     /** A button is at most this share of the window's width... */
     private static final float BUTTON_MAX_WIDTH = 0.6f;
     /** ...and at most this tall (dp): a tab, a link, a Follow button, not a row or a tile. */
@@ -912,11 +521,11 @@ public final class MascotSignals {
     // region Scrolling and flings
 
     /** After a release: the speed it let go with, decaying (see {@link #FLING_DECAY_S}). */
-    private boolean decaying;
+    boolean decaying;
     private float decayFrom;
     private long decayStart;
     /** A hard release waiting for the content to move before it's a fling; 0 for none. */
-    private float flingPending;
+    float flingPending;
     private long releasedAt;
     private long lastScrollAt;
     private float sentScroll;
@@ -924,10 +533,10 @@ public final class MascotSignals {
     private boolean stopCheckPosted;
 
     /** The finger lifted: how fast it was going decides whether the content glides on. */
-    private void release() {
-        velocity.computeCurrentVelocity(1000, maxFling);
-        float vy = velocity.getYVelocity();
-        float vx = velocity.getXVelocity();
+    void release() {
+        windowTouches.velocity.computeCurrentVelocity(1000, maxFling);
+        float vy = windowTouches.velocity.getYVelocity();
+        float vx = windowTouches.velocity.getXVelocity();
         if (Math.abs(vx) > Math.abs(vy)) return;
         // Finger moving up moves the content up: positive.
         float speed = -vy;
@@ -967,12 +576,12 @@ public final class MascotSignals {
     }
 
     private float speedNow(long now) {
-        if (fingerDown) {
-            if (velocity == null) return 0f;
-            velocity.computeCurrentVelocity(1000, maxFling);
-            float vy = velocity.getYVelocity();
+        if (windowTouches.fingerDown) {
+            if (windowTouches.velocity == null) return 0f;
+            windowTouches.velocity.computeCurrentVelocity(1000, maxFling);
+            float vy = windowTouches.velocity.getYVelocity();
             // Sideways (paging): not content scrolling for the mascot.
-            return Math.abs(velocity.getXVelocity()) > Math.abs(vy) ? 0f : -vy;
+            return Math.abs(windowTouches.velocity.getXVelocity()) > Math.abs(vy) ? 0f : -vy;
         }
         if (!decaying) return 0f;
         float v = decayFrom * (float) Math.exp(-(now - decayStart) / 1000f / FLING_DECAY_S);
@@ -1033,9 +642,9 @@ public final class MascotSignals {
 
     private boolean focused;
     /** The view tree changed (a layout) since the last walk; or only scrolled. */
-    private boolean layoutDirty = true, scrollDirty;
+    boolean layoutDirty = true, scrollDirty;
     /** Something about the bar may have changed that the per-frame look can't see. */
-    private boolean barDirty = true;
+    boolean barDirty = true;
     private long lastCheck, checkAt;
     private boolean checkPending;
 
@@ -1078,7 +687,7 @@ public final class MascotSignals {
     };
 
     /** Runs {@link #check} in {@code delayMs}, unless it's already due sooner. */
-    private void requestCheck(long delayMs) {
+    void requestCheck(long delayMs) {
         long at = SystemClock.uptimeMillis() + Math.max(0, delayMs);
         if (checkPending && checkAt <= at) return;
         handler.removeCallbacks(slowCheck);
@@ -1089,15 +698,15 @@ public final class MascotSignals {
 
     /** Every frame: only the bar's own state, then the slow check if it's due. */
     private void onFrame() {
-        ViewGroup bar = barRef.get();
+        ViewGroup bar = tabBar.barRef.get();
         if (bar != null) {
-            long signature = barSignature(bar);
-            if (signature != lastBarSignature || barDirty) {
+            long signature = tabBar.barSignature(bar);
+            if (signature != tabBar.lastBarSignature || barDirty) {
                 // It moved without a layout (swiped to the camera, say): the screen may change too.
-                if (signature != lastBarSignature) layoutDirty = true;
-                lastBarSignature = signature;
+                if (signature != tabBar.lastBarSignature) layoutDirty = true;
+                tabBar.lastBarSignature = signature;
                 barDirty = false;
-                updateBar();
+                tabBar.updateBar();
             }
         }
         boolean busy = layoutDirty || scrollDirty || bar == null || refreshing;
@@ -1115,9 +724,9 @@ public final class MascotSignals {
         Activity activity = activityRef.get();
         View decor = decorRef.get();
         if (activity == null || decor == null || activity.isDestroyed()) return;
-        checkHook();
-        glass = LiquidGlassNavBarPatch.barActive();
-        findBar(activity, now);
+        windowTouches.checkHook();
+        tabBar.glass = LiquidGlassNavBarPatch.barActive();
+        tabBar.findBar(activity, now);
         boolean walkDue = (layoutDirty && now - lastWalk >= WALK_AFTER_LAYOUT_MS)
                 || (scrollDirty && now - lastWalk >= WALK_AFTER_SCROLL_MS);
         if (walkDue) {
@@ -1128,232 +737,18 @@ public final class MascotSignals {
         } else if (layoutDirty || scrollDirty) {
             requestCheck((layoutDirty ? WALK_AFTER_LAYOUT_MS : WALK_AFTER_SCROLL_MS) - (now - lastWalk));
         }
-        updateBar();
+        tabBar.updateBar();
         updateCovered();
         updateReels();
     }
 
     // endregion
 
-    // region The tab bar
-
-    private WeakReference<ViewGroup> barRef = new WeakReference<>(null);
-    private long barLookedUpAt;
-    private long lastBarSignature;
-    /** Whether the glass bar patch is on (the bar is then its floating pill). */
-    private boolean glass;
-    /** A screen drawn over the bar (stories, a sheet): it's not on screen then. */
-    private boolean barCovered;
-    /** The bar was ever on screen: a screen without one (login) isn't covering anything. */
-    private boolean barEverShown;
-    private boolean barShown;
-    private final RectF reportedBar = new RectF();
-    private float reportedTabX = Float.NaN;
-    private WeakReference<View> selectedRef = new WeakReference<>(null);
-    private final View.OnLayoutChangeListener barLayout =
-            (v, l, t, r, b, ol, ot, or, ob) -> barDirty = true;
-    /** The views barLayout is on, to take it off again. */
-    private final WeakHashMap<View, Boolean> listenedTo = new WeakHashMap<>();
-
-    /** Finds Instagram's tab bar again when it's gone (or was never found). Throttled. */
-    private void findBar(Activity activity, long now) {
-        ViewGroup bar = barRef.get();
-        if (bar != null && bar.isAttachedToWindow()) {
-            // New tabs (Instagram rebuilds them on some switches) need the listener too.
-            if (bar.getChildCount() + 1 != listenedTo.size()) listenTo(bar);
-            return;
-        }
-        if (tabBarId == 0 || now - barLookedUpAt < BAR_LOOKUP_MS) return;
-        barLookedUpAt = now;
-        View found = activity.findViewById(tabBarId);
-        ViewGroup next = found instanceof ViewGroup ? (ViewGroup) found : null;
-        if (next == bar) return;
-        forgetBarListeners();
-        barRef = new WeakReference<>(next);
-        barDirty = true;
-        if (next != null) listenTo(next);
-    }
-
-    private void listenTo(ViewGroup bar) {
-        forgetBarListeners();
-        bar.addOnLayoutChangeListener(barLayout);
-        listenedTo.put(bar, Boolean.TRUE);
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View tab = bar.getChildAt(i);
-            tab.addOnLayoutChangeListener(barLayout);
-            listenedTo.put(tab, Boolean.TRUE);
-        }
-    }
-
-    private void forgetBarListeners() {
-        for (View v : listenedTo.keySet()) {
-            if (v != null) v.removeOnLayoutChangeListener(barLayout);
-        }
-        listenedTo.clear();
-    }
-
-    /**
-     * Everything about the bar that can change without a layout, folded into one number:
-     * where it is in the window (which follows its own and its parents' translation and
-     * scrolling), its size, visibility and alpha, and each tab's scale, translation and
-     * selection (the glass pill shrinks by scaling the tabs with it). A few field reads.
-     */
-    private long barSignature(ViewGroup bar) {
-        bar.getLocationInWindow(location);
-        long h = location[0];
-        h = h * 31 + location[1];
-        h = h * 31 + bar.getWidth();
-        h = h * 31 + bar.getHeight();
-        h = h * 31 + (bar.isShown() ? 1 : 0);
-        h = h * 31 + Float.floatToIntBits(bar.getAlpha());
-        int n = bar.getChildCount();
-        h = h * 31 + n;
-        for (int i = 0; i < n; i++) {
-            View tab = bar.getChildAt(i);
-            h = h * 31 + tab.getVisibility();
-            h = h * 31 + tab.getLeft();
-            h = h * 31 + tab.getWidth();
-            h = h * 31 + Float.floatToIntBits(tab.getScaleX());
-            h = h * 31 + Float.floatToIntBits(tab.getTranslationX());
-            h = h * 31 + Float.floatToIntBits(tab.getTranslationY());
-            h = h * 31 + (tab.isSelected() ? 1 : 0) + (tab.isActivated() ? 2 : 0);
-        }
-        return h;
-    }
-
-    private final Runnable settleBar = () -> {
-        if (stopped) return;
-        try {
-            updateBar();
-        } catch (Throwable t) {
-            fail("Mascot bar check failed", t);
-        }
-    };
-
-    /** Works out the bar's rect and selected tab, and tells the listener if they changed. */
-    private void updateBar() {
-        ViewGroup bar = barRef.get();
-        View decor = decorRef.get();
-        boolean shown = false;
-        float tabX = Float.NaN;
-        View selected = null;
-        if (bar != null && decor != null && bar.isAttachedToWindow() && !barCovered && bar.isShown()
-                && bar.getWidth() > 0 && bar.getHeight() > 0 && bar.getAlpha() > 0.05f) {
-            bar.getLocationInWindow(location);
-            if (!glass) {
-                work.set(0, 0, bar.getWidth(), bar.getHeight());
-            } else if (!pillBounds(bar, work) && !tabBounds(bar, work)) {
-                work.set(0, 0, bar.getWidth(), bar.getHeight());
-            }
-            work.offset(location[0], location[1]);
-            // Mostly inside the window: not slid off (swiped to the camera, hidden downwards).
-            float w = Math.min(work.right, decor.getWidth()) - Math.max(work.left, 0);
-            float h = Math.min(work.bottom, decor.getHeight()) - Math.max(work.top, 0);
-            shown = w > 0 && h > 0 && w * h >= work.width() * work.height() * 0.5f;
-            if (shown) {
-                selected = selectedTab(bar);
-                if (selected != null) tabX = location[0] + barCenterOf(selected);
-            }
-        }
-
-        Listener l = listener;
-        View before = selectedRef.get();
-        if (selected != before && selected != null) {
-            selectedRef = new WeakReference<>(selected);
-            // The same tab rebuilt as a new view (Instagram does on some switches) isn't a change.
-            boolean sameTab = before != null && before.getId() != View.NO_ID && before.getId() == selected.getId();
-            if (before != null && !sameTab) {
-                // Instagram builds the new screen over the next few hundred ms.
-                layoutDirty = true;
-                requestCheck(WALK_AFTER_LAYOUT_MS);
-                if (barShown && !Float.isNaN(reportedTabX) && l != null) l.onTabChanged(reportedTabX, tabX);
-            }
-        }
-
-        boolean changed = shown != barShown;
-        if (shown && !changed) {
-            changed = Math.abs(work.left - reportedBar.left) > 0.5f || Math.abs(work.top - reportedBar.top) > 0.5f
-                    || Math.abs(work.right - reportedBar.right) > 0.5f
-                    || Math.abs(work.bottom - reportedBar.bottom) > 0.5f
-                    || Float.isNaN(tabX) != Float.isNaN(reportedTabX)
-                    || Math.abs(tabX - reportedTabX) > 0.5f;
-        }
-        if (!changed) return;
-        barShown = shown;
-        if (shown) {
-            barEverShown = true;
-            reportedBar.set(work);
-            reportedTabX = tabX;
-        } else {
-            reportedTabX = Float.NaN;
-        }
-        if (l != null) l.onBar(shown ? reportedBar : null, reportedTabX);
-        // This frame's listeners may run before the glass bar's own; look once more after it.
-        handler.removeCallbacks(settleBar);
-        handler.postDelayed(settleBar, 48);
-    }
-
-    /**
-     * The glass pill in the bar's coordinates, from the outline the glass bar gives it for its
-     * shadow (Android 12+): the pill as drawn, shrunk while scrolling and swollen while
-     * pressed.
-     */
-    private boolean pillBounds(ViewGroup bar, RectF out) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
-        ViewOutlineProvider provider = bar.getOutlineProvider();
-        if (provider == null || provider == ViewOutlineProvider.BACKGROUND) return false;
-        outline.setEmpty();
-        provider.getOutline(bar, outline);
-        if (!outline.getRect(rect) || rect.isEmpty()) return false;
-        out.set(rect);
-        return true;
-    }
-
-    /** The tabs' bounds, with the shrink transform, in the bar's coordinates. */
-    private static boolean tabBounds(ViewGroup bar, RectF out) {
-        boolean any = false;
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View tab = bar.getChildAt(i);
-            if (tab.getVisibility() != View.VISIBLE || tab.getWidth() == 0) continue;
-            float sx = tab.getScaleX();
-            float sy = tab.getScaleY();
-            float left = tab.getLeft() + tab.getPivotX() * (1f - sx) + tab.getTranslationX();
-            float top = tab.getTop() + tab.getPivotY() * (1f - sy) + tab.getTranslationY();
-            float right = left + tab.getWidth() * sx;
-            float bottom = top + tab.getHeight() * sy;
-            if (any) out.union(left, top, right, bottom);
-            else out.set(left, top, right, bottom);
-            any = true;
-        }
-        return any;
-    }
-
-    /** The tab Instagram has selected; while it switches two can be, and the new one wins. */
-    private View selectedTab(ViewGroup bar) {
-        View previous = selectedRef.get();
-        View kept = null;
-        for (int i = 0; i < bar.getChildCount(); i++) {
-            View tab = bar.getChildAt(i);
-            if (tab.getVisibility() == View.GONE || !(tab.isSelected() || tab.isActivated())) continue;
-            if (tab != previous) return tab;
-            kept = tab;
-        }
-        return kept;
-    }
-
-    /** A tab's horizontal center in the bar's coordinates, including the glass bar's shrink. */
-    private static float barCenterOf(View tab) {
-        return tab.getLeft() + tab.getPivotX() + (tab.getWidth() / 2f - tab.getPivotX()) * tab.getScaleX()
-                + tab.getTranslationX();
-    }
-
-    // endregion
-
     // region The screen
 
-    private Mascot.Screen screen = Mascot.Screen.OTHER;
+    Mascot.Screen screen = Mascot.Screen.OTHER;
     /** The screen is a list of posts (the feed's own, or one opened from a profile or a grid). */
-    private boolean postsScreen;
+    boolean postsScreen;
     /** Stories, the camera or the like are on top: they cover the app for the mascot. */
     private boolean viewerOnTop;
     private long lastWalk;
@@ -1397,7 +792,7 @@ public final class MascotSignals {
             else if (module.startsWith("reel_") || module.contains("camera") || module.contains("capture")) viewer = true;
         } else {
             // No fragment found: go by the selected tab.
-            View tab = selectedRef.get();
+            View tab = tabBar.selectedRef.get();
             int id = tab != null ? tab.getId() : 0;
             if (id != 0 && id == feedTabId) next = Mascot.Screen.FEED;
             else if (id != 0 && id == clipsTabId) next = Mascot.Screen.REELS;
@@ -1407,7 +802,7 @@ public final class MascotSignals {
 
         // Stories and the camera hide the bar even where they don't overlap it.
         boolean covers = viewer;
-        ViewGroup bar = barRef.get();
+        ViewGroup bar = tabBar.barRef.get();
         if (!covers && topRoot != null && topAfterBar && bar != null && bar.isShown()
                 && topRoot.getGlobalVisibleRect(rect)) {
             bar.getLocationInWindow(location);
@@ -1417,8 +812,8 @@ public final class MascotSignals {
         topRoot = null;
         viewerOnTop = viewer;
         postsScreen = posts;
-        if (covers != barCovered) {
-            barCovered = covers;
+        if (covers != tabBar.barCovered) {
+            tabBar.barCovered = covers;
             barDirty = true;
         }
         if (next != screen) {
@@ -1431,7 +826,7 @@ public final class MascotSignals {
 
     private void visit(View view) {
         if (++visited > MAX_WALK || view.getVisibility() != View.VISIBLE) return;
-        if (view == barRef.get()) {
+        if (view == tabBar.barRef.get()) {
             barSeen = true;
             return;
         }
@@ -1471,7 +866,7 @@ public final class MascotSignals {
         return module;
     }
 
-    private static boolean isRecyclerView(View view) {
+    static boolean isRecyclerView(View view) {
         Class<?> type = view.getClass();
         Boolean known = recyclerClasses.get(type);
         if (known != null) return known;
@@ -1558,7 +953,7 @@ public final class MascotSignals {
                     && (window.getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0);
         }
         if (ime) return true;
-        return !barShown && barEverShown && statusHidden;
+        return !tabBar.barShown && tabBar.barEverShown && statusHidden;
     }
 
     // endregion
@@ -1641,7 +1036,7 @@ public final class MascotSignals {
      * or covered, or after REFRESH_TIMEOUT_MS at the latest.
      */
 
-    private boolean pullCandidate;
+    boolean pullCandidate;
     private WeakReference<View> feedList = new WeakReference<>(null);
     private boolean refreshing;
     private long refreshStart;
@@ -1649,7 +1044,7 @@ public final class MascotSignals {
     private boolean snapshotTaken;
     private WeakReference<View> refreshList = new WeakReference<>(null);
 
-    private void startPull(float x, float y) {
+    void startPull(float x, float y) {
         if (screen != Mascot.Screen.FEED || covered || refreshing) return;
         View list = feedList();
         if (list == null || list.canScrollVertically(-1)) return;
@@ -1661,11 +1056,11 @@ public final class MascotSignals {
         pullCandidate = true;
     }
 
-    private void endPull(MotionEvent up) {
+    void endPull(MotionEvent up) {
         if (!pullCandidate) return;
         pullCandidate = false;
         View list = feedList.get();
-        if (list == null || up.getY() - downY < PULL_DP * density || list.canScrollVertically(-1)) return;
+        if (list == null || up.getY() - windowTouches.downY < PULL_DP * density || list.canScrollVertically(-1)) return;
         refreshing = true;
         refreshStart = SystemClock.uptimeMillis();
         snapshotTaken = false;
@@ -1768,16 +1163,8 @@ public final class MascotSignals {
 
     // endregion
 
-    private static int findId(Activity activity, String name) {
-        Resources res = activity.getResources();
-        // Resources keep the original package name even if the app was cloned/renamed.
-        int id = res.getIdentifier(name, "id", IG);
-        if (id == 0) id = res.getIdentifier(name, "id", activity.getPackageName());
-        return id;
-    }
-
     /** Logs a failure, at most once every 10 s, so a broken check can't flood the log. */
-    private void fail(String what, Throwable t) {
+    void fail(String what, Throwable t) {
         long now = SystemClock.uptimeMillis();
         if (lastFailLog != 0 && now - lastFailLog < 10_000) return;
         lastFailLog = now;

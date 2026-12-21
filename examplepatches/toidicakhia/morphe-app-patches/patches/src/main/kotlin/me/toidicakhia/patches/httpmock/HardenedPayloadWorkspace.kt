@@ -8,6 +8,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.*
 import com.android.tools.smali.dexlib2.immutable.debug.ImmutableDebugItem
@@ -16,7 +18,6 @@ import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstructio
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
-import me.toidicakhia.patches.httpmock.HttpMockPayloadWorkspace.lock
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
@@ -28,18 +29,27 @@ import java.util.zip.ZipOutputStream
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import me.toidicakhia.patches.httpmock.HttpMockPayloadWorkspace.lock
 
 private const val HARDENING_DIR = "assets/aiaso_hardening/"
+internal const val VIP_CONFIG_CLASS = "Lcom/mock/sample/respository/model/VipConfigModel;"
+
+private fun fieldNames(method: Method): List<String> = method.implementation?.instructions
+    ?.filterIsInstance<ReferenceInstruction>()
+    ?.mapNotNull { (it.reference as? FieldReference)?.name }
+    .orEmpty()
+
+private fun hasMethodCall(method: Method): Boolean = method.implementation?.instructions
+    ?.filterIsInstance<ReferenceInstruction>()
+    ?.any { it.reference is MethodReference } == true
 
 private fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
 private fun booleanMethod(method: Method, value: Int): ImmutableMethod {
     val registerCount = method.implementation?.registerCount?.coerceAtLeast(1) ?: 1
-    val instructions: List<ImmutableInstruction> = listOf(
-        ImmutableInstruction11n(Opcode.CONST_4, 0, value),
-        ImmutableInstruction11x(Opcode.RETURN, 0),
-    )
+    val instructions: List<ImmutableInstruction> = listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, value),
+        ImmutableInstruction11x(Opcode.RETURN, 0))
     return ImmutableMethod(
         method.definingClass,
         method.name,
@@ -95,18 +105,11 @@ internal enum class PayloadReplacement {
     SECURITY_CHECK,
 }
 
-private val REQUIRED_VIP_REPLACEMENTS = setOf(
-    PayloadReplacement.VIP_IS_USER,
-    PayloadReplacement.VIP_IS_PERMANENT_VALID,
-    PayloadReplacement.VIP_IS_VALID,
-    PayloadReplacement.VIP_GET_TYPE,
-)
+private val REQUIRED_VIP_REPLACEMENTS = setOf(PayloadReplacement.VIP_IS_USER, PayloadReplacement.VIP_IS_PERMANENT_VALID,
+    PayloadReplacement.VIP_IS_VALID, PayloadReplacement.VIP_GET_TYPE)
 
-internal fun validatePayloadMatches(
-    matched: Set<PayloadReplacement>,
-    enableVip: Boolean,
-    enableSecurityCheck: Boolean,
-) {
+internal fun validatePayloadMatches(matched: Set<PayloadReplacement>,
+    enableVip: Boolean, enableSecurityCheck: Boolean) {
     if (enableVip) {
         val missingVip = REQUIRED_VIP_REPLACEMENTS - matched
         if (missingVip.isNotEmpty()) {
@@ -125,10 +128,7 @@ internal fun validatePayloadMatches(
 private val DEX_METADATA_ENTRY_REGEX =
     Regex(""""name":"([^"]+)","sha256":"[0-9a-fA-F]+","bytes":\d+""")
 
-internal fun rewriteMetadataJson(
-    metadataText: String,
-    patchedByName: Map<String, ByteArray>,
-): String {
+internal fun rewriteMetadataJson(metadataText: String, patchedByName: Map<String, ByteArray>): String {
     val matchedNames = mutableSetOf<String>()
     val updated = DEX_METADATA_ENTRY_REGEX.replace(metadataText) { match ->
         val name = match.groupValues[1]
@@ -148,30 +148,27 @@ internal fun rewriteMetadataJson(
 }
 
 /**
- * Mirrors the VIP and security-check fingerprints in [Fingerprints.kt] against a
- * plain dexlib2 [Method], for entries that only exist inside the encrypted
- * hardening payload and are therefore invisible to the bytecode patcher.
+ * Matches the VIP and security-check methods against a plain dexlib2 [Method],
+ * for entries that only exist inside the encrypted hardening payload and are
+ * therefore invisible to the bytecode patcher.
  * Only the replacements enabled by the selected patches are applied.
  */
-private fun replacementMethod(
-    classDef: ClassDef,
-    method: Method,
-    enableVip: Boolean,
-    enableSecurityCheck: Boolean,
-): Pair<ImmutableMethod, PayloadReplacement>? {
+private fun replacementMethod(classDef: ClassDef, method: Method,
+    enableVip: Boolean, enableSecurityCheck: Boolean): Pair<ImmutableMethod, PayloadReplacement>? {
     val implementation = method.implementation ?: return null
 
     if (enableVip && classDef.type == VIP_CONFIG_CLASS && method.parameterTypes.isEmpty()) {
-        val isPublicFinal = AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-                AccessFlags.FINAL.isSet(method.accessFlags)
+        val isPublicFinal = AccessFlags.PUBLIC.isSet(method.accessFlags) && AccessFlags.FINAL.isSet(method.accessFlags)
         if (isPublicFinal && method.returnType == "Z") {
             val fields = fieldNames(method)
             val noMethodCall = !hasMethodCall(method)
             val vipKind = when {
                 fields == listOf("isVipUser") && noMethodCall -> PayloadReplacement.VIP_IS_USER
                 noMethodCall &&
-                        "isVipUser" in fields && "vipType" in fields &&
-                        "PERMANENT" in fields && "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
+                    "isVipUser" in fields &&
+                    "vipType" in fields &&
+                    "PERMANENT" in fields &&
+                    "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
 
                 "isVipUser" in fields && "vipType" in fields && "vipExpireTime" in fields -> PayloadReplacement.VIP_IS_VALID
                 else -> null
@@ -185,15 +182,16 @@ private fun replacementMethod(
         }
     }
 
-    val isSecurityCheck = enableSecurityCheck && method.returnType == "Z" &&
-            AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.parameterTypes.firstOrNull() == "Landroid/app/Activity;" &&
-            implementation.instructions.any { instruction ->
-                instruction is ReferenceInstruction &&
-                        (instruction.reference as? StringReference)?.string
-                            ?.contains("SecurityCheckManager not initialized") == true
-            }
+    val isSecurityCheck = enableSecurityCheck &&
+        method.returnType == "Z" &&
+        AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.parameterTypes.firstOrNull() == "Landroid/app/Activity;" &&
+        implementation.instructions.any { instruction ->
+            instruction is ReferenceInstruction &&
+                (instruction.reference as? StringReference)?.string
+                    ?.contains("SecurityCheckManager not initialized") == true
+        }
     if (isSecurityCheck) {
         return booleanMethod(method, 0) to PayloadReplacement.SECURITY_CHECK
     }
@@ -201,10 +199,7 @@ private fun replacementMethod(
     return null
 }
 
-internal data class DexPatchResult(
-    val bytes: ByteArray,
-    val matched: Set<PayloadReplacement>,
-)
+internal data class DexPatchResult(val bytes: ByteArray, val matched: Set<PayloadReplacement>)
 
 internal fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityCheck: Boolean): DexPatchResult {
     val inFile = Files.createTempFile("httpmock-in-", ".dex").toFile()
@@ -227,16 +222,8 @@ internal fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityC
                 ImmutableClassDef.of(classDef)
             } else {
                 changed = true
-                ImmutableClassDef(
-                    classDef.type,
-                    classDef.accessFlags,
-                    classDef.superclass,
-                    classDef.interfaces,
-                    classDef.sourceFile,
-                    classDef.annotations,
-                    classDef.fields,
-                    newMethods,
-                )
+                ImmutableClassDef(classDef.type, classDef.accessFlags, classDef.superclass, classDef.interfaces,
+                    classDef.sourceFile, classDef.annotations, classDef.fields, newMethods)
             }
         }
         if (!changed) return DexPatchResult(bytes, matched)
@@ -271,11 +258,10 @@ internal object HttpMockPayloadWorkspace {
     @Volatile
     private var session: Session? = null
 
-    private fun currentLocked(): Session =
-        session ?: throw PatchException(
-            "HttpMockPayloadWorkspace accessed outside an active patch run " +
-                    "(httpMockPayloadWorkspacePatch did not execute).",
-        )
+    private fun currentLocked(): Session = session ?: throw PatchException(
+        "HttpMockPayloadWorkspace accessed outside an active patch run " +
+            "(httpMockPayloadWorkspacePatch did not execute).",
+    )
 
     fun reset() = synchronized(lock) {
         session = Session()
@@ -329,11 +315,8 @@ internal val httpMockPayloadWorkspacePatch = rawResourcePatch {
             }
 
             val decryptCipher = Cipher.getInstance("AES/GCM/NoPadding")
-            decryptCipher.init(
-                Cipher.DECRYPT_MODE,
-                SecretKeySpec(key, "AES"),
-                GCMParameterSpec(128, payload.copyOfRange(0, 12)),
-            )
+            decryptCipher.init(Cipher.DECRYPT_MODE,
+                SecretKeySpec(key, "AES"), GCMParameterSpec(128, payload.copyOfRange(0, 12)))
             val zipBytes = decryptCipher.doFinal(payload, 12, payload.size - 12)
 
             val dexEntries = mutableListOf<Pair<String, ByteArray>>()

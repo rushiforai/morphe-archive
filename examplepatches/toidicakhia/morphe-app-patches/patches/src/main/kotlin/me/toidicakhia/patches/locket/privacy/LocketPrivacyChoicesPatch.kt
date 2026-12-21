@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketPrivacyChoicesPatch = locketConfigTogglePatch(
     name = "Privacy Choices setting",
-    description = "Shows the Privacy Choices row in Locket settings. " +
-            "Applies after restart.",
+    description = "Shows the Privacy Choices row in Locket settings. " + "Applies after restart.",
     category = LocketCategories.PRIVACY,
     markMethod = "markPrivacyChoicesPatchApplied",
 )

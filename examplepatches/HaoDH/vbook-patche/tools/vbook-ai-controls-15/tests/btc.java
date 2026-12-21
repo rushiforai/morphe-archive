@@ -1,0 +1,1 @@
+public class btc {public final boolean a,b,c;public final String d;public btc(boolean a,boolean b,boolean c,String d){this.a=a;this.b=b;this.c=c;this.d=d;}public static btc a(btc old,boolean a,boolean b,boolean c,String d,String e,boolean f,String g,int mask){if(mask!=0x7e)throw new AssertionError("preserve native flags");return new btc(a,old.b,old.c,old.d);}}

@@ -25,11 +25,8 @@ import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 
 @Suppress("unused")
-val locketDisableHapticsPatch = locketActivityHookPatch(
-    name = "Disable haptic feedback",
+val locketDisableHapticsPatch = locketActivityHookPatch(name = "Disable haptic feedback",
     description = "Turns off vibration feedback on taps and gestures in Locket. A Locket Extra switch controls it.",
-    category = LocketCategories.CAMERA,
-    markMethod = "markDisableHapticsPatchApplied",
+    category = LocketCategories.CAMERA, markMethod = "markDisableHapticsPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketDisableHaptics;",
-    extraDependencies = listOf(locketConfigConstantsPatch),
-)
+    extraDependencies = listOf(locketConfigConstantsPatch))

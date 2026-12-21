@@ -26,9 +26,7 @@ import android.app.Dialog;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
-
 import java.lang.ref.WeakReference;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -100,17 +98,13 @@ public abstract class LocketBaseSheetDialog extends Dialog {
         return theme.dp(96);
     }
 
-    protected void onSheetShown() {
-    }
+    protected void onSheetShown() {}
 
-    protected void onShowFailed(RuntimeException error) {
-    }
+    protected void onShowFailed(RuntimeException error) {}
 
-    protected void onSheetStarted() {
-    }
+    protected void onSheetStarted() {}
 
-    protected void onSheetDismissed() {
-    }
+    protected void onSheetDismissed() {}
 
     @Override
     public void show() {
@@ -129,8 +123,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
             LocketLogger.w(
                     "LocketSheet",
                     getClass().getSimpleName() + " show failed: " + error.getClass().getSimpleName(),
-                    error
-            );
+                    error);
         }
     }
 
@@ -156,19 +149,9 @@ public abstract class LocketBaseSheetDialog extends Dialog {
     @Override
     protected void onStart() {
         super.onStart();
-        LocketSheetComponents.applyBottomSheetWindowInsets(
-                getWindow(),
-                backdropView,
-                sheetContainer,
-                getTopInsetGapPx(),
-                getMinBottomInsetPadPx(),
-                includeImeInsets()
-        );
-        LocketSheetComponents.animateSheetEntrance(
-                sheetContainer,
-                getEntranceOffsetPx(),
-                getEntranceDurationMs()
-        );
+        LocketSheetComponents.applyBottomSheetWindowInsets(getWindow(), backdropView, sheetContainer,
+                getTopInsetGapPx(), getMinBottomInsetPadPx(), includeImeInsets());
+        LocketSheetComponents.animateSheetEntrance(sheetContainer, getEntranceOffsetPx(), getEntranceDurationMs());
         onSheetStarted();
     }
 

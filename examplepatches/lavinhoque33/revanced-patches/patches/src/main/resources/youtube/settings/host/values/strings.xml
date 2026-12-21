@@ -651,6 +651,10 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_livestream_dvr_summary">Allows seeking on all livestreams, even those that normally restrict it</string>
     <string name="morphe_livestream_dvr_title">Enable livestream DVR</string>
     <string name="morphe_local_queue_added">Added to queue</string>
+    <string name="morphe_local_queue_autoplay_summary">"Starts the next queued video when a video ends
+
+When off, playback stops at the end of a video the queue started and the rest of the queue is kept. Next, Play next, reordering and picking a queued video still work. YouTube's own autoplay is canceled only then"</string>
+    <string name="morphe_local_queue_autoplay_title">Automatically play the next queued video</string>
     <string name="morphe_local_queue_clear">Clear all</string>
     <string name="morphe_local_queue_empty">Nothing queued</string>
     <string name="morphe_local_queue_empty_hint">Use Play next in queue on any video</string>
@@ -1081,6 +1085,17 @@ The toolbar toggle reloads the page. After changing the filter here, refresh or 
     <string name="morphe_video_effect_title">Video effect</string>
     <string name="morphe_video_effect_entry_none">Off</string>
     <string name="morphe_video_effect_button_flyout_title">Show Video effect menu</string>
+    <string name="morphe_video_codec_title">Video codec</string>
+    <string name="morphe_video_codec_button_flyout_title">Show Video codec menu</string>
+    <string name="morphe_video_codec_entry_automatic">Automatic</string>
+    <string name="morphe_video_codec_entry_avc">AVC (H.264)</string>
+    <string name="morphe_video_codec_entry_vp9">VP9</string>
+    <string name="morphe_video_codec_entry_av1">AV1</string>
+    <string name="morphe_video_codec_entry_vp9_hdr">VP9 HDR</string>
+    <string name="morphe_video_codec_entry_av1_hdr">AV1 HDR</string>
+    <string name="morphe_video_codec_entry_with_height">%1$s (up to %2$dp)</string>
+    <string name="morphe_video_codec_failed_toast">%1$s can\'t play on this device</string>
+    <string name="morphe_video_codec_unavailable_toast">The video codecs are not known yet. Try again when the video plays.</string>
     <string name="morphe_video_effects_category_title">Video effects</string>
     <string name="morphe_video_effects_custom_title">Edit video effects</string>
     <string name="morphe_video_effects_custom_summary">Change, rename, delete or add video effects. Effects are shader code, so an AI chatbot can write new ones</string>
@@ -3047,7 +3062,9 @@ Audio is saved to %2$s"</string>
     <string name="revanced_offline_download_preparing">Preparing download…</string>
     <string name="revanced_offline_download_queued">Queued</string>
     <string name="revanced_offline_download_starting">Starting…</string>
-    <string name="revanced_offline_download_progress">Downloading %d%%</string>
+    <string name="revanced_offline_eta">ETA</string>
+    <string name="revanced_offline_speed_limit_title">Download speed limit (KB/s)</string>
+    <string name="revanced_offline_speed_limit_summary">Applies to active downloads. Enter 0 for unlimited speed.</string>
     <string name="revanced_offline_download_pausing">Pausing…</string>
     <string name="revanced_offline_download_paused">Paused</string>
     <string name="revanced_offline_download_waiting">Waiting for connection…</string>

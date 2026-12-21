@@ -1,5 +1,7 @@
 package app.template.patches.universal.privacy
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
@@ -120,7 +122,7 @@ val universalPrivacyPermissionsPatch = resourcePatch(
         }
 
         if (selected.isEmpty()) {
-            println("Remove privacy-sensitive permissions: no group selected — nothing removed.")
+            patchLog("Remove privacy-sensitive permissions: no group selected — nothing removed.")
             return@execute
         }
 
@@ -141,12 +143,12 @@ val universalPrivacyPermissionsPatch = resourcePatch(
         }
 
         if (removed == 0) {
-            println(
+            patchLog(
                 "Remove privacy-sensitive permissions: none of the selected groups are requested " +
                     "by this app — nothing to remove.",
             )
         } else {
-            println("Remove privacy-sensitive permissions: removed $removed declaration(s).")
+            patchLog("Remove privacy-sensitive permissions: removed $removed declaration(s).")
         }
     }
 }

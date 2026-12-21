@@ -3,9 +3,9 @@ package app.southstar21.extension.youtubemusic.liquidglass;
 import android.graphics.Color;
 
 /**
- * The bar's look: the Instagram patch's defaults, measured from iOS, in the southstar21 style,
- * with blur and refraction from the patch options. YouTube Music has no
- * settings menu for them yet.
+ * The bar's look: values measured from iOS (as in the Instagram patch, with a clearer material,
+ * no rim and smaller margins for YouTube Music), with blur, refraction and the style from the
+ * patch options, and lightweight or full glass from the settings menu.
  */
 final class NavbarStyle {
 
@@ -33,7 +33,11 @@ final class NavbarStyle {
     final int bottomGapDp = 8;
     /** 0..1, 1 = a full pill. */
     final float roundness;
-    final int tabInsetDp = 10;
+    /**
+     * The tabs' inset from the pill's ends: the selected capsule (5dp wider than its tab on each
+     * side) then keeps 4dp from the ends, as from the top and bottom (selectionInsetDp).
+     */
+    final int tabInsetDp = 9;
     final float selectionShade = 1f;
     final int selectionWidthDp = 10;
     final int selectionInsetDp = 4;
@@ -57,9 +61,6 @@ final class NavbarStyle {
     final boolean shrinkOnScroll = false;
     /** Never changes: there are no settings to change it. */
     final int version = 0;
-
-    /** The mini player card's height: as tall as the bar's pill. */
-    static final float MINI_PLAYER_HEIGHT_DP = 64f;
 
     private static NavbarStyle current;
     private static NavbarStyle miniPlayer;

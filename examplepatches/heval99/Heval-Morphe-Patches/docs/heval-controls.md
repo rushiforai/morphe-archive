@@ -173,6 +173,12 @@ Writes use `commit()`, so a restart or a crash cannot lose them. Crash-guard rec
    }
    ```
 
+   Every row is listed under a home category of the screen (Screens and content, Privacy, ...). The
+   patch takes it from the section title (`category`) through `HevalGroup.BY_CATEGORY`, or from the
+   feature's own `group`. A section title missing from that table makes "Patch settings" fail at patch
+   time, so add a new title there (or set `group`) when you introduce it; "Feed" above would need
+   `"Feed" to HevalGroup.CONTENT`.
+
    Patches that cannot be switched at runtime can still be listed. Register them with
    `buildTimeOnly = true`, and they show as "Applied at patch time".
 

@@ -1,4 +1,4 @@
-# Hook map (NewX, X 12.50)
+# Hook map (NewX, X 12.50 to 12.53)
 
 NewX is the Jetpack Compose rewrite of X. R8 renames almost every class and member, and the
 names change between releases. The patch therefore never names an obfuscated member. It finds
@@ -68,7 +68,9 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 ## Badges
 
 - The Affiliate badge item (`com.x.ui.common.x2`, from `"Affiliate(contentDescription="`):
-  content description, image URL and click target.
+  content description, image URL and click target. 12.53 adds `badgeImageDarkUrl` and puts the
+  click target first in the constructor, so the patch passes our description and URL to the
+  constructor parameters stored in those fields, and null to the others.
 - Its composable, `(item, bitmap, Modifier, Float, Composer, Int)` (`y.a`), draws it with
   `Image`. The hook draws items whose URL starts with `xposed:` itself, with a
   `BitmapPainter`, `Modifier.size(w, h)` and `clickable`, because `y.a` crops to a square.
@@ -173,7 +175,10 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   `(LazyItemScope, Boolean, PaddingValues, Modifier, Composer, Int)` method (`urt.items.user.k.a`);
   List members wrap it (`"ListMembersTimelineUserState(timelineUserState="`) and render it with a
   method of the same shape. `Hooks.onPersonRow(user, modifier)` only highlights. Rows without a
-  follow button are the signed-in account's own.
+  follow button are the signed-in account's own. In 12.53 the row method takes one more
+  `Boolean`, has only two free registers, and no longer checks `$changed` itself: it passes the
+  modifier's bits on to the row composable it calls. The hook clears them in their standard
+  place, bits 10 and 11 for the modifier at index 3.
 
 ### Collapsed posts
 
@@ -240,7 +245,9 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   JSON for the request (`withDefaultValues = false`) and as a map the parser evaluates
   `@include` with. The patch finds the JSON one as the `(Executable, Adapters) -> String` call
   in X's request composer (the method with `"https://api.x.com/graphql"` returning an Apollo
-  HTTP request), and the map one as its sibling with the same parameters.
+  HTTP request), and the map one as its sibling with the same parameters. The operation type is
+  the interface the composer reads from its request: a field's type, or, since 12.53, where
+  the field is an `Object`, the type it casts it to.
 - Both call `Hooks.beginVariables(operation)` first; the JSON result goes through
   `Hooks.variablesJson`, and the map through `Hooks.variablesMap` where it is cast. When a saved
   filter needs profile details, "Use profile details" is on, and the operation's `name()` is a

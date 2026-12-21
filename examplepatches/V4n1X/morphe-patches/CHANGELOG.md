@@ -1,3 +1,15 @@
+## [1.8.1](https://github.com/V4n1X/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **chargeprice:** add premium product to server product list correctly ([fd760b3](https://github.com/V4n1X/morphe-patches/commit/fd760b38e50b0495beb43b02ddb5599f943bd6b0))
+
+## [1.8.0](https://github.com/V4n1X/morphe-patches/compare/v1.7.2...v1.8.0) (2026-12-21)
+
+### ✨ New Features
+
+* **chargeprice:** add 4.5.1 and 4.5.2 patches ([633a1ba](https://github.com/V4n1X/morphe-patches/commit/633a1bad74e3cdd65711829d5df20cb8f784f4fb))
+
 ## [1.7.2](https://github.com/V4n1X/morphe-patches/compare/v1.7.1...v1.7.2) (2026-12-19)
 
 ### 🐛 Bug Fixes

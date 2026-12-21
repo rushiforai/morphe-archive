@@ -38,6 +38,7 @@ object BundleVerifier {
         }
 
         JarFile(bundle).use { jar ->
+            requireClassDexPayloads(jar)
             requireDexEntries(jar, DEX_PAYLOADS)
             requirePatchClasses(jar)
             require(jar.manifest.mainAttributes.getValue("Version") == expectedVersion) {
@@ -58,6 +59,23 @@ object BundleVerifier {
         requireCatalogue(metadata, bundledNames, expectedVersion)
 
         println("Verified ${bundle.name}: ${bundledNames.size} patches, payloads, catalogue and SHA-256")
+    }
+
+    /**
+     * Morphe Manager imports the bundle through its root classes*.dex payload. The
+     * extension DEX alone is not enough; a jar-only or incremental MPP without
+     * classes.dex is rejected by the Manager even if the patch classes and extension
+     * payload verify. Require at least one valid root classes*.dex entry.
+     */
+    fun requireClassDexPayloads(jar: JarFile): List<String> {
+        val names = jar.entries().asSequence()
+            .filter { !it.isDirectory && Regex("^classes[0-9]*\\.dex$").matches(it.name) }
+            .map { it.name }
+            .sorted()
+            .toList()
+        require(names.isNotEmpty()) { "Bundle is missing its root classes.dex patch payload" }
+        requireDexEntries(jar, names)
+        return names
     }
 
     /** Every required payload exists, starts with a DEX header and declares classes. */

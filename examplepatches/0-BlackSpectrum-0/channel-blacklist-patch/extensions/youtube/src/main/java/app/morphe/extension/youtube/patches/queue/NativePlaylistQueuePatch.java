@@ -49,6 +49,7 @@ import app.morphe.extension.youtube.innertube.NextResponseOuterClass.SingleColum
 import app.morphe.extension.shared.innertube.queue.PlaylistQueueRenderer;
 import app.morphe.extension.youtube.patches.AddToQueuePatch;
 import app.morphe.extension.youtube.patches.LoadVideoPatch;
+import app.morphe.extension.youtube.patches.LocalQueuePatch;
 import app.morphe.extension.youtube.patches.OpenVideosFullscreenHookPatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.originaltitles.RestoreOriginalTitlesPatch;
@@ -2008,6 +2009,20 @@ public final class NativePlaylistQueuePatch {
         }
     }
 
+    /** Recompute the main player and notification controls after a Local Queue change. */
+    public static void refreshLocalQueueNavigation() {
+        Utils.runOnMainThread(() -> {
+            try {
+                for (PlayerControls controls : new ArrayList<>(playerControls)) {
+                    controls.patch_refreshNavigation();
+                }
+                refreshNotificationControls();
+            } catch (Exception ex) {
+                Logger.printException(() -> "refreshLocalQueueNavigation failure", ex);
+            }
+        });
+    }
+
     private static void refreshNotificationControls() {
         for (NotificationControls controls : new ArrayList<>(notificationControls)) {
             controls.patch_refreshQueueNotification();
@@ -2054,6 +2069,11 @@ public final class NativePlaylistQueuePatch {
      */
     public static int notificationNavigationAvailability(NotificationControls controls) {
         try {
+            if (LocalQueuePatch.isEnabled()) {
+                return (LocalQueuePatch.canNavigate(false) ? 1 : 0)
+                        | (LocalQueuePatch.canNavigate(true) ? 2 : 0);
+            }
+
             ServiceNavigator service = controls.patch_getQueueMediaControls().patch_getQueueNavigator();
             if (!ownsNativePlayback(service)) {
                 return -1;
@@ -2074,6 +2094,12 @@ public final class NativePlaylistQueuePatch {
      */
     public static boolean playerControlAvailability(PlayerControls controls, boolean next, boolean original) {
         try {
+            if (LocalQueuePatch.isEnabled()) {
+                // Keep both controls in the player even when the Local Queue has no
+                // adjacent video. Presses are consumed by onPlayerControlPressed().
+                return true;
+            }
+
             if (controls.patch_getNavigator() instanceof ServiceNavigator service && ownsNativePlayback(service)) {
                 return service.patch_canNavigateQueue(next);
             }
@@ -2090,6 +2116,9 @@ public final class NativePlaylistQueuePatch {
      */
     public static boolean onNextPressed(PlayerControls controls) {
         try {
+            if (LocalQueuePatch.isEnabled()) {
+                return LocalQueuePatch.onPlayerControlPressed(true);
+            }
             return controls.patch_getNavigator() instanceof ServiceNavigator service && navigateNative(service, true);
         } catch (Exception ex) {
             Logger.printException(() -> "onNextPressed failure", ex);
@@ -2102,6 +2131,9 @@ public final class NativePlaylistQueuePatch {
      */
     public static boolean onPreviousPressed(PlayerControls controls) {
         try {
+            if (LocalQueuePatch.isEnabled()) {
+                return LocalQueuePatch.onPlayerControlPressed(false);
+            }
             return controls.patch_getNavigator() instanceof ServiceNavigator service && navigateNative(service, false);
         } catch (Exception ex) {
             Logger.printException(() -> "onPreviousPressed failure", ex);
@@ -2838,6 +2870,29 @@ public final class NativePlaylistQueuePatch {
             return;
         }
         addToQueue(videoId, playLast, "");
+    }
+
+    /** Opens the owned queue, otherwise queues the current video or its playing playlist. */
+    public static void openOverlayQueue() {
+        if (ownsFullscreenPlaylist()) {
+            QueueFullscreenActions.openPlaylistPanel();
+        } else {
+            queueCurrentVideo();
+        }
+    }
+
+    /** Queues the current video or its playing playlist without reopening playback. */
+    private static void queueCurrentVideo() {
+        String videoId = VideoInformation.getVideoId();
+        // Only convert the open player in place. A queue that exists but is not
+        // shown yet, or is still being started, must not get a duplicate entry.
+        if (queue != null || publishing || pendingQueueStart != null || playlistRequestToken != null
+                || !canQueueFlyoutVideo(videoId)
+                || (readyController() == null && playingPlaylistController() == null)) {
+            Utils.showSnackbarShort(str("morphe_native_playlist_queue_not_ready"));
+            return;
+        }
+        addToQueue(videoId, true, VideoInformation.getChannelName());
     }
 
     /** Release only our session; never modify the Morphe queue or its settings. */

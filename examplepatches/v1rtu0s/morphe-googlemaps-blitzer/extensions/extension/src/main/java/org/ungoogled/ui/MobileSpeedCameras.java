@@ -115,16 +115,29 @@ public final class MobileSpeedCameras {
             "Large · Full callout (big)",
     };
 
-    /** High-contrast native map pin icon palettes for maximum legibility while driving. */
+    /** Four varied, high-contrast native map pin icon sets. */
     public static final int ICON_STYLE_BOLD = 0;
     public static final int ICON_STYLE_ALERT = 1;
     public static final int ICON_STYLE_CLASSIC = 2;
+    public static final int ICON_STYLE_MINIMAL = 3;
 
     public static final String[] ICON_STYLE_LABELS = {
-            "High-contrast signs (recommended) · \uD83D\uDD34 \u26D4 \uD83D\uDED1 \u26A0\uFE0F",
-            "Vivid sirens & flashes · \uD83D\uDEA8 \uD83D\uDCA5 \uD83D\uDED1 \u26A1",
-            "Classic camera symbols · \uD83D\uDCF8 \uD83D\uDCF7 \uD83D\uDEA6 \uD83D\uDC6E",
+            "Color signs (recommended) · \uD83D\uDD34 \uD83D\uDFE7 \uD83D\uDED1 \uD83D\uDFE1 \uD83D\uDD35 \u26D4",
+            "Sirens & flashes · \uD83D\uDEA8 \uD83D\uDCA5 \uD83D\uDEA6 \u26A1 \uD83D\uDE94 \u2757",
+            "Cameras & vehicles · \uD83D\uDCF8 \uD83D\uDE9A \uD83D\uDEA6 \u23F1\uFE0F \uD83D\uDC6E \uD83D\uDCF7",
+            "Minimal hazard marks · \u2757 \u26A0\uFE0F \uD83D\uDD3A \uD83D\uDCCF \uD83D\uDEE1\uFE0F \u274C",
     };
+
+    /** Per-category icon slots shared with fixed cameras and Flock plate readers. */
+    static final int ICON_SLOT_MOBILE = 0;
+    static final int ICON_SLOT_TRAILER = 1;
+    static final int ICON_SLOT_REDLIGHT = 2;
+    static final int ICON_SLOT_DISTANCE = 3;
+    static final int ICON_SLOT_POLICE = 4;
+    static final int ICON_SLOT_FIXED = 5;
+    static final int ICON_SLOT_FLOCK = 6;
+    static final int ICON_SLOT_STOP = 7;
+
     private static final float[] OVERLAY_MARKER_SCALES = {0.78f, 0.90f, 1.00f, 1.30f};
 
     private static final double WATCHER_MIN_LOOKAHEAD_M = 380.0;
@@ -1608,6 +1621,83 @@ public final class MobileSpeedCameras {
         MobileCameraOverlay.onSettingsOrStateChanged();
     }
 
+    /** Fast non-Context lookup for map rendering. */
+    static String iconForSlot(int slot) {
+        return presetEmojiForSlot(ICON_STYLE, slot);
+    }
+
+    /** Distinct high-contrast color ring per trap type for Overlay badges, Distance Rail, and Alert card. */
+    static int badgeRingColor(int kind) {
+        switch (kind) {
+            case KIND_TRAILER: return 0xFFEF6C00;         // vivid deep orange
+            case KIND_MOBILE_REDLIGHT: return 0xFFC2185B; // ruby crimson
+            case KIND_MOBILE_DISTANCE: return 0xFFE69F00; // high-contrast amber-gold
+            case KIND_POLICE: return 0xFF1A73E8;          // Google blue
+            case KIND_FIXED_SPEED: return 0xFFB71C1C;     // deep brick red
+            default: return 0xFFD93025;                   // vivid red
+        }
+    }
+
+    static int kindToIconSlot(int kind) {
+        switch (kind) {
+            case KIND_TRAILER: return ICON_SLOT_TRAILER;
+            case KIND_MOBILE_REDLIGHT: return ICON_SLOT_REDLIGHT;
+            case KIND_MOBILE_DISTANCE: return ICON_SLOT_DISTANCE;
+            case KIND_POLICE: return ICON_SLOT_POLICE;
+            case KIND_FIXED_SPEED: return ICON_SLOT_FIXED;
+            default: return ICON_SLOT_MOBILE;
+        }
+    }
+
+    static String presetEmojiForSlot(int style, int slot) {
+        switch (style) {
+            case ICON_STYLE_ALERT:
+                switch (slot) {
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDCA5";
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6";
+                    case ICON_SLOT_DISTANCE: return "\u26A1";
+                    case ICON_SLOT_POLICE: return "\uD83D\uDE94";
+                    case ICON_SLOT_FIXED: return "\u2757";
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDC41\uFE0F";
+                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
+                    default: return "\uD83D\uDEA8";
+                }
+            case ICON_STYLE_CLASSIC:
+                switch (slot) {
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDE9A";
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDEA6";
+                    case ICON_SLOT_DISTANCE: return "\u23F1\uFE0F";
+                    case ICON_SLOT_POLICE: return "\uD83D\uDC6E";
+                    case ICON_SLOT_FIXED: return "\uD83D\uDCF7";
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDCF9";
+                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
+                    default: return "\uD83D\uDCF8";
+                }
+            case ICON_STYLE_MINIMAL:
+                switch (slot) {
+                    case ICON_SLOT_TRAILER: return "\u26A0\uFE0F";
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDD3A";
+                    case ICON_SLOT_DISTANCE: return "\uD83D\uDCCF";
+                    case ICON_SLOT_POLICE: return "\uD83D\uDEE1\uFE0F";
+                    case ICON_SLOT_FIXED: return "\u274C";
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDCE1";
+                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
+                    default: return "\u2757";
+                }
+            default: // ICON_STYLE_BOLD (color signs)
+                switch (slot) {
+                    case ICON_SLOT_TRAILER: return "\uD83D\uDFE7";
+                    case ICON_SLOT_REDLIGHT: return "\uD83D\uDED1";
+                    case ICON_SLOT_DISTANCE: return "\uD83D\uDFE1";
+                    case ICON_SLOT_POLICE: return "\uD83D\uDD35";
+                    case ICON_SLOT_FIXED: return "\u26D4";
+                    case ICON_SLOT_FLOCK: return "\uD83D\uDFE3";
+                    case ICON_SLOT_STOP: return "\uD83D\uDED1";
+                    default: return "\uD83D\uDD34";
+                }
+        }
+    }
+
     static void onTransitStateChanged() {
         if (Steer.isPublicTransportSuppressed()) {
             resetActiveNavAlert();
@@ -1814,7 +1904,6 @@ public final class MobileSpeedCameras {
         RENDER_MODE = renderMode(c);
         MARKER_SIZE = markerSize(c);
         ICON_STYLE = iconStyle(c);
-        Steer.loadTransitMapLayer(c);
         if (ON && MOBILE_SOUND == Chime.SOUND_VOICE_BLITZER) {
             Chime.warmUpVoice(c);
         }
@@ -5644,8 +5733,8 @@ public final class MobileSpeedCameras {
             }
             String listModeKey;
             String listEmoji;
-            if (isAlertPin || onRouteHighlight) {
-                listModeKey = (isAlertPin ? "ungoogled:mobile:alert:" : "ungoogled:mobile:route:") + iconStyle + ":" + cam.kind;
+            if (isAlertPin) {
+                listModeKey = "ungoogled:mobile:alert:" + iconStyle + ":" + cam.kind;
                 listEmoji = "\uD83D\uDEA8";
             } else {
                 listModeKey = "ungoogled:mobile:" + iconStyle + ":" + cam.kind;
@@ -9115,36 +9204,7 @@ public final class MobileSpeedCameras {
     }
 
     private static String emoji(int kind) {
-        int style = ICON_STYLE;
-        if (style == ICON_STYLE_ALERT) {
-            switch (kind) {
-                case KIND_TRAILER: return "\uD83D\uDCA5";         // vivid red/gold flash burst
-                case KIND_MOBILE_REDLIGHT: return "\uD83D\uDED1"; // solid red octagon
-                case KIND_MOBILE_DISTANCE: return "\u26A1";       // vivid gold lightning flash
-                case KIND_POLICE: return "\uD83D\uDC6E";          // bright blue police officer
-                case KIND_FIXED_SPEED: return "\uD83D\uDED1";     // solid red octagon
-                default: return "\uD83D\uDEA8";                   // vivid crimson siren
-            }
-        }
-        if (style == ICON_STYLE_CLASSIC) {
-            switch (kind) {
-                case KIND_TRAILER: return "\u26A0\uFE0F";         // warning triangle
-                case KIND_MOBILE_REDLIGHT: return "\uD83D\uDEA6"; // traffic light
-                case KIND_MOBILE_DISTANCE: return "\u23F1\uFE0F"; // stopwatch
-                case KIND_POLICE: return "\uD83D\uDC6E";          // police officer
-                case KIND_FIXED_SPEED: return "\uD83D\uDCF7";     // camera
-                default: return "\uD83D\uDCF8";                   // camera with flash
-            }
-        }
-        // ICON_STYLE_BOLD (default): maximum-contrast saturated road/warning symbols
-        switch (kind) {
-            case KIND_TRAILER: return "\u26A0\uFE0F";             // bold yellow-black warning triangle
-            case KIND_MOBILE_REDLIGHT: return "\uD83D\uDED1";     // bold solid crimson octagon
-            case KIND_MOBILE_DISTANCE: return "\u26A0\uFE0F";     // bold yellow-black warning triangle
-            case KIND_POLICE: return "\uD83D\uDC6E";              // vivid blue police officer
-            case KIND_FIXED_SPEED: return "\u26D4";               // bold red sign with crisp white bar
-            default: return "\uD83D\uDD34";                       // bold solid crimson dot (mobile radar)
-        }
+        return iconForSlot(kindToIconSlot(kind));
     }
 
     private static int parseOsmSpeedKmh(String raw) {

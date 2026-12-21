@@ -4,13 +4,14 @@
  */
 package app.morphe.patches.facebook.misc.analytics
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.facebook.misc.settings.sendToStandIn
 import app.morphe.patches.facebook.shared.redexOriginalName
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -105,7 +106,7 @@ internal data class MotionListeners(
  * shake listener (a field of the fragment named [RAGE_SHAKE_FRAGMENT]). Only classes that implement
  * SensorEventListener themselves count.
  */
-internal fun BytecodePatchContext.motionListeners(): MotionListeners {
+internal fun motionListeners(): MotionListeners {
     val listeners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(SENSOR_LISTENER)) { classDef ->
         if (SENSOR_LISTENER in classDef.interfaces && !classDef.type.startsWith(EXTENSION_ROOT)) listeners += classDef.type
@@ -125,15 +126,19 @@ internal fun BytecodePatchContext.motionListeners(): MotionListeners {
 }
 
 /** Adds [HELD_LISTENER] to each of [types]. */
-internal fun BytecodePatchContext.markHeld(types: Collection<String>) {
+internal fun markHeld(types: Collection<String>) {
     types.forEach { type ->
         val listener = mutableClassDefBy(type)
         if (HELD_LISTENER !in listener.interfaces) listener.interfaces.add(HELD_LISTENER)
     }
 }
 
+private fun registersSensorListener(method: Method): Boolean =
+    method.implementation?.instructions?.any { it.registerCall() != null } == true
+
 /** Sends each of this method's registerListener calls to MotionSensors. Answers how many it sent. */
 internal fun MutableMethod.rerouteSensorRegistrations(): Int {
+    if (!registersSensorListener(readOnly())) return 0
     val sites = (implementation ?: return 0).instructions.withIndex().mapNotNull { (index, instruction) ->
         instruction.registerCall()?.let { index to it }
     }
@@ -142,18 +147,16 @@ internal fun MutableMethod.rerouteSensorRegistrations(): Int {
 }
 
 /** The classes in Facebook that make a registerListener call MotionSensors stands in for. Only reads. */
-internal fun BytecodePatchContext.sensorRegistrationCallers(): List<String> {
+internal fun sensorRegistrationCallers(): List<String> {
     val callers = mutableListOf<String>()
     // A registerListener call names the manager.
     classDefForEachReferencing(types = listOf(SENSOR_MANAGER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEachReferencing
-        if (classDef.methods.any { method -> method.implementation?.instructions?.any { it.registerCall() != null } == true }) {
-            callers += classDef.type
-        }
+        if (classDef.methods.any(::registersSensorListener)) callers += classDef.type
     }
     return callers
 }
 
 /** Sends every registerListener call in [callers] to MotionSensors. Answers how many it sent. */
-internal fun BytecodePatchContext.rerouteSensorRegistrations(callers: List<String>): Int =
+internal fun rerouteSensorRegistrations(callers: List<String>): Int =
     callers.sumOf { type -> mutableClassDefBy(type).methods.sumOf { it.rerouteSensorRegistrations() } }

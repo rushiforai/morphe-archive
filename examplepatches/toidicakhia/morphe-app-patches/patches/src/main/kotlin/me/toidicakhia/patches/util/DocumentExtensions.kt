@@ -1,16 +1,16 @@
 package me.toidicakhia.patches.util
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val NETWORK_SECURITY_CONFIG = "network_security_config.xml"
 
-private fun Element.directChildElements(tagName: String): List<Element> =
-    (0 until childNodes.length)
-        .mapNotNull { childNodes.item(it) as? Element }
-        .filter { it.tagName == tagName }
+private fun Element.directChildElements(tagName: String): List<Element> = (0 until childNodes.length)
+    .mapNotNull { childNodes.item(it) as? Element }
+    .filter { it.tagName == tagName }
 
 /** Adds or updates a `<meta-data>` value under the manifest's application element. */
 internal fun Document.addMetaData(name: String, value: String) {
@@ -107,6 +107,63 @@ internal fun Document.addUserTrustAnchors(createIfMissing: Boolean = true) {
 
     if (!createIfMissing && anchorCount == 0) {
         throw PatchException("$NETWORK_SECURITY_CONFIG has no trust-anchors element")
+    }
+}
+
+/**
+ * Configures the app's network security config to trust user-added CAs with `overridePins="true"`.
+ * Updates an existing `@xml/...` config referenced by the manifest (or an existing
+ * `res/xml/[defaultConfigName].xml`) via [addUserTrustAnchors], or creates
+ * `res/xml/[defaultConfigName].xml` and points `AndroidManifest.xml` at it while preserving
+ * `android:usesCleartextTraffic` (falling back to [fallbackCleartext] or `false` when unset).
+ */
+internal fun ResourcePatchContext.trustUserCertificatesConfig(defaultConfigName: String,
+    fallbackCleartext: Boolean? = null) {
+    var configPath: String? = null
+    var cleartextPermitted = false
+
+    document(ANDROID_MANIFEST).use { manifest ->
+        val application = manifest.getElementsByTagName("application").item(0) as? Element
+            ?: throw PatchException("$ANDROID_MANIFEST has no application element")
+        cleartextPermitted = when (application.getAttribute("android:usesCleartextTraffic").trim()) {
+            "true" -> true
+            "false" -> false
+            else -> fallbackCleartext ?: false
+        }
+
+        val existingAttr = application.getAttribute("android:networkSecurityConfig").trim()
+        if (existingAttr.startsWith("@xml/")) {
+            val existingPath = "res/xml/${existingAttr.removePrefix("@xml/")}.xml"
+            if (get(existingPath).exists()) {
+                configPath = existingPath
+            }
+        }
+        if (configPath == null) {
+            application.setAttribute("android:networkSecurityConfig", "@xml/$defaultConfigName")
+        }
+    }
+
+    val targetPath = configPath ?: "res/xml/$defaultConfigName.xml"
+    val targetFile = get(targetPath)
+    if (targetFile.exists()) {
+        document(targetPath).use { config ->
+            config.addUserTrustAnchors(createIfMissing = true)
+        }
+    } else {
+        targetFile.parentFile?.mkdirs()
+        targetFile.writeText(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <network-security-config>
+                <base-config cleartextTrafficPermitted="$cleartextPermitted">
+                    <trust-anchors>
+                        <certificates src="system" />
+                        <certificates src="user" overridePins="true" />
+                    </trust-anchors>
+                </base-config>
+            </network-security-config>
+            """.trimIndent() + "\n",
+        )
     }
 }
 

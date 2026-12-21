@@ -1,5 +1,6 @@
 package app.template.patches.shared.cert
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
@@ -21,6 +22,19 @@ internal var autoBase64Der: String? = null
     private set
 private var autoCertSource: String? = null
 private var autoCertPriority = 0
+
+/**
+ * Reset certificate globals before a patch run. Without this, a previous run's
+ * extracted/preseeded certificate could leak into the next app in the same
+ * patcher JVM (e.g. batch patching from Morphe Manager or tests).
+ */
+internal fun resetCertificateState() {
+    autoSha256 = null
+    autoSha1 = null
+    autoBase64Der = null
+    autoCertSource = null
+    autoCertPriority = 0
+}
 
 private val log = Logger.getLogger("CertExtractor")
 private fun ByteArray.toHex() = joinToString("") { "%02X".format(it) }
@@ -48,6 +62,100 @@ internal fun populateFromEncoded(encoded: ByteArray, source: String = "extracted
 
 internal fun seedCert(base64Der: String) {
     populateFromEncoded(Base64.getDecoder().decode(base64Der), "preseed")
+}
+
+/**
+ * Returns the leaf signer from a certificate chain. A chain can carry intermediates
+ * whose subject is not the app's signer; the leaf is the certificate whose subject
+ * is not also an issuer in the same chain (or the first entry when the shape is
+ * ambiguous). This mirrors the community signature-spoof patches and keeps us from
+ * reporting an intermediate CA as the app identity on rotated APKs.
+ */
+internal fun selectLeafCertificate(chain: List<X509Certificate>): X509Certificate? {
+    if (chain.isEmpty()) return null
+    val issuers = chain.mapNotNull { runCatching { it.issuerX500Principal }.getOrNull() }.toSet()
+    return chain.firstOrNull { cert ->
+        runCatching { cert.subjectX500Principal !in issuers }.getOrDefault(true)
+    } ?: chain.first()
+}
+
+/** Pick the newest supported signing scheme, then its leaf signer. */
+private fun selectPreferredCertificate(
+    byScheme: Map<ApkSignatureScheme, List<X509Certificate>>,
+): X509Certificate? =
+    listOf(ApkSignatureScheme.V31, ApkSignatureScheme.V3, ApkSignatureScheme.V2)
+        .firstNotNullOfOrNull { scheme -> byScheme[scheme]?.let(::selectLeafCertificate) }
+
+private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
+private val SHA256_HEX = Regex("^[0-9A-Fa-f]{64}$")
+
+/**
+ * Applies explicit `Provide Original app certificate` manual options. Returns true
+ * when any manual value was supplied; returns false when all are blank.
+ *
+ * Manual input must win over input-APK auto extraction: on an already re-signed or
+ * rotated APK the auto path can find the wrong signer, and silently ignoring the
+ * user's override was a real Runna 9.1.0 bug (verified with the v3.1 original cert).
+ * When Base64 DER is supplied both digests are derived from its bytes and any
+ * supplied SHA values must match it; otherwise SHA-1 is required because all current
+ * consumers (GmsCore, Firebase, signature hook) use it. A lone SHA-256 without DER
+ * is rejected instead of leaving a silently unusable half-filled state.
+ */
+internal fun applyManualCertificate(
+    sha1: String?,
+    sha256: String?,
+    base64Der: String?,
+): Boolean {
+    val rawSha1 = sha1?.trim()?.takeIf { it.isNotEmpty() }
+    val rawSha256 = sha256?.trim()?.takeIf { it.isNotEmpty() }
+    val rawBase64 = base64Der?.trim()?.takeIf { it.isNotEmpty() }
+    if (rawSha1 == null && rawSha256 == null && rawBase64 == null) return false
+
+    if (rawSha1 != null && !SHA1_HEX.matches(rawSha1)) {
+        throw PatchException("Certificate manual option: manualCertSha1 must be 40 hex characters.")
+    }
+    if (rawSha256 != null && !SHA256_HEX.matches(rawSha256)) {
+        throw PatchException("Certificate manual option: manualCertSha256 must be 64 hex characters.")
+    }
+
+    if (rawBase64 != null) {
+        val cleaned = rawBase64.filterNot { it.isWhitespace() }
+        val encoded = try {
+            Base64.getDecoder().decode(cleaned)
+        } catch (e: IllegalArgumentException) {
+            throw PatchException("Certificate manual option: manualCertBase64 is not valid Base64.")
+        }
+        if (encoded.isEmpty()) {
+            throw PatchException("Certificate manual option: manualCertBase64 decoded to an empty certificate.")
+        }
+        val computedSha1 = MessageDigest.getInstance("SHA-1").digest(encoded).toHex()
+        val computedSha256 = MessageDigest.getInstance("SHA-256").digest(encoded).toHex()
+        if (rawSha1 != null && !computedSha1.equals(rawSha1, ignoreCase = true)) {
+            throw PatchException(
+                "Certificate manual option: manualCertSha1 does not match manualCertBase64.",
+            )
+        }
+        if (rawSha256 != null && !computedSha256.equals(rawSha256, ignoreCase = true)) {
+            throw PatchException(
+                "Certificate manual option: manualCertSha256 does not match manualCertBase64.",
+            )
+        }
+        populateFromEncoded(encoded, "manual")
+        log.info("Using manual cert values (SHA-1/SHA-256 derived from Base64 DER)")
+        return true
+    }
+
+    val chosenSha1 = rawSha1
+        ?: throw PatchException(
+            "Certificate manual option: manualCertSha1 is required when manualCertBase64 is not supplied.",
+        )
+    autoSha1 = chosenSha1.uppercase()
+    autoSha256 = rawSha256?.uppercase()
+    autoBase64Der = null
+    autoCertSource = "manual"
+    autoCertPriority = certSourcePriority("manual")
+    log.info("Using manual cert SHA-1 values (no Base64 DER supplied)")
+    return true
 }
 
 private fun parseCertFromStream(stream: InputStream): ByteArray? =
@@ -263,7 +371,7 @@ val extractApkCertificatePatch = rawResourcePatch(
         title = "Certificate SHA-1 (manual)",
         description = "40-char hex. Found on APKMirror under app signature info.",
         required = false,
-    ) { it == null || it.matches(Regex("^[0-9A-Fa-f]{40}$")) }
+    ) { it == null || it.isBlank() || it.trim().matches(SHA1_HEX) }
 
     val manualCertSha256 by stringOption(
         key = "manualCertSha256",
@@ -271,7 +379,7 @@ val extractApkCertificatePatch = rawResourcePatch(
         title = "Certificate SHA-256 (manual)",
         description = "64-char hex. Optional companion to SHA-1.",
         required = false,
-    ) { it == null || it.matches(Regex("^[0-9A-Fa-f]{64}$")) }
+    ) { it == null || it.isBlank() || it.trim().matches(SHA256_HEX) }
 
     val manualCertBase64 by stringOption(
         key = "manualCertBase64",
@@ -283,9 +391,15 @@ val extractApkCertificatePatch = rawResourcePatch(
     ) { it == null || it.isNotBlank() }
 
     execute {
+        resetCertificateState()
         // Pre-seeded cert takes top priority (e.g. SpotifyCertSeedPatch)
         if (autoCertSource == "preseed") {
             log.info("Using pre-seeded cert.")
+            return@execute
+        }
+
+        // Manual values are explicit user input and must override auto extraction.
+        if (applyManualCertificate(manualCertSha1, manualCertSha256, manualCertBase64)) {
             return@execute
         }
 
@@ -301,8 +415,7 @@ val extractApkCertificatePatch = rawResourcePatch(
             // **v3.1** for API 33+. Everything that must present the app's *current*
             // certificate — MicroG's SPOOFED_PACKAGE_SIGNATURE for Google sign-in in
             // particular — needs v3.1, so scheme order matters here.
-            val cert = listOf(ApkSignatureScheme.V31, ApkSignatureScheme.V3, ApkSignatureScheme.V2)
-                .firstNotNullOfOrNull { scheme -> byScheme[scheme]?.firstOrNull() }
+            val cert = selectPreferredCertificate(byScheme)
             if (cert != null) {
                 populateFromEncoded(cert.encoded, "input-apk-signing-block")
                 log.info("Cert auto-extracted from input APK signing block (preferred scheme)")
@@ -339,17 +452,6 @@ val extractApkCertificatePatch = rawResourcePatch(
                 if (extractFromFile(file, "provided")) return@execute
             }
         }
-        val sha1Manual = manualCertSha1?.takeIf { it.length == 40 }
-        if (sha1Manual != null) {
-            autoSha1      = sha1Manual
-            autoSha256    = manualCertSha256?.takeIf { it.length == 64 }
-            autoBase64Der = manualCertBase64?.takeIf { it.isNotBlank() }
-            autoCertSource = "manual"
-            autoCertPriority = certSourcePriority("manual")
-            log.info("Using manual cert values")
-            return@execute
-        }
-
         // Strategy 1: installed app sourceDir
         try {
             val manifestText = get("AndroidManifest.xml").readText()

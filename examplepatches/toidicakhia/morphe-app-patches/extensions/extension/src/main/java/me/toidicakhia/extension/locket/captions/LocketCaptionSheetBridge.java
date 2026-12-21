@@ -26,7 +26,6 @@ package me.toidicakhia.extension.locket.captions;
 import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -43,7 +42,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
@@ -72,25 +70,19 @@ public final class LocketCaptionSheetBridge {
     private static final String SHORTCUT_TEXT_GOLD = "#FFB800FF";
     private static final String SHORTCUT_TEXT_WHITE = "#FFFFFFF2";
 
-    private static final String[] OVERLAY_ID_FIELD_CANDIDATES = {
-            "overlay_id", "overlayId", "id", "a"
-    };
-    private static final String[] SECTION_TITLE_FIELD_CANDIDATES = {
-            "a", "title", "section"
-    };
+    private static final String[] OVERLAY_ID_FIELD_CANDIDATES = {"overlay_id", "overlayId", "id", "a"};
+    private static final String[] SECTION_TITLE_FIELD_CANDIDATES = {"a", "title", "section"};
 
     private static final Field NO_FIELD_SENTINEL;
-    private static final ConcurrentHashMap<Class<?>, Field> OVERLAY_ID_FIELD_CACHE =
-            new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<Class<?>, Field> SECTION_TITLE_FIELD_CACHE =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Field> OVERLAY_ID_FIELD_CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Class<?>, Field> SECTION_TITLE_FIELD_CACHE = new ConcurrentHashMap<>();
 
     private static volatile boolean nativeBuildersResolved;
     private static volatile Method cachedCaptionFactoryMethod;
     private static volatile Constructor<?> cachedSectionCtor;
 
-    private static volatile boolean kotlinUnitResolved;
     private static volatile Object cachedKotlinUnit;
+    private static volatile Handler cachedMainHandler;
 
     static {
         Field sentinel;
@@ -102,8 +94,7 @@ public final class LocketCaptionSheetBridge {
         NO_FIELD_SENTINEL = sentinel;
     }
 
-    private LocketCaptionSheetBridge() {
-    }
+    private LocketCaptionSheetBridge() {}
 
     /**
      * Hooked at entry of {@code Lst2.h} on {@code p1} ({@code List<Lze2>}, the Captions picker
@@ -115,23 +106,18 @@ public final class LocketCaptionSheetBridge {
      * When paused, strips any previously injected {@code "Locket Extra"} section.
      */
     public static List<?> prependShortcutsSection(List<?> existingSections) {
-        return prependShortcutsSection(
-                existingSections,
-                LocketCaptionSheetBridge::buildNativeShortcutsSection,
-                LocketCaptionSheetBridge::readSectionTitle
-        );
+        return prependShortcutsSection(existingSections,
+                LocketCaptionSheetBridge::buildNativeShortcutsSection, LocketCaptionSheetBridge::readSectionTitle);
     }
 
     static List<?> prependShortcutsSection(
             List<?> existingSections,
             Supplier<Object> shortcutsSectionFactory,
-            Function<Object, String> sectionTitleExtractor
-    ) {
+            Function<Object, String> sectionTitleExtractor) {
         if (existingSections == null) {
             return null;
         }
-        boolean hasExistingShortcutSection = containsShortcutSection(
-                existingSections, sectionTitleExtractor);
+        boolean hasExistingShortcutSection = containsShortcutSection(existingSections, sectionTitleExtractor);
         if (LocketSettings.isPaused()) {
             if (!hasExistingShortcutSection) {
                 return existingSections;
@@ -147,9 +133,7 @@ public final class LocketCaptionSheetBridge {
         if (hasExistingShortcutSection) {
             return existingSections;
         }
-        Object shortcutsSection = shortcutsSectionFactory == null
-                ? null
-                : shortcutsSectionFactory.get();
+        Object shortcutsSection = shortcutsSectionFactory == null ? null : shortcutsSectionFactory.get();
         if (shortcutsSection == null) {
             return existingSections;
         }
@@ -159,10 +143,7 @@ public final class LocketCaptionSheetBridge {
         return prepended;
     }
 
-    private static boolean containsShortcutSection(
-            List<?> sections,
-            Function<Object, String> sectionTitleExtractor
-    ) {
+    private static boolean containsShortcutSection(List<?> sections, Function<Object, String> sectionTitleExtractor) {
         for (Object section : sections) {
             if (SHORTCUT_SECTION_TITLE.equals(extractTitleSafe(section, sectionTitleExtractor))) {
                 return true;
@@ -171,10 +152,7 @@ public final class LocketCaptionSheetBridge {
         return false;
     }
 
-    private static String extractTitleSafe(
-            Object section,
-            Function<Object, String> sectionTitleExtractor
-    ) {
+    private static String extractTitleSafe(Object section, Function<Object, String> sectionTitleExtractor) {
         if (section == null || sectionTitleExtractor == null) {
             return null;
         }
@@ -206,44 +184,48 @@ public final class LocketCaptionSheetBridge {
             List<String> bgColors = Arrays.asList(SHORTCUT_BG_TOP, SHORTCUT_BG_BOTTOM);
             List<Object> items = new ArrayList<>(4);
             if (wantCustom) {
-                items.add(buildNativeShortcutItem(
-                        captionFactory,
-                        ID_CUSTOM_CAPTIONS,
-                        "Custom Captions",
-                        "\u2728",
-                        bgColors,
-                        SHORTCUT_TEXT_GOLD
-                ));
+                addIfNonNull(
+                        items,
+                        buildNativeShortcutItem(
+                                captionFactory,
+                                ID_CUSTOM_CAPTIONS,
+                                "Custom Captions",
+                                "\u2728",
+                                bgColors,
+                                SHORTCUT_TEXT_GOLD));
             }
             if (wantLocation) {
-                items.add(buildNativeShortcutItem(
-                        captionFactory,
-                        ID_SPOOF_LOCATION,
-                        "Location Spoofer",
-                        "\uD83D\uDCCD",
-                        bgColors,
-                        SHORTCUT_TEXT_WHITE
-                ));
+                addIfNonNull(
+                        items,
+                        buildNativeShortcutItem(
+                                captionFactory,
+                                ID_SPOOF_LOCATION,
+                                "Location Spoofer",
+                                "\uD83D\uDCCD",
+                                bgColors,
+                                SHORTCUT_TEXT_WHITE));
             }
             if (wantStreak) {
-                items.add(buildNativeShortcutItem(
-                        captionFactory,
-                        ID_SPOOF_STREAK,
-                        "Streak Spoofer",
-                        "\uD83D\uDD25",
-                        bgColors,
-                        SHORTCUT_TEXT_WHITE
-                ));
+                addIfNonNull(
+                        items,
+                        buildNativeShortcutItem(
+                                captionFactory,
+                                ID_SPOOF_STREAK,
+                                "Streak Spoofer",
+                                "\uD83D\uDD25",
+                                bgColors,
+                                SHORTCUT_TEXT_WHITE));
             }
             if (wantTime) {
-                items.add(buildNativeShortcutItem(
-                        captionFactory,
-                        ID_SPOOF_TIME,
-                        "Time Spoofer",
-                        "\u23F0",
-                        bgColors,
-                        SHORTCUT_TEXT_WHITE
-                ));
+                addIfNonNull(
+                        items,
+                        buildNativeShortcutItem(
+                                captionFactory,
+                                ID_SPOOF_TIME,
+                                "Time Spoofer",
+                                "\u23F0",
+                                bgColors,
+                                SHORTCUT_TEXT_WHITE));
             }
             if (items.isEmpty()) {
                 return null;
@@ -255,14 +237,15 @@ public final class LocketCaptionSheetBridge {
         }
     }
 
-    private static Object buildNativeShortcutItem(
-            Method captionFactory,
-            String fullOverlayId,
-            String label,
-            String emoji,
-            List<String> gradientColors,
-            String textColorHex
-    ) throws Exception {
+    private static void addIfNonNull(List<Object> items, Object item) {
+        if (item != null) {
+            items.add(item);
+        }
+    }
+
+    private static Object buildNativeShortcutItem(Method captionFactory, String fullOverlayId, String label,
+            String emoji, List<String> gradientColors, String textColorHex)
+            throws Exception {
         // Lmn9.Z(String idSuffix, String text, String emoji, List<String> gradientColors,
         //        String textColorHex) prepends "caption:" to idSuffix.
         String idSuffix = stripCaptionPrefix(fullOverlayId);
@@ -286,14 +269,8 @@ public final class LocketCaptionSheetBridge {
             }
             try {
                 Class<?> factoryClass = Class.forName("jo9");
-                Method factoryMethod = factoryClass.getDeclaredMethod(
-                        "Z",
-                        String.class,
-                        String.class,
-                        String.class,
-                        List.class,
-                        String.class
-                );
+                Method factoryMethod = factoryClass.getDeclaredMethod("Z", String.class, String.class, String.class,
+                        List.class, String.class);
                 factoryMethod.setAccessible(true);
                 Class<?> sectionClass = Class.forName("qf2");
                 Constructor<?> ctor = sectionClass.getDeclaredConstructor(String.class, List.class);
@@ -376,12 +353,12 @@ public final class LocketCaptionSheetBridge {
 
     private static Field resolveStringField(Class<?> type, String[] candidates) {
         for (String name : candidates) {
-            for (Class<?> current = type; current != null && current != Object.class;
-                 current = current.getSuperclass()) {
+            for (Class<?> current = type;
+                    current != null && current != Object.class;
+                    current = current.getSuperclass()) {
                 try {
                     Field candidate = current.getDeclaredField(name);
-                    if (!Modifier.isStatic(candidate.getModifiers())
-                            && candidate.getType() == String.class) {
+                    if (!Modifier.isStatic(candidate.getModifiers()) && candidate.getType() == String.class) {
                         candidate.setAccessible(true);
                         return candidate;
                     }
@@ -397,10 +374,7 @@ public final class LocketCaptionSheetBridge {
      * {@code actionDispatcher} (unless paused) and returns {@code true} so the caller never
      * forwards the sentinel to stock Locket state.
      */
-    public static boolean tryHandleSelection(
-            Object selectionArg,
-            Consumer<String> actionDispatcher
-    ) {
+    public static boolean tryHandleSelection(Object selectionArg, Consumer<String> actionDispatcher) {
         String overlayId = extractOverlayId(selectionArg);
         if (!isShortcutId(overlayId)) {
             return false;
@@ -417,18 +391,10 @@ public final class LocketCaptionSheetBridge {
      * caption selection.
      */
     public static Object wrapOnSelect(Object onSelectFunction1, Object onDismissFunction0) {
-        return wrapOnSelect(
-                onSelectFunction1,
-                onDismissFunction0,
-                LocketCaptionSheetBridge::dispatchShortcut
-        );
+        return wrapOnSelect(onSelectFunction1, onDismissFunction0, LocketCaptionSheetBridge::dispatchShortcut);
     }
 
-    static Object wrapOnSelect(
-            Object onSelectFunction1,
-            Object onDismissFunction0,
-            Consumer<String> actionDispatcher
-    ) {
+    static Object wrapOnSelect(Object onSelectFunction1, Object onDismissFunction0, Consumer<String> actionDispatcher) {
         if (onSelectFunction1 == null) {
             return null;
         }
@@ -451,13 +417,8 @@ public final class LocketCaptionSheetBridge {
             if (interfaces.length == 0) {
                 return onSelectFunction1;
             }
-            OnSelectHandler handler = new OnSelectHandler(
-                    onSelectFunction1, onDismissFunction0, actionDispatcher);
-            return Proxy.newProxyInstance(
-                    onSelectFunction1.getClass().getClassLoader(),
-                    interfaces,
-                    handler
-            );
+            OnSelectHandler handler = new OnSelectHandler(onSelectFunction1, onDismissFunction0, actionDispatcher);
+            return Proxy.newProxyInstance(onSelectFunction1.getClass().getClassLoader(), interfaces, handler);
         } catch (Throwable error) {
             LocketLogger.w(LOG_TAG, "Failed to wrap caption sheet onSelect", error);
             return onSelectFunction1;
@@ -466,8 +427,7 @@ public final class LocketCaptionSheetBridge {
 
     private static Class<?>[] collectInterfaces(Class<?> type) {
         LinkedHashSet<Class<?>> collected = new LinkedHashSet<>();
-        for (Class<?> current = type; current != null && current != Object.class;
-             current = current.getSuperclass()) {
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             for (Class<?> iface : current.getInterfaces()) {
                 collected.add(iface);
             }
@@ -510,7 +470,19 @@ public final class LocketCaptionSheetBridge {
         try {
             // Post to main looper so Compose finishes dismissing the Captions sheet before the
             // native dark bottom sheet animates in.
-            new Handler(Looper.getMainLooper()).post(openTask);
+            Handler h = cachedMainHandler;
+            if (h == null) {
+                Looper main = Looper.getMainLooper();
+                if (main != null) {
+                    h = new Handler(main);
+                    cachedMainHandler = h;
+                }
+            }
+            if (h != null) {
+                h.post(openTask);
+            } else {
+                openTask.run();
+            }
         } catch (Throwable ignored) {
             openTask.run();
         }
@@ -521,43 +493,49 @@ public final class LocketCaptionSheetBridge {
      * ({@code kotlin.Unit.INSTANCE}) and R8-obfuscated Locket 2.5.2 ({@code Lkotlin/Unit;->a}).
      */
     static Object resolveKotlinUnit() {
-        if (kotlinUnitResolved) {
-            return cachedKotlinUnit;
+        Object cached = cachedKotlinUnit;
+        if (cached != null) {
+            return cached;
         }
-        Object resolved = null;
-        try {
-            Class<?> unitClass = Class.forName("kotlin.Unit");
-            for (String fieldName : new String[]{"INSTANCE", "a"}) {
-                try {
-                    Field f = unitClass.getDeclaredField(fieldName);
-                    if (Modifier.isStatic(f.getModifiers())
-                            && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        resolved = f.get(null);
-                        if (resolved != null) {
-                            break;
-                        }
-                    }
-                } catch (NoSuchFieldException ignored) {
-                }
+        synchronized (LocketCaptionSheetBridge.class) {
+            cached = cachedKotlinUnit;
+            if (cached != null) {
+                return cached;
             }
-            if (resolved == null) {
-                for (Field f : unitClass.getDeclaredFields()) {
-                    if (Modifier.isStatic(f.getModifiers())
-                            && unitClass.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        resolved = f.get(null);
-                        if (resolved != null) {
-                            break;
+            Object resolved = null;
+            try {
+                Class<?> unitClass = Class.forName("kotlin.Unit");
+                for (String fieldName : new String[] {"INSTANCE", "a"}) {
+                    try {
+                        Field f = unitClass.getDeclaredField(fieldName);
+                        if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            resolved = f.get(null);
+                            if (resolved != null) {
+                                break;
+                            }
                         }
+                    } catch (NoSuchFieldException ignored) {
                     }
                 }
+                if (resolved == null) {
+                    for (Field f : unitClass.getDeclaredFields()) {
+                        if (Modifier.isStatic(f.getModifiers()) && unitClass.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            resolved = f.get(null);
+                            if (resolved != null) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
+            if (resolved != null) {
+                cachedKotlinUnit = resolved;
+            }
+            return resolved;
         }
-        cachedKotlinUnit = resolved;
-        kotlinUnitResolved = true;
-        return resolved;
     }
 
     private static final class OnSelectHandler implements InvocationHandler {
@@ -565,11 +543,7 @@ public final class LocketCaptionSheetBridge {
         volatile Object onDismiss;
         volatile Consumer<String> actionDispatcher;
 
-        OnSelectHandler(
-                Object delegate,
-                Object onDismiss,
-                Consumer<String> actionDispatcher
-        ) {
+        OnSelectHandler(Object delegate, Object onDismiss, Consumer<String> actionDispatcher) {
             this.delegate = delegate;
             this.onDismiss = onDismiss;
             this.actionDispatcher = actionDispatcher;
@@ -590,8 +564,7 @@ public final class LocketCaptionSheetBridge {
                     InvocationHandler otherHandler = Proxy.getInvocationHandler(other);
                     if (otherHandler instanceof OnSelectHandler) {
                         OnSelectHandler that = (OnSelectHandler) otherHandler;
-                        return delegate.equals(that.delegate)
-                                && Objects.equals(onDismiss, that.onDismiss);
+                        return delegate.equals(that.delegate) && Objects.equals(onDismiss, that.onDismiss);
                     }
                 }
                 return false;

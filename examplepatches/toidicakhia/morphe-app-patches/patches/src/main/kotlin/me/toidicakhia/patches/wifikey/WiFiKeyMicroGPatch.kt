@@ -14,30 +14,6 @@ private const val WIFIMASTER_PACKAGE_NAME = "com.halo.wifikey.wifilocating"
 // Sign-In requests an ID token for this package (verified with apksigner
 // against the 5.6.7 base APK).
 internal const val WIFIMASTER_ORIGINAL_CERT_SHA1 = "0227113ec27989fcf07860430d8d7fb2adb5e150"
-internal val WIFIMASTER_CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
-
-private val wifiKeyMicroGResourcePatch = resourcePatch {
-    execute {
-        MicroGResourceSession.reset()
-    }
-
-    finalize {
-        try {
-            val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
-            document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(
-                    manifest,
-                    vendorGroupId,
-                    permissionReplacements,
-                    MicroGResourceSession.spoofedPackageName,
-                    MicroGResourceSession.spoofedSignatureSha1,
-                )
-            }
-        } finally {
-            MicroGResourceSession.reset()
-        }
-    }
-}
 
 /**
  * Repacked WiFi Master is signed with a different key, so Google Sign-In
@@ -63,35 +39,31 @@ private val wifiKeyMicroGResourcePatch = resourcePatch {
 val wifiKeyMicroGSupportPatch = bytecodePatch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
-            "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
-            "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
-    default = false
+        "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +
+        "Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+    default = false,
 ) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)
 
     val microG = microGOptions(
         defaultCertSha1 = WIFIMASTER_ORIGINAL_CERT_SHA1,
         certDescription = "SHA-1 of WiFi Master's original signing certificate, presented by MicroG for Google Sign-In. " +
-                "Keep in sync with the Spoof Firebase signing certificate patch.",
-        certValidator = { WIFIMASTER_CERT_SHA1_HEX.matches(it?.trim().orEmpty()) },
+            "Keep in sync with the Spoof Firebase signing certificate patch.",
+        certValidator = { isValidSha1Hex(it) },
     )
     val gmsCoreVendorGroupId by microG.vendorGroupId
     val spoofedSignatureSha1 by microG.spoofedSignatureSha1
 
-    availability { installer, _ ->
-        when (installer) {
-            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
-            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
-        }
-    }
+    microGAvailability()
 
-    dependsOn(wifiKeyMicroGResourcePatch)
+    dependsOn(wifiKeySignatureCheckPatch)
+    dependsOn(microGResourcePatch)
 
     execute {
         val vendorGroupId = gmsCoreVendorGroupId
         val sha1 = spoofedSignatureSha1
             ?: throw PatchException("Enter the original signing certificate SHA-1.")
-        if (!WIFIMASTER_CERT_SHA1_HEX.matches(sha1)) {
+        if (!isValidSha1Hex(sha1)) {
             throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")
         }
 

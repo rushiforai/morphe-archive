@@ -28,7 +28,7 @@ import me.toidicakhia.patches.locket.locketCameraControlsPatch
 val locketFlashlightPatch = locketActivityHookPatch(
     name = "Flashlight toggle",
     description = "Keeps the LED torch on while the camera is open. " +
-            "Controlled by a Locket Extra switch (off by default).",
+        "Controlled by a Locket Extra switch (off by default).",
     category = LocketCategories.CAMERA,
     markMethod = "markFlashlightPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketFlashlight;",

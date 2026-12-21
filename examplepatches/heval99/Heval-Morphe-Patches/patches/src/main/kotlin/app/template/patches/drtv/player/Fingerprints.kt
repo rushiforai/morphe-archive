@@ -2,6 +2,8 @@ package app.template.patches.drtv.player
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
+import com.android.tools.smali.dexlib2.Opcode
 
 // The Massive Axis SDK keeps its class and member names (see COMPATIBILITY_DRTV), so the player
 // anchors use those names together with the calls that make each method what it is.
@@ -20,6 +22,47 @@ internal object SkipButtonCheckFingerprint : Fingerprint(
     filters = listOf(
         methodCall(definingClass = BINGE_MARKER_UTILITY, name = "getTimeCodeWrapper"),
         methodCall(definingClass = BINGE_MARKER_UTILITY, name = "checkSkipThresholdInRange"),
+    ),
+)
+
+internal const val PLAYER_VIEW_MODEL = "Laxis/android/sdk/app/player/viewmodel/PlayerViewModel;"
+private const val CALENDAR = "Ljava/util/Calendar;"
+
+// PlayerViewModel.shouldAutoPlayNextEpisode()Z, read by PlayerFragment.onEndPlayback: true only
+// with a next item, a countdown above 0 and (now - lastInteraction) <= chainPlayTimeout +
+// chainPlayCountdown. The single cmp-long + if-gtz is that inactivity comparison.
+internal object ShouldAutoPlayNextEpisodeFingerprint : Fingerprint(
+    definingClass = PLAYER_VIEW_MODEL,
+    name = "shouldAutoPlayNextEpisode",
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = CALENDAR, name = "getTimeInMillis"),
+        opcode(Opcode.CMP_LONG),
+        opcode(Opcode.IF_GTZ),
+    ),
+)
+
+// PlayerViewModel.chainplayTimedOut()Z (private): (now - lastInteraction) > chainPlayTimeout. Its
+// only caller, shouldShowChainplayCountdown, hides the countdown that starts the next episode.
+internal object ChainplayTimedOutFingerprint : Fingerprint(
+    definingClass = PLAYER_VIEW_MODEL,
+    name = "chainplayTimedOut",
+    returnType = "Z",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = CALENDAR, name = "getTimeInMillis"),
+    ),
+)
+
+// The PlayerViewModel constructor stores TimeUnit.SECONDS.toMillis(AppConfigPlayback
+// .getChainPlayCountdown()) in chainPlayCountdown, the one value every chainplay check reads.
+internal object PlayerViewModelInitFingerprint : Fingerprint(
+    definingClass = PLAYER_VIEW_MODEL,
+    name = "<init>",
+    returnType = "V",
+    filters = listOf(
+        methodCall(definingClass = "Laxis/android/sdk/service/model/AppConfigPlayback;", name = "getChainPlayCountdown"),
     ),
 )
 

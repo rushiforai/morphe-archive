@@ -16,7 +16,9 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
  * Reddit ships the same version as several builds that are obfuscated differently (2026.49.0 is both 2649050 and
@@ -35,6 +37,21 @@ internal val Method.insns: List<Instruction> get() = implementation?.instruction
 internal fun Method.usesString(value: String): Boolean = insns.any {
     (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
         (it as ReferenceInstruction).reference.toString() == value
+}
+
+/** Whether this method creates an instance of [type] (new-instance) or reads a field declared in [type]. */
+internal fun Method.referencesType(type: String): Boolean = insns.any { insn ->
+    when (val ref = (insn as? ReferenceInstruction)?.reference) {
+        is TypeReference -> insn.opcode == Opcode.NEW_INSTANCE && ref.type == type
+        is FieldReference -> ref.definingClass == type
+        else -> false
+    }
+}
+
+/** Whether this method reads the field [name] declared in [type]. */
+internal fun Method.usesField(type: String, name: String): Boolean = insns.any { insn ->
+    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+    ref != null && ref.definingClass == type && ref.name == name
 }
 
 /** The method referenced by [insn], when it is an invoke. */

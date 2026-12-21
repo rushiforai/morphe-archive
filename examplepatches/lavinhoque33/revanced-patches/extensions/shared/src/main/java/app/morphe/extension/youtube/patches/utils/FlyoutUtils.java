@@ -63,11 +63,13 @@ import app.morphe.extension.youtube.patches.PictureinPictureButtonPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
 import app.morphe.extension.youtube.videoplayer.PictureinPictureButton;
 import app.morphe.extension.youtube.patches.VideoDelayPatch;
+import app.morphe.extension.youtube.videoplayer.VideoCodecFlyoutButton;
 import app.morphe.extension.youtube.videoplayer.VideoDelayDialogButton;
 import app.morphe.extension.youtube.videoplayer.VideoEffectFlyoutButton;
 import app.morphe.extension.youtube.patches.components.PlayerFlyoutMenuFilter;
 import app.morphe.extension.youtube.patches.general.DownloadActionsPatch;
 import app.morphe.extension.youtube.patches.ghostplay.GhostPlayPatch;
+import app.morphe.extension.youtube.patches.videocodec.VideoCodecPatch;
 import app.morphe.extension.youtube.patches.shorts.CustomActionsPatch;
 import app.morphe.extension.youtube.patches.shorts.ShortsMenuOrigin;
 import app.morphe.extension.youtube.settings.Settings;
@@ -373,6 +375,14 @@ public final class FlyoutUtils {
 
         if (VideoEffectsPatch.isPatchIncluded()) {
             nextButtonIndex = VideoEffectFlyoutButton.addFlyoutButton(
+                    flyoutPanel,
+                    nextButtonIndex,
+                    PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible()
+            );
+        }
+
+        if (VideoCodecPatch.isPatchIncluded()) {
+            nextButtonIndex = VideoCodecFlyoutButton.addFlyoutButton(
                     flyoutPanel,
                     nextButtonIndex,
                     PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible()

@@ -201,9 +201,19 @@ private fun BytecodePatchContext.writeRegistry(features: List<HevalFeature>) {
         }
     }
 
+    // Every row needs a home group, from the feature or from its section title: the screen's own word guess is only a
+    // fallback for registries written before groups existed.
+    val unfiled = features.filter { HevalGroup.of(it).isEmpty() }
+    if (unfiled.isNotEmpty()) {
+        throw PatchException(
+            "Patch settings: no home group for " + unfiled.joinToString { "${it.id} (section \"${it.category}\")" } +
+                "; add the section to HevalGroup.BY_CATEGORY or set the feature's group",
+        )
+    }
+
     val metadata = packageMetadata
     mutableClassDefBy(HEVAL_REGISTRY_CLASS).methods.apply {
-        single { it.name == "encoded" }.returnString(HevalRegistryCodec.encode(features))
+        single { it.name == "encoded" }.returnString(HevalRegistryCodec.encode(HevalGroup.filed(features)))
         single { it.name == "bundleVersion" }.returnString(bundleVersion())
         single { it.name == "patchedAppVersion" }.returnString("${metadata.versionName} (${metadata.versionCode})")
     }

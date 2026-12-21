@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -21,6 +22,8 @@ private const val PKG = "org.kman.AquaMail"
 private const val LICENSE_MANAGER = "Lorg/kman/AquaMail/data/LicenseManager;"
 private const val LICENSE_DATA = "Lorg/kman/AquaMail/licensing/LicenseData;"
 private const val FEATURE = "Lorg/kman/AquaMail/coredefs/Feature;"
+private const val LINK_CLEANER = "Lapp/template/extension/aquamail/LinkCleaner;"
+private const val URI = "Landroid/net/Uri;"
 
 class AquaMailSmokeTest {
 
@@ -28,7 +31,7 @@ class AquaMailSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Aqua Mail patches unlock premium and turn off telemetry and ads`() {
+    fun `Aqua Mail patches unlock premium, turn off telemetry and ads and clean opened links`() {
         val root = repoRoot()
         val apk = File(root, "apks/aquamail/base.apk")
 
@@ -41,12 +44,13 @@ class AquaMailSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.8.3",
-            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads"),
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
         assertTelemetryDisabled(classes)
         assertAdsDisabled(classes)
+        assertLinksCleaned(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")
@@ -203,6 +207,63 @@ class AquaMailSmokeTest {
         }
         assertTrue(exitAd.size == 1, "expected one exit ad show check, found ${exitAd.map { it.label() }}")
         assertForcedBoolean(exitAd.single(), expected = false, label = "AppExitAdActivity exit ad show check")
+    }
+
+    private fun assertLinksCleaned(classes: List<ClassDef>) {
+        // 1. The extension is merged with its public static Uri clean(Uri).
+        val cleaner = classes.firstOrNull { it.type == LINK_CLEANER } ?: error("$LINK_CLEANER was not merged")
+        val clean = cleaner.methods.singleOrNull { it.name == "clean" } ?: error("$LINK_CLEANER has no single clean")
+        assertTrue(
+            AccessFlags.STATIC.isSet(clean.accessFlags) && AccessFlags.PUBLIC.isSet(clean.accessFlags) &&
+                clean.parameterTypes.map(CharSequence::toString) == listOf(URI) && clean.returnType == URI,
+            "$LINK_CLEANER->clean is not public static Uri(Uri)",
+        )
+
+        // 2. The static link dispatcher, found like the patch: (String, Activity, MailAccount, Uri)V
+        // with the browser extras, the not-found log and a call into the chrometabs package.
+        val dispatchers = classes.methodsWhere { _, method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) ==
+                listOf("Ljava/lang/String;", "Landroid/app/Activity;", "Lorg/kman/AquaMail/mail/MailAccount;", URI) &&
+                method.hasString("com.android.browser.application_id") && method.hasString("create_new_tab") &&
+                method.hasString("Activity for %s not found: %s") &&
+                method.insns().any { it.methodRef()?.definingClass?.startsWith("Lorg/kman/AquaMail/chrometabs/") == true }
+        }
+        assertTrue(dispatchers.size == 1, "expected one link dispatcher, found ${dispatchers.map { it.label() }}")
+        val dispatcher = dispatchers.single()
+        val insns = dispatcher.insns()
+        val p3 = dispatcher.implementation!!.registerCount - 1
+
+        // 3. It starts with p3 = LinkCleaner.clean(p3).
+        val hook = insns.getOrNull(0)
+        val call = hook?.methodRef()
+        assertTrue(
+            hook?.opcode == Opcode.INVOKE_STATIC_RANGE && call?.definingClass == LINK_CLEANER && call.name == "clean" &&
+                (hook as RegisterRangeInstruction).startRegister == p3 && hook.registerCount == 1,
+            "${dispatcher.label()}: first instruction is not invoke-static/range {p3 (v$p3)} LinkCleaner.clean; " +
+                "found ${hook?.opcode} ${call?.definingClass}->${call?.name}",
+        )
+        val result = insns.getOrNull(1)
+        assertTrue(
+            result?.opcode == Opcode.MOVE_RESULT_OBJECT && (result as OneRegisterInstruction).registerA == p3,
+            "${dispatcher.label()}: the cleaned link is not written back to p3 (v$p3); found ${result?.opcode}",
+        )
+
+        // 4. The stock body follows unchanged and still reads the link from p3 first (getScheme).
+        val first = insns.getOrNull(2)
+        assertTrue(
+            first?.opcode == Opcode.INVOKE_VIRTUAL && first.methodRef()?.name == "getScheme" &&
+                (first as FiveRegisterInstruction).registerC == p3,
+            "${dispatcher.label()}: the stock body does not start with p3.getScheme(); found ${first?.opcode}",
+        )
+        val stock = StockMethods.find(dispatcher)
+        if (StockMethods.available) {
+            assertTrue(stock != null, "${dispatcher.label()}: no stock method to compare")
+            assertTrue(
+                insns.drop(2).shape() == stock!!.insns().shape() && insns.size == stock.insns().size + 2,
+                "${dispatcher.label()}: the patch changed more than the two hook instructions",
+            )
+        }
     }
 
     private fun fieldRefAt(method: Method, index: Int): FieldReference? =

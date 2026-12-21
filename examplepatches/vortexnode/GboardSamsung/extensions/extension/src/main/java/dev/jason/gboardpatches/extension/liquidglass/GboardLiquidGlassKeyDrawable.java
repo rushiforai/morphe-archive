@@ -8,6 +8,7 @@ import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
@@ -16,17 +17,22 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeyCapEffectDrawable;
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettings;
+
 /**
  * Glass keycap drawable using AGSL RuntimeShader on Android 13+ with gradient fallback on Android 12.
  * Supports action key accent tint, SDF liquid-bridge merging, and Goo spring/lens integration.
  */
-final class GboardLiquidGlassKeyDrawable extends Drawable {
+public final class GboardLiquidGlassKeyDrawable extends Drawable {
+    private static final long KEY_COLOR_EFFECT_DURATION_MS = 460L;
     private final View host;
     private final View softKeyView;
     private final boolean dark;
@@ -91,6 +97,16 @@ final class GboardLiquidGlassKeyDrawable extends Drawable {
     private boolean pressed;
     private float pressAmount;
     private ValueAnimator animator;
+
+    private boolean keyColorActive;
+    private int keyColorMode = GboardKeyEffectsSettings.KEY_COLOR_OFF;
+    private int keyColorC1;
+    private int keyColorC2;
+    private float keyColorAlphaScale = 1f;
+    private long keyColorStartMs;
+    private long keyColorSeed;
+    private final Paint keyColorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path keyColorClipPath = new Path();
 
     GboardLiquidGlassKeyDrawable(
             View host,
@@ -281,6 +297,60 @@ final class GboardLiquidGlassKeyDrawable extends Drawable {
         return this.dark == dark && this.actionKey == actionKey && this.pillShape == pillShape;
     }
 
+    public void triggerKeyColorEffect(int mode, int c1, int c2, int intensity) {
+        if (mode == GboardKeyEffectsSettings.KEY_COLOR_OFF) {
+            keyColorActive = false;
+            invalidateSelf();
+            return;
+        }
+        keyColorMode = mode;
+        keyColorC1 = c1;
+        keyColorC2 = c2;
+        float themeScale = dark ? 0.88f : 0.68f;
+        keyColorAlphaScale = Math.max(0.2f, Math.min(1.0f, (intensity / 100f) * themeScale));
+        keyColorStartMs = SystemClock.uptimeMillis();
+        keyColorSeed = keyColorStartMs ^ (c1 * 31L);
+        keyColorActive = true;
+        if (softKeyView != null && softKeyView.isAttachedToWindow()) {
+            softKeyView.postInvalidateOnAnimation();
+        } else {
+            invalidateSelf();
+        }
+    }
+
+    private void drawKeyColorOverlay(@NonNull Canvas canvas, float radius) {
+        if (!keyColorActive) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        float progress = (now - keyColorStartMs) / (float) KEY_COLOR_EFFECT_DURATION_MS;
+        if (progress >= 1f) {
+            keyColorActive = false;
+            return;
+        }
+        if (progress < 0f) {
+            progress = 0f;
+        }
+        GboardKeyCapEffectDrawable.drawKeyColorEffect(
+                canvas,
+                keyColorPaint,
+                keyColorClipPath,
+                cap,
+                radius,
+                keyColorMode,
+                keyColorC1,
+                keyColorC2,
+                progress,
+                keyColorAlphaScale,
+                keyColorSeed,
+                dp);
+        if (softKeyView != null && softKeyView.isAttachedToWindow()) {
+            softKeyView.postInvalidateOnAnimation();
+        } else {
+            invalidateSelf();
+        }
+    }
+
     void detach() {
         if (animator != null) {
             animator.cancel();
@@ -291,6 +361,7 @@ final class GboardLiquidGlassKeyDrawable extends Drawable {
         hidden = false;
         merged = false;
         mergeDirty = true;
+        keyColorActive = false;
         if (softKeyView != null) {
             GboardLiquidGlassGoo.restoreTransform(softKeyView);
             GboardLiquidGlassShader.clearPressLens(softKeyView);
@@ -398,6 +469,7 @@ final class GboardLiquidGlassKeyDrawable extends Drawable {
             accentPaint.setColor(0x6E0E1118);
             canvas.drawRoundRect(cap, radius, radius, accentPaint);
         }
+        drawKeyColorOverlay(canvas, radius);
         if (Build.VERSION.SDK_INT >= 33
                 && GboardLiquidGlassShader.isShaderAvailable()
                 && canvas.isHardwareAccelerated()) {

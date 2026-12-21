@@ -31,5 +31,5 @@ val locketCameraGridOverlayPatch = locketActivityHookPatch(
     category = LocketCategories.CAMERA,
     markMethod = "markCameraGridOverlayPatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketGridOverlay;",
-    extraDependencies = listOf(locketConfigConstantsPatch),
+    extraDependencies = listOf(locketConfigConstantsPatch, locketViewfinderDrawerPatch),
 )

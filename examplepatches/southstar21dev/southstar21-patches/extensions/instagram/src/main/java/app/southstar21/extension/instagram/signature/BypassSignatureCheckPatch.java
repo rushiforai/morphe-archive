@@ -19,9 +19,8 @@ import java.util.List;
  * reel to another app just went back to it. So only Instagram's own package is trusted here;
  * every other app gets Instagram's own answer.
  */
-@SuppressWarnings("unused")
 public final class BypassSignatureCheckPatch {
-    private static final String TAG = "BypassSignatureCheck";
+    private static final String TAG = "southstar21/BypassSignatureCheck";
     /** The package a patched Instagram keeps. */
     private static final String INSTAGRAM = "com.instagram.android";
 
@@ -38,6 +37,7 @@ public final class BypassSignatureCheckPatch {
      * trust?" check, and {@code app}, Instagram's description of the app (its package names
      * and signatures). True for this app itself, Instagram's own answer for any other.
      */
+    @SuppressWarnings("unused")
     public static boolean isTrusted(Object app, boolean trusted) {
         if (trusted || app == null) return trusted;
         try {

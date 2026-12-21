@@ -25,11 +25,8 @@ import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 
 @Suppress("unused")
-val locketHighRefreshRatePatch = locketActivityHookPatch(
-    name = "High refresh rate (120Hz)",
+val locketHighRefreshRatePatch = locketActivityHookPatch(name = "High refresh rate (120Hz)",
     description = "Uses the highest display refresh rate while Locket is open. A Locket Extra switch controls it.",
-    category = LocketCategories.CAMERA,
-    markMethod = "markHighRefreshRatePatchApplied",
+    category = LocketCategories.CAMERA, markMethod = "markHighRefreshRatePatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketHighRefreshRate;",
-    extraDependencies = listOf(locketConfigConstantsPatch),
-)
+    extraDependencies = listOf(locketConfigConstantsPatch))

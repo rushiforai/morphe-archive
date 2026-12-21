@@ -8,7 +8,7 @@ patches {
         author = "toidicakhia"
         contact = "https://github.com/toidicakhia/morphe-app-patches/issues"
         website = "https://github.com/toidicakhia/morphe-app-patches"
-        license = "GPLv3"
+        license = "GPL-3.0 + AGPL-3.0-or-later"
     }
 }
 

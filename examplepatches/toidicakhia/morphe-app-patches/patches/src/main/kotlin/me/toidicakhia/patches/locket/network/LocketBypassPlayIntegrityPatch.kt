@@ -26,6 +26,7 @@ import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketAppCheckTokenFingerprint
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val LOOKUP =
@@ -37,10 +38,10 @@ private const val PLACEHOLDER_TOKEN = "eyJlcnJvciI6IlVOS05PV05fRVJST1IifQ=="
 val locketBypassPlayIntegrityPatch = bytecodePatch(
     name = "Bypass Play Integrity",
     description = "Skips the doomed Play Integrity exchange on modified builds by answering " +
-            "App Check token requests with the placeholder token, and resolves friendship " +
-            "status through fetchUserV2 when no App Check token is available. Server-enforced " +
-            "endpoints such as sending friend requests still require a valid verdict.",
-    default = true
+        "App Check token requests with the placeholder token, and resolves friendship " +
+        "status through fetchUserV2 when no App Check token is available. Server-enforced " +
+        "endpoints such as sending friend requests still require a valid verdict.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
@@ -50,6 +51,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
 
         // 🐉 bypass-play-integrity-e538ca
         LocketAppCheckTokenFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lap5;.H0")
             addInstructions(
                 0,
                 """
@@ -62,11 +64,12 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     return-object v0
                     :stock_token
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
 
         LocketCallableInvokeFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lwr5;.a")
             addInstructions(
                 0,
                 """
@@ -76,7 +79,7 @@ val locketBypassPlayIntegrityPatch = bytecodePatch(
                     return-object v0
                     :stock_friendship
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

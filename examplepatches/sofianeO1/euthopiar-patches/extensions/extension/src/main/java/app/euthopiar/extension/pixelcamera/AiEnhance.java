@@ -153,12 +153,19 @@ public final class AiEnhance {
             args.putInt(ContentResolver.QUERY_ARG_LIMIT, 5);
             List<long[]> todo = new ArrayList<>();
             try (Cursor c = cr.query(images, new String[]{MediaStore.MediaColumns._ID,
-                    MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE}, args, null)) {
+                    MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE,
+                    MediaStore.MediaColumns.DISPLAY_NAME}, args, null)) {
                 while (c != null && c.moveToNext()) {
                     long id = c.getLong(0);
                     long addedMs = c.getLong(1) * 1000L;
                     if (c.getLong(2) <= 0 || addedMs < sessionStartMs - 5_000) continue;
                     if (done.contains(id) || busy.contains(id)) continue;
+                    String name = c.getString(3);
+                    // La notifica dell'inserimento può arrivare prima che SfIsp segni l'id: si guarda anche il nome.
+                    if (SfIsp.isEarlyCopy(id) || (name != null && name.contains(SfIsp.EARLY_SUFFIX))) {
+                        done.add(id);
+                        continue;
+                    }
                     todo.add(new long[]{id});
                 }
             }

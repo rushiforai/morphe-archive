@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Adds an "r/all" row to the top of Reddit's sidebar (the community drawer), so r/all can be opened whether or not
- * Home shows its feed tabs. The "r/all in sidebar" patch calls {@link #addRow} as the drawer rebuilds its item list and
+ * Home shows its feed tabs. The "Add/restore r/all in sidebar" patch calls {@link #addRow} as the drawer rebuilds its item list and
  * {@link #onItemClick} when an item is tapped.
  */
 public final class RAllSidebar {

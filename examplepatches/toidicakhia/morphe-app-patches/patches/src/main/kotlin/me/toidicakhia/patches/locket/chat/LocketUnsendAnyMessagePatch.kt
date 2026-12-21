@@ -36,9 +36,9 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 val locketUnsendAnyMessagePatch = bytecodePatch(
     name = "Unsend any message",
     description = "Shows Undo Send for your own chat messages even after Locket's 24-hour window. " +
-            "This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. " +
-            "Experimental: the server may still refuse older messages.",
-    default = false
+        "This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. " +
+        "Experimental: the server may still refuse older messages.",
+    default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CHAT)
@@ -65,7 +65,7 @@ val locketUnsendAnyMessagePatch = bytecodePatch(
                 return v0
                 :stock
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

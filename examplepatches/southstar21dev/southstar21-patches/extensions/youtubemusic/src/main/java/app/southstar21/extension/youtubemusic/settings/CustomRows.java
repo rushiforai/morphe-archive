@@ -19,6 +19,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.youtubemusic.notification.NotificationTweaksPatch;
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.SystemColors;
+import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -55,7 +60,7 @@ final class CustomRows {
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, 0, 0, menu.dp(16));
 
-        LinearLayout head = menu.settingRow(menu.lineIcon(LineIcons.forSetting(setting)), 22, 0);
+        LinearLayout head = menu.settingRow(null, 22, 0);
         head.setMinimumHeight(menu.dp(52));
         head.setBackground(null);
         head.addView(menu.labels(setting.title, null, false, setting),
@@ -78,10 +83,10 @@ final class CustomRows {
                 choice.set(index, activity);
                 for (int k = 0; k < styles.length; k++) styles[k].setChosen(k == index);
                 swapText(note, STYLE_NOTES[Math.min(1, index)]);
-                menu.changed(choice, before);
+                menu.patchPages.changed(choice, before);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            if (i > 0) lp.leftMargin = menu.dp(10);
+            if (i > 0) lp.setMarginStart(menu.dp(10));
             cards.addView(styles[i], lp);
         }
         for (int k = 0; k < styles.length; k++) styles[k].setChosen(k == choice.get());
@@ -95,7 +100,7 @@ final class CustomRows {
         view.animate().cancel();
         view.animate().alpha(0f).setDuration(110).setInterpolator(Motion.EASE).withEndAction(() -> {
             view.setText(text);
-            view.animate().alpha(1f).setDuration(180).setInterpolator(Motion.EASE).start();
+            view.animate().alpha(1f).setDuration(Motion.SHORT).setInterpolator(Motion.EASE).start();
         }).start();
     }
 
@@ -127,20 +132,20 @@ final class CustomRows {
 
             LinearLayout top = new LinearLayout(getContext());
             top.setGravity(Gravity.CENTER_VERTICAL);
-            top.addView(menu.lineIcon(icon), new LayoutParams(menu.dp(24), menu.dp(24)));
+            top.addView(menu.plainLineIcon(icon), new LayoutParams(menu.dp(24), menu.dp(24)));
             top.addView(new View(getContext()), new LayoutParams(0, 1, 1f));
             tick = new Tick(menu);
             top.addView(tick, new LayoutParams(menu.dp(22), menu.dp(22)));
             addView(top, SettingsMenu.matchWrap());
 
-            TextView title = Fluid.text(getContext(), name, 16, p.text, Fluid.BOLD);
+            TextView title = Fluid.text(getContext(), name, 16, p.text, Fluid.SEMIBOLD);
             title.setPadding(0, menu.dp(14), 0, 0);
             addView(title);
             TextView sub = Fluid.text(getContext(), line, 13, p.sub, Typeface.DEFAULT);
             sub.setLineSpacing(0, 1.15f);
             sub.setPadding(0, menu.dp(4), 0, 0);
             addView(sub);
-            SettingsMenu.dipOnPress(this, this, 0.97f);
+            SettingsMenu.dipOnPress(this, this, SettingsMenu.PRESS_BUTTON);
         }
 
         void setChosen(boolean chosen) {
@@ -202,10 +207,303 @@ final class CustomRows {
 
     // endregion
 
+    // region Lock screen wallpaper
+
+    /**
+     * The page's top: a live preview of the lock screen in a phone-shaped frame, and whether it's
+     * set up, with a green dot once it's the wallpaper.
+     */
+    static View lockPreview(SettingsMenu menu, Setting setting) {
+        Activity activity = menu.activity();
+        Fluid.Palette p = menu.pal();
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        column.setPadding(menu.dp(16), menu.dp(20), menu.dp(16), menu.dp(18));
+        column.addView(NotificationTweaksPatch.lockPreview(activity));
+
+        LinearLayout chip = new LinearLayout(activity);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding(menu.dp(12), 0, menu.dp(14), 0);
+        chip.setBackground(Fluid.pill(p.track));
+        View dot = new View(activity);
+        GradientDrawable dotShape = new GradientDrawable();
+        dotShape.setShape(GradientDrawable.OVAL);
+        dot.setBackground(dotShape);
+        chip.addView(dot, new LinearLayout.LayoutParams(menu.dp(8), menu.dp(8)));
+        TextView status = Fluid.text(activity, "", 14, p.text, Fluid.MEDIUM);
+        status.setPadding(menu.dp(8), 0, 0, 0);
+        chip.addView(status);
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, menu.dp(32));
+        chipLp.topMargin = menu.dp(16);
+        column.addView(chip, chipLp);
+
+        TextView hint = Fluid.text(activity, "", 13, p.sub, Typeface.DEFAULT);
+        hint.setGravity(Gravity.CENTER);
+        hint.setLineSpacing(0, 1.2f);
+        hint.setPadding(menu.dp(12), menu.dp(10), menu.dp(12), 0);
+        column.addView(hint, SettingsMenu.matchWrap());
+
+        Runnable refresh = () -> {
+            boolean on = NotificationTweaksPatch.lockWallpaperActive(activity);
+            dotShape.setColor(on ? SystemColors.GREEN : p.sub);
+            status.setText(on ? "On your lock screen" : "Not set up yet");
+            hint.setText(on ? "Lock your phone while a song plays to see it."
+                    : "Two steps below, and your lock screen follows your music.");
+        };
+        refreshOnFocus(column, refresh);
+        refresh.run();
+        return column;
+    }
+
+    /** Step 1: the picture for when nothing plays, with Pick (or Change) and Remove. */
+    static View lockPicture(SettingsMenu menu, Setting setting) {
+        Activity activity = menu.activity();
+        return stepRow(menu, setting, 1,
+                () -> NotificationTweaksPatch.hasLockPicture(activity)
+                        ? "Shows when no music plays. Pick a new one any time."
+                        : "Shows when no music plays. Pick the one your lock screen has now, and it looks as it did.",
+                () -> NotificationTweaksPatch.hasLockPicture(activity),
+                () -> NotificationTweaksPatch.hasLockPicture(activity) ? "Change" : "Pick picture",
+                () -> NotificationTweaksPatch.pickLockPicture(activity),
+                () -> NotificationTweaksPatch.hasLockPicture(activity) ? "Remove" : null,
+                () -> {
+                    Object before = setting.value();
+                    setting.put(false, activity);
+                    menu.patchPages.changed(setting, before);
+                });
+    }
+
+    /** Step 2: the album art wallpaper set, with Set opening the phone's own preview. */
+    static View lockWallpaper(SettingsMenu menu, Setting setting) {
+        Activity activity = menu.activity();
+        return stepRow(menu, setting, 2,
+                () -> NotificationTweaksPatch.lockWallpaperActive(activity)
+                        ? "Done. To stop, set another wallpaper in your phone's settings."
+                        : "Tap Set, then Set wallpaper and Lock screen. If your phone only offers both screens, "
+                        + "pick that: the home screen shows your picture.",
+                () -> NotificationTweaksPatch.lockWallpaperActive(activity),
+                () -> NotificationTweaksPatch.lockWallpaperActive(activity) ? "Open preview" : "Set",
+                () -> NotificationTweaksPatch.openLockWallpaper(activity), null, null);
+    }
+
+    private interface Text {
+        String get();
+    }
+
+    private interface Check {
+        boolean get();
+    }
+
+    /**
+     * A numbered step: its number in a ring (a tick once {@code done}), its name and what to do,
+     * and its buttons under the words, so nothing squeezes the name. The button for a step not
+     * yet done is filled in the accent. Read again whenever the menu gets focus back.
+     */
+    private static View stepRow(SettingsMenu menu, Setting setting, int number, Text words, Check done,
+                                Text first, Runnable onFirst, Text second, Runnable onSecond) {
+        Activity activity = menu.activity();
+        Fluid.Palette p = menu.pal();
+        LinearLayout row = new LinearLayout(activity);
+        row.setPadding(menu.dp(16), menu.dp(14), menu.dp(16), menu.dp(16));
+        StepBadge badge = new StepBadge(menu, number);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(menu.dp(28), menu.dp(28));
+        badgeLp.setMarginEnd(menu.dp(14));
+        row.addView(badge, badgeLp);
+
+        LinearLayout text = new LinearLayout(activity);
+        text.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout labels = menu.labels(setting.title, words.get(), false, setting, false);
+        text.addView(labels, SettingsMenu.matchWrap());
+        LinearLayout buttons = new LinearLayout(activity);
+        LinearLayout.LayoutParams buttonsLp = SettingsMenu.matchWrap();
+        buttonsLp.topMargin = menu.dp(12);
+        text.addView(buttons, buttonsLp);
+        TextView firstButton = pill(menu, buttons, false);
+        TextView secondButton = second == null ? null : pill(menu, buttons, true);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        menu.attachLongPress(row, setting);
+
+        TextView sub = labels.findViewWithTag("row_sub");
+        Runnable refresh = () -> {
+            boolean isDone = done.get();
+            badge.setDone(isDone);
+            if (sub != null) sub.setText(words.get());
+            firstButton.setText(first.get());
+            firstButton.setContentDescription(first.get() + ", " + setting.title);
+            // The next thing to do stands out; once done, its button is a plain one.
+            firstButton.setBackground(Fluid.pill(isDone ? p.idle : p.accent));
+            firstButton.setTextColor(isDone ? p.text : 0xFFFFFFFF);
+            if (secondButton != null) {
+                String label = second.get();
+                secondButton.setVisibility(label == null ? View.GONE : View.VISIBLE);
+                if (label != null) {
+                    secondButton.setText(label);
+                    secondButton.setContentDescription(label + ", " + setting.title);
+                }
+            }
+        };
+        firstButton.setOnClickListener(v -> onFirst.run());
+        if (secondButton != null) {
+            secondButton.setOnClickListener(v -> {
+                onSecond.run();
+                refresh.run();
+            });
+        }
+        refreshOnFocus(row, refresh);
+        refresh.run();
+        return row;
+    }
+
+    private static TextView pill(SettingsMenu menu, LinearLayout parent, boolean gap) {
+        Fluid.Palette p = menu.pal();
+        TextView button = Fluid.text(menu.activity(), "", 14, p.text, Fluid.MEDIUM);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(menu.dp(18), 0, menu.dp(18), 0);
+        button.setBackground(Fluid.pill(p.idle));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, menu.dp(36));
+        if (gap) lp.setMarginStart(menu.dp(8));
+        parent.addView(button, lp);
+        SettingsMenu.dipOnPress(button, button, SettingsMenu.PRESS_BUTTON);
+        return button;
+    }
+
+    /** A step's number in a ring, or, once it's done, a filled accent circle with a tick. */
+    @SuppressLint("ViewConstructor")
+    private static final class StepBadge extends View {
+        private final Fluid.Palette p;
+        private final float density;
+        private final String number;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path check = new Path();
+        private boolean done;
+
+        StepBadge(SettingsMenu menu, int number) {
+            super(menu.activity());
+            this.p = menu.pal();
+            this.density = getResources().getDisplayMetrics().density;
+            this.number = String.valueOf(number);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        void setDone(boolean done) {
+            if (this.done == done) return;
+            this.done = done;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy) - density;
+            if (!done) {
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(1.6f * density);
+                paint.setColor(p.sub);
+                canvas.drawCircle(cx, cy, r - 0.8f * density, paint);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(p.text);
+                paint.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
+                paint.setTypeface(Fluid.BOLD);
+                paint.setTextAlign(Paint.Align.CENTER);
+                Paint.FontMetrics metrics = paint.getFontMetrics();
+                canvas.drawText(number, cx, cy - (metrics.ascent + metrics.descent) / 2f, paint);
+                return;
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(p.accent);
+            canvas.drawCircle(cx, cy, r, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2f * density);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(0xFFFFFFFF);
+            float u = r / 10f;
+            check.reset();
+            check.moveTo(cx - 4.4f * u, cy + 0.2f * u);
+            check.lineTo(cx - 1.2f * u, cy + 3.4f * u);
+            check.lineTo(cx + 4.6f * u, cy - 3.2f * u);
+            canvas.drawPath(check, paint);
+        }
+    }
+
+    /** The album art's look: two cards. */
+    static View lockStyle(SettingsMenu menu, Setting setting) {
+        return choiceCards(menu, (ChoiceSetting) setting, new String[]{"blur", "expand"},
+                new String[]{"Sharp art over a blurred copy", "The art over the whole screen"}, 2);
+    }
+
+    /** The effect: four cards, two by two. */
+    static View lockEffect(SettingsMenu menu, Setting setting) {
+        return choiceCards(menu, (ChoiceSetting) setting, new String[]{"block", "rain", "snow", "sparkle"},
+                new String[]{"Just the picture", "Falling, slightly slanted", "Drifting and swaying",
+                        "Glowing as they wander"}, 2);
+    }
+
+    /** A choice as cards, {@code columns} to a line, the chosen one ringed. */
+    private static View choiceCards(SettingsMenu menu, ChoiceSetting choice, String[] icons, String[] lines,
+                                    int columns) {
+        Activity activity = menu.activity();
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(menu.dp(16), menu.dp(10), menu.dp(16), menu.dp(14));
+        StyleCard[] cards = new StyleCard[choice.labels.length];
+        LinearLayout line = null;
+        for (int i = 0; i < choice.labels.length; i++) {
+            if (i % columns == 0) {
+                line = new LinearLayout(activity);
+                LinearLayout.LayoutParams lineLp = SettingsMenu.matchWrap();
+                if (i > 0) lineLp.topMargin = menu.dp(10);
+                column.addView(line, lineLp);
+            }
+            final int index = i;
+            cards[i] = new StyleCard(menu, icons[Math.min(i, icons.length - 1)], choice.labels[i],
+                    lines[Math.min(i, lines.length - 1)]);
+            cards[i].setOnClickListener(v -> {
+                if (choice.get() == index) return;
+                Object before = choice.value();
+                choice.set(index, activity);
+                for (int k = 0; k < cards.length; k++) cards[k].setChosen(k == index);
+                menu.patchPages.changed(choice, before);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            if (i % columns > 0) lp.setMarginStart(menu.dp(10));
+            line.addView(cards[i], lp);
+        }
+        // A short last line keeps its cards the width of the others.
+        int missing = (columns - choice.labels.length % columns) % columns;
+        for (int k = 0; k < missing && line != null; k++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1f);
+            lp.setMarginStart(menu.dp(10));
+            line.addView(new View(activity), lp);
+        }
+        for (int k = 0; k < cards.length; k++) cards[k].setChosen(k == choice.get());
+        return column;
+    }
+
+    /** Runs {@code refresh} whenever the menu gets focus back (from a picker or the wallpaper preview). */
+    private static void refreshOnFocus(View view, Runnable refresh) {
+        android.view.ViewTreeObserver.OnWindowFocusChangeListener focus = hasFocus -> {
+            if (hasFocus) refresh.run();
+        };
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnWindowFocusChangeListener(focus);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnWindowFocusChangeListener(focus);
+            }
+        });
+    }
+
+    // endregion
+
     // region Button order
 
     /** Each button's line icon, by its place in {@link ButtonOrder#KEYS}. */
-    private static final String[] BUTTON_ICONS = {"like", "comment", "save", "share", "download", "mix", "lyrics"};
+    private static final String[] BUTTON_ICONS = {"like", "lyrics", "comment", "save", "share", "download", "mix"};
 
     /**
      * The buttons under the song, in the order they'll show: drag one by the handle on its right
@@ -219,7 +517,7 @@ final class CustomRows {
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(0, 0, 0, menu.dp(4));
 
-        LinearLayout head = menu.settingRow(menu.lineIcon(LineIcons.forSetting(setting)), 22, 0);
+        LinearLayout head = menu.settingRow(null, 22, 0);
         head.setBackground(null);
         LinearLayout labels = menu.labels(setting.title, orderWords(), true, setting);
         head.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -230,7 +528,7 @@ final class CustomRows {
         reset.setContentDescription("Reset the button order");
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 menu.dp(34));
-        resetLp.leftMargin = menu.dp(10);
+        resetLp.setMarginStart(menu.dp(10));
         head.addView(reset, resetLp);
         menu.attachLongPress(head, setting);
         row.addView(head);
@@ -246,7 +544,7 @@ final class CustomRows {
             Object before = order.value();
             order.put(stored(keys), activity);
             refresh.run();
-            menu.changed(order, before);
+            menu.patchPages.changed(order, before);
         });
         reset.setOnClickListener(v -> {
             if (!order.isChanged()) return;
@@ -254,9 +552,9 @@ final class CustomRows {
             order.put(Collections.<String>emptyList(), activity);
             list.setKeys(shownKeys(Collections.<String>emptyList()));
             refresh.run();
-            menu.changed(order, before);
+            menu.patchPages.changed(order, before);
         });
-        SettingsMenu.dipOnPress(reset, reset, 0.94f);
+        SettingsMenu.dipOnPress(reset, reset, SettingsMenu.PRESS_BUTTON);
         refresh.run();
         row.addView(list, SettingsMenu.matchWrap());
         return row;
@@ -350,14 +648,14 @@ final class CustomRows {
             String name = known >= 0 ? ButtonOrder.NAMES[known] : key;
             LinearLayout row = new LinearLayout(getContext());
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(menu.dp(20), 0, menu.dp(8), 0);
-            row.addView(menu.lineIcon(known >= 0 ? BUTTON_ICONS[known] : "buttons"),
+            row.setPaddingRelative(menu.dp(20), 0, menu.dp(8), 0);
+            row.addView(menu.plainLineIcon(known >= 0 ? BUTTON_ICONS[known] : "buttons"),
                     new LinearLayout.LayoutParams(menu.dp(22), menu.dp(22)));
-            TextView title = Fluid.text(getContext(), name, 16, p.text, Fluid.BOLD);
+            TextView title = Fluid.text(getContext(), name, 17, p.text, Fluid.REGULAR);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            titleLp.leftMargin = menu.dp(14);
+            titleLp.setMarginStart(menu.dp(14));
             row.addView(title, titleLp);
             ImageView handle = new ImageView(getContext());
             handle.setImageDrawable(LineIcons.drawable(getContext(), "handle", p.sub, 22));
@@ -429,7 +727,7 @@ final class CustomRows {
         @Override
         protected void onDraw(Canvas canvas) {
             // The lines between the slots, from where the names start: they stay while rows slide.
-            float hair = Math.max(1f, getResources().getDisplayMetrics().density);
+            float hair = Dims.hairline(getResources().getDisplayMetrics().density);
             for (int i = 1; i < rows.size(); i++) {
                 float y = i * rowHeight;
                 canvas.drawRect(menu.dp(56), y - hair / 2f, getWidth() - menu.dp(20), y + hair / 2f, line);

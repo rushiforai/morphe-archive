@@ -21,7 +21,7 @@ Bundle index. The full description of every patch, its options and its supported
 is in [PATCHES.md](PATCHES.md).
 
 <!-- PATCHES_START -->
-> **[v1.22.4](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.22.6](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ is in [PATCHES.md](PATCHES.md).
 | 4 | <img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" align="absmiddle" alt=""> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 6 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
 | 5 | <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="24" height="24" align="absmiddle" alt=""> [**FolderSync**](PATCHES.md#foldersync-dktacitandroidfoldersynclite) | 2 | `4.17.0` | [`dk.tacit.android.foldersync.lite`](https://play.google.com/store/apps/details?id=dk.tacit.android.foldersync.lite) |
 | 6 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
-| 7 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90700 (9.0.7)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
+| 7 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90800 (9.0.8)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
 | 8 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.52.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
 | 9 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
 | 10 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
@@ -124,7 +124,7 @@ There is deliberately no tracking patch: the telemetry audit found nothing to di
 Returns `true` from the static Prime gate and the subscription-on-record check, and seeds the
 app's own direct-license state; the newer Plus tier stays gated. Telemetry off forces the
 app's own "consent not granted" state and stops Amplitude and the ad fetch; the internet patch
-removes `INTERNET` outright and is off by default.
+removes `INTERNET` outright and is enabled by default.
 
 [Port notes, hook map and on-device verification →](docs/apps/nova-launcher.md)
 
@@ -269,9 +269,10 @@ source fails it prints manual download links, the expected variant and the targe
 Before downloading, it checks the requested version against the latest known one and
 refuses an older build unless `--allow-older` is passed.
 
-- Make changes on `dev`. `fix:` / `feat:` / `bump:` commits produce pre-releases;
+- Make changes on `dev`; PRs into `dev` are merged with merge commits so every conventional
+  commit keeps its changelog entry. `fix:` / `feat:` / `bump:` commits produce pre-releases;
   `chore:`, `docs:` and `ci:` commits do not.
-- Merge `dev` into `main` (merge, don't squash) for a stable release. Documentation-only
+- Merge `dev` into `main` (merge commit, don't squash) for a stable release. Documentation-only
   changes may go straight to `main` with a `docs:` commit.
 - Enable *Allow GitHub Actions to create and approve pull requests* in
   Settings → Actions → General → Workflow permissions, or the `dev` → `main` PR

@@ -5,17 +5,19 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -43,10 +45,10 @@ val holdAnalyticsUploadsPatch = patch(
         "keep working. All three start off. Turn them on in Hushfacebook settings > Privacy, then restart Facebook.",
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, analyticsEventsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val missing = mutableListOf<String>()
         fun <T> one(what: String, matches: List<T>): T? {
             if (matches.size == 1) return matches.single()
@@ -65,6 +67,10 @@ val holdAnalyticsUploadsPatch = patch(
             classDefByOrNull(APP_JOB_HANDLER)?.let { kickOffUploads(it) { type -> classDefByOrNull(type) } }.orEmpty(),
         )
         val resume = one("XAnalytics' uploader resume", classDefByOrNull(LOW_PRIORITY_INIT)?.let(::resumeUploads).orEmpty())
+        val pipeline = one(
+            "the camera roll pipeline",
+            classDefByOrNull(RUN_PIPELINE)?.methods?.filter { it.name == "invokeSuspend" }.orEmpty(),
+        )
         val processing = one(
             "the camera roll processing check",
             classDefByOrNull(RUN_PIPELINE)?.let { run ->
@@ -101,10 +107,37 @@ val holdAnalyticsUploadsPatch = patch(
         } else {
             patchLog.warning("$PATCH: found ${retryOutcomes.size} Analytics2 retry stores. Debug reports go on without retry outcomes.")
         }
+        uploadObservations { classDefByOrNull(it) }.groupBy { it.method }.forEach { (method, sites) ->
+            if (!mutable(method).observeUploads(sites)) {
+                patchLog.info("$PATCH: the upload calls moved in ${method.definingClass}->${method.name}. Skipping their debug counts.")
+            }
+        }
+        val capture = classDefByStrings(GROUP_CAPTURE, StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { holdsString(it, GROUP_CAPTURE) && holdsString(it, "Expected non null sampling result!") }
+        }.singleOrNull()
+        if (capture == null || !mutable(capture).observeGroupQueue()) {
+            patchLog.info("$PATCH: the local event queue moved. Debug reports omit its group counts.")
+        }
+        val logs = classDefByStrings("OneFabricDelegate", StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { it.groupLogCall() != null }
+        }
+        if (logs.isEmpty() || !logs.map { mutable(it).observeGroupLog() }.all { it }) {
+            patchLog.info("$PATCH: a native event logger moved. Debug reports may omit its group counts.")
+        }
+        val stream = classDefByStrings(START_AMEND, StringComparisonType.EQUALS).flatMap { owner ->
+            owner.methods.filter { it.name == "handleMessage" && holdsString(it, START_AMEND) }
+        }.singleOrNull()
+        if (stream == null || !mutable(stream).observeGroupStream()) {
+            patchLog.info("$PATCH: the native stream call moved. Debug reports omit its group counts.")
+        }
+        val dispatch = classDefByOrNull(GRAPHQL_SERVICE_JNI)?.methods?.singleOrNull { groupDispatchSite(it) != null }
+        if (dispatch == null || !mutable(dispatch).observeGroupDispatch()) {
+            patchLog.info("$PATCH: no matching group query dispatcher. Debug reports omit its counts.")
+        }
         mutable(jobStart!!).passPapayaGate(gate!!)
         mutable(kickOff!!.first).skipUploadWhenHeld(kickOff.second, KICK_OFF_UPLOAD)
         mutable(resume!!.first).skipUploadWhenHeld(resume.second, RESUME_UPLOADING)
-        mutable(processing!!).holdProcessingFirst()
+        mutable(processing!!).holdProcessingFirst(mutable(pipeline!!))
         mutable(mediaCount!!.first).passMediaCountSwitch(mediaCount.second)
         markHeld(motion.all)
         rerouteSensorRegistrations(sensorCallers)
@@ -113,7 +146,7 @@ val holdAnalyticsUploadsPatch = patch(
 }
 
 /** The mutable copy of [method], matched on its name, return type and parameters' descriptors. */
-private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
+private fun mutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(Any::toString) == method.parameterTypes.map(Any::toString)

@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
@@ -11,6 +12,11 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.widget.Button;
+import android.widget.HorizontalScrollView;
+
+import app.morphe.extension.shared.ui.CustomDialog;
+import app.morphe.extension.music.shared.VideoInformation;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -99,7 +105,12 @@ final class NoPlaylistDialog {
             page.setBackgroundColor(BaseThemeUtils.getAppBackgroundColor());
             TextView count = new TextView(activity);
             page.addView(headerOf(activity, count, dialog));
-            page.addView(listOf(activity, songs, dialog, count),
+            ListView list = listOf(activity, songs, dialog, count);
+            SongsAdapter adapter = (SongsAdapter) list.getAdapter();
+            page.addView(CustomDialog.createSearchBar(activity, str("morphe_music_transfer_search"),
+                    adapter::search));
+            page.addView(adapter.actions());
+            page.addView(list,
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             showCount(count, songs.size());
 
@@ -184,14 +195,12 @@ final class NoPlaylistDialog {
         });
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (!(view.getTag() instanceof OfflineWatchNext.Item song)) return;
-            dialog.dismiss();
-            if (!OfflineReplay.playLooseSong(song.videoId())) {
-                Utils.showToastShort(str("morphe_music_offline_library_not_ready"));
-            }
+            if (!adapter.selected.isEmpty()) adapter.toggle(song.videoId());
+            else adapter.play(song.videoId(), false);
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             if (!(view.getTag() instanceof OfflineWatchNext.Item song)) return false;
-            SongMenus.open(song.videoId(), view, dialog);
+            adapter.toggle(song.videoId());
             return true;
         });
         return list;
@@ -201,23 +210,100 @@ final class NoPlaylistDialog {
     private static final class SongsAdapter extends BaseAdapter {
         private final Context context;
         private List<OfflineWatchNext.Item> songs;
+        private List<OfflineWatchNext.Item> all;
+        private final java.util.Set<String> selected = new java.util.HashSet<>();
+        private int sort;
+        private String query = "";
         private final LruCache<String, Bitmap> covers = new LruCache<>(48);
         private final Dialog dialog;
         private final TextView count;
 
         SongsAdapter(Context context, List<OfflineWatchNext.Item> songs, Dialog dialog, TextView count) {
             this.context = context;
+            this.all = songs;
             this.songs = songs;
             this.dialog = dialog;
             this.count = count;
         }
 
         void replaceSongs(List<OfflineWatchNext.Item> updated) {
-            if (songs.equals(updated)) return;
-            songs = updated;
-            showCount(count, updated.size());
+            if (all.equals(updated)) return;
+            all = updated;
+            selected.retainAll(LooseSelection.select(all, java.util.Set.of(), false, ""));
             if (updated.isEmpty()) dialog.dismiss();
-            else notifyDataSetChanged();
+            else refreshList();
+        }
+
+        void search(String value) {
+            query = value;
+            selected.clear();
+            refreshList();
+        }
+
+        private void refreshList() {
+            songs = LooseSelection.filter(all, query, sort);
+            updateCount();
+        }
+
+        private void updateCount() {
+            if (selected.isEmpty()) showCount(count, songs.size());
+            else count.setText(str("morphe_music_transfer_selected", selected.size()));
+            notifyDataSetChanged();
+        }
+
+        void toggle(String id) {
+            if (!selected.add(id)) selected.remove(id);
+            updateCount();
+        }
+
+        void play(String id, boolean shuffle) {
+            var ids = LooseSelection.select(songs, selected, shuffle, VideoInformation.getVideoId());
+            if (ids.isEmpty()) return;
+            if (OfflineReplay.playLooseSong(id == null ? ids.get(0) : id, ids)) dialog.dismiss();
+            else Utils.showToastShort(str("morphe_music_offline_library_not_ready"));
+        }
+
+        private void enqueue(boolean next) {
+            var ids = LooseSelection.select(songs, selected, false, "");
+            if (next) java.util.Collections.reverse(ids);
+            for (String id : ids) {
+                if (!OfflineReplay.dispatchCommand(OnlineQueueCommand.insert(id, next))) {
+                    Utils.showToastShort(str("morphe_music_offline_library_not_ready"));
+                    return;
+                }
+            }
+            selected.clear();
+            updateCount();
+        }
+
+        View actions() {
+            var scroll = new HorizontalScrollView(context);
+            var row = new LinearLayout(context);
+            scroll.addView(row);
+            button(row, str("morphe_music_transfer_play"), () -> play(null, false));
+            button(row, str("morphe_music_transfer_shuffle"), () -> play(null, true));
+            Button order = button(row, str("morphe_music_transfer_order_0"), null);
+            order.setOnClickListener(view -> {
+                sort = (sort + 1) % 3;
+                order.setText(str("morphe_music_transfer_order_" + sort));
+                refreshList();
+            });
+            button(row, str("queue_play_next"), () -> enqueue(true));
+            button(row, str("queue_add"), () -> enqueue(false));
+            button(row, str("morphe_music_transfer_select"), () -> {
+                if (selected.size() == songs.size()) selected.clear();
+                else selected.addAll(LooseSelection.select(songs, java.util.Set.of(), false, ""));
+                updateCount();
+            });
+            return scroll;
+        }
+
+        private Button button(LinearLayout row, String text, Runnable click) {
+            Button button = CustomDialog.createButton(context, null, text, click, false, false);
+            var params = new LinearLayout.LayoutParams(-2, Utils.dipToPixels(40));
+            params.setMarginStart(Utils.dipToPixels(8));
+            row.addView(button, params);
+            return button;
         }
 
         @Override public int getCount() {
@@ -239,6 +325,8 @@ final class NoPlaylistDialog {
             LinearLayout texts = (LinearLayout) row.getChildAt(1);
 
             row.setTag(song);
+            row.setBackgroundColor(selected.contains(song.videoId()) ? 0x334CAF50 : 0);
+            row.setSelected(selected.contains(song.videoId()));
             loadCover(cover, song.videoId());
             ((TextView) texts.getChildAt(0)).setText(song.title());
             String subtitle = OfflineLibraryLogic.songSubtitle(song.artist(), song.durationMs());

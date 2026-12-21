@@ -10,6 +10,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import app.southstar21.extension.shared.settings.SystemColors;
 
 /**
  * The built-in avatars: a white sign on a colored disc, so no one uploads a picture and none is
@@ -19,8 +20,8 @@ public final class Avatars {
     public static final int COUNT = 12;
 
     private static final int[] COLORS = {
-            0xFF0095F6, 0xFF5E5CE6, 0xFF30D158, 0xFFFF9F0A, 0xFFFF375F, 0xFF34C759,
-            0xFFBF5AF2, 0xFF40C8E0, 0xFFFF6B35, 0xFF8E8E93, 0xFFE0B400, 0xFF0A84FF,
+            SystemColors.INSTAGRAM_BLUE, SystemColors.INDIGO, SystemColors.GREEN, SystemColors.ORANGE, SystemColors.PINK, SystemColors.GREEN_LIGHT,
+            SystemColors.PURPLE, 0xFF40C8E0, 0xFFFF6B35, 0xFF8E8E93, 0xFFE0B400, SystemColors.BLUE,
     };
 
     private Avatars() {

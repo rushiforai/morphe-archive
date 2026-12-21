@@ -14,7 +14,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -40,7 +40,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
  * on any error, so the original code always stays reachable.
  *
  * The scratch register vX must be a local: v0 at index 0 (nothing is live at method entry), else
- * [register] or the first free local found by morphe-patches-library's `findFreeRegister`.
+ * [register] or the first free local found by `findFreeRegisterChecked` (exception-aware).
  * Branches elsewhere in the method that target the original instruction at [index] skip the
  * gate, so prefer index 0 or a point with a single entry.
  *
@@ -97,7 +97,7 @@ private val STOCK_PATH_ENDS = listOf("return", "throw ", "goto")
  * <original instruction at index>   # the stock path falls through
  * ```
  * For code the stock app always runs, such as a call that must not happen while the feature is
- * on. vX is [register] or the first free local found by `findFreeRegister(index)`, so it must be
+ * on. vX is [register] or the first free local found by `findFreeRegisterChecked(index)`, so it must be
  * dead on both paths: pick an index whose own code already reaches [target] (a branch to it, or
  * the instruction right before it), so that analysis covers the skip path too.
  */
@@ -144,7 +144,7 @@ private fun MutableMethod.insertHevalGate(
         index == 0 -> throw PatchException(
             "$definingClass->$name has no local register for the Patch settings gate (registers are all parameters)",
         )
-        else -> findFreeRegister(index)
+        else -> findFreeRegisterChecked(index)
     }
     if (scratch !in 0 until minOf(locals, 256)) {
         throw PatchException("$definingClass->$name: v$scratch is not a free local register below v256")

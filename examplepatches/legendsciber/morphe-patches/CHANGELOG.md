@@ -1,3 +1,9 @@
+## [1.60.0](https://github.com/legendsciber/morphe-patches/compare/v1.59.1...v1.60.0) (2026-12-20)
+
+### ✨ New Features
+
+* **stickwarlegacy:** add Remove Google Play Requirement patch ([758cb69](https://github.com/legendsciber/morphe-patches/commit/758cb6920809d11870c25ff941f8d3015a49c2de))
+
 ## [1.59.1](https://github.com/legendsciber/morphe-patches/compare/v1.59.0...v1.59.1) (2026-11-27)
 
 ### 🐛 Bug Fixes

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.1 (2026-12-20)
+
+### New Features
+
+- **Ad-free proxy status and server picker:** Added a server status card under the ad-free proxy setting to check live response times, see each preset's usual reliability and past results on your device, and open PerfProd's public uptime history. Unreachable servers are locked against accidental selection (distinguishing temporary outages from PerfProd North America's long-term outage, now moved to the bottom as not recommended) and fail over automatically to a working preset.
+
+### Bug Fixes
+
+- **Stream opening and live captions:** Fixed live streams occasionally getting stuck on a black screen with an empty chat and placeholder title until reopened. Background stream preloads no longer play hidden audio when opening the Android player, and live captions now transcribe only the stream on screen.
+- **Ad-free proxy and mid-roll reliability:** Switched to the selected proxy faster when an ad break starts and kept ad-free playback steadier across repeated mid-roll breaks. Custom proxy URLs now also accept relative and subdomain playlist addresses.
+- **Stream ad cover and picture in picture:** Muted and covered ads right away when opening preloaded streams in Twitch's newer player, and hid watch-streak pop-up banners while in picture in picture.
+
 ## 1.6.0 (2026-12-20)
 
 ### New Features

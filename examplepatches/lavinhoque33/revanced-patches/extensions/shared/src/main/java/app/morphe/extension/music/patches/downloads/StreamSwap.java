@@ -174,7 +174,21 @@ public final class StreamSwap {
                 return unchanged(original, videoId, "video mode", false);
             }
             PlayerResponse online = PlayerResponse.parseFrom(adapter.rvxBytes());
-            if (!online.hasStreamingData()) return unchanged(original, videoId, "no StreamingData", stored);
+            if (!online.hasStreamingData()) {
+                // A downloaded item may have disappeared from Music. Only the player falls back to its
+                // verified local response; the online queue, lyrics and other requests stay connected.
+                if (!stored && copyId.equals(videoId) && LocalDownloadManager.downloadMode().streamCopy()) {
+                    byte[] bytes = OfflineReplay.storedForPlayer(videoId, true);
+                    if (bytes != null) {
+                        Object saved = adapter.rvxWithBytes(bytes, true);
+                        if (saved != null && saved != original) {
+                            Object prepared = OfflineReplay.finishPlayer(saved, videoId);
+                            if (prepared != null) return prepared;
+                        }
+                    }
+                }
+                return unchanged(original, videoId, "no StreamingData", stored);
+            }
             // The online answer holds the video the Video pill may ask for; the swap keeps it only when it is direct.
             if (!stored) PillVideoSwitch.rememberOnlineVideo(videoId, online);
             Format live = VideoCopyLogic.adaptiveOf(online, raw.itag());

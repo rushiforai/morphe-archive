@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -190,7 +191,18 @@ final class VideoCopyFiles {
             String owner = videoId.equals(songId) ? existingOwner(videoId) : null;
             if (owner != null) commit.put("songId", owner);
 
-            publish(videoId, videoTemporary, audioTemporary, response, commit);
+            if (existingOwner(videoId) != null) {
+                String previous = existingOwner(videoId);
+                try {
+                    MediaReplacement.publish(() -> publish(videoId, videoTemporary, audioTemporary, response, commit),
+                            file(videoId, VIDEO), file(videoId, AUDIO), file(videoId, RESPONSE), file(videoId, COMMIT));
+                } catch (Exception failure) {
+                    songOf.put(videoId, previous);
+                    throw failure;
+                }
+            } else {
+                publish(videoId, videoTemporary, audioTemporary, response, commit);
+            }
             songOf.put(videoId, owner == null ? songId : owner);
             rememberVerified(videoId);
         }

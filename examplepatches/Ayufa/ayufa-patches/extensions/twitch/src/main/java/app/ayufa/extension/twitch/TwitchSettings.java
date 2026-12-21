@@ -24,6 +24,7 @@ public final class TwitchSettings {
     public static final String KEY_PROXY_ENABLED = "turbo_proxy_enabled";
     public static final String KEY_PROXY_URL = "turbo_proxy_url";
     public static final String KEY_AUTO_FALLBACK = "turbo_auto_fallback";
+    public static final String KEY_AD_SWITCH = "turbo_ad_switch";
     public static final String KEY_BLOCK_DISPLAY_ADS = "block_display_ads";
     public static final String KEY_BLOCK_CLIENT_ADS = "block_client_ads";
 
@@ -148,6 +149,7 @@ public final class TwitchSettings {
     // Convenience getters
     public static boolean isProxyEnabled() { return isEnabled(KEY_PROXY_ENABLED, true); }
     public static boolean isAutoFallbackEnabled() { return isEnabled(KEY_AUTO_FALLBACK, true) && fallbackRelayPatched(); }
+    public static boolean isAdSwitchEnabled() { return isEnabled(KEY_AD_SWITCH, true) && fallbackRelayPatched(); }
 
     /** Replaced at patch time when the Auto fallback relay patch is applied. */
     public static boolean fallbackRelayPatched() {

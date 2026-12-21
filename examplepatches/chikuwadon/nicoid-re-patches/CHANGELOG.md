@@ -1,4 +1,21 @@
-## v2.5.4
+## v2.5.6 (2026-12-20)
+
+### ✨ New Features
+* nicoid: Add the current video to a local playlist directly from the playback menu
+
+### 🐛 Bug Fixes
+* nicoid: Apply video menu visibility and order settings correctly to popup and background playback
+* nicoid: Show Add to Mylist and Add to Temporary Mylist in watch history when available
+
+## v2.5.5 (2026-12-20)
+
+### 🐛 Bug Fixes
+* nicoid: Apply glass styling to the Content Filter and playback button customization dialogs
+* nicoid: Keep the underlying dialog visible and blurred when glass dialogs overlap
+* nicoid: Respect saved NG command filters, including color commands, in videos and live streams
+* nicoid: Prevent newly loaded video comments from disappearing when NG settings change during loading
+
+## v2.5.4 (2026-12-20)
 
 ### 🐛 Bug Fixes
 * nicoid: Fix stale rendering callbacks after video player release

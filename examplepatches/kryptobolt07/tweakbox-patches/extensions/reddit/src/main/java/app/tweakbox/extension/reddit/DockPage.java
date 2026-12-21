@@ -1,18 +1,15 @@
 package app.tweakbox.extension.reddit;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -20,11 +17,6 @@ import java.util.List;
  * icon and name, and Reddit's switch. Rows reorder by dragging the handle.
  */
 final class DockPage {
-    private static final List<String> LABELS = Arrays.asList("label_home", "communities_label", "answers_label",
-            "label_games", "label_post", "tweakbox_reddit_dock_chat_label", "label_inbox", "label_you");
-    private static final List<String> ICONS = Arrays.asList("icon_home", "icon_communities", "icon_answers",
-            "icon_game_controller", "icon_add", "icon_chat", "icon_notifications", "icon_user");
-
     private final SettingsPage page;
     private final Context context;
     private final LinearLayout rows;
@@ -69,7 +61,7 @@ final class DockPage {
         int pad = ChatSearchUi.dp(context, 12);
         handle.setPaddingRelative(ChatSearchUi.dp(context, 16), pad, ChatSearchUi.dp(context, 4), pad);
         if (Diagnostics.RECORDING) Diagnostics.delegated(handle, "dock.drag");
-        handle.setOnTouchListener(new Drag(row));
+        handle.setOnTouchListener(new RowDrag(rows, row, this::save));
         row.addView(handle, new LinearLayout.LayoutParams(ChatSearchUi.dp(context, 44), ChatSearchUi.dp(context, 48)));
         View body;
         if (DockSettings.HOME.equals(tab.name)) {
@@ -79,6 +71,10 @@ final class DockPage {
             body.setMinimumHeight(ChatSearchUi.dp(context, 48));
         } else {
             body = SettingsToggle.create(context, c -> title(c, tab.name), c -> tab.on, (c, value) -> {
+                if (!value && DockSettings.lastRoute(tabs, tab)) {
+                    android.widget.Toast.makeText(c, string("dock_keep_route"), android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 if (value && shown() >= DockSettings.MAX_SHOWN) {
                     android.widget.Toast.makeText(c, string("dock_full"), android.widget.Toast.LENGTH_SHORT).show();
                     return;
@@ -96,7 +92,7 @@ final class DockPage {
         LinearLayout line = new LinearLayout(owner);
         line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView icon = icon(ICONS.get(DockSettings.TABS.indexOf(name)), ChatSearchUi.color(owner, "rdt_ds_color_tone1"));
+        ImageView icon = icon(DockShortcuts.drawable(name), ChatSearchUi.color(owner, "rdt_ds_color_tone1"));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int size = ChatSearchUi.dp(owner, 20);
         line.addView(icon, new LinearLayout.LayoutParams(size, size));
@@ -119,7 +115,7 @@ final class DockPage {
     }
 
     private String label(String name) {
-        return context.getString(ChatSearchUi.resource(context, "string", LABELS.get(DockSettings.TABS.indexOf(name))));
+        return DockShortcuts.label(context, name);
     }
 
     private TextView note() {
@@ -170,71 +166,5 @@ final class DockPage {
             if (tab != null) ordered.add(tab);
         }
         DockSettings.save(context, ordered);
-    }
-
-    /**
-     * Drags a row by its handle. The row follows the finger above the others; a neighbour it passes moves into the
-     * gap with a short slide. Only neighbours are re-added, so the dragged row keeps its touch stream.
-     */
-    private final class Drag implements View.OnTouchListener {
-        private final View row;
-        private float lastY;
-
-        Drag(View row) {
-            this.row = row;
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        @Override
-        public boolean onTouch(View handle, MotionEvent event) {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    lastY = event.getRawY();
-                    handle.getParent().requestDisallowInterceptTouchEvent(true);
-                    row.animate().cancel();
-                    row.setTranslationZ(ChatSearchUi.dp(context, 4));
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    float y = event.getRawY();
-                    row.setTranslationY(row.getTranslationY() + y - lastY);
-                    lastY = y;
-                    swapPassed();
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    row.animate().translationY(0).translationZ(0).setDuration(150).start();
-                    save();
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        private void swapPassed() {
-            int index = rows.indexOfChild(row);
-            float center = row.getTop() + row.getTranslationY() + row.getHeight() / 2f;
-            if (index + 1 < rows.getChildCount()) {
-                View below = rows.getChildAt(index + 1);
-                if (center > below.getTop() + below.getHeight() / 2f) {
-                    move(below, index, below.getHeight(), row.getHeight());
-                    return;
-                }
-            }
-            if (index > 0) {
-                View above = rows.getChildAt(index - 1);
-                if (center < above.getTop() + above.getHeight() / 2f) {
-                    move(above, index, -above.getHeight(), -row.getHeight());
-                }
-            }
-        }
-
-        /** Puts {@code neighbour} at {@code index}, keeping both rows where they are on screen, then slides it. */
-        private void move(View neighbour, int index, int neighbourHeight, int rowHeight) {
-            rows.removeView(neighbour);
-            rows.addView(neighbour, index);
-            row.setTranslationY(row.getTranslationY() - neighbourHeight);
-            neighbour.setTranslationY(rowHeight);
-            neighbour.animate().translationY(0).setDuration(150).start();
-        }
     }
 }

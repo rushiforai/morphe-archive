@@ -5,6 +5,8 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.net.Uri;
 
+import app.template.extension.shared.settings.MorpheShortcut;
+
 /**
  * Runs {@link PdbStartup#applyDefaults} at the earliest possible moment.
  *
@@ -17,6 +19,10 @@ public final class PdbInitProvider extends ContentProvider {
     @Override
     public boolean onCreate() {
         PdbStartup.applyDefaults(getContext());
+        try {
+            MorpheShortcut.ensure(getContext(), PdbExtrasActivity.class);
+        } catch (Throwable ignored) {
+        }
         return true;
     }
 

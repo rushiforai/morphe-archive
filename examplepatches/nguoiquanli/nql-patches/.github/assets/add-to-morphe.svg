@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="Add to Morphe">
+  <rect width="240" height="64" rx="20" fill="#C51F0D"/>
+  <path d="M38 24v16M30 32h16" stroke="#FFF5E4" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <text x="62" y="39.5" fill="#FFF5E4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="600">Add to Morphe</text>
+</svg>

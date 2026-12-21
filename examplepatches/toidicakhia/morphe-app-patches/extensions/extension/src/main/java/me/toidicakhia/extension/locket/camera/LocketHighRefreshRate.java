@@ -33,8 +33,7 @@ public final class LocketHighRefreshRate {
     private static int previousModeId;
     private static boolean applied;
 
-    private LocketHighRefreshRate() {
-    }
+    private LocketHighRefreshRate() {}
 
     public static void apply(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -55,8 +54,7 @@ public final class LocketHighRefreshRate {
             }
             return;
         }
-        DisplayManager manager = (DisplayManager)
-                activity.getSystemService(Context.DISPLAY_SERVICE);
+        DisplayManager manager = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
         // 🐉 high-refresh-rate-a58d7c
         if (manager == null) {
             return;
@@ -69,8 +67,9 @@ public final class LocketHighRefreshRate {
         Display.Mode best = null;
         for (Display.Mode mode : display.getSupportedModes()) {
 
-            if (current != null && (mode.getPhysicalWidth() != current.getPhysicalWidth()
-                    || mode.getPhysicalHeight() != current.getPhysicalHeight())) {
+            if (current != null
+                    && (mode.getPhysicalWidth() != current.getPhysicalWidth()
+                            || mode.getPhysicalHeight() != current.getPhysicalHeight())) {
                 continue;
             }
             if (best == null || mode.getRefreshRate() > best.getRefreshRate()) {

@@ -115,9 +115,17 @@ public final class HevalSettings {
 
     /**
      * Whether the patched behaviour of {@code featureId} should run. No file IO, no allocation
-     * once the engine is ready: one volatile read and one HashMap lookup.
+     * once the engine is ready: one volatile read, one HashMap lookup and one lock-free reach-mark read.
      */
     public static boolean isEnabled(String featureId) {
+        return markUse(featureId, effectiveEnabled(featureId));
+    }
+
+    /**
+     * {@link #isEnabled(String)} without the hook-reach mark: for the settings screen, diagnostics and
+     * other readers that are not the patched hook (they would make every feature look reached).
+     */
+    public static boolean effectiveEnabled(String featureId) {
         try {
             Snapshot current = snapshot;
             if (current == null) {
@@ -131,6 +139,35 @@ public final class HevalSettings {
         }
     }
 
+    // Hook reach this process (2026-12-18): TRUE once a hook ran with the feature on, FALSE while it was
+    // only consulted switched off. One lock-free get per call after the first; memory only, no IO.
+    // Only isEnabled / getHidden / isHidden mark; the UI and diagnostics read through effective*().
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> USE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static boolean markUse(String featureId, boolean on) {
+        if (featureId != null) {
+            Boolean seen = USE.get(featureId);
+            if (seen == null) {
+                Boolean raced = USE.putIfAbsent(featureId, on);
+                if (raced != null && on && !raced) USE.put(featureId, Boolean.TRUE);
+            } else if (on && !seen) {
+                USE.put(featureId, Boolean.TRUE);
+            }
+        }
+        return on;
+    }
+
+    /** "used", "reached_off" or "not_reached" for diagnostics: whether a hook consulted the feature this process. */
+    public static String useOf(String featureId) {
+        Boolean seen = featureId == null ? null : USE.get(featureId);
+        return seen == null ? "not_reached" : seen ? "used" : "reached_off";
+    }
+
+    static void resetUseForTests() {
+        USE.clear();
+    }
+
     /**
      * The keys the user picked in list feature {@code listId} that should be hidden right now.
      * Empty (stock) before the engine starts, on engine failure, pause, safe mode, for an unknown
@@ -138,6 +175,13 @@ public final class HevalSettings {
      * no allocation once the engine is ready. A change replaces it, so keep no long-lived copy.
      */
     public static Set<String> getHidden(String listId) {
+        Set<String> hidden = effectiveHidden(listId);
+        markUse(listId, !hidden.isEmpty());
+        return hidden;
+    }
+
+    /** {@link #getHidden(String)} without the hook-reach mark (settings screen, diagnostics). */
+    public static Set<String> effectiveHidden(String listId) {
         try {
             Snapshot current = snapshot;
             if (current == null) {
@@ -856,7 +900,7 @@ public final class HevalSettings {
         if (missingDependency(feature) != null) return State.UNSUPPORTED;
         if (failures.containsKey(feature.id)) return State.FAILED;
         if (feature.restartRequired && restartPending(feature.id)) return State.RESTART_REQUIRED;
-        return isEnabled(feature.id) ? State.ENABLED : State.DISABLED;
+        return effectiveEnabled(feature.id) ? State.ENABLED : State.DISABLED;
     }
 
     /** How many restart-required features (lists included) now answer differently from process start. */

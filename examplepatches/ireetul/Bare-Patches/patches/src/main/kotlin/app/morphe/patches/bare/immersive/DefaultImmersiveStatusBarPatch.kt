@@ -382,9 +382,10 @@ val defaultImmersiveStatusBarPatch = patch(
             }
         }
 
-        // 6. Attach Lm61 observer safely before Ln61.a(this) inside `if (hasFocus && Ln61.a)`.
+                // 6. Attach observer safely before Lm61.a(this) inside `if (hasFocus && Lm61.a)`.
+        //    Use v1/v2 so v0 (const/4 v0, 0x1) is never clobbered across branches.
         val registerCount = onFocusMethod.implementation?.registerCount ?: 0
-        if (registerCount >= 4 &&
+        if (registerCount >= 5 &&
             holderGetter != null &&
             holderSupplierField != null &&
             supplierGetMethod != null &&
@@ -396,7 +397,7 @@ val defaultImmersiveStatusBarPatch = patch(
             addObserverMethod != null
         ) {
             val castLine = if (supplierGetMethod.returnType != holderGetter.returnType) {
-                "check-cast v0, ${holderGetter.returnType}"
+                "check-cast v1, ${holderGetter.returnType}"
             } else {
                 ""
             }
@@ -404,22 +405,22 @@ val defaultImmersiveStatusBarPatch = patch(
             onFocusMethod.addInstructions(
                 applyCallIndex,
                 """
-                    iget-object v0, p0, ${holderSupplierField.toSmali()}
-                    if-eqz v0, :skip_immersive_observer
-                    ${supplierGetOpcode.toInvokeMnemonic()} { v0 }, ${supplierGetMethod.toSmali()}
-                    move-result-object v0
-                    if-eqz v0, :skip_immersive_observer
-                    $castLine
-                    iget-object v0, v0, ${hostField.toSmali()}
-                    if-eqz v0, :skip_immersive_observer
-                    sget-object v1, ${observerSetField.toSmali()}
-                    invoke-interface { v1, v0 }, Ljava/util/Set;->add(Ljava/lang/Object;)Z
-                    move-result v1
+                    iget-object v1, p0, ${holderSupplierField.toSmali()}
                     if-eqz v1, :skip_immersive_observer
-                    new-instance v1, $observerType
-                    invoke-direct { v1 }, ${observerInit.toSmali()}
-                    iput-object p0, v1, ${observerActivityField.toSmali()}
-                    ${addObserverOpcode.toInvokeMnemonic()} { v0, v1 }, ${addObserverMethod.toSmali()}
+                    ${supplierGetOpcode.toInvokeMnemonic()} { v1 }, ${supplierGetMethod.toSmali()}
+                    move-result-object v1
+                    if-eqz v1, :skip_immersive_observer
+                    $castLine
+                    iget-object v1, v1, ${hostField.toSmali()}
+                    if-eqz v1, :skip_immersive_observer
+                    sget-object v2, ${observerSetField.toSmali()}
+                    invoke-interface { v2, v1 }, Ljava/util/Set;->add(Ljava/lang/Object;)Z
+                    move-result v2
+                    if-eqz v2, :skip_immersive_observer
+                    new-instance v2, $observerType
+                    invoke-direct { v2 }, ${observerInit.toSmali()}
+                    iput-object p0, v2, ${observerActivityField.toSmali()}
+                    ${addObserverOpcode.toInvokeMnemonic()} { v1, v2 }, ${addObserverMethod.toSmali()}
                     :skip_immersive_observer
                     nop
                 """.trimIndent(),

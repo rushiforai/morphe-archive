@@ -21,7 +21,7 @@ import java.util.Map;
  *
  * <p>Like rifpatch, r/all signs in with a known-working installed-app client (RedReader 1.27 by default)
  * so no manual client registration is needed. Every value can be overridden at patch time through the
- * "Restore r/all feed" patch options, or at runtime from the r/all setup panel.
+ * "Add/restore r/all feed" patch options, or at runtime from the r/all setup panel.
  */
 public final class RAllOAuth {
     /** Legacy redirect URI used by redditpatch before the rifpatch login port. */
@@ -58,7 +58,7 @@ public final class RAllOAuth {
 
     private RAllOAuth() {}
 
-    // Replaced at patch time with the "Restore r/all feed" patch option values.
+    // Replaced at patch time with the "Add/restore r/all feed" patch option values.
     public static String getDefaultClientId() {
         return new String(java.util.Base64.getDecoder().decode(DEFAULT_CLIENT_ID_B64), StandardCharsets.UTF_8);
     }

@@ -1,5 +1,7 @@
 package app.template.patches.strava.settings
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.strava.shared.COMPATIBILITY_STRAVA
 import org.w3c.dom.Element
@@ -40,7 +42,7 @@ val featureSwitchPanelPatch = resourcePatch(
             activity.setAttribute("android:label", "Feature switches")
             activity.setAttribute("android:exported", "false")
             application.appendChild(activity)
-            println("Feature switches: panel activity declared")
+            patchLog("Feature switches: panel activity declared")
         }
     }
 }

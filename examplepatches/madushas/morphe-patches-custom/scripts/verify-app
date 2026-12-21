@@ -1,0 +1,465 @@
+#!/usr/bin/env bash
+# Generic headless apply-and-verify harness for the Morphe patch bundle.
+#
+# Usage:
+#   tools/verify-app [options] <app> <input.apk|input.apks|input.xapk|dir>
+#
+# <app> is a package name (com.strava) or a catalogue alias (strava, pdb,
+# mydialog, runna, hutch, ...). <input> is the local base APK / split container
+# (keep APK fixtures out of git).
+#
+# What it does:
+#   1. Applies the newest .mpp headlessly with the morphe-desktop jar (or --bundle).
+#      Version compatibility is enforced; pass --force to bypass it intentionally.
+#   2. Runs `apksigner verify` and `aapt2 dump badging` on the output.
+#   3. Installs on the connected device/emulator, runs `cmd package compile -m
+#      verify -f <pkg>`, launches the app, and scans logcat for VerifyError /
+#      FATAL EXCEPTION.
+#   4. Writes a per-patch pass/fail report (Markdown + JSON) under work/verify-app/.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MORPHE_JAR="${MORPHE_DESKTOP_JAR:-$HOME/tools/opt/morphe-desktop.jar}"
+MORPHE_DATA_DIR="${MORPHE_DATA_DIR:-$HOME/.morphe-data}"
+export MORPHE_DATA_DIR
+
+usage() {
+  sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  cat <<'EOF'
+
+Options:
+  --bundle PATH       .mpp bundle to apply (default: newest patches/build/libs/patches-*.mpp)
+  --build             Run :patches:buildAndroid before patching
+  --force             Pass -f to morphe-desktop (allow an unsupported app version)
+  --enable NAME       Enable a patch by name (repeatable)
+  --disable NAME      Disable a patch by name (repeatable)
+  --option KEY=VALUE  Set a Morphe option (repeatable)
+  --serial SERIAL     adb device serial (default: ANDROID_SERIAL or first device)
+  --no-install        Skip install / compile / launch / logcat checks
+  --report FILE       Report path (default: <workdir>/report.md)
+  --launch-wait SEC   Seconds to wait after launch before reading logcat (default: 8)
+  --keep-work         Keep the work directory (it always lives under work/, ignored by git)
+  -h, --help          Show this help
+EOF
+}
+
+die() { echo "verify-app: $*" >&2; exit 1; }
+
+find_tool() {
+  local name="$1"
+  if command -v "$name" >/dev/null 2>&1; then
+    command -v "$name"
+    return 0
+  fi
+  local root
+  for root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Android/Sdk" "$HOME/tools/android-sdk"; do
+    [[ -n "$root" ]] || continue
+    local hit
+    hit="$(find "$root" -type f -name "$name" 2>/dev/null | sort -V | tail -1 || true)"
+    if [[ -n "$hit" ]]; then
+      echo "$hit"
+      return 0
+    fi
+  done
+  return 1
+}
+
+escape_regex() { printf '%s' "$1" | sed 's/[][\\.^$*+?(){}|/]/\\&/g'; }
+
+BUNDLE=""
+BUILD=0
+FORCE=0
+NO_INSTALL=0
+KEEP_WORK=0
+REPORT=""
+SERIAL="${ANDROID_SERIAL:-}"
+LAUNCH_WAIT=8
+ENABLE_ARGS=()
+DISABLE_ARGS=()
+OPTION_ARGS=()
+POSITIONAL=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --bundle) BUNDLE="${2:-}"; shift 2;;
+    --build) BUILD=1; shift;;
+    --force) FORCE=1; shift;;
+    --enable) ENABLE_ARGS+=(-e "${2:-}"); shift 2;;
+    --disable) DISABLE_ARGS+=(-d "${2:-}"); shift 2;;
+    --option) OPTION_ARGS+=(-O "${2:-}"); shift 2;;
+    --serial) SERIAL="${2:-}"; shift 2;;
+    --no-install) NO_INSTALL=1; shift;;
+    --report) REPORT="${2:-}"; shift 2;;
+    --launch-wait) LAUNCH_WAIT="${2:-8}"; shift 2;;
+    --keep-work) KEEP_WORK=1; shift;;
+    -h|--help) usage; exit 0;;
+    -*) die "unknown option: $1 (try --help)";;
+    *) POSITIONAL+=("$1"); shift;;
+  esac
+done
+
+[[ ${#POSITIONAL[@]} -eq 2 ]] || { usage >&2; exit 2; }
+APP="${POSITIONAL[0]}"
+INPUT="${POSITIONAL[1]}"
+[[ -f "$INPUT" || -d "$INPUT" ]] || die "input not found: $INPUT"
+[[ -f "$MORPHE_JAR" ]] || die "morphe-desktop jar not found: $MORPHE_JAR (set MORPHE_DESKTOP_JAR)"
+
+if [[ "$BUILD" == 1 ]]; then
+  echo "==> Building Android bundle (buildAndroid last)"
+  (cd "$REPO" && ./gradlew :patches:buildAndroid --rerun --no-daemon -q)
+fi
+
+if [[ -z "$BUNDLE" ]]; then
+  BUNDLE="$(find "$REPO/patches/build/libs" -maxdepth 1 -type f -name 'patches-*.mpp' \
+    ! -name '*-sources.mpp' ! -name '*-javadoc.mpp' 2>/dev/null | sort -V | tail -1 || true)"
+fi
+[[ -n "$BUNDLE" && -f "$BUNDLE" ]] || die "no .mpp bundle found; run with --build or pass --bundle"
+BUNDLE="$(realpath "$BUNDLE")"
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+SAFE_APP="$(printf '%s' "$APP" | tr -c 'A-Za-z0-9_.-' '_')"
+WORK="${VERIFY_WORK:-$REPO/work/verify-app/${SAFE_APP}-${STAMP}}"
+mkdir -p "$WORK"
+[[ -n "$REPORT" ]] || REPORT="$WORK/report.md"
+unzip -l "$BUNDLE" > "$WORK/bundle-list.txt" 2>/dev/null || true
+grep -q 'classes[0-9]*\.dex' "$WORK/bundle-list.txt" || die "$BUNDLE has no classes.dex (Manager would reject it)"
+
+if [[ -d "$INPUT" ]]; then
+  echo "==> Packing split directory into an .apks container"
+  INPUT_APKS="$WORK/input.apks"
+  (cd "$INPUT" && zip -q -r "$INPUT_APKS" .)
+  INPUT_PATH="$INPUT_APKS"
+else
+  INPUT_PATH="$(realpath "$INPUT")"
+fi
+
+OUT="$WORK/patched.apk"
+RESULT_JSON="$WORK/patch-result.json"
+PATCH_LOG="$WORK/patch.log"
+PATCH_ARGS=(
+  --patches="$BUNDLE"
+  -o "$OUT"
+  -r "$RESULT_JSON"
+)
+if [[ "$FORCE" == 1 ]]; then
+  PATCH_ARGS+=(-f)
+fi
+PATCH_ARGS+=("${ENABLE_ARGS[@]}" "${DISABLE_ARGS[@]}" "${OPTION_ARGS[@]}")
+
+echo "==> Applying $(basename "$BUNDLE") to $(basename "$INPUT_PATH")"
+set +e
+java -jar "$MORPHE_JAR" patch "${PATCH_ARGS[@]}" "$INPUT_PATH" >"$PATCH_LOG" 2>&1
+PATCH_RC=$?
+set -e
+if [[ $PATCH_RC -ne 0 || ! -f "$OUT" ]]; then
+  echo "Patching failed (exit $PATCH_RC); last log lines:" >&2
+  tail -40 "$PATCH_LOG" >&2 || true
+fi
+
+STATIC_STATUS="not-run"
+STATIC_DETAIL=""
+APKSIGNER_STATUS="skipped"
+BADGING_STATUS="skipped"
+DETECTED_PACKAGE=""
+DETECTED_VERSION=""
+DEVICE_STATUS="skipped"
+COMPILE_STATUS="skipped"
+LAUNCH_STATUS="skipped"
+LOGCAT_STATUS="skipped"
+LOGCAT_FATALS=0
+LOGCAT_VERIFY=0
+INSTALL_DETAIL=""
+LOGCAT_FILE="$WORK/logcat.txt"
+: >"$LOGCAT_FILE"
+
+if [[ $PATCH_RC -eq 0 && -f "$OUT" ]]; then
+  STATIC_STATUS="pass"
+  APKSIGNER="$(find_tool apksigner || true)"
+  AAPT2="$(find_tool aapt2 || true)"
+  if [[ -n "$APKSIGNER" ]]; then
+    if "$APKSIGNER" verify --verbose "$OUT" >"$WORK/apksigner.log" 2>&1; then
+      APKSIGNER_STATUS="pass"
+    else
+      APKSIGNER_STATUS="fail"
+      STATIC_STATUS="fail"
+      STATIC_DETAIL="apksigner verify failed"
+    fi
+  else
+    APKSIGNER_STATUS="missing-tool"
+    STATIC_STATUS="fail"
+    STATIC_DETAIL="apksigner not found"
+  fi
+  if [[ -n "$AAPT2" ]]; then
+    if "$AAPT2" dump badging "$OUT" >"$WORK/badging.txt" 2>&1; then
+      BADGING_STATUS="pass"
+      DETECTED_PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$WORK/badging.txt" | head -1)"
+      DETECTED_VERSION="$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" "$WORK/badging.txt" | head -1)"
+    else
+      BADGING_STATUS="fail"
+      STATIC_STATUS="fail"
+      STATIC_DETAIL="aapt2 dump badging failed"
+    fi
+  else
+    BADGING_STATUS="missing-tool"
+    STATIC_STATUS="fail"
+    STATIC_DETAIL="aapt2 not found"
+  fi
+fi
+
+ADB="$(command -v adb || true)"
+if [[ "$NO_INSTALL" == 0 && $PATCH_RC -eq 0 && -f "$OUT" && -f "$RESULT_JSON" ]]; then
+  if [[ -z "$ADB" ]]; then
+    DEVICE_STATUS="fail"
+    COMPILE_STATUS="skipped"
+    LAUNCH_STATUS="skipped"
+    LOGCAT_STATUS="skipped"
+    INSTALL_DETAIL="adb not found"
+  else
+    ADB_CMD=("$ADB")
+    DEVICE_STATE=""
+    if [[ -n "$SERIAL" ]]; then
+      ADB_CMD+=(-s "$SERIAL")
+      DEVICE_STATE="$("${ADB_CMD[@]}" get-state 2>/dev/null || true)"
+    else
+      SERIAL="$("${ADB_CMD[@]}" devices | awk '$2 == "device" {print $1; exit}')"
+      if [[ -n "$SERIAL" ]]; then
+        ADB_CMD+=(-s "$SERIAL")
+        DEVICE_STATE="device"
+      fi
+    fi
+    if [[ "$DEVICE_STATE" != "device" ]]; then
+      DEVICE_STATUS="fail"
+      INSTALL_DETAIL="no online adb device/emulator${SERIAL:+ for serial $SERIAL}"
+    else
+      # Resolve the package to check if badging could not be read.
+      PKG="$DETECTED_PACKAGE"
+      if [[ -z "$PKG" && "$APP" == *.* ]]; then PKG="$APP"; fi
+      [[ -n "$PKG" ]] || die "could not determine package name from badging; pass a package name as <app>"
+      if "${ADB_CMD[@]}" install -r -d "$OUT" >"$WORK/install.log" 2>&1; then
+        DEVICE_STATUS="pass"
+        echo "==> On-device dex verification (cmd package compile -m verify -f $PKG)"
+        if "${ADB_CMD[@]}" shell cmd package compile -m verify -f "$PKG" >"$WORK/compile.log" 2>&1 \
+            && ! grep -qiE '^[[:space:]]*Error|failed|unable' "$WORK/compile.log"; then
+          COMPILE_STATUS="pass"
+        else
+          COMPILE_STATUS="fail"
+        fi
+        "${ADB_CMD[@]}" logcat -c >/dev/null 2>&1 || true
+        echo "==> Launching $PKG and waiting ${LAUNCH_WAIT}s for crashes"
+        "${ADB_CMD[@]}" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 \
+          >"$WORK/launch.log" 2>&1 || true
+        sleep "$LAUNCH_WAIT"
+        "${ADB_CMD[@]}" logcat -d -v brief >"$LOGCAT_FILE" 2>&1 || true
+        LOGCAT_FATALS="$(grep -c 'FATAL EXCEPTION' "$LOGCAT_FILE" || true)"
+        LOGCAT_VERIFY="$(grep -c 'VerifyError' "$LOGCAT_FILE" || true)"
+        if [[ "$LOGCAT_VERIFY" -gt 0 ]]; then
+          LOGCAT_STATUS="fail"
+        elif [[ "$LOGCAT_FATALS" -gt 0 ]]; then
+          LOGCAT_STATUS="fail"
+        else
+          LOGCAT_STATUS="pass"
+        fi
+        LAUNCH_STATUS="pass"
+      else
+        DEVICE_STATUS="fail"
+        INSTALL_DETAIL="$(tail -3 "$WORK/install.log" 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g')"
+      fi
+    fi
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# Build Markdown + JSON reports. Keep all device output under work/ (ignored).
+# ---------------------------------------------------------------------------
+REPO="$REPO" APP="$APP" WORK="$WORK" OUT="$OUT" RESULT_JSON="$RESULT_JSON" REPORT="$REPORT" \
+PATCH_RC="$PATCH_RC" BUNDLE="$BUNDLE" INPUT_PATH="$INPUT_PATH" \
+STATIC_STATUS="$STATIC_STATUS" STATIC_DETAIL="$STATIC_DETAIL" \
+APKSIGNER_STATUS="$APKSIGNER_STATUS" BADGING_STATUS="$BADGING_STATUS" \
+DETECTED_PACKAGE="$DETECTED_PACKAGE" DETECTED_VERSION="$DETECTED_VERSION" \
+DEVICE_STATUS="$DEVICE_STATUS" COMPILE_STATUS="$COMPILE_STATUS" \
+LAUNCH_STATUS="$LAUNCH_STATUS" LOGCAT_STATUS="$LOGCAT_STATUS" \
+LOGCAT_FATALS="$LOGCAT_FATALS" LOGCAT_VERIFY="$LOGCAT_VERIFY" INSTALL_DETAIL="$INSTALL_DETAIL" \
+LOGCAT_FILE="$LOGCAT_FILE" FORCE="$FORCE" NO_INSTALL="$NO_INSTALL" \
+python3 - <<'PY'
+import json, os, re, sys, datetime
+from pathlib import Path
+
+env = os.environ
+work = Path(env["WORK"])
+result_path = Path(env["RESULT_JSON"])
+logcat_path = Path(env["LOGCAT_FILE"])
+repo = Path(env["REPO"])
+
+def redact(text: str) -> str:
+    text = re.sub(r"(?i)[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}", "<email>", text)
+    text = re.sub(r"\+?\d[\d -]{7,}\d", "<digits>", text)
+    return text
+
+def load_result():
+    if not result_path.is_file():
+        return {}
+    try:
+        return json.loads(result_path.read_text())
+    except Exception as exc:
+        return {"parseError": str(exc)}
+
+result = load_result()
+patches = result.get("patches") if isinstance(result, dict) else None
+# morphe-desktop's result schema has changed over time; support the current
+# PatchEngine::Result keys plus older nested shapes.
+if isinstance(patches, dict):
+    applied = patches.get("appliedPatches") or patches.get("applied") or []
+    failed = patches.get("failedPatches") or patches.get("failed") or []
+else:
+    applied = result.get("appliedPatches") or result.get("applied") or []
+    failed = result.get("failedPatches") or result.get("failed") or []
+if isinstance(applied, dict):
+    applied = list(applied.keys())
+if isinstance(failed, dict):
+    failed = [{"name": k, "error": v} for k, v in failed.items()]
+
+def failed_name(item):
+    if isinstance(item, str):
+        return item, ""
+    if isinstance(item, dict):
+        name = item.get("patchName") or item.get("name") or item.get("patch") or str(item)
+        err = item.get("error") or item.get("failureReason") or item.get("message") or ""
+        return str(name), str(err)
+    return str(item), ""
+
+failed_rows = [failed_name(x) for x in (failed or [])]
+applied_rows = [str(x) for x in (applied or [])]
+patch_ok = int(env["PATCH_RC"]) == 0 and (result.get("success", True) if isinstance(result, dict) else True)
+runtime_ok = all(env[k] in ("pass", "skipped", "not-run") for k in (
+    "STATIC_STATUS", "DEVICE_STATUS", "COMPILE_STATUS", "LAUNCH_STATUS", "LOGCAT_STATUS"))
+if env["NO_INSTALL"] == "1":
+    runtime_ok = env["STATIC_STATUS"] in ("pass", "skipped")
+
+per_patch = []
+failed_by_name = {name: err for name, err in failed_rows}
+for name in applied_rows:
+    ok = patch_ok and runtime_ok
+    per_patch.append({
+        "patch": name,
+        "status": "PASS" if ok else "FAIL",
+        "detail": "" if ok else (failed_by_name.get(name) or "runtime verification failed"),
+    })
+for name, err in failed_rows:
+    per_patch.append({"patch": name, "status": "FAIL", "detail": err})
+
+# Also list catalogue patches applicable to the detected package that were not
+# mentioned in the result (useful when a default patch was not selected).
+catalogue = {}
+cat_path = repo / "patches-list.json"
+if cat_path.is_file():
+    try:
+        catalogue = json.loads(cat_path.read_text())
+    except Exception:
+        catalogue = {}
+mentioned = {r["patch"] for r in per_patch}
+pkg = env["DETECTED_PACKAGE"]
+if not pkg and "." in env["APP"]:
+    pkg = env["APP"]
+for patch in catalogue.get("patches", []):
+    compat = patch.get("compatiblePackages") or []
+    if compat and pkg:
+        if not any(c.get("packageName") == pkg for c in compat):
+            continue
+    elif compat and not pkg:
+        continue
+    name = patch.get("name")
+    if name and name not in mentioned and patch.get("default"):
+        per_patch.append({"patch": name, "status": "NOT RUN", "detail": "default patch not in result"})
+
+overall = "PASS" if patch_ok and runtime_ok and not failed_rows else "FAIL"
+if env["PATCH_RC"] != "0":
+    overall = "FAIL"
+if any(r["status"] == "FAIL" for r in per_patch):
+    overall = "FAIL"
+
+# Pull the first fatal/verify line (redacted) for the report.
+first_fatal = ""
+if logcat_path.is_file():
+    for line in logcat_path.read_text(errors="replace").splitlines():
+        if "FATAL EXCEPTION" in line or "VerifyError" in line:
+            first_fatal = redact(line.strip())[:240]
+            break
+
+report = {
+    "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+    "app": env["APP"],
+    "input": env["INPUT_PATH"],
+    "bundle": env["BUNDLE"],
+    "force": env["FORCE"] == "1",
+    "overall": overall,
+    "patchExitCode": int(env["PATCH_RC"]),
+    "package": env["DETECTED_PACKAGE"],
+    "version": env["DETECTED_VERSION"],
+    "checks": {
+        "patch": "pass" if patch_ok else "fail",
+        "apksigner": env["APKSIGNER_STATUS"],
+        "badging": env["BADGING_STATUS"],
+        "static": env["STATIC_STATUS"],
+        "deviceInstall": env["DEVICE_STATUS"],
+        "dexCompileVerify": env["COMPILE_STATUS"],
+        "launch": env["LAUNCH_STATUS"],
+        "logcat": env["LOGCAT_STATUS"],
+    },
+    "staticDetail": env["STATIC_DETAIL"],
+    "installDetail": env["INSTALL_DETAIL"],
+    "logcat": {
+        "fatalExceptionCount": int(env["LOGCAT_FATALS"] or 0),
+        "verifyErrorCount": int(env["LOGCAT_VERIFY"] or 0),
+        "firstFailure": first_fatal,
+    },
+    "patches": per_patch,
+    "workdir": str(work),
+    "resultFile": str(result_path),
+}
+
+report_path = Path(env["REPORT"])
+report_path.parent.mkdir(parents=True, exist_ok=True)
+(report_path.with_suffix(".json")).write_text(json.dumps(report, indent=2) + "\n")
+
+lines = [
+    f"# verify-app report — {env['APP']}",
+    "",
+    f"- **Overall:** {overall}",
+    f"- **When:** {report['timestamp']}",
+    f"- **Bundle:** `{Path(env['BUNDLE']).name}`",
+    f"- **Input:** `{Path(env['INPUT_PATH']).name}`",
+    f"- **Detected app:** `{report['package'] or '?'}` / `{report['version'] or '?'}`",
+    f"- **Force compatibility bypass:** {'yes' if env['FORCE'] == '1' else 'no'}",
+    f"- **Workdir (local, ignored):** `{work}`",
+    "",
+    "## Checks",
+    "",
+    "| Check | Result |",
+    "|---|---|",
+]
+for k, v in report["checks"].items():
+    lines.append(f"| {k} | {v} |")
+if report["staticDetail"]:
+    lines += ["", f"Static detail: {report['staticDetail']}"]
+if report["installDetail"]:
+    lines += ["", f"Install detail: {report['installDetail']}"]
+lines += [
+    "",
+    "## Device runtime",
+    "",
+    f"- FATAL EXCEPTION lines: {report['logcat']['fatalExceptionCount']}",
+    f"- VerifyError lines: {report['logcat']['verifyErrorCount']}",
+]
+if first_fatal:
+    lines.append(f"- First failure line: `{first_fatal}`")
+lines += ["", "## Per-patch results", "", "| Patch | Result | Detail |", "|---|---|---|"]
+for row in per_patch:
+    detail = row["detail"].replace("|", "\\|").replace("\n", " ")[:240]
+    name = row["patch"].replace("|", "\\|")
+    lines.append(f"| {name} | {row['status']} | {detail} |")
+lines.append("")
+report_path.write_text("\n".join(lines))
+print(f"==> Report: {report_path}")
+print(f"==> Overall: {overall}")
+sys.exit(0 if overall == "PASS" else 1)
+PY

@@ -39,6 +39,12 @@ internal object MyDialogTelemetryPermissions {
         "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     )
 
+    private const val AD_ID_PERMISSION = "com.google.android.gms.permission.AD_ID"
+
+    /** GmsCore support rewrites com.google.* permissions to the selected vendor group. */
+    private fun isVendorAdId(name: String): Boolean =
+        name != AD_ID_PERMISSION && name.endsWith(".android.gms.permission.AD_ID")
+
     private val FIREBASE_SWITCHES = setOf(
         "firebase_analytics_collection_enabled",
         "google_analytics_adid_collection_enabled",
@@ -58,12 +64,17 @@ internal object MyDialogTelemetryPermissions {
         for (child in children) {
             if (child.tagName != "uses-permission") continue
             val name = child.getAttribute("android:name")
-            if (name in REMOVE) {
+            if (name in REMOVE || isVendorAdId(name)) {
                 manifest.removeChild(child)
                 removed.add(name)
             }
         }
-        val missing = REMOVE - removed
+        val missing = REMOVE.filter { expected ->
+            when (expected) {
+                AD_ID_PERMISSION -> removed.none { it == AD_ID_PERMISSION || isVendorAdId(it) }
+                else -> expected !in removed
+            }
+        }
         if (failClosed && missing.isNotEmpty()) {
             throw PatchException(
                 "Telemetry permission strip: expected ${REMOVE.size} permissions, " +

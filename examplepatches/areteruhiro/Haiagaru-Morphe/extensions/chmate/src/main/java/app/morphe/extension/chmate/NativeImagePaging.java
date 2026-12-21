@@ -80,9 +80,13 @@ public final class NativeImagePaging {
         String version=RuntimeVersion.get(activity);
         if(!"0.8.10.191 dev".equals(version)&&!"0.8.10.226 dev".equals(version)&&!"0.8.10.242 dev".equals(version))return;
         Button button=new Button(activity);button.setText("画像の切り替えジェスチャー");
+        SettingsSection.searchForm(button,()->SettingsSection.searchLabels(activity,
+                "Haiagaruの画像切り替え設定を使う","次の画像","前の画像","初期設定に戻す"),
+                label->showSettings(activity,label));
         button.setOnClickListener(v->showSettings(activity));group.addView(button);
     }
-    private static void showSettings(Activity activity){
+    private static void showSettings(Activity activity){showSettings(activity,"");}
+    private static void showSettings(Activity activity,String highlight){
         SharedPreferences prefs=VideoViewerSettings.prefs(activity);
         LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);
         int padding=Math.round(16*activity.getResources().getDisplayMetrics().density);body.setPadding(padding,padding,padding,padding);
@@ -107,7 +111,9 @@ public final class NativeImagePaging {
             toggle.setChecked(true);refresh.run();
         });
         refresh.run();
-        HaiagaruDialog dialog=new HaiagaruDialog.Builder(activity).setTitle("画像の切り替えジェスチャー")
+        String actual=highlight.equals("次の画像")?next.getText().toString():highlight.equals("前の画像")?previous.getText().toString():
+                highlight.equals("初期設定に戻す")?reset.getText().toString():highlight;
+        HaiagaruDialog dialog=new HaiagaruDialog.Builder(activity).setTitle("画像の切り替えジェスチャー").setSettingHighlight(actual)
                 .setView(body).setNegativeButton("閉じる",null).create();
         next.setOnClickListener(view->{dialog.dismiss();choose(activity,NEXT);});
         previous.setOnClickListener(view->{dialog.dismiss();choose(activity,PREVIOUS);});

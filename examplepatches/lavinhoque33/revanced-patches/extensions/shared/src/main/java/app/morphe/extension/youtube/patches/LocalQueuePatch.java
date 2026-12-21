@@ -8,6 +8,7 @@
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-05
+ * Modified by lavinhoque33, 2026-12-20
  */
 
 package app.morphe.extension.youtube.patches;
@@ -77,6 +78,18 @@ public final class LocalQueuePatch {
         void patch_playQueuedVideo(Parcelable watchRequest);
     }
 
+    /**
+     * What the queue does when a video ends.
+     */
+    enum EndOfVideoAction {
+        /** Start the next queued video. */
+        ADVANCE_QUEUE,
+        /** Start nothing and cancel YouTube's own autoplay, so the queue is not replaced and playback stops. */
+        HOLD_QUEUE,
+        /** The queue is not involved, YouTube handles the end of the video. */
+        LEAVE_TO_YOUTUBE
+    }
+
     private static final int MAX_ITEMS = 200;
 
     /**
@@ -99,6 +112,12 @@ public final class LocalQueuePatch {
     @GuardedBy("LOCK")
     private static final Set<String> metadataLoading = new HashSet<>();
     private static volatile long lastAdvanceTime;
+
+    /**
+     * The video that the queue started last, which is the one that plays until another video is opened.
+     */
+    @Nullable
+    private static volatile String queueStartedVideoId;
 
     @Nullable
     private static volatile Runnable changeListener;
@@ -195,6 +214,13 @@ public final class LocalQueuePatch {
     }
 
     /**
+     * @return If the queue starts its next video by itself when a video ends.
+     */
+    public static boolean playsQueuedVideoAtEndOfVideo() {
+        return hasQueuedVideos() && Settings.LOCAL_QUEUE_AUTOPLAY.get();
+    }
+
+    /**
      * Puts a video at the start of the queue so it plays next, or at the end of the queue.
      * A video already in the queue is moved. If nothing is playing and the queue is empty,
      * the video starts playing.
@@ -216,7 +242,9 @@ public final class LocalQueuePatch {
 
             final boolean playNow = allowStartPlayback && PlayerType.getCurrent().isNoneOrHidden() && size() == 0;
             if (playNow) {
-                if (!startPlayback(videoId)) {
+                if (startPlayback(videoId)) {
+                    queueStartedVideoId = videoId;
+                } else {
                     Utils.showToastShort(str("morphe_local_queue_play_failed"));
                 }
                 return;
@@ -287,6 +315,7 @@ public final class LocalQueuePatch {
     public static void play(String videoId) {
         if (startPlayback(videoId)) {
             lastAdvanceTime = System.currentTimeMillis();
+            queueStartedVideoId = videoId;
             remove(videoId);
         } else {
             Utils.showToastShort(str("morphe_local_queue_play_failed"));
@@ -310,11 +339,20 @@ public final class LocalQueuePatch {
                 return false;
             }
 
-            if (!next && isAdvanceGuardActive()) {
-                return true;
+            // The Next button and the Next action of the media notification are the user's choice, so they always
+            // play the next queued video. Only the autoplay of the end of a video is up to the setting.
+            if (next) {
+                return advance();
             }
 
-            return advance();
+            switch (getEndOfVideoAction()) {
+                case ADVANCE_QUEUE:
+                    return isAdvanceGuardActive() || advance();
+                case HOLD_QUEUE:
+                    return true;
+                default:
+                    return false;
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "shouldCancelNavigation failure", ex);
             return false;
@@ -359,7 +397,9 @@ public final class LocalQueuePatch {
      */
     public static boolean shouldCancelEndOfVideo() {
         try {
-            if (!isEnabled()) {
+            // With automatic play off, the end of the video is handled by YouTube and its autoplay is canceled in
+            // shouldCancelNavigation. The end screen is then shown and the video does not restart.
+            if (!isEnabled() || getEndOfVideoAction() != EndOfVideoAction.ADVANCE_QUEUE) {
                 return false;
             }
 
@@ -383,6 +423,30 @@ public final class LocalQueuePatch {
             Logger.printException(() -> "shouldCancelEndOfVideo failure", ex);
             return false;
         }
+    }
+
+    private static EndOfVideoAction getEndOfVideoAction() {
+        return getEndOfVideoAction(Settings.LOCAL_QUEUE_AUTOPLAY.get(), size() > 0,
+                VideoInformation.getVideoId().equals(queueStartedVideoId));
+    }
+
+    /**
+     * With automatic play on, the queue plays its next video after every video, as it always did.
+     * <p>
+     * With it off, the queue never starts a video by itself. If the video that ended was started by the queue and
+     * videos are left in it, YouTube's autoplay is canceled too: it would replace the queue the user stopped at
+     * the end of a queued video with a recommendation. After a video that the queue did not start, and with an
+     * empty queue, YouTube's autoplay of recommendations and playlists is not changed.
+     */
+    static EndOfVideoAction getEndOfVideoAction(boolean playQueueAutomatically, boolean queueHasVideos,
+                                                boolean endedVideoStartedByQueue) {
+        if (playQueueAutomatically) {
+            return EndOfVideoAction.ADVANCE_QUEUE;
+        }
+
+        return queueHasVideos && endedVideoStartedByQueue
+                ? EndOfVideoAction.HOLD_QUEUE
+                : EndOfVideoAction.LEAVE_TO_YOUTUBE;
     }
 
     private static boolean isAdvanceGuardActive() {
@@ -428,8 +492,11 @@ public final class LocalQueuePatch {
             }
             restoreAtHead(next);
             lastAdvanceTime = 0;
-        } else if (check != null) {
-            finishBackgroundStartCheckLater(check);
+        } else {
+            queueStartedVideoId = next.videoId;
+            if (check != null) {
+                finishBackgroundStartCheckLater(check);
+            }
         }
 
         notifyChanged();

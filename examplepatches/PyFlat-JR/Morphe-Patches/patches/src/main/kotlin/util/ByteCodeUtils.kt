@@ -1,6 +1,7 @@
 package app.pyflat.util
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -9,6 +10,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -46,20 +48,7 @@ fun injectEnumReturnByConstants(
     returnConstant: String,
     vararg enumConstants: String,
 ) {
-    val clinitFingerprint = Fingerprint(
-        name = "<clinit>",
-        strings = enumConstants.toList(),
-    )
-    val clinit = clinitFingerprint.method
-    val enumType = clinit.definingClass
-
-    val constStringIndex = clinit.indexOfFirstInstructionOrNull { instruction ->
-        val ref = (instruction as? ReferenceInstruction)?.getReference()
-        (ref as? StringReference)?.string == returnConstant
-    } ?: throw PatchException("Enum '$enumType' does not declare constant: $returnConstant")
-
-    val fieldRef = clinit.enumFieldDescriptorAfter(constStringIndex)
-        ?: throw PatchException("Could not resolve static field for constant: $returnConstant")
+    val (enumType, fieldRef) = findEnumConstant(returnConstant, enumConstants.toList())
 
     val targetFingerprint = Fingerprint(
         definingClass = classType,
@@ -69,6 +58,49 @@ fun injectEnumReturnByConstants(
 
     targetMethod.injectEnumFieldReturn(fieldRef)
 }
+
+fun injectEnumFieldStoreByConstants(
+    classType: String,
+    storeConstant: String,
+    vararg enumConstants: String,
+) {
+    val (enumType, fieldRef) = findEnumConstant(storeConstant, enumConstants.toList())
+
+    val constructor = Fingerprint(
+        definingClass = classType,
+        name = "<init>",
+        custom = { method, _ -> method.indexOfFieldStoreOrNull(enumType) != null },
+    ).method
+
+    val storeIndex = constructor.indexOfFieldStoreOrNull(enumType)!!
+    val valueRegister = constructor.getInstruction<TwoRegisterInstruction>(storeIndex).registerA
+
+    constructor.addInstruction(storeIndex, "sget-object v$valueRegister, $fieldRef")
+}
+
+private fun findEnumConstant(constant: String, enumConstants: List<String>): Pair<String, String> {
+    val clinit = Fingerprint(
+        name = "<clinit>",
+        strings = enumConstants,
+    ).method
+    val enumType = clinit.definingClass
+
+    val constStringIndex = clinit.indexOfFirstInstructionOrNull { instruction ->
+        val ref = (instruction as? ReferenceInstruction)?.getReference()
+        (ref as? StringReference)?.string == constant
+    } ?: throw PatchException("Enum '$enumType' does not declare constant: $constant")
+
+    val fieldRef = clinit.enumFieldDescriptorAfter(constStringIndex)
+        ?: throw PatchException("Could not resolve static field for constant: $constant")
+
+    return enumType to fieldRef
+}
+
+private fun Method.indexOfFieldStoreOrNull(fieldType: String): Int? =
+    indexOfFirstInstructionOrNull { instruction ->
+        instruction.opcode == Opcode.IPUT_OBJECT &&
+            ((instruction as ReferenceInstruction).reference as FieldReference).type == fieldType
+    }
 
 private inline fun Method.indexOfFirstInstructionOrNull(
     startIndex: Int = 0,

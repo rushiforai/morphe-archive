@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -56,7 +57,7 @@ class DrtvSmokeTest {
             (this as NarrowLiteralInstruction).narrowLiteral == literal
 
     @Test
-    fun `DRTV patches disable ads and telemetry, skip intros and free the player rotation`() {
+    fun `DRTV patches disable ads and telemetry, skip intros, free the player rotation and keep chainplay going`() {
         val root = repoRoot()
         val apk = File(root, "apks/drtv/base.apk")
 
@@ -69,7 +70,10 @@ class DrtvSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "4.40.6",
-            patchNames = setOf("Disable ads", "Disable telemetry", "Auto skip intro", "Allow free rotation"),
+            patchNames = setOf(
+                "Disable ads", "Disable telemetry", "Auto skip intro", "Allow free rotation",
+                "Keep autoplaying episodes", "Next episode countdown",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -235,5 +239,91 @@ class DrtvSmokeTest {
             resumeInsns[request - 1].isConst(orientationArg, 10, Opcode.CONST_16),
             "PlayerActivity.onResume does not request FULL_SENSOR: ${resumeInsns[request - 1].opcode}\n$diagnostics",
         )
+
+        // --- Keep autoplaying episodes ---
+
+        val viewModel = classes.classDef(DRTV_PLAYER_VIEW_MODEL)
+        val stockViewModel = patchedApkClasses(apk).classDef(DRTV_PLAYER_VIEW_MODEL)
+
+        // 1. chainplayTimedOut() answers false, with its stock body behind the early return.
+        val timedOut = viewModel.method("chainplayTimedOut", emptyList())
+        assertForcedBoolean(timedOut, false, "PlayerViewModel.chainplayTimedOut", diagnostics)
+        assertEquals(
+            stockViewModel.method("chainplayTimedOut", emptyList()).instructions().map { it.drtvShape() },
+            timedOut.instructions().drop(2).map { it.drtvShape() },
+            "chainplayTimedOut changed beyond the early return",
+        )
+
+        // 2. shouldAutoPlayNextEpisode: the if-gtz right after the single cmp-long (the inactivity
+        // comparison) is a nop; the next-item and countdown > 0 checks and every register stay.
+        val autoPlay = viewModel.method("shouldAutoPlayNextEpisode", emptyList()).instructions()
+        val stockAutoPlay = stockViewModel.method("shouldAutoPlayNextEpisode", emptyList()).instructions()
+        val compare = stockAutoPlay.indices.single { stockAutoPlay[it].opcode == Opcode.CMP_LONG }
+        assertEquals(Opcode.IF_GTZ, stockAutoPlay[compare + 1].opcode, "stock shouldAutoPlayNextEpisode guard")
+        assertEquals(Opcode.NOP, autoPlay[compare + 1].opcode, "shouldAutoPlayNextEpisode still compares the inactivity time\n$diagnostics")
+        assertTrue(autoPlay.none { it.opcode == Opcode.IF_GTZ }, "shouldAutoPlayNextEpisode keeps an if-gtz")
+        assertEquals(
+            stockAutoPlay.map { it.drtvShape() }.filterIndexed { index, _ -> index != compare + 1 },
+            autoPlay.map { it.drtvShape() }.filterIndexed { index, _ -> index != compare + 1 },
+            "shouldAutoPlayNextEpisode changed beyond the removed comparison",
+        )
+        assertTrue(
+            autoPlay.any { it.opcode == Opcode.IF_LEZ } && autoPlay.any { it.opcode == Opcode.IF_EQZ },
+            "shouldAutoPlayNextEpisode lost its next-item or countdown check",
+        )
+
+        // --- Next episode countdown (default 5 s) ---
+
+        assertDrtvCountdown(classes, patchedApkClasses(apk), 5_000)
     }
+}
+
+internal const val DRTV_PLAYER_VIEW_MODEL = "Laxis/android/sdk/app/player/viewmodel/PlayerViewModel;"
+
+/** Opcode, registers and reference: enough to tell a moved or rewired instruction apart. */
+internal fun Instruction.drtvShape() = buildString {
+    append(opcode)
+    when (val insn = this@drtvShape) {
+        is FiveRegisterInstruction -> append(" {${insn.registerC},${insn.registerD},${insn.registerE}}")
+        is TwoRegisterInstruction -> append(" a=${insn.registerA} b=${insn.registerB}")
+        is OneRegisterInstruction -> append(" a=${insn.registerA}")
+    }
+    (this@drtvShape as? ReferenceInstruction)?.let { append(" r=").append(it.reference) }
+    (this@drtvShape as? NarrowLiteralInstruction)?.let { append(" #").append(it.narrowLiteral) }
+}
+
+/**
+ * The PlayerViewModel constructor loads [millis] into the register of the one chainPlayCountdown
+ * store right before it (after the stock long-to-int of the server value), and nothing else changed.
+ */
+internal fun assertDrtvCountdown(classes: List<ClassDef>, stockClasses: List<ClassDef>, millis: Int) {
+    fun List<ClassDef>.init() = single { it.type == DRTV_PLAYER_VIEW_MODEL }.methods.single { method ->
+        method.name == "<init>" && method.instructions().any {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getChainPlayCountdown"
+        }
+    }
+    fun List<Instruction>.store() = indices.single { index ->
+        val field = (this[index] as? ReferenceInstruction)?.reference as? FieldReference
+        this[index].opcode == Opcode.IPUT && field?.definingClass == DRTV_PLAYER_VIEW_MODEL && field.name == "chainPlayCountdown"
+    }
+    val insns = classes.init().instructions()
+    val stockInsns = stockClasses.init().instructions()
+    val store = insns.store()
+    val register = (insns[store] as TwoRegisterInstruction).registerA
+    val load = insns[store - 1]
+    assertTrue(
+        load.opcode in setOf(Opcode.CONST, Opcode.CONST_16) && (load as OneRegisterInstruction).registerA == register &&
+            (load as NarrowLiteralInstruction).narrowLiteral == millis,
+        "chainPlayCountdown is not set to $millis ms: ${load.drtvShape()}",
+    )
+    assertTrue(
+        insns[store - 2].opcode == Opcode.LONG_TO_INT && (insns[store - 2] as OneRegisterInstruction).registerA == register,
+        "the countdown load does not follow the server value's long-to-int: ${insns[store - 2].drtvShape()}",
+    )
+    assertEquals(store - 1, stockInsns.store(), "the countdown store moved by more than the inserted load")
+    assertEquals(
+        stockInsns.map { it.drtvShape() },
+        insns.map { it.drtvShape() }.filterIndexed { index, _ -> index != store - 1 },
+        "PlayerViewModel.<init> changed beyond the countdown load",
+    )
 }

@@ -115,7 +115,7 @@ final class Siblings {
     }
 
     /** Whether a visible SurfaceView is somewhere in {@code view}'s subtree, from a scan at most {@link #SCAN_MS} old. */
-    private static boolean holdsSurface(View view) {
+    static boolean holdsSurface(View view) {
         long now = SystemClock.uptimeMillis();
         boolean stale = now - lastScan > SCAN_MS;
         if (!stale) {

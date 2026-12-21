@@ -16,6 +16,8 @@ Paths in the table are relative to the app’s package under `patches/src/main/k
 | Flame | `flame/UnlockPremiumPatch.kt` (`FlameBuild` and `PremiumEdits`), `flame/SigningCompatibility.kt`, `FlamePatchTest.kt` | [Flame analysis](flame-analysis.md) |
 | StepsApp | `stepsapp/StepsAppRelease.kt`, `stepsapp/StepsAppBuild.kt`, `stepsapp/StepsAppSymbols.kt`, `StepsAppPatchTest.kt` | [StepsApp analysis](stepsapp-analysis.md) |
 | SAFE Intercom | `safeintercom/SafeIntercomBuild.kt`, `safeintercom/LocalNetworkEdits.kt`, `safeintercom/AllowLocalNetworkPatch.kt`, `SafeIntercomPatchTest.kt` | [SAFE Intercom analysis](safe-intercom-analysis.md) |
+| eduVULCAN | `eduvulcan/EduVulcanBuild.kt`, `eduvulcan/PremiumEdits.kt`, `eduvulcan/MessageEdits.kt`, `eduvulcan/BridgeEdits.kt`, `eduvulcan/StartupEdits.kt`, tests in `eduvulcan/` | [eduVULCAN analysis](eduvulcan-analysis.md) |
+| Fruit Ninja Classic | `fruitninja/FruitNinjaBuild.kt`, `fruitninja/FixHighRefreshRatePatch.kt`, `FruitNinjaPatchTest.kt` | [Fruit Ninja analysis](fruitninja-analysis.md) |
 
 ## Worked example — Flame 1.16.0
 
@@ -41,10 +43,12 @@ The supplied base contains Hermes bytecode **v99**, up from **v96** in 1.15.2. O
 2. **Startup DEX.** Locate the signing compatibility target by its class, method descriptor and callers across the new DEX files. Confirm the file and code-item offset and capture the exact original bytes. If it moved to another DEX, update the path in the patch and test.
 3. **Profile and fixtures.** Update `FlameBuild`, `PremiumEdits` and `SigningCompatibility` with the verified metadata, exact edits and original hashes. Independently generate and inspect the expected outputs, including the Hermes SHA-1 footer and DEX SHA-1 signature and Adler-32 checksum, before pinning output SHA-256 values. Preserve instruction boundaries and unrelated bytes. Update `FlamePatchTest` metadata and selector offsets, along with any assumptions about the bytecode format. Verify the patch still validates both files before writing either one.
 
-## StepsApp and SAFE Intercom
+## StepsApp, SAFE Intercom, eduVULCAN and Fruit Ninja Classic
 
 - **StepsApp** — update the release profile and matching `AppTarget` from the exact complete original, including the ARM64 split. Compare all consumed DEX files, the startup asset and the native libraries against the previous profile. Revalidate the recovered lifecycle DEX, restoration bindings, callback mappings, Premium symbols and replacement native library. Update `StepsAppSymbols` and the real-archive fixtures where targets moved. Exercise both restoration and Premium through the default patch selection.
 - **SAFE Intercom** — verify the new `AppActivity` and lifecycle method, the manifest permission state and the injected helper descriptor. Update `SafeIntercomBuild`, including the exact DEX hash, and adapt `LocalNetworkEdits` if the method or manifest structure changed. Verify the manifest, hook placement, retained original method body and packaged helper.
+- **eduVULCAN** — update the metadata and all hashes in `EduVulcanBuild`, then rederive the native patterns in `PremiumEdits` and `MessageEdits` from the [native edit map](eduvulcan-analysis.md#native-edit-map) and the byte ranges in their tests. Keep the patches independent: verify each output hash and the combined hash in both orders. Recheck the DEX targets of `StartupEdits` and `BridgeEdits`, the Messages paths found by `MessageCoverageTest`, and the tables that `AppAccounts` and `AppMessages` read.
+- **Fruit Ninja Classic** — verify the package, version and build code in `FruitNinjaBuild`, and disassemble `lib/arm64-v8a/libmortargame.so` to rederive the two constants in `RefreshRateEdits`. Update both patterns, original bytes, replacements, original/output hashes and `FruitNinjaPatchTest`. Keep the fallback equal to the threshold × 0.94 and confirm the constants remain read only by that function.
 
 ## Patches backed by the native engine
 
@@ -63,6 +67,8 @@ With JDK 27, run the matching command from the repository root against the origi
 FLAME_TEST_ARCHIVE=/absolute/path/to/validated-arm64-flame.xapk ./gradlew build generatePatchesList --no-daemon
 STEPSAPP_TEST_ARCHIVE=/absolute/path/to/stepsapp.xapk ./gradlew build generatePatchesList --no-daemon
 SAFE_INTERCOM_TEST_ARCHIVE=/absolute/path/to/base.apk ./gradlew build generatePatchesList --no-daemon
+EDUVULCAN_TEST_ARCHIVE=/absolute/path/to/validated-eduVULCAN.xapk ./gradlew build generatePatchesList --no-daemon
+FRUITNINJA_TEST_ARCHIVE=/absolute/path/to/validated-fruitninja.apk ./gradlew build generatePatchesList --no-daemon
 ```
 
 1. **Check the test results and catalog.** Confirm the app’s external-archive tests ran, including rejected inputs and exact output checks where applicable. Review the generated `patches-list.json` for the expected version, code, ABI and SDK. Reuse the normal bundle under `patches/build/libs/`.
@@ -77,4 +83,4 @@ SAFE_INTERCOM_TEST_ARCHIVE=/absolute/path/to/base.apk ./gradlew build generatePa
    Check the patch result and the rebuilt APK’s edited entries. Verify the APK signature and native library packaging if applicable. Use the existing private signing key for a device upgrade and keep signing material out of Git.
 3. **Check device behavior and record the results.** Verify installation, startup and each existing patch behavior when a device is available. For Flame, check onboarding, the Pro label, themes and Premium persistence. Add the source and build metadata, hashes, host checks, device checks and pending items to the app’s analysis. Mark device checks pending if they were unavailable.
 
-If committing a version bump, use `bump: support <app> <version>`. Let Gradle and the [release workflow](releases.md) generate catalogs and release metadata. Publishing is a separate manual action.
+If committing a version bump, use `bump(<app>): support <version>`, for example `bump(flame): support 1.16.2`. Let Gradle and the [release workflow](releases.md) generate catalogs and release metadata. Publishing is a separate manual action.

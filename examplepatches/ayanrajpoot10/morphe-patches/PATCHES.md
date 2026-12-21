@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **5 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -23,5 +23,15 @@
 | **Disable Dynamic Splash** | Disables the dynamic splash and removes its delay, keeping the CREX logo while the app loads. |
 | **Unlock FanCode** | Removes the 5-minute FanCode watch limit. |
 | **Unlock Premium** | Unlocks Premium and removes ads. FanCode streams stay locked. |
+
+---
+
+## Dr. Wolf (com.chess.chesscoach)
+
+**Supported versions:** `1.59.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock Premium** | Unlocks premium coaching and lessons, and removes subscription prompts. |
 
 ---

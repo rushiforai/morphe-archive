@@ -74,14 +74,14 @@ class PictureInPictureRowFixtureTest {
                 classes[PIP_ROW_HANDLER] = ExtensionDex.classDef(PIP_ROW_HANDLER)
 
                 val context = PatchContexts.of(classes.values)
-                val sheet = context.moreSheet("the fixture")
-                val scoped = context.sheetContext(sheet)
+                val sheet = moreSheet("the fixture")
+                val scoped = sheetContext(sheet)
                 assertEquals("$name: the scoped context is the builder's own parameter", scoped.type,
                     builder.parameterTypes[scoped.parameter].toString())
                 assertNotEquals("$name: Clear mode's icon isn't the Download row's", sheet.downloadIcon.toString(),
                     sheet.clearModeIcon.toString())
 
-                context.addPictureInPictureRow(sheet)
+                addPictureInPictureRow(sheet)
 
                 val patchedClass = context.mutableClassDefBy(holder.type)
                 val body = patchedClass.methods.single { it.name == builder.name && it.parameterTypes.size == builder.parameterTypes.size }

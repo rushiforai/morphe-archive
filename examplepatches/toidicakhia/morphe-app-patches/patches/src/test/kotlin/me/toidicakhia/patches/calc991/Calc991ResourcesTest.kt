@@ -11,8 +11,7 @@ import kotlin.test.assertTrue
 class Calc991ResourcesTest {
     private val helperCandidates = listOf(
         File("../extensions/extension/src/main/java/me/toidicakhia/extension/calc991/Calc991Helper.java"),
-        File("extensions/extension/src/main/java/me/toidicakhia/extension/calc991/Calc991Helper.java")
-    )
+        File("extensions/extension/src/main/java/me/toidicakhia/extension/calc991/Calc991Helper.java"))
 
     @Test
     fun `vm-strings tsv has valid rows, base64 payloads, and unique class-field keys`() {
@@ -28,20 +27,14 @@ class Calc991ResourcesTest {
                 if (rawLine.isBlank()) return@forEachIndexed
                 rowCount++
                 val parts = rawLine.split('\t')
-                assertEquals(
-                    3,
-                    parts.size,
-                    "Expected 3 tab-separated columns at line ${index + 1}: $rawLine"
-                )
+                assertEquals(3, parts.size, "Expected 3 tab-separated columns at line ${index + 1}: $rawLine")
                 val type = parts[0]
                 val field = parts[1]
                 val encoded = parts[2]
                 assertTrue(type.isNotBlank(), "Blank class descriptor at line ${index + 1}")
                 assertTrue(field.isNotBlank(), "Blank field name at line ${index + 1}")
-                assertTrue(
-                    seenKeys.add(type to field),
-                    "Duplicate (class, field) key ($type, $field) at line ${index + 1}"
-                )
+                assertTrue(seenKeys.add(type to field),
+                    "Duplicate (class, field) key ($type, $field) at line ${index + 1}")
                 decoder.decode(encoded)
             }
         }
@@ -52,10 +45,7 @@ class Calc991ResourcesTest {
     @Test
     fun `vm-bridge dex loads cleanly and defines every bridge class from Calc991Helper`() {
         val helperFile = helperCandidates.firstOrNull { it.isFile }
-        assertNotNull(
-            helperFile,
-            "Could not locate Calc991Helper.java from ${File(".").absolutePath}"
-        )
+        assertNotNull(helperFile, "Could not locate Calc991Helper.java from ${File(".").absolutePath}")
 
         val helperSource = helperFile.readText(Charsets.UTF_8)
         val bindPattern = Regex("""bind\(\s*loader\s*,\s*[^,]+,\s*"[^"]+"\s*,\s*"([^"]+)"""")
@@ -66,7 +56,7 @@ class Calc991ResourcesTest {
         assertEquals(
             16,
             referencedBridgeClasses.size,
-            "Expected 16 bridge classes in Calc991Helper.java, found: $referencedBridgeClasses"
+            "Expected 16 bridge classes in Calc991Helper.java, found: $referencedBridgeClasses",
         )
 
         val dexStream = javaClass.getResourceAsStream("/calc991/vm-bridge.dex")
@@ -83,7 +73,7 @@ class Calc991ResourcesTest {
         }
         assertTrue(
             missingClasses.isEmpty(),
-            "Bridge classes referenced by Calc991Helper.java missing from /calc991/vm-bridge.dex: $missingClasses"
+            "Bridge classes referenced by Calc991Helper.java missing from /calc991/vm-bridge.dex: $missingClasses",
         )
     }
 }

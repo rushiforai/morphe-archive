@@ -12,18 +12,20 @@ final class Privacy {
      * The policy's version. Raise it, and add what changed to {@link #CHANGES}, whenever its words
      * change: everyone who agreed to an older one is asked again before anything more is sent.
      */
-    static final int VERSION = 2;
-    static final String UPDATED = "7 December 2026";
+    static final int VERSION = 4;
+    static final String UPDATED = "11 December 2026";
 
     /**
      * One policy and one agreement for both: what agreeing turns on, and how to take it back. Shown
      * above the sections, with {@link #LEAVE}.
      */
     static final String INTRO = "One policy and one agreement for Community themes and bug reports. Agreeing "
-            + "turns on both; Stop using Community, in your Profile tab, takes the agreement back and turns off both.";
-    static final String LEAVE = "You can always leave: turn off bug reports and Community whenever you like, in "
-            + "your Profile tab. Nothing more is sent after that. Have an account? Delete it there too, with "
-            + "everything you shared.";
+            + "turns on both; Stop using Community, in Community's Profile, takes the agreement back and turns off both.";
+    /** {@link #LEAVE} without its first words, under a panel titled "You can always leave". */
+    static final String LEAVE_HOW = "Turn off bug reports and Community whenever you like, in Community's Profile. "
+            + "Nothing more is sent after that. Have an account? Delete it there too, with everything you shared.";
+    static final String LEAVE = "You can always leave: " + Character.toLowerCase(LEAVE_HOW.charAt(0))
+            + LEAVE_HOW.substring(1);
 
     static final String REPO = "https://github.com/southstar21dev/southstar21-patches-community";
     static final String ON_GITHUB = REPO + "/blob/main/PRIVACY.md";
@@ -67,7 +69,8 @@ final class Privacy {
             new Item("lock", "Nothing is sent until you agree",
                     "Before that, neither Community nor bug reports contact the server at all."),
             new Item("trash", "Delete everything at once",
-                    "Your account, the themes you shared, your ratings and your bug reports, from your Profile tab."),
+                    "Your account, the themes you shared, your ratings and your bug reports, in Community's Profile. "
+                            + "Without an account, delete your reports one by one in Report a bug."),
             new Item("code", "The server is open source",
                     "Its code is public, so you can check what it keeps.", REPO),
     };
@@ -78,12 +81,15 @@ final class Privacy {
                     new Item("hash", "Adding a theme", "The app sends a random id made for this install, never "
                             + "anything from your phone. The server keeps only a one-way hash of it, next to the "
                             + "theme, so each install counts once."),
+                    new Item("flag", "Reporting a theme", "The reason you pick and the random id made for this "
+                            + "install. The server keeps only a one-way hash of the id, so each install reports a "
+                            + "theme once."),
                     new Item("link", "Opening a shared link",
                             "The theme's open count goes up by one. Nothing about you is kept.")),
             new Section("With an account",
                     "You need one only to share and rate themes. You sign in with Google or GitHub.",
                     "Your name and profile picture from Google or GitHub are not copied.",
-                    new Item("mail", "Your Google or GitHub id and email", "To recognise you when you sign in "
+                    new Item("mail", "Your Google or GitHub id and email", "To recognize you when you sign in "
                             + "again. Never shown to anyone, never used to contact you unless you write first."),
                     new Item("at", "Your handle and avatar",
                             "Shown next to the themes you share. The avatar is one of the app's own."),
@@ -93,9 +99,15 @@ final class Privacy {
             new Section("Bug reports", null, null,
                     new Item("person", "No account needed", "Anyone who agrees to this policy can send one."),
                     new Item("send", "What a report sends", "What you write, the phone details and settings you "
-                            + "leave on, screenshots if you add them, the settings you changed in other patch sets "
-                            + "like Piko or HushGram if you say yes, and the random id made for this install, so "
-                            + "this phone can list your reports. The server keeps only a one-way hash of the id."),
+                            + "leave on, the list of your other southstar21 patches that are on if you leave it on, "
+                            + "which features of the patches stopped working since Instagram last started or the "
+                            + "time before, if you leave it on (each with the error's type, a short message with any "
+                            + "text left out, and where in the patches' code it happened), "
+                            + "screenshots if you add them, whether Piko or HushGram is installed (always, so the "
+                            + "issue says so), the settings you changed in them if you say yes, and the random id "
+                            + "made for this install, so this phone can list your reports. The server keeps only a "
+                            + "one-way hash of the id. Sent while signed in, a report is also tied to your account, "
+                            + "so it's listed and deleted with it."),
                     new Item("grid", "Screenshots", "Up to 4, 10 MB each. They're public on the issue, on GitHub. "
                             + "Screen recordings can only be added on GitHub itself, with your own GitHub account."),
                     new Item("eye", "What becomes public", "The issue on GitHub: everything the Review screen shows "
@@ -105,8 +117,15 @@ final class Privacy {
                     new Item("clock", "How long the server keeps it", "Until 30 days after the issue is closed, "
                             + "then it's deleted. Issues on GitHub stay, like any other."),
                     new Item("trash", "Deleting a report", "Delete it in the app: it leaves the server at once, "
-                            + "and its text on GitHub is replaced with \"Removed by the reporter\"."),
+                            + "and its text on GitHub is replaced with \"Removed by the reporter\". Screenshots already "
+                            + "on GitHub may stay there, at their links."),
                     new Item("lock", "Limits", "A few reports a day per install, to keep spam out.")),
+            new Section("Health messages", null, null,
+                    new Item("pulse", "What this phone sends", "As Instagram starts, and when you open Health, the "
+                            + "app asks the server for my notes on the patches, such as a known issue on a new "
+                            + "Instagram build. The request carries nothing about you, this phone or this install, "
+                            + "not even the Instagram version: the app picks the notes for its version itself. The "
+                            + "notes only say something; nothing in the app is switched on or off by them.")),
             new Section("Logs", null, null,
                     new Item("list", "Requests, kept 3 days",
                             "Time, path and status, to spot errors and abuse. No IP addresses."),
@@ -117,16 +136,16 @@ final class Privacy {
                     new Item("code", "Open source", "The server's code, the rules for who may read and change "
                             + "what, and this policy are all on GitHub, under the AGPL-3.0.", REPO)),
             new Section("Stopping", null, null,
-                    new Item("stop", "Stop using Community", "In your Profile tab, Danger zone. It turns off "
+                    new Item("stop", "Stop using Community", "In Community's Profile, Danger zone, or in Report a bug. It turns off "
                             + "Community and bug reports, signs you out on this phone and takes back your agreement: "
                             + "nothing more is sent until you agree again. Your account, if you have one, stays "
                             + "until you delete it, and themes you added stay.")),
             new Section("Deleting", null, null,
-                    new Item("trash", "Delete my account and themes", "In your Profile tab, Danger zone. Your "
+                    new Item("trash", "Delete my account and themes", "In Community's Profile, Danger zone. Your "
                             + "account, the themes you shared, your ratings and your bug reports all go at once, and "
                             + "leave the backups within 14 days. The issues of your reports on GitHub say \"Removed "
-                            + "by the reporter\" and are closed. A theme you added from someone else stays on your "
-                            + "phone: it's yours.")),
+                            + "by the reporter\" and are closed. Screenshots already on GitHub may stay there. A "
+                            + "theme you added from someone else stays on your phone: it's yours.")),
             new Section("Changes", null, null,
                     new Item("restart", "If this policy changes",
                             "The app shows what changed and asks you to agree again before it sends anything more.")),
@@ -143,6 +162,19 @@ final class Privacy {
             {
                     {"Bug reports", "What a report sends, what becomes public on GitHub, and how long the server keeps it."},
                     {"Your GitHub name", "Kept only if you sign in with GitHub and turn on Mention me."},
+            },
+            {
+                    {"Reporting a theme", "It sends the reason and this install's random id, kept as a one-way hash."},
+                    {"What a report sends", "Also your other patches that are on, whether Piko or HushGram is "
+                            + "installed, and your account if you're signed in."},
+                    {"Screenshots", "They may stay on GitHub after a report is deleted."},
+                    {"Where to stop or delete", "In Community's Profile, and Stop using in Report a bug too."},
+            },
+            {
+                    {"What a report sends", "Also which features of the patches stopped working, with the error's "
+                            + "type and where in the patches' code, if you leave it on. Never text from the screen."},
+                    {"Health messages", "The app asks the server for my notes on the patches as Instagram "
+                            + "starts and when you open Health. The request carries nothing about you or this phone."},
             },
     };
 

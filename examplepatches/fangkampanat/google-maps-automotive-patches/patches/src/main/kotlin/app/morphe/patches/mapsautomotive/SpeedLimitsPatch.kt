@@ -58,7 +58,7 @@ val speedLimitsPatch = bytecodePatch(
         forceSourceFlags(source)
         countRoads(source)
         countLocations(source)
-        markGuidance(source)
+        hookGuidanceFlag(source.type, "$SPEED_LIMITS_CLASS->guidance(Z)V")
         countSignUpdates(source)
         countFixedCameras()
         IncludedFeatures.features += "speed_limits"
@@ -133,7 +133,8 @@ private fun BytecodePatchContext.isSetType(type: String): Boolean {
     return false
 }
 
-private fun BytecodePatchContext.limitSource(): LimitSource {
+// The speed limit sign's class with its dump, and the type of the source it reads (its constructor's second parameter).
+private fun BytecodePatchContext.signAndSource(): Triple<ClassDef, Method, String> {
     val dumps = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEach { classDef ->
         if (isExtension(classDef.type)) return@classDefForEach
@@ -147,6 +148,13 @@ private fun BytecodePatchContext.limitSource(): LimitSource {
         ?: throw PatchException("Expected one constructor in the speed limit sign ${sign.type}, found ${signConstructors.size}")
     val type = signConstructor.parameterTypes.getOrNull(1)?.toString()
         ?: throw PatchException("The speed limit sign's constructor $signConstructor has no second parameter")
+    return Triple(sign, signDump, type)
+}
+
+internal fun BytecodePatchContext.speedLimitSourceType(): String = signAndSource().third
+
+private fun BytecodePatchContext.limitSource(): LimitSource {
+    val (sign, signDump, type) = signAndSource()
     val sourceClass = classDefByOrNull(type) ?: throw PatchException("Missing speed limit source $type")
     val constructors = sourceClass.methods.filter { it.name == "<init>" }
     val constructor = constructors.singleOrNull() ?: throw PatchException("Expected one constructor in $type, found ${constructors.size}")
@@ -279,20 +287,21 @@ private fun BytecodePatchContext.countLocations(source: LimitSource) {
     speedLogger.info("Speed limits: $site gives whether a location has road data to SpeedLimits.roadData")
 }
 
-// The source's third boolean (true while it reads the route in guidance). Every write outside its constructor (two in
-// 120003.E, in one method: false in free drive, true when guidance starts) first goes to SpeedLimits.guidance.
-private fun BytecodePatchContext.markGuidance(source: LimitSource) {
-    val sourceClass = classDefByOrNull(source.type) ?: throw PatchException("Missing ${source.type}")
+// The source's only boolean that changes (its two Google flags are final): true while it reads the route in guidance.
+// Every write outside its constructor (two in 120003.E, in one method: false in free drive, true when guidance starts)
+// first goes to [callback], a static method taking the boolean. Also used by Traffic delay and trip bar, in either order.
+internal fun BytecodePatchContext.hookGuidanceFlag(sourceType: String, callback: String) {
+    val sourceClass = classDefByOrNull(sourceType) ?: throw PatchException("Missing $sourceType")
     val flags = sourceClass.fields.filter {
-        it.type == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.name != source.freeDrive.name && it.name != source.everyCountry.name
+        it.type == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) && !AccessFlags.FINAL.isSet(it.accessFlags)
     }
-    val guidance = flags.singleOrNull() ?: throw PatchException("Expected one other boolean in ${source.type}, found ${flags.map { it.name }}")
-    val key = "${source.type}->${guidance.name}:Z"
+    val guidance = flags.singleOrNull() ?: throw PatchException("Expected one changing boolean in $sourceType, found ${flags.map { it.name }}")
+    val key = "$sourceType->${guidance.name}:Z"
     val writes = mutableListOf<Pair<Method, Int>>()
     classDefForEach { classDef ->
         if (isExtension(classDef.type)) return@classDefForEach
         classDef.methods.forEach { method ->
-            if (method.definingClass == source.type && method.name == "<init>") return@forEach
+            if (method.definingClass == sourceType && method.name == "<init>") return@forEach
             val code = method.implementation?.instructions?.toList() ?: return@forEach
             code.indices.filter { code[it].speedField()?.speedKey() == key }.forEach { index ->
                 if (code[index].opcode == Opcode.IPUT_BOOLEAN) writes += method to index
@@ -308,9 +317,9 @@ private fun BytecodePatchContext.markGuidance(source: LimitSource) {
     writes.map { it.second }.sortedDescending().forEach { index ->
         if (index in targets) throw PatchException("No straight-line point before the write of $key in $site at $index")
         val register = (code[index] as TwoRegisterInstruction).registerA
-        method.addInstructions(index, "invoke-static/range { v$register .. v$register }, $SPEED_LIMITS_CLASS->guidance(Z)V")
+        method.addInstructions(index, "invoke-static/range { v$register .. v$register }, $callback")
     }
-    speedLogger.info("Speed limits: $site gives the source's guidance flag ${guidance.name} to SpeedLimits.guidance")
+    speedLogger.info("Guidance flag: $site gives the speed limit source's ${guidance.name} to $callback")
 }
 
 // The sign's limit field: read last before "speedLimit: " in its dump and appended as an int after it. Its only writer

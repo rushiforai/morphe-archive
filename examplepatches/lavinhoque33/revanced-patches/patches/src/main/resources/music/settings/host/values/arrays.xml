@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04 -->
 <resources>
+    <string-array name="morphe_music_animated_artwork_priority_entries">
+        <item>@string/morphe_music_animated_artwork_priority_entry_spotify_canvas</item>
+        <item>@string/morphe_music_animated_artwork_priority_entry_apple_music</item>
+        <item>@string/morphe_music_animated_artwork_priority_entry_yandex_music</item>
+    </string-array>
+    <string-array name="morphe_music_animated_artwork_priority_entry_values">
+        <item>SPOTIFY_CANVAS</item>
+        <item>APPLE_MUSIC</item>
+        <item>YANDEX_MUSIC</item>
+    </string-array>
     <string-array name="morphe_settings_name_entries">
         <item>@string/morphe_app_refresh_rate_default</item>
         <item>@string/morphe_settings_name_entry_1</item>

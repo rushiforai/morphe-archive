@@ -50,7 +50,8 @@ public final class AmbientGlow extends View {
     private static final float OVERALL_ALPHA = 0.90f;   // stronger glow (was 0.62)
     private static final float INTRO_MS = 750f;        // pop-in: the glow blooms out from the video edge
     private static final float INTRO_DEPTH_FROM = 0.45f; // depth at the start of the pop-in (fraction of full)
-    private static final float DEPTH = 0.20f;           // glow depth = DEPTH * min(window width, height) (was 0.135)
+    private static final float DEPTH = 0.20f;           // default reach: glow depth = DEPTH * min(window width, height)
+    private static final float BLUR = 90f;              // default blur radius in px
 
     // concave fade: strong at the video edge, bends and drops quickly outwards
     private static final float[] OUT_P = {0f, 0.12f, 0.35f, 0.65f, 1f};
@@ -106,6 +107,9 @@ public final class AmbientGlow extends View {
                 ((FrameLayout) decor).addView(g, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 current = new WeakReference<>(g);
+            } else {
+                // back from Piko settings: pick up a changed reach / blur
+                g.applySettings();
             }
             g.start();
         } catch (Throwable t) {
@@ -152,6 +156,9 @@ public final class AmbientGlow extends View {
     private final Rect vis = new Rect(), lastVis = new Rect();
     private final int[] sloc = new int[2];
     private final float[] base = new float[8];
+    // reach and blur, set in Piko settings > Swipe Patches > Video viewer (see applySettings)
+    private float depth = DEPTH;
+    private float blur;
 
     private AmbientGlow(Activity a) {
         super(a);
@@ -162,16 +169,53 @@ public final class AmbientGlow extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
         setVisibility(INVISIBLE);
         fadePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        if (Build.VERSION.SDK_INT >= 31) {
-            try {
-                ColorMatrix cm = new ColorMatrix();
-                cm.setSaturation(1.3f);
-                RenderEffect sat = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm));
-                RenderEffect blur = RenderEffect.createBlurEffect(90f, 90f, Shader.TileMode.DECAL);
-                setRenderEffect(RenderEffect.createChainEffect(sat, blur));
-            } catch (Throwable t) {
-                log("blur unavailable: " + t);
+        applySettings();
+    }
+
+    /** Reach: how far the glow spreads, as a fraction of the window's short side. */
+    private static float reachDepth(String v) {
+        if ("short".equals(v)) return 0.12f;
+        if ("long".equals(v)) return 0.30f;
+        if ("xlong".equals(v)) return 0.40f;
+        return DEPTH;
+    }
+
+    /** Blur: radius of the blur that softens the glow, in px. */
+    private static float blurRadius(String v) {
+        if ("low".equals(v)) return 45f;
+        if ("high".equals(v)) return 150f;
+        return BLUR;
+    }
+
+    /**
+     * Reads reach and blur from Piko settings (defaults when they are not there) and applies them. Called when
+     * the glow is created, when the activity resumes (e.g. back from settings) and every time a viewer video
+     * shows up, so a change takes effect without restarting X.
+     */
+    private void applySettings() {
+        try {
+            depth = reachDepth(SwipeSettings.choice(SwipeSettings.AMBIENT_REACH, "medium"));
+            float b = blurRadius(SwipeSettings.choice(SwipeSettings.AMBIENT_BLUR, "medium"));
+            if (b != blur) {
+                blur = b;
+                applyBlur();
             }
+            invalidate();
+        } catch (Throwable t) {
+            log("settings failed: " + t);
+        }
+    }
+
+    private void applyBlur() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            ColorMatrix cm = new ColorMatrix();
+            cm.setSaturation(1.3f);
+            RenderEffect sat = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(cm));
+            RenderEffect soft = RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.DECAL);
+            setRenderEffect(RenderEffect.createChainEffect(sat, soft));
+        } catch (Throwable t) {
+            log("blur unavailable: " + t);
         }
     }
 
@@ -225,6 +269,7 @@ public final class AmbientGlow extends View {
         lastNs = 0;
         introStart = 0;
         intro = 0f;
+        applySettings();
         setVisibility(VISIBLE);
         log("on surface=" + s.getClass().getSimpleName() + " " + s.getWidth() + "x" + s.getHeight()
                 + " activity=" + getContext().getClass().getName());
@@ -306,17 +351,17 @@ public final class AmbientGlow extends View {
         vx = nx; vy = ny; vw = nw; vh = nh; va = na;
 
         // while zoomed the sampled frame would be the zoomed crop: keep the colours of the un-zoomed frame
-        if (ms - lastSample >= 250 && !(zoomed && have)) {
+        if (ms - lastSample >= 50 && !(zoomed && have)) {
             lastSample = ms;
             sample(s);
         }
 
-        // ~30 fps: move the shown colours towards the sampled ones (time constant 0.5 s)
+        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.08 s, in sync with the video)
         boolean changed = false;
         float dt = lastNs == 0 ? 1f : (ns - lastNs) / 1e9f;
-        if (have && dt >= 0.033f) {
+        if (have && dt >= 0.016f) {
             lastNs = ns;
-            float k = 1f - (float) Math.exp(-dt / 0.5f);
+            float k = 1f - (float) Math.exp(-dt / 0.08f);
             for (int i = 0; i < GW * GH; i++) {
                 int o = i * 3;
                 cur[o] += (target[o] - cur[o]) * k;
@@ -468,7 +513,7 @@ public final class AmbientGlow extends View {
         // the video already covers the whole window (e.g. a 9:16 video): nothing to show around it
         if (vx <= 0f && vy <= 0f && vx + vw >= w && vy + vh >= h) return;
 
-        float e = DEPTH * Math.min(w, h) * (INTRO_DEPTH_FROM + (1f - INTRO_DEPTH_FROM) * intro);
+        float e = depth * Math.min(w, h) * (INTRO_DEPTH_FROM + (1f - INTRO_DEPTH_FROM) * intro);
         float x0 = vx, y0 = vy, rw = vw, rh = vh;
         float[] xs = {x0 - e, x0, x0 + rw, x0 + rw + e};
         float[] ys = {y0 - e, y0, y0 + rh, y0 + rh + e};

@@ -15,11 +15,11 @@ val AccountDataConstructorFingerprint = Fingerprint(
         "Ljava/lang/Integer;",
         "Ljava/lang/String;",
         "Lcom/cloudflare/app/data/warpapi/Managed;",
-        "Lcom/cloudflare/app/data/warpapi/AccountRole;"
+        "Lcom/cloudflare/app/data/warpapi/AccountRole;",
     ),
     custom = { _, classDef ->
         classDef.type == "Lcom/cloudflare/app/data/warpapi/AccountData;"
-    }
+    },
 )
 
 val AnalyticsServiceDispatchFingerprint = Fingerprint(
@@ -27,25 +27,17 @@ val AnalyticsServiceDispatchFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf(
         "Lcom/cloudflare/app/domain/analytics/AnalyticsService;",
-        "Landroid/os/Bundle;"
+        "Landroid/os/Bundle;",
     ),
     custom = { _, classDef ->
         classDef.type == "Lcom/cloudflare/app/domain/analytics/AnalyticsService;"
-    }
+    },
 )
 
-val WarpCertificatePinnerCheckFingerprint = Fingerprint(
-    definingClass = "Lokhttp3/CertificatePinner;",
-    name = "check",
+val WarpCertificatePinnerCheckFingerprint = Fingerprint(definingClass = "Lokhttp3/CertificatePinner;", name = "check",
     parameters = listOf("Ljava/lang/String;", "Ljava/util/List;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
-val WarpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(
-    definingClass = "Lokhttp3/CertificatePinner;",
-    name = "check\$okhttp",
-    parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+val WarpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(definingClass = "Lokhttp3/CertificatePinner;",
+    name = "check\$okhttp", parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))

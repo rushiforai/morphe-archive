@@ -75,7 +75,7 @@ private fun permissionSupport(originalPackage: String): app.morphe.patcher.patch
                 }
             }
             rewritten += replaceStrings(dexNames.map { (old, new) -> string(old) to new })
-            println("[ClonePermissions] ${names.size} declared permissions; $rewritten permission and provider references updated for $originalPackage.morphe")
+            patchLogger.info("[ClonePermissions] ${names.size} declared permissions; $rewritten permission and provider references updated for $originalPackage.morphe")
         }
     }
 }

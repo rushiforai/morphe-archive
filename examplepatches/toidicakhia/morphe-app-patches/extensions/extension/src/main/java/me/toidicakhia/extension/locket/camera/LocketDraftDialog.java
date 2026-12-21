@@ -53,7 +53,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
@@ -63,7 +62,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -104,6 +102,10 @@ public final class LocketDraftDialog extends Dialog {
         t.setDaemon(true);
         return t;
     });
+
+    private static final class AppMainHandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
 
     private static WeakReference<LocketDraftDialog> activeDialogRef = new WeakReference<>(null);
 
@@ -267,8 +269,7 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private void configureWindow() {
-        LocketBottomSheetChrome.configureWindow(
-                getWindow(), backdropView, sheetContainer, dp(32), dp(20), false);
+        LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, sheetContainer, dp(32), dp(20), false);
         LocketBottomSheetChrome.applyTabletMaxWidth(sheetContainer);
     }
 
@@ -280,8 +281,8 @@ public final class LocketDraftDialog extends Dialog {
         FrameLayout backdrop = new FrameLayout(getContext());
         backdrop.setBackgroundColor(COLOR_SCRIM);
         backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setOnClickListener(v -> animateAndDismiss());
         this.backdropView = backdrop;
 
@@ -290,11 +291,8 @@ public final class LocketDraftDialog extends Dialog {
         sheet.setClickable(true);
         sheet.setBackground(buildSheetBackground());
         sheet.setPaddingRelative(0, dp(10), 0, dp(20));
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-        );
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         sheetLp.topMargin = dp(32);
         sheet.setLayoutParams(sheetLp);
         this.sheetContainer = sheet;
@@ -316,8 +314,8 @@ public final class LocketDraftDialog extends Dialog {
         header.addView(title);
 
         countPillView = buildGoldPill("0 / " + LocketDraftStore.MAX_DRAFTS, 11.5f);
-        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams pillLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillLp.setMarginStart(dp(10));
         countPillView.setLayoutParams(pillLp);
         header.addView(countPillView);
@@ -339,21 +337,16 @@ public final class LocketDraftDialog extends Dialog {
                     int available = MeasureSpec.getSize(heightMeasureSpec);
                     if (available > 0) {
                         int headerAllowance = dp(84);
-                        int remaining = available > headerAllowance
-                                ? available - headerAllowance
-                                : available;
+                        int remaining = available > headerAllowance ? available - headerAllowance : available;
                         cappedHeight = Math.min(maxScrollHeight, Math.max(1, remaining));
                     }
                 }
-                super.onMeasure(
-                        widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(cappedHeight, MeasureSpec.AT_MOST)
-                );
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cappedHeight, MeasureSpec.AT_MOST));
             }
         };
         scroll.setVerticalScrollBarEnabled(false);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         listContainer = new LinearLayout(getContext());
         listContainer.setOrientation(LinearLayout.VERTICAL);
@@ -370,18 +363,16 @@ public final class LocketDraftDialog extends Dialog {
     }
 
     private LinearLayout buildCard() {
-        return LocketBottomSheetChrome.buildCard(
-                getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
+        return LocketBottomSheetChrome.buildCard(getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
     }
 
     private View buildGrabber() {
-        return LocketBottomSheetChrome.buildGrabber(
-                getContext(), density, COLOR_WHITE_20, sheetContainer, this::dismiss);
+        return LocketBottomSheetChrome.buildGrabber(getContext(), density, COLOR_WHITE_20,
+                sheetContainer, this::dismiss);
     }
 
     private View buildCloseButton() {
-        return LocketBottomSheetChrome.buildCloseButton(
-                getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
+        return LocketBottomSheetChrome.buildCloseButton(getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
                 "Close saved drafts", this::animateAndDismiss);
     }
 
@@ -471,14 +462,12 @@ public final class LocketDraftDialog extends Dialog {
         clearAllBtn.setGravity(Gravity.CENTER);
         clearAllBtn.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
         int clearRadius = dp(14);
-        GradientDrawable clearBg = LocketUiKit.roundedRect(
-                COLOR_DANGER_TINT, clearRadius, dp(1), COLOR_DANGER_STROKE);
-        clearAllBtn.setBackground(
-                LocketUiKit.rippleBackground(clearBg, clearRadius, LocketUiKit.COLOR_RIPPLE));
+        GradientDrawable clearBg = LocketUiKit.roundedRect(COLOR_DANGER_TINT, clearRadius, dp(1), COLOR_DANGER_STROKE);
+        clearAllBtn.setBackground(LocketUiKit.rippleBackground(clearBg, clearRadius, LocketUiKit.COLOR_RIPPLE));
         clearAllBtn.setClickable(true);
         LocketUiKit.setButtonRole(clearAllBtn);
-        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams clearLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clearLp.topMargin = dp(4);
         clearAllBtn.setLayoutParams(clearLp);
         final int draftCount = count;
@@ -545,8 +534,8 @@ public final class LocketDraftDialog extends Dialog {
         LinearLayout card = buildCard();
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPaddingRelative(dp(12), dp(12), dp(12), dp(12));
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams cardLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.bottomMargin = dp(10);
         card.setLayoutParams(cardLp);
 
@@ -573,18 +562,15 @@ public final class LocketDraftDialog extends Dialog {
         thumbBox.setClipToOutline(true);
 
         ImageView placeholder = buildTintedFrameworkIcon(
-                draft.isVideo()
-                        ? android.R.drawable.ic_menu_slideshow
-                        : android.R.drawable.ic_menu_gallery,
-                COLOR_WHITE_50
-        );
+                draft.isVideo() ? android.R.drawable.ic_menu_slideshow : android.R.drawable.ic_menu_gallery,
+                COLOR_WHITE_50);
         if (placeholder != null) {
             thumbBox.addView(placeholder, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         }
 
         final ImageView thumbImage = new ImageView(getContext());
-        thumbImage.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        thumbImage.setLayoutParams(
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         thumbImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumbImage.setContentDescription(draft.isVideo() ? "Video draft thumbnail" : "Photo draft thumbnail");
         thumbImage.setTag(draft.id);
@@ -595,8 +581,7 @@ public final class LocketDraftDialog extends Dialog {
 
         LinearLayout infoCol = new LinearLayout(getContext());
         infoCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         infoLp.setMarginStart(dp(12));
         infoCol.setLayoutParams(infoLp);
 
@@ -624,8 +609,8 @@ public final class LocketDraftDialog extends Dialog {
         metaText.setSingleLine(true);
         metaText.setEllipsize(TextUtils.TruncateAt.END);
         metaText.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams metaLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         metaLp.setMarginStart(dp(6));
         metaText.setLayoutParams(metaLp);
         badgeRow.addView(metaText);
@@ -640,8 +625,8 @@ public final class LocketDraftDialog extends Dialog {
         captionView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         captionView.setMaxLines(2);
         captionView.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams capLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams capLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         capLp.topMargin = dp(5);
         captionView.setLayoutParams(capLp);
         infoCol.addView(captionView);
@@ -653,32 +638,29 @@ public final class LocketDraftDialog extends Dialog {
         LinearLayout actionsRow = new LinearLayout(getContext());
         actionsRow.setOrientation(LinearLayout.HORIZONTAL);
         actionsRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams actionsLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionsLp.topMargin = dp(10);
         actionsRow.setLayoutParams(actionsLp);
 
         TextView openBtn = buildCardActionButton("Open", ActionStyle.PRIMARY);
         openBtn.setContentDescription("Open draft in composer");
         openBtn.setOnClickListener(v -> openDraft(draft));
-        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
         openLp.setMarginEnd(dp(8));
         actionsRow.addView(openBtn, openLp);
 
         TextView editNoteBtn = buildCardActionButton("Edit note", ActionStyle.SECONDARY);
         editNoteBtn.setContentDescription("Edit draft note");
         editNoteBtn.setOnClickListener(v -> promptEditNote(draft));
-        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         editLp.setMarginEnd(dp(8));
         actionsRow.addView(editNoteBtn, editLp);
 
         TextView deleteBtn = buildCardActionButton("Delete", ActionStyle.DANGER);
         deleteBtn.setContentDescription("Delete draft");
         deleteBtn.setOnClickListener(v -> confirmDeleteDraft(draft));
-        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
+        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
         actionsRow.addView(deleteBtn, delLp);
 
         card.addView(actionsRow);
@@ -704,9 +686,7 @@ public final class LocketDraftDialog extends Dialog {
         if (style == ActionStyle.PRIMARY) {
             btn.setTextColor(COLOR_ON_GOLD);
             bg = new GradientDrawable(
-                    GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{COLOR_GOLD_LIGHT, COLOR_GOLD}
-            );
+                    GradientDrawable.Orientation.LEFT_RIGHT, new int[] {COLOR_GOLD_LIGHT, COLOR_GOLD});
         } else if (style == ActionStyle.DANGER) {
             btn.setTextColor(COLOR_DANGER);
             bg = new GradientDrawable();
@@ -746,11 +726,9 @@ public final class LocketDraftDialog extends Dialog {
 
     private void openDraft(final LocketDraftStore.DraftRecord draft) {
         if (!LocketSettings.MOMENT_DRAFTS.isActive()) {
-            Toast.makeText(
-                    hostActivity.getApplicationContext(),
-                    "Moment drafts is disabled or paused",
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(hostActivity.getApplicationContext(),
+                            "Moment drafts is disabled or paused", Toast.LENGTH_SHORT)
+                    .show();
             return;
         }
         LocketDraftController.loadDraftIntoComposer(hostActivity, draft, null);
@@ -790,16 +768,13 @@ public final class LocketDraftDialog extends Dialog {
         input.setContentDescription("Draft note");
         input.setMinimumHeight(dp(LocketUiKit.TOUCH_TARGET_DP));
         input.setPaddingRelative(dp(14), dp(12), dp(14), dp(12));
-        input.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_CARD_ELEVATED, dp(12), dp(1), COLOR_WHITE_20));
-        input.setFilters(new InputFilter[]{
-                new InputFilter.LengthFilter(LocketDraftStore.MAX_CAPTION_LENGTH)
-        });
+        input.setBackground(LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD_ELEVATED, dp(12), dp(1), COLOR_WHITE_20));
+        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(LocketDraftStore.MAX_CAPTION_LENGTH)});
         String existing = draft.caption != null ? draft.caption : "";
         input.setText(existing);
         input.setSelection(existing.length());
-        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams inputLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         inputLp.topMargin = dp(14);
         body.addView(input, inputLp);
 
@@ -807,51 +782,46 @@ public final class LocketDraftDialog extends Dialog {
         LinearLayout actions = new LinearLayout(hostActivity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams actLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actLp.topMargin = dp(18);
         actions.setLayoutParams(actLp);
 
-        TextView cancelBtn = LocketUiKit.buildModalButton(
-                hostActivity, "Cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+        TextView cancelBtn =
+                LocketUiKit.buildModalButton(hostActivity, "Cancel", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
                     if (dlgRef[0] != null) {
                         dlgRef[0].dismiss();
                     }
                 });
-        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams cancelLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cancelLp.setMarginEnd(dp(LocketUiKit.BUTTON_GAP_DP));
         actions.addView(cancelBtn, cancelLp);
 
-        TextView saveBtn = LocketUiKit.buildModalButton(
-                hostActivity, "Save", LocketUiKit.BUTTON_PRIMARY, () -> {
-                    final String updated = input.getText() != null
-                            ? input.getText().toString()
-                            : "";
-                    if (dlgRef[0] != null) {
-                        dlgRef[0].dismiss();
+        TextView saveBtn = LocketUiKit.buildModalButton(hostActivity, "Save", LocketUiKit.BUTTON_PRIMARY, () -> {
+            final String updated = input.getText() != null ? input.getText().toString() : "";
+            if (dlgRef[0] != null) {
+                dlgRef[0].dismiss();
+            }
+            LocketDraftStore.executeIo(() -> {
+                final boolean ok = LocketDraftStore.updateCaption(draft.id, updated);
+                AppMainHandlerHolder.INSTANCE.post(() -> {
+                    if (!ok) {
+                        if (LocketUiKit.isActivityAlive(hostActivity)) {
+                            Toast.makeText(hostActivity.getApplicationContext(),
+                                            "Could not update note", Toast.LENGTH_SHORT)
+                                    .show();
+                        }
+                        return;
                     }
-                    LocketDraftStore.executeIo(() -> {
-                        final boolean ok = LocketDraftStore.updateCaption(draft.id, updated);
-                        mainHandler.post(() -> {
-                            if (!LocketUiKit.isActivityAlive(hostActivity)) {
-                                return;
-                            }
-                            if (!ok) {
-                                Toast.makeText(
-                                        hostActivity.getApplicationContext(),
-                                        "Could not update note",
-                                        Toast.LENGTH_SHORT
-                                ).show();
-                                return;
-                            }
-                            notifyChanged();
-                            if (!dismissed && isShowing()) {
-                                refreshListAsync();
-                            }
-                        });
-                    });
+                    LocketDraftOverlay.refresh();
+                    notifyChanged();
+                    if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
+                        refreshListAsync();
+                    }
                 });
+            });
+        });
         actions.addView(saveBtn);
         body.addView(actions);
 
@@ -869,35 +839,30 @@ public final class LocketDraftDialog extends Dialog {
             return;
         }
         String label = draft.isVideo() ? "video draft" : "photo draft";
-        String captionSnippet = draft.caption != null && !draft.caption.trim().isEmpty()
-                ? " (\"" + draft.caption.trim() + "\")"
-                : "";
-        LocketUiKit.showConfirmDialog(
-                hostActivity,
-                "Delete draft?",
-                "This permanently deletes this " + label + captionSnippet + " and its local media file.",
-                "Delete",
-                true,
-                () -> deleteDraftAsync(draft)
-        );
+        String captionSnippet =
+                draft.caption != null && !draft.caption.trim().isEmpty() ? " (\"" + draft.caption.trim() + "\")" : "";
+        LocketUiKit.showConfirmDialog(hostActivity, "Delete draft?",
+                "This permanently deletes this " + label + captionSnippet + " and its local media file.", "Delete",
+                true, () -> deleteDraftAsync(draft));
     }
 
     private void deleteDraftAsync(final LocketDraftStore.DraftRecord draft) {
-        LocketDraftStore.deleteDraftAsync(draft.id, () -> mainHandler.post(() -> {
-            LocketDraftOverlay.refresh();
-            notifyChanged();
-            if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
-                refreshListAsync();
-            }
-        }));
+        LocketDraftStore.deleteDraftAsync(
+                draft.id,
+                () -> AppMainHandlerHolder.INSTANCE.post(() -> {
+                    LocketDraftOverlay.refresh();
+                    notifyChanged();
+                    if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
+                        refreshListAsync();
+                    }
+                }));
     }
 
     private void confirmClearAll(int count) {
         if (!LocketUiKit.isActivityAlive(hostActivity)) {
             return;
         }
-        String message = "This permanently deletes all " + count
-                + (count == 1 ? " saved draft" : " saved drafts")
+        String message = "This permanently deletes all " + count + (count == 1 ? " saved draft" : " saved drafts")
                 + " and their local media files.";
         LocketUiKit.showConfirmDialog(
                 hostActivity,
@@ -905,21 +870,17 @@ public final class LocketDraftDialog extends Dialog {
                 message,
                 "Clear all",
                 true,
-                () -> LocketDraftStore.clearAllAsync(() -> mainHandler.post(() -> {
+                () -> LocketDraftStore.clearAllAsync(() -> AppMainHandlerHolder.INSTANCE.post(() -> {
                     LocketDraftOverlay.refresh();
                     notifyChanged();
                     if (LocketUiKit.isActivityAlive(hostActivity)) {
-                        Toast.makeText(
-                                hostActivity.getApplicationContext(),
-                                "Cleared all drafts",
-                                Toast.LENGTH_SHORT
-                        ).show();
+                        Toast.makeText(hostActivity.getApplicationContext(), "Cleared all drafts", Toast.LENGTH_SHORT)
+                                .show();
                     }
                     if (!dismissed && LocketUiKit.isActivityAlive(hostActivity) && isShowing()) {
                         refreshListAsync();
                     }
-                }))
-        );
+                })));
     }
 
     private void notifyChanged() {
@@ -933,12 +894,8 @@ public final class LocketDraftDialog extends Dialog {
         }
     }
 
-    private void loadThumbnailAsync(
-            final LocketDraftStore.DraftRecord draft,
-            final ImageView targetView,
-            final View placeholderView,
-            final int targetPx
-    ) {
+    private void loadThumbnailAsync(final LocketDraftStore.DraftRecord draft, final ImageView targetView,
+            final View placeholderView, final int targetPx) {
         final File imageFile = LocketDraftStore.getImageFile(draft);
         final File videoFile = draft.isVideo() ? LocketDraftStore.getVideoFile(draft) : null;
         if (imageFile == null && videoFile == null) {
@@ -1013,10 +970,7 @@ public final class LocketDraftDialog extends Dialog {
         int orientation;
         try {
             ExifInterface exif = new ExifInterface(file.getAbsolutePath());
-            orientation = exif.getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL
-            );
+            orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
         } catch (Throwable ignored) {
             return source;
         }
@@ -1050,8 +1004,7 @@ public final class LocketDraftDialog extends Dialog {
                 return source;
         }
         try {
-            Bitmap transformed = Bitmap.createBitmap(
-                    source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+            Bitmap transformed = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
             if (transformed != source) {
                 source.recycle();
             }

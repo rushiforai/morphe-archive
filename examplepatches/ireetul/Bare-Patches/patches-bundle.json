@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T13:14:00",
-  "description": "## [1.1.0-dev.13](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.12...v1.1.0-dev.13) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** resolve HomeButton coordinator field across hierarchy in leftTabCountFixPatch: resolve HomeButton coordinator field across hierarchy in leftTabCountFixPatch ([8699a91](https://github.com/ireetul/Bare-Patches/commit/8699a9177e4a4bcc9476dad28fc802e7052b54d3))",
-  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.13/patches-1.1.0-dev.13.mpp",
+  "created_at": "2026-12-20T06:07:43",
+  "description": "## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **bare-toolbar:** hide resting site favicon and fix address bar text centering ([4700506](https://github.com/ireetul/Bare-Patches/commit/47005060d94b544244a079e8bc14db4cc213ce20))",
+  "download_url": "https://github.com/ireetul/Bare-Patches/releases/download/v1.1.0-dev.26/patches-1.1.0-dev.26.mpp",
   "signature_download_url": "",
-  "version": "1.1.0-dev.13"
+  "version": "1.1.0-dev.26"
 }

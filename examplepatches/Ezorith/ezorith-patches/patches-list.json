@@ -1,0 +1,87 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Always show today's image",
+      "description": "Makes the live wallpaper show Bing's image of the day, instead of cycling back through the past week's images.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Microsoft Bing",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#008373",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Center wallpaper",
+      "description": "Centers the live wallpaper horizontally instead of aligning it to the left edge.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Microsoft Bing",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#008373",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove wallpaper watermark",
+      "description": "Removes the Bing logo from the bottom-right corner of the daily live wallpaper.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Microsoft Bing",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#008373",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.youtube.utils.compatibility.Constants.YOUTUBE_PACKAGE_NAME
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -22,9 +23,15 @@ import app.morphe.patches.youtube.utils.playservice.is_21_35_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_46_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.util.addFreeRegisters
+import app.morphe.util.findFreeRegister
+import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.insertLiteralOverride
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/youtube/patches/DisableRenderNextPatch;"
 
@@ -96,16 +103,45 @@ val disableRenderNextPatch = bytecodePatch(
         val configRenderNextField = getRenderNextConfigFieldFingerprint(enablementCheckMethod)
             .instructionMatches.first().fieldReference
 
-        // Every read of the config field decides if an element is RenderNext.
+        // Preserve the server's choice for CSS elements on the config path too (Morphe 8d12c51a6).
+        val configType = configRenderNextField.definingClass
+        val check = "$EXTENSION_CLASS->isRenderNextConfigEnabled(ZLjava/lang/Object;)Z"
         getRenderNextConfigFieldReadFingerprint(configRenderNextField).matchAll().forEach {
             it.method.apply {
-                val index = it.instructionMatches.first().index
-                val register = getInstruction<TwoRegisterInstruction>(index).registerA
-
-                addInstruction(
-                    index + 1,
-                    "const/4 v$register, 0x0"
+                val read = it.instructionMatches.first().index
+                val flag = getInstruction<TwoRegisterInstruction>(read).registerA
+                val config = indexOfFirstInstructionReversedOrThrow(read) {
+                    opcode == Opcode.IGET_OBJECT && getReference<FieldReference>()?.type == configType
+                }
+                val element = getInstruction<TwoRegisterInstruction>(config).registerB
+                // The compiler may reuse the element register for the config or the flag.
+                val written = implementation!!.instructions.subList(config, read + 1)
+                    .filter { instruction -> instruction.opcode.setsRegister() }
+                    .map { instruction -> (instruction as OneRegisterInstruction).registerA }
+                var target = this
+                var offset = 0
+                val kept = if (element !in written) element else try {
+                    findFreeRegister(config, written)
+                } catch (noRegister: IllegalArgumentException) {
+                    // On 20.05 all registers are live. Keep the original parameter slots intact.
+                    val extra = implementation!!.registerCount
+                    if (extra >= 16) throw noRegister
+                    val (expanded, prefix) = addFreeRegisters(1)
+                    target = expanded
+                    offset = prefix
+                    extra
+                }
+                require(kept < 16) { "RenderNext element register must fit invoke-static" }
+                target.addInstructions(
+                    read + offset + 1,
+                    """
+                        invoke-static { v$flag, v$kept }, $check
+                        move-result v$flag
+                    """
                 )
+                if (kept != element) {
+                    target.addInstruction(config + offset, "move-object/from16 v$kept, v$element")
+                }
             }
         }
 

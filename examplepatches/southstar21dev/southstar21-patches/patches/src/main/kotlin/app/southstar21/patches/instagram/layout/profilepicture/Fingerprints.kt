@@ -1,50 +1,45 @@
 package app.southstar21.patches.instagram.layout.profilepicture
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/instagram/profilepicture/ViewProfilePicturePatch;"
 
-private const val USER_CLASS = "Lcom/instagram/user/model/User;"
-
 /**
- * The profile page gets the user's full profile from the network here. Unlike the copies
+ * The profile page gets the user's full profile from the network here. Unlike the users
  * shown in feeds and lists, this one includes the full size profile picture.
  */
 internal object OnUserUpdatedFromNetworkFingerprint : Fingerprint(
     definingClass = "Lcom/instagram/profile/fragment/UserDetailFragment;",
     returnType = "V",
-    parameters = listOf(USER_CLASS, "J", "Z", "Z", "Z"),
+    parameters = listOf("L", "J", "Z", "Z", "Z"),
     strings = listOf("UserDetailFragment.onUserUpdatedFromNetworkCallback"),
 )
 
-/** User's full size profile picture (url, width, height), from "hd_profile_pic_url_info". */
-internal object UserHdProfilePicFingerprint : Fingerprint(
-    definingClass = USER_CLASS,
-    returnType = "Lcom/instagram/api/schemas/ProfilePicUrlInfo;",
-    parameters = listOf(),
-    filters = listOf(
-        string("hd_profile_pic_url_info", StringComparisonType.EQUALS),
-    ),
-)
+/**
+ * Instagram's class for a user, from the callback above: 459 obfuscated its name (it was
+ * com.instagram.user.model.User).
+ */
+internal fun userClass(): String = OnUserUpdatedFromNetworkFingerprint.originalMethod.parameterTypes.first().toString()
 
-/** User's regular profile picture (150px), from "profile_pic_url". */
-internal object UserProfilePicFingerprint : Fingerprint(
-    definingClass = USER_CLASS,
-    returnType = "Lcom/instagram/common/typedurl/ImageUrl;",
-    parameters = listOf(),
-    filters = listOf(
-        string("profile_pic_url", StringComparisonType.EQUALS),
-    ),
+/**
+ * User's getter for any of its fields, by the hash code of the field's name. Since 459 the user
+ * has no getter of its own per field: "profile_pic_url" gives the picture's url, and
+ * "hd_profile_pic_url_info" the full size picture (url, width, height).
+ */
+internal object UserFieldGetterFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("I"),
+    custom = { _, classDef -> classDef.type == userClass() },
 )
 
 /** The profile page's user, read live from Instagram's user store. */
 internal object TabControllerUserFingerprint : Fingerprint(
     definingClass = "Lcom/instagram/profile/fragment/UserDetailTabController;",
-    returnType = USER_CLASS,
     parameters = listOf(),
+    custom = { method, _ -> method.returnType == userClass() },
 )
 
 /** Called once a profile page's view exists, so the patch can track the page. */
@@ -54,4 +49,3 @@ internal object UserDetailFragmentOnViewCreatedFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
 )
-

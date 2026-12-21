@@ -1,0 +1,38 @@
+{
+  "version": "1.4.0-ai.18",
+  "versionCode": 44,
+  "abi": "arm64-v8a",
+  "sha256": "3bf70a946c02421bfb663bd28c63d17c622577927a7db79efc2297cfd764e980",
+  "bytes": 31297144,
+  "changedEntries": [
+    "classes.dex",
+    "classes2.dex",
+    "classes3.dex"
+  ],
+  "verifiedClasses": 27286,
+  "testEngineExcluded": true,
+  "signature": "v2/v3 and zipalign verified separately; existing HaoDH certificate",
+  "runtime": "Ported AI17 features to official1.4.0 ARM64; no connected phone for runtime validation. All original libraries/resources retained; verified compatibility decoder added alongside libscript.so. No extension or API key changes.",
+  "knownLimitations": [
+    "Other books/devices and provider failures need broader runtime coverage",
+    "Full paraphrase may still use approximate position mapping",
+    "Daily API limits remain local best-effort, not billing caps"
+  ],
+  "originalSha256": "adecfec4c6eab003f3ac4a17b53ce58929a550a5f6bcf3311587165cccfc0ec3",
+  "addedEntries": [
+    "lib/arm64-v8a/libvbcrypto_compat.so"
+  ],
+  "hostTests": "All AI18 host groups passed; renamed reader fields/methods, TextTranslateContent constructor, restored translated getter, startup/title/emit anchor registers, TTS provider field, crypto and D8 merge cases passed",
+  "nativeReferences": 12975,
+  "reflectionContracts": 36,
+  "morphe": {
+    "replacedMethods": 27,
+    "addedNativeDeclarations": 2,
+    "stockClasses": 27230,
+    "stockMethods": 123070,
+    "helperClasses": 56,
+    "roundtrip": "passed; all original resources/libraries preserved",
+    "guardNegativeTests": "wrong package/version/code and tampered native method rejected"
+  },
+  "deviceTested": false
+}

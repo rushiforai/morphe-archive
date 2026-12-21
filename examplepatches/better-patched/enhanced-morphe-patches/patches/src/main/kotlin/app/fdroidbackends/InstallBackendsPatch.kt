@@ -168,10 +168,16 @@ private val installBackendsResourcePatch = resourcePatch(
                 return false
             }
 
-            // Shizuku & Dhizuku permissions
+            // Shizuku, Shevery & Dhizuku permissions
             if (!hasNode("uses-permission", "name", "moe.shizuku.manager.permission.API_V23")) {
                 manifestRoot.insertBefore(
                     element("uses-permission", mapOf("android:name" to "moe.shizuku.manager.permission.API_V23")),
+                    application,
+                )
+            }
+            if (!hasNode("uses-permission", "name", "com.hamondev.shevery.permission.PRIVILEGED_API")) {
+                manifestRoot.insertBefore(
+                    element("uses-permission", mapOf("android:name" to "com.hamondev.shevery.permission.PRIVILEGED_API")),
                     application,
                 )
             }
@@ -182,51 +188,70 @@ private val installBackendsResourcePatch = resourcePatch(
                 )
             }
 
-            // Package visibility queries for Legacy installer picker, Shizuku, and Dhizuku on Android 11+
+            // Package visibility queries for Legacy installer picker, Shizuku, Shevery, and Dhizuku on Android 11+
+            val existingQueries = document.getElementsByTagName("queries")
+            val queriesEl: Element = if (existingQueries.length > 0) {
+                existingQueries.item(0) as Element
+            } else {
+                document.createElement("queries").also { manifestRoot.insertBefore(it, application) }
+            }
             if (!hasNode("package", "name", "com.rosan.dhizuku")) {
-                val queries = document.createElement("queries").apply {
-                    appendChild(
-                        document.createElement("intent").apply {
-                            appendChild(element("action", mapOf("android:name" to "android.intent.action.INSTALL_PACKAGE")))
-                            appendChild(element("data", mapOf("android:mimeType" to "application/vnd.android.package-archive")))
-                        },
-                    )
-                    appendChild(
-                        document.createElement("intent").apply {
-                            appendChild(element("action", mapOf("android:name" to "android.intent.action.VIEW")))
-                            appendChild(element("data", mapOf("android:mimeType" to "application/vnd.android.package-archive")))
-                        },
-                    )
-                    appendChild(
-                        element("package", mapOf("android:name" to "moe.shizuku.privileged.api")),
-                    )
-                    appendChild(
-                        element("package", mapOf("android:name" to "com.rosan.dhizuku")),
-                    )
-                    appendChild(
-                        element("provider", mapOf("android:authorities" to "com.rosan.dhizuku.server.provider")),
-                    )
-                    appendChild(
-                        document.createElement("intent").apply {
-                            appendChild(element("action", mapOf("android:name" to "com.rosan.dhizuku.server.provider")))
-                        },
-                    )
-                    appendChild(
-                        document.createElement("intent").apply {
-                            appendChild(element("action", mapOf("android:name" to "com.rosan.dhizuku.action.request.permission")))
-                        },
-                    )
-                }
-                manifestRoot.insertBefore(queries, application)
+                queriesEl.appendChild(
+                    document.createElement("intent").apply {
+                        appendChild(element("action", mapOf("android:name" to "android.intent.action.INSTALL_PACKAGE")))
+                        appendChild(element("data", mapOf("android:mimeType" to "application/vnd.android.package-archive")))
+                    },
+                )
+                queriesEl.appendChild(
+                    document.createElement("intent").apply {
+                        appendChild(element("action", mapOf("android:name" to "android.intent.action.VIEW")))
+                        appendChild(element("data", mapOf("android:mimeType" to "application/vnd.android.package-archive")))
+                    },
+                )
+                queriesEl.appendChild(
+                    element("package", mapOf("android:name" to "moe.shizuku.privileged.api")),
+                )
+                queriesEl.appendChild(
+                    element("package", mapOf("android:name" to "com.rosan.dhizuku")),
+                )
+                queriesEl.appendChild(
+                    element("provider", mapOf("android:authorities" to "com.rosan.dhizuku.server.provider")),
+                )
+                queriesEl.appendChild(
+                    document.createElement("intent").apply {
+                        appendChild(element("action", mapOf("android:name" to "com.rosan.dhizuku.server.provider")))
+                    },
+                )
+                queriesEl.appendChild(
+                    document.createElement("intent").apply {
+                        appendChild(element("action", mapOf("android:name" to "com.rosan.dhizuku.action.request.permission")))
+                    },
+                )
+            }
+            if (!hasNode("package", "name", "com.hamondev.shevery")) {
+                queriesEl.appendChild(
+                    element("package", mapOf("android:name" to "com.hamondev.shevery")),
+                )
             }
 
-            // Shizuku V3 support metadata
+            // Shizuku V3 & Shevery native API support metadata
             if (!hasNode("meta-data", "name", "moe.shizuku.client.V3_SUPPORT")) {
                 application.appendChild(
                     element(
                         "meta-data",
                         mapOf(
                             "android:name" to "moe.shizuku.client.V3_SUPPORT",
+                            "android:value" to "true",
+                        ),
+                    ),
+                )
+            }
+            if (!hasNode("meta-data", "name", "com.hamondev.shevery.client.PRIVILEGED_API_SUPPORT")) {
+                application.appendChild(
+                    element(
+                        "meta-data",
+                        mapOf(
+                            "android:name" to "com.hamondev.shevery.client.PRIVILEGED_API_SUPPORT",
                             "android:value" to "true",
                         ),
                     ),
@@ -264,13 +289,29 @@ private val installBackendsResourcePatch = resourcePatch(
                     ),
                 )
             }
+
+            // Native Shevery API provider
+            if (!hasNode("provider", "name", "com.hamondev.shevery.api.SheveryProvider")) {
+                application.appendChild(
+                    element(
+                        "provider",
+                        mapOf(
+                            "android:name" to "com.hamondev.shevery.api.SheveryProvider",
+                            "android:authorities" to "org.fdroid.fdroid.shevery",
+                            "android:multiprocess" to "false",
+                            "android:enabled" to "true",
+                            "android:exported" to "true",
+                        ),
+                    ),
+                )
+            }
         }
     }
 }
 
 val installBackendsPatch = bytecodePatch(
     name = "Selectable install backends & Material 3 UI",
-    description = "Adds Session, Legacy (with manual installer picker), Shizuku/Sui, Dhizuku (Device Owner), and Root install backends with a Material 3 settings screen, auto-install on updates, and Dark (AMOLED) theme.",
+    description = "Adds Session, Legacy (with manual installer picker), Shevery API / Shizuku / Sui (prefers Shevery by default with manual Shizuku API switch), Dhizuku (Device Owner), and Root install backends with a Material 3 settings screen, auto-install on updates, and Dark (AMOLED) theme.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_FDROID_2)

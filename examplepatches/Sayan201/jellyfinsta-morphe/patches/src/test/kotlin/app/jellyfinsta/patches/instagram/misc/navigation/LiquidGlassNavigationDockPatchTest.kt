@@ -103,6 +103,11 @@ class LiquidGlassNavigationDockPatchTest {
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertTrue(bridgeCalls.any { it.definingClass == "Lfixture/MainTabUtil;" && it.name == "setTabBarVisibility" })
 
+        installNativeTabBarVisibilityGuard(target)
+        val guardCalls = target.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(guardCalls.any { it.name == "onNativeTabBarVisibilityRequested" })
+
         val onResume = instanceMethod("Lfixture/SettingsScreenFragment;", "onResume", emptyList(), 2, "return-void")
         installSettingsScreenOpenedHook(onResume)
         val openCalls = onResume.implementation!!.instructions
@@ -120,6 +125,12 @@ class LiquidGlassNavigationDockPatchTest {
         val tabCalls = tabOnResume.implementation!!.instructions
             .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         assertTrue(tabCalls.any { it.name == "onTabHostResumed" })
+
+        val fragPerformResume = instanceMethod("Landroidx/fragment/app/Fragment;", "performResume", emptyList(), 2, "return-void")
+        installFragmentLifecycleHook(fragPerformResume, "onFragmentResumed")
+        val fragCalls = fragPerformResume.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(fragCalls.any { it.name == "onFragmentResumed" })
     }
 
     @Test

@@ -14,11 +14,8 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
  * automatic event logger picks up app launches on its own.
  */
 @Suppress("unused")
-val quickEditDisableAnalyticsPatch = resourcePatch(
-    name = "Disable analytics / telemetry",
-    description = "Disables Firebase Analytics, Crashlytics and Facebook event collection.",
-    default = true
-) {
+val quickEditDisableAnalyticsPatch = resourcePatch(name = "Disable analytics / telemetry",
+    description = "Disables Firebase Analytics, Crashlytics and Facebook event collection.", default = true) {
     compatibleWith(QUICKEDIT_COMPATIBILITY)
 
     execute {

@@ -1,3 +1,31 @@
+## [1.9.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-20)
+
+### Features
+
+* fix Fruit Ninja speed on high-refresh-rate displays ([5e517ee](https://github.com/WunderWungiel/morphe-patches/commit/5e517ee2904b14f0b9690a3c6e560166619f7b77))
+
+### 🚀 Updated App Support
+
+* version to 1.9.0 ([8d6219c](https://github.com/WunderWungiel/morphe-patches/commit/8d6219c69784869c135f501c10378ec3e1126ce7))
+
+## [1.8.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.3...v1.8.0) (2026-12-20)
+
+### Features
+
+* load eduVULCAN messages from the web portal ([3aeac97](https://github.com/WunderWungiel/morphe-patches/commit/3aeac976759c0102f93db6fb5189b3157382268e))
+* unlock eduVULCAN 26.09.01 premium ([c82f10a](https://github.com/WunderWungiel/morphe-patches/commit/c82f10ae3939a89b9caaa513032d3a43303e696a))
+
+### Bug Fixes
+
+* correct eduVULCAN resends, login retries and stuck syncs ([b9428f5](https://github.com/WunderWungiel/morphe-patches/commit/b9428f5cee9ea4469594c3d5272bd89e1e77a4d0))
+* harden eduVULCAN message sending, login and sync ([edc0108](https://github.com/WunderWungiel/morphe-patches/commit/edc010806d8197114ddc7c54fc8b1b249dec3b74))
+
+### 🚀 Updated App Support
+
+* support Flame 1.16.0 ([f960301](https://github.com/WunderWungiel/morphe-patches/commit/f96030168f2e2ab256200645f4a2d16d34a303d4))
+* support Flame 1.16.2 ([b668e7e](https://github.com/WunderWungiel/morphe-patches/commit/b668e7e7b9846f1f1bc5dd13fca1e48ba8994678))
+* version to 1.8.0 ([7cbcc2e](https://github.com/WunderWungiel/morphe-patches/commit/7cbcc2e925b116dc2ad16e49f6cc0b80c08f2751))
+
 ## [1.7.3](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.2...v1.7.3) (2026-12-17)
 
 ### Bug Fixes

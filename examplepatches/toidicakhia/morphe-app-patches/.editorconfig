@@ -1,0 +1,75 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{kt,kts,java}]
+indent_style = space
+indent_size = 4
+# 120 is the stock-formatter wrap width. The project pipeline additionally
+# preserves statements committed on one line (tools/join_one_line_* restore
+# them up to 500 columns by design — see the script headers).
+max_line_length = 120
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_imports_layout = net.bloom.**,net.minecraft.**,net.optifine.**,*,^
+# Wildcard imports are grandfathered in tools/wildcard_imports_baseline.txt
+# and ratcheted by tools/check_wildcard_imports.py: do not add new ones.
+# (ktlint reports them but cannot autocorrect, so the diff gate alone
+# cannot enforce this — the baseline check in CI does.)
+
+# Sections below codify the indent already used by each file type so editors
+# agree with the tree; CI gates exist for kt/java (above) and Python
+# (ruff.toml), the rest is editor-level guidance only.
+
+[*.py]
+indent_style = space
+indent_size = 4
+max_line_length = 88
+trim_trailing_whitespace = true
+
+[*.json]
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.mcmeta]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.md]
+indent_style = space
+indent_size = 2
+# Markdown hard breaks are two trailing spaces — never trim them.
+trim_trailing_whitespace = false
+
+[*.svg]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = true
+
+[*.{fsh,vsh,frag,glsl,sksl}]
+indent_style = space
+indent_size = 4
+
+[*.lang]
+# Upstream translation data: trailing spaces are part of the shipped files,
+# and trimming on save would create diff churn across every locale file.
+trim_trailing_whitespace = false
+
+[*.gradle]
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true

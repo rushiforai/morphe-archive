@@ -61,6 +61,8 @@ internal val gboardMicDuringCallBytecodePatch = bytecodePatch(
     compatibleWith(gboardCompatibility18_8Release())
 
     execute {
+        if (listOf(VOICE_INTERACTION_SESSION_SERVICE, VOICE_KEY_DELEGATE)
+                .any { mutableClassDefByOrNull(it) == null }) return@execute
         // Hook VoiceInteractionSessionService.onCreate to initialize microphone access during calls
         val voiceInteractionService =
             mutableClass(VOICE_INTERACTION_SESSION_SERVICE).methods.firstOrNull { method ->

@@ -13,6 +13,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patches.reddit.AppCompatibility
 import app.morphe.patches.reddit.misc.extension.redditExtensionPatch
 import app.morphe.patches.reddit.shared.allClasses
+import app.morphe.patches.reddit.shared.insns
+import app.morphe.patches.reddit.shared.methodRef
+import app.morphe.patches.reddit.shared.mutable
 import app.morphe.patches.reddit.shared.params
 import app.morphe.patches.reddit.shared.setExtensionString
 import app.morphe.patches.reddit.shared.singleMethod
@@ -21,7 +24,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 
-internal const val INCOGNITO_NUX_CONTROLLER = "Lcom/reddit/incognito/nux/f;"
+internal const val NUX_OPEN_OPPORTUNITY = "Lcom/reddit/incognito/nux/RedditIncognitoNuxCoordinator\$openOpportunity\$1;"
 internal const val QUICK_TOGGLE_HELPER = "Lapp/morphe/extension/reddit/IncognitoQuickToggleHelper;"
 internal const val INTERNAL_SESSION_EVENT = "Lcom/reddit/session/mode/event/InternalSessionEvent;"
 
@@ -78,57 +81,89 @@ internal fun resolveSessionEventNames(classes: Collection<ClassDef>): SessionEve
 }
 
 internal data class QuickIncognitoToggleTargets(
+    val nuxController: ClassDef,
     val nuxEligible: Method,
     val nuxShow: Method,
 )
 
+/**
+ * RedditIncognitoNuxCoordinator (`com.reddit.incognito.nux.f` in 2026.49.0 and 2026.50.0, `e` in 2026.51.0), found
+ * through its openOpportunity coroutine, whose constructor takes the coordinator first. The eligibility check is
+ * its ()Z method that asks Session.isLoggedIn (e), and the show method is its ()V method that starts
+ * openOpportunity (i, then h in 2026.51.0).
+ */
 internal fun resolveQuickIncognitoToggleTargets(classes: Collection<ClassDef>): QuickIncognitoToggleTargets {
-    val nuxCls = classes.firstOrNull { it.type == INCOGNITO_NUX_CONTROLLER }
-        ?: throw PatchException("Missing incognito NUX controller: $INCOGNITO_NUX_CONTROLLER")
+    val opportunity = classes.firstOrNull { it.type == NUX_OPEN_OPPORTUNITY }
+        ?: throw PatchException("Missing incognito NUX openOpportunity coroutine: $NUX_OPEN_OPPORTUNITY")
+    val controllerType = opportunity.methods.firstOrNull { it.name == "<init>" }?.params?.firstOrNull()
+        ?: throw PatchException("Missing constructor in $NUX_OPEN_OPPORTUNITY")
+    val nuxCls = classes.firstOrNull { it.type == controllerType }
+        ?: throw PatchException("Missing incognito NUX controller: $controllerType")
 
-    val nuxEligible = nuxCls.methods.singleOrNull {
-        it.name == "e" && it.parameterTypes.isEmpty() && it.returnType == "Z"
-    } ?: throw PatchException("Expected unique incognito NUX eligibility method in $INCOGNITO_NUX_CONTROLLER")
+    val nuxEligible = nuxCls.methods.singleOrNull { m ->
+        m.params.isEmpty() && m.returnType == "Z" &&
+            m.insns.any { methodRef(it)?.let { r -> r.name == "isLoggedIn" && r.definingClass == "Lcom/reddit/session/Session;" } == true }
+    } ?: throw PatchException("Expected unique incognito NUX eligibility method in $controllerType")
 
-    val nuxShow = nuxCls.methods.singleOrNull {
-        it.name == "i" && it.parameterTypes.isEmpty() && it.returnType == "V"
-    } ?: throw PatchException("Expected unique incognito NUX show method in $INCOGNITO_NUX_CONTROLLER")
+    val nuxShow = nuxCls.methods.singleOrNull { m ->
+        m.params.isEmpty() && m.returnType == "V" &&
+            m.insns.any { methodRef(it)?.let { r -> r.name == "<init>" && r.definingClass == NUX_OPEN_OPPORTUNITY } == true }
+    } ?: throw PatchException("Expected unique incognito NUX show method in $controllerType")
 
-    return QuickIncognitoToggleTargets(nuxEligible, nuxShow)
+    return QuickIncognitoToggleTargets(nuxCls, nuxEligible, nuxShow)
 }
+
+internal const val TRANSITION_DONT_SHOW_AGAIN_CHECK =
+    "Lcom/reddit/incognito/data/RedditIncognitoTransitionPrefsDelegate\$isDontShowAgainEnabled\$1;"
+
+/**
+ * RedditIncognitoTransitionPrefsDelegate's suspend isDontShowAgainEnabled() (`com.reddit.incognito.data.d.a` in
+ * 2649050), which reads "key_incognito_transition_dont_show_again". When it returns true, Reddit skips its
+ * "You're incognito" sheet, as if the user had tapped "Don't show again".
+ */
+internal fun resolveIncognitoTransitionSheetCheck(classes: Collection<ClassDef>): Method =
+    classes.singleMethod("isDontShowAgainEnabled(Continuation)") { _, m ->
+        m.returnType == "Ljava/lang/Object;" && m.params.size == 1 &&
+            m.usesString("key_incognito_transition_dont_show_again") &&
+            m.insns.any { insn -> methodRef(insn)?.let { it.definingClass == TRANSITION_DONT_SHOW_AGAIN_CHECK && it.name == "<init>" } == true }
+    }
 
 @Suppress("unused")
 val quickIncognitoTogglePatch = patch(
     name = "Quick anonymous toggle",
-    description = "Skips Reddit's Anonymous (Incognito) intro and confirmation screens, so Incognito turns on and off " +
-        "in one tap, including from the bottom bar's Incognito button.",
+    description = "Skips Reddit's Anonymous (Incognito) intro, confirmation and \"You're incognito\" screens, so " +
+        "Incognito turns on and off in one tap, including from the bottom bar's Incognito button.",
     default = true,
 ) {
+    category("Anonymous browsing")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 
     execute {
-        val nuxClass = mutableClassDefBy(INCOGNITO_NUX_CONTROLLER)
+        val targets = resolveQuickIncognitoToggleTargets(allClasses())
+        val nuxClass = mutableClassDefBy(targets.nuxController.type)
 
-        val eligibleMethod = nuxClass.methods.firstOrNull {
-            it.name == "e" && it.parameterTypes.isEmpty() && it.returnType == "Z"
-        } ?: throw PatchException("Could not find incognito NUX eligibility method in $INCOGNITO_NUX_CONTROLLER")
-        eligibleMethod.addInstructions(
+        mutable(targets.nuxEligible).addInstructions(
             0,
             """
                 const/4 v0, 0x0
                 return v0
             """.trimIndent(),
         )
+        mutable(targets.nuxShow).addInstructions(0, "return-void")
 
-        val showMethod = nuxClass.methods.firstOrNull {
-            it.name == "i" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("Could not find incognito NUX show method in $INCOGNITO_NUX_CONTROLLER")
-        showMethod.addInstructions(0, "return-void")
+        // Skip the "You're incognito" sheet shown after switching, as if "Don't show again" had been tapped.
+        mutable(resolveIncognitoTransitionSheetCheck(allClasses())).addInstructions(
+            0,
+            """
+                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                return-object v0
+            """.trimIndent(),
+        )
 
         // Capture live incognito NUX controller (which holds Session) at constructor exit.
         val nuxInit = nuxClass.methods.firstOrNull { it.name == "<init>" }
-            ?: throw PatchException("Could not find constructor in $INCOGNITO_NUX_CONTROLLER")
+            ?: throw PatchException("Could not find constructor in ${targets.nuxController.type}")
         val nuxReturns = nuxInit.implementation?.instructions?.toList().orEmpty()
             .mapIndexedNotNull { idx, insn -> if (insn.opcode == Opcode.RETURN_VOID) idx else null }
         for (retIdx in nuxReturns.asReversed()) {

@@ -3,6 +3,7 @@ package app.southstar21.extension.youtubemusic.player;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.Context;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSession;
@@ -33,22 +34,26 @@ public final class Playback {
         try {
             MediaController c = activity.getMediaController();
             if (c == null) {
-                NotificationManager nm = activity.getSystemService(NotificationManager.class);
-                if (nm != null) {
-                    for (StatusBarNotification sbn : nm.getActiveNotifications()) {
-                        Object token = sbn.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
-                        if (token instanceof MediaSession.Token) {
-                            c = new MediaController(activity, (MediaSession.Token) token);
-                            break;
-                        }
-                    }
-                }
+                // The application, not the activity: this is kept after the activity is gone.
+                MediaSession.Token token = notificationSession(activity);
+                if (token != null) c = new MediaController(activity.getApplicationContext(), token);
             }
             controller = c;
         } catch (Throwable t) {
             Log.w(YouTubeMusicHooks.TAG, "No media session", t);
         }
         return controller;
+    }
+
+    /** The media session YouTube Music's playback notification names, or null. */
+    static MediaSession.Token notificationSession(Context context) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) return null;
+        for (StatusBarNotification posted : manager.getActiveNotifications()) {
+            Object token = posted.getNotification().extras.getParcelable(Notification.EXTRA_MEDIA_SESSION);
+            if (token instanceof MediaSession.Token) return (MediaSession.Token) token;
+        }
+        return null;
     }
 
     /** Where playback is in the song (ms), or -1 if unknown. */

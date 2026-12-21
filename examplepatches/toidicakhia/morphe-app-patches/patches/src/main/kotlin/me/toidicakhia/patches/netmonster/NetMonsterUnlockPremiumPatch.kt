@@ -9,11 +9,8 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 
 @Suppress("unused")
-val netMonsterUnlockPremiumPatch = bytecodePatch(
-    name = "Unlock Premium",
-    description = "Unlocks all premium features.",
-    default = true
-) {
+val netMonsterUnlockPremiumPatch = bytecodePatch(name = "Unlock Premium",
+    description = "Unlocks all premium features.", default = true) {
     compatibleWith(NETMONSTER_COMPATIBILITY)
 
     // The repacked app only starts with the PairIP license check bypassed,
@@ -35,10 +32,7 @@ val netMonsterUnlockPremiumPatch = bytecodePatch(
                 throw PatchException("Could not find premium flag initializer")
             }
             val instruction = methodImplementation.instructions[index] as BuilderInstruction11n
-            replaceInstruction(
-                index,
-                BuilderInstruction11n(Opcode.CONST_4, instruction.registerA, 1)
-            )
+            replaceInstruction(index, BuilderInstruction11n(Opcode.CONST_4, instruction.registerA, 1))
         }
 
         // ── Settings "Active/Inactive" display ───────────────────────────────
@@ -57,7 +51,7 @@ val netMonsterUnlockPremiumPatch = bytecodePatch(
             move-result-object v2
             move-object/from16 p0, v2
             :skip_expiry
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

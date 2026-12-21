@@ -1,3 +1,33 @@
+## [1.14.1](https://github.com/ghostknow/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **atvtools:** clear the liba init relocations entirely so the slots stay NULL ([1a99d48](https://github.com/ghostknow/morphe-patches/commit/1a99d4868ce53874aea7b5523e0e028ee9731a3b))
+
+## [1.14.0](https://github.com/ghostknow/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-21)
+
+### ✨ New Features
+
+* **atvtools:** add fix-startup-crash patch disabling the liba static initializers ([cc4ced9](https://github.com/ghostknow/morphe-patches/commit/cc4ced98983721a300fd259a937651c2a1d19e9a))
+
+## [1.13.0](https://github.com/ghostknow/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-20)
+
+### ✨ New Features
+
+* **atvtools:** add unlock-pro, disable-ads and remove-data-collection patches for atvTools (dev.vodik7.atvtools) ([2f0a1d4](https://github.com/ghostknow/morphe-patches/commit/2f0a1d46ffd1d9b2d8c053674105a621a5655852))
+
+## [1.12.0](https://github.com/ghostknow/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-20)
+
+### ✨ New Features
+
+* **ljdownloader:** add disable-ads and remove-data-collection patches for Lj Video Downloader (com.leavjenn.m3u8downloader) ([d152f6e](https://github.com/ghostknow/morphe-patches/commit/d152f6e1cc8d95fbc3aa9eef061b8f3ab565f9ba))
+
+## [1.11.0](https://github.com/ghostknow/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-20)
+
+### ✨ New Features
+
+* **kaivpn:** add unlimited-time, license-bypass, data-collection and UI-clean patches for Kai VPN (com.virtupn.kai) ([d5afd4d](https://github.com/ghostknow/morphe-patches/commit/d5afd4d006f4f582b3a569805deb67791963262e))
+
 ## [1.10.0](https://github.com/ghostknow/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-19)
 
 ### ✨ New Features

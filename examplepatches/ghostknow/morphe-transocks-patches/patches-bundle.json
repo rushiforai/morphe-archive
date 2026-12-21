@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-19T08:28:33",
-  "description": "## [1.10.0](https://github.com/ghostknow/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-19)\n\n### ✨ New Features\n\n* **ultrasurf:** add paid-version patch for Ultrasurf VPN (us.ultrasurf.mobile.ultrasurf) ([94e682f](https://github.com/ghostknow/morphe-patches/commit/94e682fc1d6fb324b2c88c88be2bb70fd5854a27))",
-  "download_url": "https://github.com/ghostknow/morphe-patches/releases/download/v1.10.0/patches-1.10.0.mpp",
+  "created_at": "2026-12-21T02:20:04",
+  "description": "## [1.14.1](https://github.com/ghostknow/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* **atvtools:** clear the liba init relocations entirely so the slots stay NULL ([1a99d48](https://github.com/ghostknow/morphe-patches/commit/1a99d4868ce53874aea7b5523e0e028ee9731a3b))",
+  "download_url": "https://github.com/ghostknow/morphe-patches/releases/download/v1.14.1/patches-1.14.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.0"
+  "version": "1.14.1"
 }

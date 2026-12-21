@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-10-15T02:42:28",
-  "description": "## [1.4.2](https://github.com/totto357/mini-games-patches/compare/v1.4.1...v1.4.2) (2026-10-15)\n\n### 🐛 Bug Fixes\n\n* **cellsurvivor:** bypass order verification and immediately grant purchases via platSucceedCallback ([a0c793e](https://github.com/totto357/mini-games-patches/commit/a0c793e406b810cbd3940c7e2061fb33edbcbb24))",
-  "download_url": "https://github.com/totto357/mini-games-patches/releases/download/v1.4.2/patches-1.4.2.mpp",
-  "signature_download_url": "https://github.com/totto357/mini-games-patches/releases/download/v1.4.2/patches-1.4.2.mpp.asc",
-  "version": "1.4.2"
+  "created_at": "2026-12-21T01:21:14",
+  "description": "## [1.5.0](https://github.com/totto357/mini-games-patches/compare/v1.4.2...v1.5.0) (2026-12-21)\n\n### ✨ New Features\n\n* **linkex:** add PairIP bypass, ad block, screenshot unlock, and update/review prompt bypass patches ([31f2b4e](https://github.com/totto357/mini-games-patches/commit/31f2b4e3e80f015fcb201bb80bc5a9c0eaa9d8a6))",
+  "download_url": "https://github.com/totto357/mini-games-patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "signature_download_url": "https://github.com/totto357/mini-games-patches/releases/download/v1.5.0/patches-1.5.0.mpp.asc",
+  "version": "1.5.0"
 }

@@ -24,9 +24,6 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketHideUiClutterPatch = locketConfigTogglePatch(
-    name = "Hide UI clutter & prompts",
+val locketHideUiClutterPatch = locketConfigTogglePatch(name = "Hide UI clutter & prompts",
     description = "Hides Gold upsell prompts and History friend-suggestion cards.",
-    category = LocketCategories.APPEARANCE,
-    markMethod = "markHideClutterPatchApplied",
-)
+    category = LocketCategories.APPEARANCE, markMethod = "markHideClutterPatchApplied")

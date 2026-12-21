@@ -40,9 +40,7 @@ import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-
 import java.lang.ref.WeakReference;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -74,6 +72,7 @@ public final class LocketDraftOverlay {
     private static final long SAVE_DEBOUNCE_MS = 900L;
     private static final long COLD_START_RESYNC_DELAY_MS = 350L;
     private static final long PREVIEW_SCAN_THROTTLE_MS = 64L;
+    private static final long LAYOUT_CHECK_THROTTLE_MS = 64L;
 
     private static final int COLOR_GOLD = LocketUiKit.COLOR_ACCENT;
     private static final int COLOR_DRAFT_BG = 0xD91A1A1D;
@@ -113,6 +112,7 @@ public final class LocketDraftOverlay {
     private static int lastRenderedDraftCount = -1;
     private static int lastRenderedVisibility = View.GONE;
     private static volatile long lastPreviewScanUptimeMs;
+    private static volatile long lastLayoutCheckUptimeMs;
     private static volatile long lastSaveTapUptimeMs;
     private static volatile boolean lastObservedControlsVisible = true;
     private static volatile boolean lastObservedPreviewMounted;
@@ -120,8 +120,7 @@ public final class LocketDraftOverlay {
     private static volatile boolean lastObservedReviewScreen;
     private static volatile boolean suppressedByDrawer;
 
-    private LocketDraftOverlay() {
-    }
+    private LocketDraftOverlay() {}
 
     /**
      * Suppresses the standalone top-left {@code Drafts (N)} badge when another viewfinder tool
@@ -215,8 +214,7 @@ public final class LocketDraftOverlay {
             View existing = content.findViewWithTag(PILL_TAG);
             TextView pill = existing instanceof TextView ? (TextView) existing : null;
 
-            boolean enabled = LocketSettings.MOMENT_DRAFTS.isActive()
-                    && LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get();
+            boolean enabled = LocketSettings.MOMENT_DRAFTS.isActive() && LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get();
             if (!enabled) {
                 if (pill != null) {
                     pill.setVisibility(View.GONE);
@@ -229,6 +227,7 @@ public final class LocketDraftOverlay {
                 lastRenderedDraftCount = -1;
                 lastRenderedVisibility = View.GONE;
                 lastPreviewScanUptimeMs = 0L;
+                lastLayoutCheckUptimeMs = 0L;
                 return;
             }
 
@@ -244,13 +243,8 @@ public final class LocketDraftOverlay {
             boolean historyActive = LocketHistoryBridge.isHistoryScreenActive();
             boolean suppressed = suppressedByDrawer;
             int draftCount = LocketDraftStore.getDraftCountFast();
-            boolean canShowSavedBadge = canShowSavedBadge(
-                    hasComposerDraft,
-                    controlsVisible,
-                    reviewScreen,
-                    historyActive,
-                    suppressed,
-                    draftCount);
+            boolean canShowSavedBadge = canShowSavedBadge(hasComposerDraft, controlsVisible, reviewScreen,
+                    historyActive, suppressed, draftCount);
             boolean previewMounted = canShowSavedBadge && resolvePreviewMounted(content);
             lastObservedControlsVisible = controlsVisible;
             lastObservedPreviewMounted = previewMounted;
@@ -269,9 +263,7 @@ public final class LocketDraftOverlay {
                 return;
             }
 
-            int desiredMode = hasComposerDraft
-                    ? RENDERED_MODE_SAVE_DRAFT
-                    : RENDERED_MODE_SAVED_COUNT;
+            int desiredMode = hasComposerDraft ? RENDERED_MODE_SAVE_DRAFT : RENDERED_MODE_SAVED_COUNT;
             int desiredCount = hasComposerDraft ? -1 : draftCount;
             boolean samePill = renderedPillRef.get() == pill;
             if (samePill
@@ -311,19 +303,9 @@ public final class LocketDraftOverlay {
         }
     }
 
-    static boolean canShowSavedBadge(
-            boolean hasComposerDraft,
-            boolean controlsVisible,
-            boolean reviewScreen,
-            boolean historyActive,
-            boolean suppressed,
-            int draftCount) {
-        return !hasComposerDraft
-                && controlsVisible
-                && !reviewScreen
-                && !historyActive
-                && !suppressed
-                && draftCount > 0;
+    static boolean canShowSavedBadge(boolean hasComposerDraft, boolean controlsVisible, boolean reviewScreen,
+            boolean historyActive, boolean suppressed, int draftCount) {
+        return !hasComposerDraft && controlsVisible && !reviewScreen && !historyActive && !suppressed && draftCount > 0;
     }
 
     private static TextView createAndAttachPill(Activity activity, ViewGroup content) {
@@ -350,19 +332,14 @@ public final class LocketDraftOverlay {
 
         ViewGroup.MarginLayoutParams lp;
         if (content instanceof FrameLayout) {
-            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.START
-            );
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
             flp.setMarginStart(baseStart);
             flp.topMargin = baseTop + fallbackTop;
             lp = flp;
         } else {
-            ViewGroup.MarginLayoutParams mlp = new ViewGroup.MarginLayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
+            ViewGroup.MarginLayoutParams mlp = new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.setMarginStart(baseStart);
             mlp.topMargin = baseTop + fallbackTop;
             lp = mlp;
@@ -372,8 +349,12 @@ public final class LocketDraftOverlay {
         // without leaking Activity or content ViewGroup.
         final WeakReference<ViewGroup> contentRef = new WeakReference<>(content);
         final ViewTreeObserver.OnGlobalLayoutListener visibilityWatcher = () -> {
-            if (!LocketSettings.MOMENT_DRAFTS.isActive()
-                    || !LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get()) {
+            long now = SystemClock.uptimeMillis();
+            if (lastLayoutCheckUptimeMs != 0L && now - lastLayoutCheckUptimeMs < LAYOUT_CHECK_THROTTLE_MS) {
+                return;
+            }
+            lastLayoutCheckUptimeMs = now;
+            if (!LocketSettings.MOMENT_DRAFTS.isActive() || !LocketSettings.MOMENT_DRAFTS_SHOW_PILL.get()) {
                 return;
             }
             boolean currentComposerDraft = LocketDraftController.hasActiveComposerDraft();
@@ -381,18 +362,11 @@ public final class LocketDraftOverlay {
             boolean currentHistory = LocketHistoryBridge.isHistoryScreenActive();
             boolean currentReview = LocketCameraControls.isReviewScreen();
             int currentDraftCount = LocketDraftStore.getDraftCountFast();
-            boolean canShowBadge = canShowSavedBadge(
-                    currentComposerDraft,
-                    currentControls,
-                    currentReview,
-                    currentHistory,
-                    suppressedByDrawer,
-                    currentDraftCount);
+            boolean canShowBadge = canShowSavedBadge(currentComposerDraft, currentControls, currentReview,
+                    currentHistory, suppressedByDrawer, currentDraftCount);
             ViewGroup root = contentRef.get();
-            boolean currentPreview = canShowBadge
-                    && root != null
-                    && root.isAttachedToWindow()
-                    && resolvePreviewMounted(root);
+            boolean currentPreview =
+                    canShowBadge && root != null && root.isAttachedToWindow() && resolvePreviewMounted(root);
             if (currentControls != lastObservedControlsVisible
                     || currentPreview != lastObservedPreviewMounted
                     || currentHistory != lastObservedHistoryActive
@@ -464,9 +438,9 @@ public final class LocketDraftOverlay {
             if (isPreviewHostLive(cached)) {
                 return true;
             }
-            // If no cached preview host was mounted, avoid repeating full-tree DFS walks within
-            // the same layout pass (e.g., visibilityWatcher -> scheduleSync -> attachAndSyncOnMain).
-            if (cached == null && now - lastPreviewScanUptimeMs < PREVIEW_SCAN_THROTTLE_MS) {
+            // Avoid repeating full-tree DFS walks within the throttle window even when a
+            // previously cached preview host detached.
+            if (now - lastPreviewScanUptimeMs < PREVIEW_SCAN_THROTTLE_MS) {
                 return false;
             }
         }
@@ -477,8 +451,7 @@ public final class LocketDraftOverlay {
         return isPreviewHostLive(host);
     }
 
-    private static void applyInsetsToPill(
-            View pill, WindowInsets insets, int baseStartPx, int baseTopPx) {
+    private static void applyInsetsToPill(View pill, WindowInsets insets, int baseStartPx, int baseTopPx) {
         try {
             if (pill == null || insets == null) {
                 return;
@@ -527,31 +500,24 @@ public final class LocketDraftOverlay {
 
     private static void applySaveDraftStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_GOLD);
-        applyInsetPillBackground(
-                pill, density, COLOR_DRAFT_BG, Math.max(1, dp(density, 1.5f)), COLOR_GOLD);
+        applyInsetPillBackground(pill, density, COLOR_DRAFT_BG, Math.max(1, dp(density, 1.5f)), COLOR_GOLD);
     }
 
     private static void applySavedCountStyle(TextView pill, float density) {
         pill.setTextColor(COLOR_WHITE);
-        applyInsetPillBackground(
-                pill, density, COLOR_SAVED_BG, Math.max(1, dp(density, 1f)), COLOR_SAVED_STROKE);
+        applyInsetPillBackground(pill, density, COLOR_SAVED_BG, Math.max(1, dp(density, 1f)), COLOR_SAVED_STROKE);
     }
 
-    private static void applyInsetPillBackground(
-            TextView pill, float density, int fillColor, int strokePx, int strokeColor) {
+    private static void applyInsetPillBackground(TextView pill, float density, int fillColor,
+            int strokePx, int strokeColor) {
         int radius = dp(density, 18);
         int vInset = dp(density, PILL_VISUAL_INSET_V_DP);
         GradientDrawable visual = LocketUiKit.roundedRect(fillColor, radius, strokePx, strokeColor);
         Drawable insetVisual = new InsetDrawable(visual, 0, vInset, 0, vInset);
-        Drawable mask = new InsetDrawable(
-                LocketUiKit.roundedRect(0xFFFFFFFF, radius), 0, vInset, 0, vInset);
+        Drawable mask = new InsetDrawable(LocketUiKit.roundedRect(0xFFFFFFFF, radius), 0, vInset, 0, vInset);
         pill.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE),
-                insetVisual,
-                mask
-        ));
-        pill.setPaddingRelative(
-                dp(density, 12), dp(density, 6) + vInset, dp(density, 12), dp(density, 6) + vInset);
+                android.content.res.ColorStateList.valueOf(LocketUiKit.COLOR_RIPPLE), insetVisual, mask));
+        pill.setPaddingRelative(dp(density, 12), dp(density, 6) + vInset, dp(density, 12), dp(density, 6) + vInset);
     }
 
     private static void handleSaveDraftTap() {
@@ -596,8 +562,7 @@ public final class LocketDraftOverlay {
 
     private static int resolveFallbackStatusBarHeight(Activity activity) {
         try {
-            int resId = activity.getResources()
-                    .getIdentifier("status_bar_height", "dimen", "android");
+            int resId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
             if (resId > 0) {
                 return activity.getResources().getDimensionPixelSize(resId);
             }
@@ -622,9 +587,7 @@ public final class LocketDraftOverlay {
     @TargetApi(Build.VERSION_CODES.R)
     private static final class ModernInsets {
         static Insets topAndCutout(WindowInsets insets) {
-            return insets.getInsets(
-                    WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()
-            );
+            return insets.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
         }
     }
 }

@@ -1,3 +1,97 @@
+## [1.21.0](https://github.com/HaoDH/vbook-patche/compare/v1.20.1...v1.21.0) (2026-12-20)
+
+### ✨ New Features
+
+* **convert-editor:** translate Chinese discovery lists (1.17.0) ([a55ef7a](https://github.com/HaoDH/vbook-patche/commit/a55ef7a5f6d49d5d1be7eb34594b697a74fda081))
+
+## [1.20.1](https://github.com/HaoDH/vbook-patche/compare/v1.20.0...v1.20.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **convert-editor:** retry DeepSeek 5xx/429, longer timeout, in-flight dedupe, non-fatal cache save (1.16.1) ([73f5541](https://github.com/HaoDH/vbook-patche/commit/73f5541c5312eb431e43cb983b658e014f790baa))
+
+## [1.20.0](https://github.com/HaoDH/vbook-patche/compare/v1.19.0...v1.20.0) (2026-12-20)
+
+### ✨ New Features
+
+* **convert-editor:** translate the Chinese detail page (1.16.0) ([3edf4bd](https://github.com/HaoDH/vbook-patche/commit/3edf4bdf68617b32cc47e9fd8dbb69bc2367632e))
+
+## [1.19.0](https://github.com/HaoDH/vbook-patche/compare/v1.18.0...v1.19.0) (2026-12-20)
+
+### ✨ New Features
+
+* **convert-editor:** translate Chinese chapter titles in the table of contents (1.15.0) ([c01dd43](https://github.com/HaoDH/vbook-patche/commit/c01dd435940438397a92eea2f04e8af9bb3a9978))
+
+## [1.18.0](https://github.com/HaoDH/vbook-patche/compare/v1.17.0...v1.18.0) (2026-12-20)
+
+### ✨ New Features
+
+* **convert-editor:** DeepSeek only, detailed last error, vi-convert source (1.14.0, Local 1.7.1) ([7ab27ce](https://github.com/HaoDH/vbook-patche/commit/7ab27ceebc06374adfc06655e05da59d0fdcd3cf))
+
+### 🐛 Bug Fixes
+
+* **convert-editor:** never fail a finished chapter on APK lock/unlock problems ([df4f4a6](https://github.com/HaoDH/vbook-patche/commit/df4f4a679e37b902877624005bdcbcba31de2e03))
+
+## [1.17.0](https://github.com/HaoDH/vbook-patche/compare/v1.16.0...v1.17.0) (2026-12-20)
+
+### ✨ New Features
+
+* **convert-editor:** translate Chinese raw chapters, accept their longer output (1.13.0, Local 1.7.0) ([78957b4](https://github.com/HaoDH/vbook-patche/commit/78957b42890533b37569362a6e90328cea5bea84))
+
+## [1.16.0](https://github.com/HaoDH/vbook-patche/compare/v1.15.0...v1.16.0) (2026-12-21)
+
+### Updated App Support
+
+* Add native reader AI for official vBook1.4.0 ARM64/versionCode44; retain all9 existing targets.
+* Preserve local Premium, queue/saved translations, title protection, position mapping and bounded TTS prefetch while adapting to1.4.0.
+* Update renamed reader fields/methods, saved-title and foreground registers, startup anchor registers, edit-event anchor mapping, TTS provider metadata and Premium tuple ABI.
+* Verified host/native checks and36 reflection contracts. Actual Morphe roundtrip covers27 replacements,2 native declarations,27,230 original classes/123,070 methods and56 helpers; original resources/libraries remain.
+
+Built and verified locally; GitHub Actions did not run. Device runtime on1.4.0 remains unverified; APK is offered as a prerelease.
+
+## [1.15.0](https://github.com/HaoDH/vbook-patche/compare/v1.14.0...v1.15.0) (2026-12-16)
+
+### Updated App Support
+
+* Add native reader AI for official vBook1.3.8 ARM64/versionCode42; retain all8 existing targets.
+* Keep local Premium, queue/saved translations, title protection, position mapping and bounded TTS prefetch while preserving upstream Japanese/Korean/Western name, Community block, error and E-ink changes.
+* Update TextTranslateContent segments/comments lists and constructor, restored translated getter, coroutine/title-guard registers, parser mappings and TTS provider metadata ABI.
+* Verified host/native checks and36 reflection contracts. Actual Morphe roundtrip covers27 replacements,2 native declarations,25,884 original classes/117,438 methods and56 helpers; original resources/libraries remain.
+
+Built and verified locally; GitHub Actions did not run. Device runtime on1.3.8 remains unverified; APK is offered as a prerelease.
+
+## [1.14.0](https://github.com/HaoDH/vbook-patche/compare/v1.13.0...v1.14.0) (2026-12-13)
+
+### Updated App Support
+
+* Add native reader AI for official vBook1.3.7 ARM64/versionCode41; retain all7 existing targets.
+* Keep local Premium, queue/saved translations, title protection, position mapping and bounded TTS prefetch while preserving upstream ebook/sync changes.
+* Update raw-result and translated-result ABI, removed content getter, HTML-body lookup, reader formatter, coroutine registers and reordered TTS warmup parameters.
+* Verified host/native checks and36 reflection contracts. Actual Morphe roundtrip covers27 replacements,2 native declarations,25,932 original classes/117,231 methods and56 helpers; original resources/libraries remain.
+
+Built and verified locally; GitHub Actions did not run. Device runtime on1.3.7 remains unverified; APK is offered as a prerelease.
+
+## [1.13.0](https://github.com/HaoDH/vbook-patche/compare/v1.12.0...v1.13.0) (2026-12-12)
+
+### Updated App Support
+
+* Add Native reader AI for official vBook1.3.6 ARM64/versionCode40; retain all6 existing patch targets.
+* Preserve AI queue/saved translations, chapter-title protection, reading position, local Premium and bounded TTS prefetch. Adapt account constructors, startup bookmark/progress registers and translation deletion hooks to1.3.6.
+* Keep the stock decoder and add the pinned legacy compatibility decoder alongside it. Merge identical D8-generated annotations without allowing actual patch-class collisions.
+* Actual Morphe roundtrip verifies27 replacements,2 approved native declarations,25,775 stock classes/116,419 methods and56 helpers. All original resources/libraries are preserved. Wrong metadata and a tampered native method are rejected.
+
+Built and verified locally; GitHub Actions did not run. Device runtime on1.3.6 remains unverified; APK is available as a prerelease.
+
+## [1.12.0](https://github.com/HaoDH/vbook-patche/compare/v1.11.1...v1.12.0) (2026-12-09)
+
+### Updated App Support
+
+* Add Native reader AI for official vBook1.3.5 ARM64/versionCode38. Keeps queue/saved chapters, title/TTS fixes and local Premium state. Adds a pinned legacy-source fallback alongside the unchanged stock decoder.
+* Actual Morphe roundtrip verified27 replacements,2 approved native declarations,25,712 stock classes/116,130 stock methods and56 helpers. Original resources/native libraries are preserved.
+* Existing5 patch targets are unchanged. Device runtime on1.3.5 remains unverified; APK is offered as a prerelease.
+
+Release prepared locally from the verified bundle because GitHub Actions could not start due to the account billing/spending-limit restriction. No CI success is claimed.
+
 ## [1.11.1](https://github.com/HaoDH/vbook-patche/compare/v1.11.0...v1.11.1) (2026-12-04)
 
 ### 🐛 Bug Fixes

@@ -23,6 +23,8 @@ internal val gboardSplitKeyboardModePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        if (GboardSplitKeyboardTargets.splitEligibility.resolveOrNull(this) == null ||
+            GboardSplitKeyboardTargets.splitDeviceEligibility.resolveOrNull(this) == null) return@execute
         val eligibility = findMutableMethodOrThrow(GboardSplitKeyboardTargets.splitEligibility)
         val rewritten = eligibility.applySplitKeyboardEligibilityOverrides()
         if (rewritten !== eligibility) {

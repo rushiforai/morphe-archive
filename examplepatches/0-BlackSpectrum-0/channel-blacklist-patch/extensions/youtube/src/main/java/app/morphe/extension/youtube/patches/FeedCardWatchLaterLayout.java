@@ -1,6 +1,6 @@
 /*
- * Fork addition: the "Cards with like and dislike counts and the comment and save to Watch later buttons"
- * layout of the "Feed card layout" setting. The card model itself is built in FeedCardLayoutPatch.
+ * Fork addition: the "Cards with like and dislike counts, comment and save buttons" layout of the
+ * "Feed card layout" setting. The card model itself is changed in FeedCardLayoutPatch.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -22,7 +22,6 @@ import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.returnyoutubedislike.ReturnYouTubeDislike;
@@ -42,7 +41,7 @@ final class FeedCardWatchLaterLayout {
 
     /**
      * If the like and dislike counts are shown (they need Return YouTube Dislike). The layout has no like and
-     * dislike buttons: the counts are plain texts in the row of the comment and save buttons.
+     * dislike buttons: the counts are one plain text in the row of the comment and save buttons.
      */
     static final boolean SHOW_COUNTS = true;
 
@@ -63,14 +62,18 @@ final class FeedCardWatchLaterLayout {
             });
 
     /**
-     * How long the cards of one load of a list wait for their counts. The cards are converted one after
-     * another or at the same time, and all of them share one deadline: {@link #WAIT_DEADLINE_MILLIS} after the
-     * first wait of the load, and no card waits longer than {@link #MAX_WAIT_MILLIS}. The cards after the
-     * deadline get their counts from the cache, or without counts, and their lookups go on in the background,
-     * so they have the counts the next time the list loads. A new load starts when no card waited for
-     * {@link #LOAD_GAP_MILLIS}, or after {@link #LOAD_MAX_MILLIS}.
+     * How long the cards of one load of a list wait for their counts. The elements of a feed are converted on the
+     * main thread, so a card can only wait a little, or the feed would freeze: up to
+     * {@link #MAIN_MAX_WAIT_MILLIS} for one card, and {@link #MAIN_WAIT_DEADLINE_MILLIS} for all the cards of a load.
+     * Off the main thread the waits are {@link #MAX_WAIT_MILLIS} and {@link #WAIT_DEADLINE_MILLIS}.
+     * The cards of a load share one deadline, counted from the first wait of the load. The cards after the deadline
+     * get their counts from the cache, or no counts, and their lookups go on in the background, so they have the
+     * counts the next time the list loads. A new load starts when no card waited for {@link #LOAD_GAP_MILLIS},
+     * or after {@link #LOAD_MAX_MILLIS}.
      * Raise the deadline to get the counts of more cards at once, at the price of a slower start of the list.
      */
+    private static final long MAIN_MAX_WAIT_MILLIS = 600;
+    private static final long MAIN_WAIT_DEADLINE_MILLIS = 2500;
     private static final long MAX_WAIT_MILLIS = 3000;
     private static final long WAIT_DEADLINE_MILLIS = 5000;
     private static final long LOAD_GAP_MILLIS = 2000;
@@ -167,31 +170,6 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * @return Icons of the like, liked (not used by this layout), comment, save and saved buttons,
-     * or null to keep the icons of the other layouts.
-     */
-    @Nullable
-    static String[] getIcons() {
-        final String like;
-        final String liked;
-        if (hasDrawable("yt_delhi_thumbs_up_not_filled_24dp") && hasDrawable("yt_delhi_thumbs_up_filled_24dp")) {
-            like = "yt_delhi_thumbs_up_not_filled_24dp";
-            liked = "yt_delhi_thumbs_up_filled_24dp";
-        } else {
-            like = "yt_outline_thumb_up_black_24";
-            liked = "yt_fill_thumb_up_black_24";
-        }
-        final String comment = hasDrawable("yt_delhi_comment_24dp")
-                ? "yt_delhi_comment_24dp" : "yt_outline_message_bubble_left_black_24";
-        // The clock is the icon of the Save to Watch later item of the menus, and the check mark shows the
-        // video is saved.
-        if (!hasDrawable("yt_outline_clock_black_24") || !hasDrawable("yt_outline_check_black_24")) {
-            return null;
-        }
-        return new String[]{like, liked, comment, "yt_outline_clock_black_24", "yt_outline_check_black_24"};
-    }
-
-    /**
      * @return The one text of the like and the dislike count of a card, such as "L:1.2K/D:200", or "L:1.2K"
      * if the dislike count is not known, or null if there is no count. The counts are not separate texts,
      * so nothing is left between them.
@@ -207,10 +185,6 @@ final class FeedCardWatchLaterLayout {
             label.append('/').append(COUNT_LABELS ? "D:" : "").append(counts.dislike);
         }
         return label.toString();
-    }
-
-    private static boolean hasDrawable(String name) {
-        return ResourceUtils.getDrawableIdentifier(name) != 0;
     }
 
     /**
@@ -254,7 +228,7 @@ final class FeedCardWatchLaterLayout {
                 lookups.remove(videoId, lookup);
                 return lookup.get();
             }
-            final long wait = Utils.isCurrentlyOnMainThread() ? 0 : takeWait();
+            final long wait = takeWait(Utils.isCurrentlyOnMainThread());
             if (wait > 0) {
                 try {
                     return lookup.get(wait, TimeUnit.MILLISECONDS);
@@ -344,12 +318,13 @@ final class FeedCardWatchLaterLayout {
     /**
      * @return How long this card may wait for its counts, 0 if the deadline of the load is over.
      */
-    private static synchronized long takeWait() {
+    private static synchronized long takeWait(boolean mainThread) {
         final long now = System.currentTimeMillis();
         if (now - lastWait > LOAD_GAP_MILLIS || now - loadStart > LOAD_MAX_MILLIS) {
             loadStart = now;
         }
         lastWait = now;
-        return Math.max(0, Math.min(MAX_WAIT_MILLIS, loadStart + WAIT_DEADLINE_MILLIS - now));
+        return Math.max(0, Math.min(mainThread ? MAIN_MAX_WAIT_MILLIS : MAX_WAIT_MILLIS,
+                loadStart + (mainThread ? MAIN_WAIT_DEADLINE_MILLIS : WAIT_DEADLINE_MILLIS) - now));
     }
 }

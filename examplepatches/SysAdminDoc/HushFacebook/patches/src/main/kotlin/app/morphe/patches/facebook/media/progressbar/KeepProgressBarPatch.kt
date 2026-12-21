@@ -6,11 +6,13 @@ package app.morphe.patches.facebook.media.progressbar
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -33,7 +35,8 @@ import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
+import app.morphe.util.RegisterLiveness
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -399,7 +402,7 @@ val keepProgressBarPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         val scrubber = vddScrubber(
             classDefByStrings(SCRUBBER_PASSIVE, StringComparisonType.EQUALS)
@@ -620,9 +623,7 @@ val keepProgressBarPatch = patch(
         // The look check goes in after the time refresh, at the index the refresh took, so it lands
         // in front of it and a no to the look check still runs the refresh.
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(progress.body) }.apply {
-            val dragAt = dragCheck(this, progress)
-            refreshesTimeWithBar(progress, scrubber)
-            looksAgainFirst(scrubber, dragAt)
+            updateKeptBar(progress, scrubber)
         }
         mutableClassDefBy(progress.base.type).methods.single { it.sameAs(delay) }.smoothWhileKept()
         borrowsReelVideo(video, reelBarReturn(video) { classDefByOrNull(it) })
@@ -2183,7 +2184,7 @@ internal class StatusHolder(
     val started: Int,
 )
 
-private fun Method.code() = implementation?.instructions?.toList().orEmpty()
+private fun Method.code() = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun stores(method: Method, field: String) = method.code().withIndex().filter { (_, it) ->
     it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.toString() == field
@@ -2690,7 +2691,7 @@ internal fun controlsHideRunnable(controllers: List<ClassDef>, classOf: (String)
  */
 internal fun MutableMethod.activeInstead(looks: ScrubberLooks, graph: GraphHide) {
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_REEL_BAR
@@ -2742,7 +2743,7 @@ internal fun MutableMethod.clearsLastReel(looks: ScrubberLooks, graph: GraphHide
             if-eqz v$v, :facebook
         """
     }.orEmpty()
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $CLEARS_LAST_REEL
@@ -2776,7 +2777,7 @@ internal fun MutableMethod.clearsLastReel(looks: ScrubberLooks, graph: GraphHide
 internal fun MutableMethod.startsNextReelOver(looks: ScrubberLooks, another: AnotherVideo) {
     val at = another.at
     val (v, bar) = freeLocalsAt(PATCH, at, 2, parameters = true)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             move-object/from16 v$v, v${another.scrubber}
@@ -2803,7 +2804,7 @@ internal fun MutableMethod.startsNextReelOver(looks: ScrubberLooks, another: Ano
  */
 internal fun MutableMethod.notesHandOver(handOver: ReelHandOver, looks: ScrubberLooks, another: AnotherVideo) {
     val (held, label, bar) = freeLocalsAt(PATCH, handOver.at, 3, parameters = true)
-    addInstructionsWithLabels(
+    addInstructions(
         handOver.at,
         """
             iget-object v$held, v${handOver.holder}, ${handOver.scrubber}
@@ -2874,7 +2875,7 @@ internal fun MutableMethod.notesRegistryAsk(returns: RegistryReturns) {
  * are still as Facebook got them ([checkHandOverAgain]), and only the instruction before reaches the test.
  */
 internal fun MutableMethod.notesNoScrubber(returns: RegistryReturns) {
-    addInstructionsWithLabels(
+    addInstructions(
         returns.noHolder,
         """
             if-nez v${returns.holder}, :facebook
@@ -2893,7 +2894,7 @@ internal fun MutableMethod.notesNoScrubber(returns: RegistryReturns) {
  */
 internal fun MutableMethod.reportsLoad(looks: ScrubberLooks, load: ScrubberLoad, another: AnotherVideo) {
     val (label, scrubber, reel) = freeLocalsAt(PATCH, load.at, 3)
-    addInstructionsWithLabels(
+    addInstructions(
         load.at,
         """
             iget-object v$reel, v${load.info}, ${another.id}
@@ -2914,7 +2915,7 @@ internal fun MutableMethod.reportsLoad(looks: ScrubberLooks, load: ScrubberLoad,
  */
 internal fun MutableMethod.keepsOverlayOnPress(seek: FooterSeek, visibility: FooterVisibility) {
     val look = seek.register
-    addInstructionsWithLabels(seek.at, """
+    addInstructions(seek.at, """
             invoke-static { }, $KEEPS_OVERLAY
             move-result v$look
             if-eqz v$look, :facebook
@@ -2930,7 +2931,7 @@ internal fun MutableMethod.keepsOverlayOnPress(seek: FooterSeek, visibility: Foo
  */
 internal fun MutableMethod.keepsNewerHolder(clear: HolderClear, load: ScrubberLoad, returns: RegistryReturns) {
     val (current, own) = freeLocalsAt(PATCH, clear.store, 2, targets = listOf(clear.store + 1))
-    addInstructionsWithLabels(
+    addInstructions(
         clear.store,
         """
             iget-object v$current, v${clear.registry}, ${returns.defaultHolder}
@@ -2953,7 +2954,7 @@ internal fun MutableMethod.keepsNewerHolder(clear: HolderClear, load: ScrubberLo
  */
 internal fun MutableMethod.reportsMount(looks: ScrubberLooks, another: AnotherVideo) {
     val (label, scrubber) = freeLocalsAt(PATCH, another.start, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         another.start,
         """
             move-object/from16 v$label, v${another.scrubber}
@@ -2990,7 +2991,7 @@ internal fun checkUpdateAgain(progress: ProgressUpdate) {
  * the scrubber it's handed: Facebook's frame callback runs the same update. d8 gives the stub no
  * locals of its own, so the scrubber is cast in p0.
  */
-internal fun BytecodePatchContext.fillUpdateAgain(progress: ProgressUpdate) {
+internal fun fillUpdateAgain(progress: ProgressUpdate) {
     checkUpdateAgain(progress)
     val base = progress.base.type
     val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isUpdateAgainStub)
@@ -3150,7 +3151,7 @@ internal fun endScrollHelper(base: String, scroll: ScrollHide): MutableMethod = 
     null,
     MutableMethodImplementation(2),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             check-cast p0, $base
@@ -3175,7 +3176,7 @@ internal fun endScrollHelper(base: String, scroll: ScrollHide): MutableMethod = 
  * Adds [endScrollHelper] to the scrubber base and fills the extension's [END_SCROLL_STUB] with a call
  * to it. d8 gives the stub no locals of its own, so the answer goes back in p0.
  */
-internal fun BytecodePatchContext.fillEndScroll(progress: ProgressUpdate, scroll: ScrollHide) {
+internal fun fillEndScroll(progress: ProgressUpdate, scroll: ScrollHide) {
     checkEndScroll(progress, scroll) { classDefByOrNull(it) }
     val base = progress.base.type
     val owner = mutableClassDefBy(base)
@@ -3255,7 +3256,7 @@ internal fun checkHandOverAgain(
  * [HELD_BAR_INFO_STUB] and [SET_BAR_INFO_STUB] with the read and write of the scrubber's bar info. d8
  * gives these stubs no locals of their own, so everything happens in the argument registers.
  */
-internal fun BytecodePatchContext.fillHandOverAgain(returns: RegistryReturns, another: AnotherVideo) {
+internal fun fillHandOverAgain(returns: RegistryReturns, another: AnotherVideo) {
     val method = returns.method
     val types = method.parameterTypes.map(CharSequence::toString)
     val extension = mutableClassDefBy(PROGRESS_BAR)
@@ -3518,7 +3519,7 @@ internal fun handOverHeldHelper(base: String, held: HeldHandOver, returns: Regis
         null,
         MutableMethodImplementation(11),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 check-cast p0, $base
@@ -3562,7 +3563,7 @@ internal fun handOverHeldHelper(base: String, held: HeldHandOver, returns: Regis
  * Adds [handOverHeldHelper] to the scrubber [base] and fills the extension's [HAND_OVER_HELD_STUB]
  * with a call to it.
  */
-internal fun BytecodePatchContext.fillHandOverHeld(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad) {
+internal fun fillHandOverHeld(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad) {
     val owner = mutableClassDefBy(base)
     if (owner.methods.none { it.name == HAND_OVER_HELD_HELPER }) owner.methods.add(handOverHeldHelper(base, held, returns, load))
     val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isHandOverHeldStub)
@@ -3578,7 +3579,7 @@ internal fun BytecodePatchContext.fillHandOverHeld(base: String, held: HeldHandO
  */
 internal fun MutableMethod.asksLook(looks: ScrubberLooks) {
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -3601,7 +3602,7 @@ internal fun MutableMethod.asksLook(looks: ScrubberLooks) {
  */
 internal fun MutableMethod.longEnoughWhileKept() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $BARS_EVERY_REEL
@@ -3646,6 +3647,61 @@ internal fun MutableMethod.hasBarWhileKept(info: BarInfo) {
     )
 }
 
+internal fun MutableMethod.updateKeptBar(progress: ProgressUpdate, looks: ScrubberLooks) {
+    val dragAt = dragCheck(this, progress)
+    refreshesTimeWithBar(progress, looks)
+    looksAgainFirst(looks, dragAt)
+    sampleAfterSeek(progress)
+}
+
+/**
+ * On the second Search reel the readiness check can stay false until the next loop even as
+ * getPosition advances. Keep the scroll and look guards. After a release, let two advancing
+ * samples reach the normal duration check. An unchanged position still takes the player test.
+ */
+private fun MutableMethod.sampleAfterSeek(progress: ProgressUpdate) {
+    val body = progress.body
+    val code = body.code()
+    val owner = progress.base.type
+    val self = body.localRegisterCount()
+    val move = code.indexOfFirst { it.reference() == SET_PROGRESS }
+    val read = (2 until move).singleOrNull { i ->
+        val call = code[i] as? FiveRegisterInstruction ?: return@singleOrNull false
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
+        call.opcode == Opcode.INVOKE_STATIC && call.registerCount == 1 && call.registerC == self &&
+            method.definingClass == owner && method.returnType == "I" && method.parameterTypes.singleOrNull()?.toString() == owner &&
+            code[i + 1].opcode == Opcode.MOVE_RESULT
+    } ?: refuse("$owner progress update has no unique playback position")
+    // The Android 9 builds inline the player test. Both forms follow the scroll flag and
+    // start immediately after its jump over the entire update.
+    val scroll = (1 until read).singleOrNull { i ->
+        code[i].opcode == Opcode.IF_NEZ && code[i - 1].opcode == Opcode.IGET_BOOLEAN &&
+            (code[i] as OneRegisterInstruction).registerA == (code[i - 1] as TwoRegisterInstruction).registerA &&
+            (branchTarget(code, i) ?: -1) > move
+    } ?: refuse("$owner progress update has no unique scroll guard")
+    val at = scroll + 1
+    val pos = (code[read + 1] as OneRegisterInstruction).registerA
+    if (self > 15 || pos >= self || pos in RegisterLiveness.of(body).liveInto(at)) {
+        refuse("$owner has no reusable register for the released bar's position")
+    }
+    val flag = body.freeLocalsAt(PATCH, at, 1, targets = listOf(read + 2)).single()
+    addInstructions(
+        at,
+        """
+            invoke-static { p0 }, $PROGRESS_BAR->checkReleasedBar(Ljava/lang/Object;)Z
+            move-result v$flag
+            if-eqz v$flag, :player
+            invoke-static { p0 }, ${code[read].reference()}
+            move-result v$pos
+            invoke-static { v$pos }, $PROGRESS_BAR->movingAfterRelease(I)Z
+            move-result v$flag
+            if-nez v$flag, :sampled
+        """,
+        ExternalLabel("player", getInstruction(at)),
+        ExternalLabel("sampled", getInstruction(read + 2)),
+    )
+}
+
 /**
  * In the scrubber's progress update, in front of its [dragCheck], so only once Facebook has moved
  * the bar: read the time label and the bar off the scrubber the update takes, and when the extension
@@ -3658,7 +3714,7 @@ internal fun MutableMethod.refreshesTimeWithBar(progress: ProgressUpdate, looks:
     val at = dragCheck(this, progress)
     val (v, bar) = freeLocalsAt(PATCH, at, 2)
     val base = progress.base.type
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             move-object/from16 v$v, p0
@@ -3690,7 +3746,7 @@ internal fun MutableMethod.looksAgainFirst(looks: ScrubberLooks, at: Int) {
         refuse("${looks.type}->${looks.passive.name} is private or static, so the progress update can't run it")
     }
     val (v, flag) = freeLocalsAt(PATCH, at, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             move-object/from16 v$v, p0
@@ -3717,7 +3773,7 @@ internal fun MutableMethod.looksAgainFirst(looks: ScrubberLooks, at: Int) {
  */
 internal fun MutableMethod.smoothWhileKept() {
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SMOOTHS_BAR
@@ -3748,7 +3804,7 @@ internal fun reelVideoHelper(read: ReelVideoRead): MutableMethod = ImmutableMeth
     null,
     MutableMethodImplementation(6),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-nez p0, :own
@@ -3801,7 +3857,7 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
     null,
     MutableMethodImplementation(2),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             iget-object v0, p0, ${bar.barData}
@@ -3824,7 +3880,7 @@ internal fun reelKeyHelper(read: ReelVideoRead, bar: ReelBarReturn): MutableMeth
  * second, so a bar drawn on lent data is keyed apart from the one the viewer's own data makes next.
  * The return is changed first, as it comes after the read.
  */
-internal fun BytecodePatchContext.borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
+internal fun borrowsReelVideo(read: ReelVideoRead, bar: ReelBarReturn) {
     val owner = mutableClassDefBy(read.method.definingClass)
     if (owner.methods.none { it.name == REEL_VIDEO_HELPER }) owner.methods.add(reelVideoHelper(read))
     if (owner.methods.none { it.name == REEL_KEY_HELPER }) owner.methods.add(reelKeyHelper(read, bar))
@@ -3853,7 +3909,7 @@ internal fun BytecodePatchContext.borrowsReelVideo(read: ReelVideoRead, bar: Ree
  */
 internal fun MutableMethod.notShortWhileKept() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $NO_FADED_BAR
@@ -3876,7 +3932,7 @@ internal fun MutableMethod.replacesParkedLook(skip: SameLookSkip) {
     val free = freeLocalsAt(PATCH, skip.branch, 1).single()
     val look = implementation!!.registerCount - 1
     if (look > 15 || skip.flow > 15) refuse("$definingClass->$name keeps its look or its state flow past v15")
-    addInstructionsWithLabels(
+    addInstructions(
         skip.branch,
         """
             invoke-interface { v${skip.flow} }, ${skip.read}
@@ -3907,7 +3963,7 @@ internal fun MutableMethod.startsLifted(holder: StatusHolder, status: SeekBarSta
     val self = (getInstruction(holder.initialStore) as TwoRegisterInstruction).registerB
     val free = freeLocalsAt(PATCH, at, 1).single()
     if (self > 15) refuse("$definingClass->$name keeps itself past v15")
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $LIFTS_FOOTER
@@ -3929,7 +3985,7 @@ internal fun MutableMethod.startsLifted(holder: StatusHolder, status: SeekBarSta
 internal fun MutableMethod.staysLifted(holder: StatusHolder, status: SeekBarStatus) {
     val at = holder.store + 1
     val free = freeAfterStatusStore(holder)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             sget-object v$free, ${status.hidden}
@@ -3955,7 +4011,7 @@ internal fun MutableMethod.staysLifted(holder: StatusHolder, status: SeekBarStat
 internal fun MutableMethod.staysLiftedOnPress(holder: StatusHolder, status: SeekBarStatus) {
     val at = holder.store + 1
     val free = freeAfterStatusStore(holder)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             sget-object v$free, ${status.dragging}
@@ -4033,7 +4089,7 @@ internal fun MutableMethod.liftsWhenAsked(holder: StatusHolder, status: SeekBarS
     val unset = liveAcrossInjection(holder.store) - setOf(holder.new, holder.old, holder.self, holder.receiver, event)
     if (unset.isNotEmpty()) refuse("$definingClass->$name reads $unset past its status store, which a jump there leaves unset")
     val takeSelf = if (holder.self == holder.receiver) "" else "move-object/from16 v${holder.self}, v${holder.receiver}"
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-nez v$event, :facebook
@@ -4076,7 +4132,7 @@ internal fun footerLiftHelper(holder: StatusHolder): MutableMethod {
         null,
         MutableMethodImplementation(3),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 check-cast p0, ${holder.type}
@@ -4099,7 +4155,7 @@ internal fun footerLiftHelper(holder: StatusHolder): MutableMethod {
  * Adds [footerLiftHelper] to the status holder's class and fills the extension's [LIFT_FOOTER_STUB]
  * with a call to it. d8 gives the stub no locals of its own, so the answer goes back in p0.
  */
-internal fun BytecodePatchContext.fillFooterLift(holder: StatusHolder) {
+internal fun fillFooterLift(holder: StatusHolder) {
     val owner = mutableClassDefBy(holder.type)
     if (owner.methods.none { it.name == FOOTER_LIFT_HELPER }) owner.methods.add(footerLiftHelper(holder))
     val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isLiftFooterStub)
@@ -4283,7 +4339,7 @@ internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {
         addInstructions(site.zero + 1, asked)
     } else {
         val zeroed = if (spare < 16) "const/4 v$spare, 0x0" else "const/16 v$spare, 0x0"
-        addInstructionsWithLabels(site.zero + 1, asked + "$zeroed\ngoto :kept\n", ExternalLabel("kept", subtract))
+        addInstructions(site.zero + 1, asked + "$zeroed\ngoto :kept\n", ExternalLabel("kept", subtract))
     }
     addInstructions(site.test, "invoke-static/range { v${site.status} .. v${site.status} }, $FOOTER_STATUS")
 }
@@ -4295,7 +4351,7 @@ internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {
  */
 internal fun MutableMethod.fullSizeInstead(plugin: String, fullSize: Method) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_REEL_BAR
@@ -4314,7 +4370,7 @@ internal fun MutableMethod.fullSizeInstead(plugin: String, fullSize: Method) {
  * jumps, and the local it borrows is dead on both ways out.
  */
 internal fun MutableMethod.fullSizeInstead(inlined: InlinedShrink, plugin: String, fullSize: Method) {
-    addInstructionsWithLabels(
+    addInstructions(
         inlined.at,
         """
             invoke-static { }, $KEEPS_REEL_BAR
@@ -4361,7 +4417,7 @@ internal fun MutableMethod.noHidePostWhileKept(extension: String? = null) {
  */
 internal fun MutableMethod.noTimerWhileKept() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEPS_CONTROLS
@@ -4484,7 +4540,7 @@ internal fun MutableMethod.takesTapsToSeek() {
     val first = implementation!!.instructions[0] as BuilderInstruction
     if (first.location.labels.isNotEmpty()) refuse("$definingClass->$name has a jump back to its start")
     val register = freeLocalsAt(PATCH, 0, 1).single()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p1 }, $TAKES_TOUCH

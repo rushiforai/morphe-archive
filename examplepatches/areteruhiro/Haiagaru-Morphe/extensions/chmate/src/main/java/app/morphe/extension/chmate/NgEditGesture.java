@@ -30,39 +30,61 @@ public final class NgEditGesture {
     }
 
     public static boolean onGesture(View view, int gesture, android.graphics.PointF start) {
-        if (gesture == 0 || !view.isShown()) return false;
-        if (assigned(view,gesture,"haiagaruGestureTabletMode"))return FoldLayout.manualToggle(view);
-        if (assigned(view,gesture,DirectCopyGesture.GESTURE))return DirectCopyGesture.gesture(view);
-        if (assigned(view,gesture,ResponseNotes.GESTURE))return ResponseNotes.gesture(view);
-        if (assigned(view, gesture, OpenTabsRefresh.GESTURE)) return OpenTabsRefresh.gesture(view);
-        if (assigned(view, gesture, DeleteReadThreads.KEY)) return DeleteReadThreads.gesture(view, start);
-        if (assigned(view, gesture, FILTER_KEY)) return ExtraQuickFilters.openFromGesture(view);
-        if (!assigned(view, gesture)) return false;
-        return handle(view, ACTION);
-    }
-
-    private static boolean assigned(View view, int gesture) {
-        return assigned(view, gesture, KEY);
-    }
-
-    private static boolean assigned(View view, int gesture, String key) {
+        if (gesture == 0 || !view.isShown() || GestureGuide.selectingNativeAction()) return false;
         android.content.SharedPreferences preferences =
                 PreferenceManager.getDefaultSharedPreferences(view.getContext());
-        return ChMateMultiGesture.matches(preferences, key, gesture)
-                && !ChMateMultiGesture.assignedElsewhere(preferences, key, gesture);
+        if (ChMateMultiGesture.assignedToNative(preferences, gesture)) return false;
+        for (String key : ACTION_KEYS) {
+            if (ChMateMultiGesture.matches(preferences, key, gesture)) return runAction(view, key, start);
+        }
+        return false;
+    }
+
+    private static final String TABLET_KEY = "haiagaruGestureTabletMode";
+    private static final String[] ACTION_KEYS = {
+            TABLET_KEY, DirectCopyGesture.GESTURE, ResponseNotes.GESTURE, OpenTabsRefresh.GESTURE,
+            DeleteReadThreads.KEY, FILTER_KEY, KEY
+    };
+
+    static boolean runAction(View view, String key, android.graphics.PointF start) {
+        if (!view.isShown()) return false;
+        switch (key) {
+            case TABLET_KEY: return FoldLayout.manualToggle(view);
+            case DirectCopyGesture.GESTURE: return DirectCopyGesture.gesture(view);
+            case ResponseNotes.GESTURE: return ResponseNotes.gesture(view);
+            case OpenTabsRefresh.GESTURE: return OpenTabsRefresh.gesture(view);
+            case DeleteReadThreads.KEY: return DeleteReadThreads.gesture(view, start);
+            case FILTER_KEY: return ExtraQuickFilters.openFromGesture(view);
+            case KEY: return handle(view, ACTION);
+            default: return false;
+        }
+    }
+
+    static String actionLabel(String key) {
+        if ("haiagaruGestureTabletMode".equals(key)) return "タブレットモード ON／OFF";
+        if (DirectCopyGesture.GESTURE.equals(key)) return "長押しコピー ON／OFF";
+        if (ResponseNotes.GESTURE.equals(key)) return "メモ";
+        if (OpenTabsRefresh.GESTURE.equals(key)) return "開いているスレ・板を一括更新";
+        if (DeleteReadThreads.KEY.equals(key)) return "既読スレをすべて削除";
+        if (FILTER_KEY.equals(key)) return "フィルター";
+        if (KEY.equals(key)) return "NG編集";
+        return "";
     }
 
     /** Supply only the missing preview row; never insert an action into the native registry. */
     public static Object preview(View view, int gesture, Object original) {
         if (original != null || gesture == 0) return original;
-        boolean delete = assigned(view, gesture, DeleteReadThreads.KEY);
-        boolean refresh = assigned(view, gesture, OpenTabsRefresh.GESTURE);
-        boolean filters = assigned(view, gesture, FILTER_KEY);
-        boolean notes=assigned(view,gesture,ResponseNotes.GESTURE);
-        boolean copy=assigned(view,gesture,DirectCopyGesture.GESTURE);
-        boolean tablet=assigned(view,gesture,"haiagaruGestureTabletMode");
-        if (!tablet && !delete && !refresh && !filters && !notes && !copy && !assigned(view, gesture)) return original;
-        String label = tablet ? "タブレットモード ON／OFF" : copy ? "長押しコピー ON／OFF" : notes ? "メモ" : delete ? "既読スレをすべて削除" : refresh ? "開いているスレ・板を一括更新" : filters ? "フィルター" : "NG編集";
+        String label = "";
+        android.content.SharedPreferences preferences =
+                PreferenceManager.getDefaultSharedPreferences(view.getContext());
+        if (ChMateMultiGesture.assignedToNative(preferences, gesture)) return original;
+        for (String key : ACTION_KEYS) {
+            if (ChMateMultiGesture.matches(preferences, key, gesture)) {
+                label = actionLabel(key);
+                break;
+            }
+        }
+        if (label.isEmpty()) return original;
         synchronized (NgEditGesture.class) {
             Class<?> owner = view.getClass();
             // Preference assignment can change without changing the gesture sequence.

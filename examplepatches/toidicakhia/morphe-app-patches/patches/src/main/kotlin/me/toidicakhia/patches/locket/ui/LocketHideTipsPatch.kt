@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketHideTipsPatch = locketConfigTogglePatch(
     name = "Hide tips & discovery popups",
     description = "Hides caption tips, the username tip, QR discovery tooltips and " +
-            "feature-discovery popups. Applies after restart.",
+        "feature-discovery popups. Applies after restart.",
     category = LocketCategories.APPEARANCE,
     markMethod = "markHideTipsPatchApplied",
 )

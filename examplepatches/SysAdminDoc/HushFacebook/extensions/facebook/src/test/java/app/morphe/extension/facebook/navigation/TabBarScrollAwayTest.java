@@ -1005,6 +1005,26 @@ public class TabBarScrollAwayTest {
     }
 
     @Test
+    @Config(sdk = 35)
+    public void theFirstStretchedReelReachesTheWindowBottomBelowAVisibleStatusBar() {
+        // S22, Facebook 590. The 2199 px row left room for the next reel in a 2241 px list.
+        // Only that next row matched the pager's height, so the seek bar followed it off screen.
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(75, true, 42);
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        Settings.ROUNDED_TAB_BAR.save(true);
+        assertEquals("rounded tabs", 2241, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.BOTTOM_TAB_BAR.save(true);
+        assertEquals("rounded tabs pinned to the bottom", 2241, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.BOTTOM_TAB_BAR.save(false);
+        Settings.ROUNDED_TAB_BAR.save(false);
+        Settings.TRANSLUCENT_BARS.save(true);
+        assertEquals("see-through bars with Facebook's own bottom tabs", 2241,
+                TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.TOP_TAB_BAR.save(true);
+        assertEquals("top tabs stop above navigation", 2199, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+    }
+
+    @Test
     public void beforeAndroid15TheRowsMadeAheadWaitForTheList() {
         // Below Android 15 Facebook 588 isn't drawn edge to edge, so its window can run on under
         // the navigation bar while the Reels page stops above it.
@@ -1479,6 +1499,213 @@ public class TabBarScrollAwayTest {
         screen.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         assertEquals(1080, TabBarScrollAway.rowFor(2316, -1, 1080, 1080));
         RuntimeEnvironment.setQualifiers("+port");
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aTabletRebindsOnlyWhenTheReelHeightActuallyChanges() {
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertTrue(TabBarScrollAway.refreshReels(1540, 2289));
+        assertTrue(TabBarScrollAway.refreshReels(2289, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(1540, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(0, 1540));
+        assertFalse(TabBarScrollAway.refreshReels(2289, -1));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(TabBarScrollAway.refreshReels(1540, 2289));
+    }
+
+    @Test
+    public void aPhoneDoesNotRebindReelsAsItsBarsMove() {
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertFalse(TabBarScrollAway.refreshReels(2075, 2199));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw360dp-land")
+    public void aWidePhoneLeavesWindowSizedRowsAlone() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 34, qualifiers = "sw800dp-land")
+    public void aHiddenStatusBarDoesNotShrinkTheWideRow() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, false, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-land")
+    public void theMeasuredTabletRowBeatsAnEstimateAfterTheFirstLoad() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+        assertEquals(1600, TabBarScrollAway.rowFor(1570, -1, 1600, 1600));
+        assertEquals(1600, TabBarScrollAway.rowFor(1570, -1, 0, 1600));
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aNewBindingAfterLayoutStillRequestsTheUsableHeight() throws Exception {
+        checkResizeAfterLayout(true, false);
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aPaddingChangeAndARejectedRequestBothGetAResize() throws Exception {
+        checkResizeAfterLayout(false, true);
+    }
+
+    private void checkResizeAfterLayout(boolean rebind, boolean rejectFirst) throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = new View(screen);
+        screen.setContentView(list);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        int initial = list.getHeight();
+        Object section = new Object();
+        java.util.function.BiPredicate<Object, Integer> previous = TabBarScrollAway.resizeRequest;
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        try {
+            TabBarScrollAway.resizeRequest = (scope, height) -> {
+                assertTrue(scope == section);
+                heights.add(height);
+                return !rejectFirst || heights.size() > 1;
+            };
+            TabBarScrollAway.bindReelSection(section, initial);
+            if (rebind) list.layout(0, 111, 1600, 2400);
+            else list.setPadding(0, 60, 0, 0);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            if (rebind) TabBarScrollAway.bindReelSection(section, initial);
+            shadowOf(Looper.getMainLooper()).idle();
+            int expected = rebind ? 2289 : initial - 60;
+            assertEquals(Arrays.asList(expected), heights);
+            if (rejectFirst) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idle();
+                assertEquals("the pending retry already owns this height", Arrays.asList(expected), heights);
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+            assertEquals(rejectFirst ? Arrays.asList(expected, expected) : Arrays.asList(expected), heights);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(rejectFirst ? Arrays.asList(expected, expected) : Arrays.asList(expected), heights);
+            if (rejectFirst) {
+                heights.clear();
+                for (int padding : new int[]{80, 60, 80}) {
+                    list.setPadding(0, padding, 0, 0);
+                    list.getViewTreeObserver().dispatchOnGlobalLayout();
+                    shadowOf(Looper.getMainLooper()).idle();
+                }
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("a stale retry cannot repeat an accepted request",
+                        Arrays.asList(initial - 80, initial - 60, initial - 80), heights);
+
+                heights.clear();
+                TabBarScrollAway.resizeRequest = (scope, size) -> {
+                    heights.add(size);
+                    return heights.size() > 2;
+                };
+                list.setPadding(0, 70, 0, 0);
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("one automatic retry", 2, heights.size());
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("let a later layout recover the rejected height", 3, heights.size());
+
+                heights.clear();
+                list.setPadding(0, 64, 0, 0);
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(48));
+                assertEquals(2, heights.size());
+                list.getViewTreeObserver().dispatchOnGlobalLayout();
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+                assertEquals("the first layout after the retry must see a free slot", 3, heights.size());
+            }
+        } finally {
+            TabBarScrollAway.resizeRequest = previous;
+        }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp-w800dp-h1200dp")
+    public void aTurnSchedulesAResizeForTheCurrentReelWithoutAnotherSwipe() throws Exception {
+        screen = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        View list = new View(screen);
+        screen.setContentView(list);
+        screen.currentTab = new WatchTab();
+        TabBarScrollAway.mainScreenCreated(screen);
+        StartTabRouteForTests.tabBar(screen, StartTabRouteForTests.tabs(new FeedTab(), new WatchTab()), null);
+        layOut(screen);
+        ShimmerTitleTest.appVisible(list, true);
+        TabBarScrollAway.reelsList = new WeakReference<>(list);
+        Settings.BOTTOM_TAB_BAR.save(true);
+        BaseSettings.DEBUG.save(true);
+        list.layout(0, 60, 2289, 1600);
+        Object section = new Object();
+        java.lang.reflect.Field send = TabBarScrollAway.class.getDeclaredField("resizeRequest");
+        Object previous = send.get(null);
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        try {
+            send.set(null, (java.util.function.BiPredicate<Object, Integer>) (scope, height) -> {
+                assertTrue(scope == section);
+                heights.add(height);
+                return true;
+            });
+            TabBarScrollAway.class.getMethod("bindReelSection", Object.class, int.class).invoke(null, section, 1540);
+            shadowOf(Looper.getMainLooper()).idle();
+            list.layout(0, 111, 1600, 2400);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+            list.layout(0, 100, 1600, 2389);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            list.layout(0, 60, 2289, 1600);
+            list.getViewTreeObserver().dispatchOnGlobalLayout();
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(80));
+            assertEquals(Arrays.asList(2289), heights);
+        } finally {
+            send.set(null, previous);
+        }
+    }
+
+    @Test
+    @Config(sdk = 35, qualifiers = "sw800dp")
+    public void aTabletOpenedSidewaysKeepsTheFirstReelBelowTheStatusBar() {
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        TabBarScrollAway.topBarsLetGo();
+        RuntimeEnvironment.setQualifiers("+land");
+        try {
+            onTabOf(new WatchTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+            TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, true, 30);
+            assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1600, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1570, -1, 0, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(1600, -1, 1540, 1600));
+            assertEquals(1540, TabBarScrollAway.rowFor(2147, -1, 1540, 1600));
+            TabBarScrollAway.listInsetsForTests = statusAndNavigationBars(60, false, 30);
+            assertEquals(1600, TabBarScrollAway.rowFor(2147, -1, 0, 1600));
+        } finally {
+            RuntimeEnvironment.setQualifiers("+port");
+        }
     }
 
     @Test

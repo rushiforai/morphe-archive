@@ -5,18 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import android.content.SharedPreferences;
-
 import java.lang.reflect.Field;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
-import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 class LocketNewFeatureSettingsTest {
 
@@ -186,6 +180,34 @@ class LocketNewFeatureSettingsTest {
         LocketSettings.resetToDefaults(null);
         assertEquals(LocketLogger.LEVEL_NORMAL, LocketSettings.getLogLevel());
         assertEquals(LocketLogger.LEVEL_NORMAL, LocketLogger.getLevel());
+    }
+
+    @Test
+    void testTelemetryBlockedRequiresAppliedAndSpoofCoordinatesRemoveOnNaN() {
+        // DISABLE_TELEMETRY defaults to true, but must not be blocked when patch is unapplied
+        assertTrue(LocketSettings.DISABLE_TELEMETRY.get());
+        assertFalse(LocketSettings.DISABLE_TELEMETRY.isApplied());
+        assertFalse(LocketSettings.isTelemetryBlocked());
+
+        LocketSettings.markApplied("telemetry");
+        try {
+            assertTrue(LocketSettings.isTelemetryBlocked());
+            prefs.edit().putBoolean(LocketSettings.PAUSED.key(), true).apply();
+            assertFalse(LocketSettings.isTelemetryBlocked());
+            prefs.edit().putBoolean(LocketSettings.PAUSED.key(), false).apply();
+        } finally {
+            LocketSettings.unmarkApplied("telemetry");
+        }
+
+        LocketSettings.setSpoofCoordinates(null, 37.7749, -122.4194);
+        assertTrue(LocketSettings.hasSpoofCoordinates());
+        assertTrue(prefs.contains(LocketSettings.SPOOF_LATITUDE.key()));
+        assertTrue(prefs.contains(LocketSettings.SPOOF_LONGITUDE.key()));
+
+        LocketSettings.setSpoofCoordinates(null, Double.NaN, Double.NaN);
+        assertFalse(LocketSettings.hasSpoofCoordinates());
+        assertFalse(prefs.contains(LocketSettings.SPOOF_LATITUDE.key()));
+        assertFalse(prefs.contains(LocketSettings.SPOOF_LONGITUDE.key()));
     }
 
     private static void resetSettingsState(SharedPreferences mockPrefs) throws Exception {

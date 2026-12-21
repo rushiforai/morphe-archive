@@ -50,6 +50,9 @@ public final class NyandexSettings {
     static final String HAPTICS_LONG_PRESS_KEY = "haptics_long_press";
     static final String HAPTICS_REFRESH_KEY = "haptics_refresh";
 
+    /** The Discord status extension (DiscordRpc); it keeps its own settings and login. */
+    static final String DISCORD_CLASS = "app.nyandex.extension.yandexmusic.discord.DiscordRpc";
+
     /** Keys read by the F_ckCensor extension (Fcensor). */
     static final String FCENSOR_CLASS = "app.nyandex.extension.yandexmusic.fcensor.Fcensor";
     static final String FCENSOR_ENABLED_KEY = "fcensor_enabled";
@@ -172,6 +175,25 @@ public final class NyandexSettings {
     /** Whether the F_ckCensor patch is applied (its extension class is in the app). */
     static boolean fcensorAvailable() {
         return classPresent(FCENSOR_CLASS);
+    }
+
+    /** Whether the «Статус в Discord» patch is applied (its extension class is in the app). */
+    static boolean discordAvailable() {
+        return classPresent(DISCORD_CLASS);
+    }
+
+    /** Call a public static method of the Discord extension; null if it fails. */
+    static Object callDiscord(String method, Class<?>[] types, Object... arguments) {
+        try {
+            return Class.forName(DISCORD_CLASS).getMethod(method, types).invoke(null, arguments);
+        } catch (Throwable throwable) {
+            Log.e(TAG, "Discord call " + method + " failed", throwable);
+            return null;
+        }
+    }
+
+    static boolean discordFlag(String method) {
+        return Boolean.TRUE.equals(callDiscord(method, new Class<?>[0]));
     }
 
     static boolean preference(String key, boolean fallback) {

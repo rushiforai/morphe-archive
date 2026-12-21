@@ -10,7 +10,7 @@ function ceLoadMemory(bookId) {
         catch (e) { rows = []; }
         for (var i = 0; i < rows.length; i++) {
             var source = String(rows[i].key || '').trim(), target = String(rows[i].value || '').trim();
-            if (source && source.length <= 80 && target && target.length <= 150)
+            if (source && source.length <= 80 && target && target.length <= 150 && !cePinyinNames(target, source).length)
                 result.push({kind:kind,source:source,target:target});
         }
     }
@@ -74,7 +74,7 @@ function ceAddressContext(text, options) {
 function ceRememberAddress(term, output, options) {
     if (term.length !== 4) return;
     var a = typeof term[1] === 'string' ? term[1].trim() : '', b = typeof term[2] === 'string' ? term[2].trim() : '', v = typeof term[3] === 'string' ? term[3].trim() : '';
-    if (!ceTermOk('character', a) || !ceTermOk('character', b) || a === b) return;
+    if (!ceTermOk('character', a) || !ceTermOk('character', b) || a === b || cePinyinNames(a + ' ' + b, '').length) return;
     if (!v || v.length > 40 || /[\n\r<>:=|{}]/.test(v) || !ceHasTerm(output, a) || !ceHasTerm(output, b)) return;
     for (var j = 0; j < options.addressRows.length; j++) if (options.addressRows[j].a === a && options.addressRows[j].b === b) return;
     try {
@@ -111,7 +111,7 @@ function ceRemember(terms, input, output, options) {
         var source = typeof term[1] === 'string' ? term[1].trim() : '';
         var target = term.length === 3 && typeof term[2] === 'string' ? term[2].trim() : source;
         if (!ceTermOk(kind, source) || !ceTermOk(kind, target)) continue;
-        if (!ceHasTerm(input, source) || !ceHasTerm(output, target)) continue;
+        if (!ceHasTerm(input, source) || !ceHasTerm(output, target) || cePinyinNames(target, input).length) continue;
         var found = false;
         for (var j = 0; j < options.memoryRows.length; j++) if (options.memoryRows[j].source === source) { found = true; break; }
         if (found) continue;
@@ -202,7 +202,7 @@ function ceRememberPerson(term, output, options) {
     if (term.length !== 4 || !options.peopleRows) return;
     var name = typeof term[1] === 'string' ? term[1].trim() : '', gender = typeof term[2] === 'string' ? term[2].trim().toLowerCase() : '';
     var role = typeof term[3] === 'string' ? term[3].trim() : '';
-    if (!ceTermOk('character', name) || !ceHasTerm(output, name)) return;
+    if (!ceTermOk('character', name) || !ceHasTerm(output, name) || cePinyinNames(name, '').length) return;
     if (gender !== 'nam' && gender !== 'nữ') gender = '';
     if (role.length > 40 || /[\n\r<>:=|{}]/.test(role)) role = '';
     if (!gender && !role) return;
@@ -283,8 +283,30 @@ function ceBookExtras(options, id) {
     options.prompt = at < 0 ? options.prompt + '\n' + extra.trim() : options.prompt.slice(0, at) + extra + options.prompt.slice(at);
 }
 
+// Chinese raw chapters (source language zh, or mostly Han characters) are translated, not just edited: the prompt says so,
+// chapter titles go to the AI, and the output checks allow the 3-6x growth from Chinese to Vietnamese. Vietnamese
+// convert chapters keep the exact prompt and cache signature they had before.
+function ceIsChinese(text, from) {
+    if (/^zh/i.test(String(from || ''))) return true;
+    var s = String(text || '').replace(/\s+/g, ''), han = (s.match(/[\u3400-\u9fff]/g) || []).length;
+    return s.length > 0 && han / s.length > 0.3;
+}
+function ceChineseSource(options, text, from) {
+    if (!ceIsChinese(text, from)) return options;
+    options.chineseSource = true;
+    options.prompt = cePrompt(options);
+    ceBookExtras(options, options.bookId);
+    options.editTitles = true;
+    if (options.prompt.indexOf('Dòng đầu là tiêu đề chương') < 0) {
+        var at = options.prompt.lastIndexOf(CE_JSON_CONTRACT);
+        options.prompt = options.prompt.slice(0, at) + 'Dòng đầu là tiêu đề chương: dịch cả tiêu đề, dạng "Chương N: …" với N là số Ả Rập.\n' + options.prompt.slice(at);
+    }
+    options.signature = JSON.stringify([options.signature, 'zh', options.prompt.length]);
+    return options;
+}
+
 var CE_VERSION = 'whole-1';
-var CE_EDITOR_VERSION = '1.12.0';  // release version; package.py names the ZIP from this
+var CE_EDITOR_VERSION = '1.17.0';  // release version; package.py names the ZIP from this
 var CE_TABLE = 'edited_chapters';
 var CE_PROMPT_TABLE = 'editing_prompts';
 var CE_STYLES = {
@@ -321,21 +343,14 @@ var CE_PROVIDERS = {
 // The vBook model picker (model.js) doubles as the provider picker: each entry carries its provider and the id sent upstream.
 // remote:'' means the upstream model id is typed into that provider's config field (openrouter_model/groq_model/custom_model).
 var CE_MODELS = [
-    {id:'deepseek-flash',    provider:'deepseek',   remote:'deepseek-flash',           name:'DeepSeek Flash',                description:'Trả phí, cần bật cho phép nguồn trả phí; không suy luận dài.'},
+    {id:'deepseek-flash',    provider:'deepseek',   remote:'deepseek-flash',           name:'DeepSeek Flash',                description:'Nhanh, rẻ; dùng mặc định.'},
     {id:'deepseek-v4-pro',   provider:'deepseek',   remote:'deepseek-v4-pro',          name:'DeepSeek V4 Pro',               description:'Trả phí, ưu tiên chất lượng; đắt hơn Flash.'},
-    {id:'gemini-flash-lite', provider:'gemini',     remote:'gemini-flash-lite-latest', name:'Gemini Flash-Lite (miễn phí)',  description:'Miễn phí ~500 lượt/ngày. Dữ liệu bản free có thể được Google dùng để huấn luyện.'},
-    {id:'gemini-flash',      provider:'gemini',     remote:'gemini-flash-latest',      name:'Gemini Flash (miễn phí)',       description:'Miễn phí, chất lượng hơn nhưng rất ít lượt/ngày.'},
-    {id:'openrouter-free',   provider:'openrouter', remote:'',                         name:'OpenRouter (model free)',       description:'Miễn phí ~50 lượt/ngày. Nhập ID model vào ô OpenRouter.'},
-    {id:'groq-free',         provider:'groq',       remote:'',                         name:'Groq (miễn phí)',               description:'Miễn phí, rất nhanh, hạn mức token/ngày. Mặc định openai/gpt-oss-120b; đổi ở ô Groq.'},
-    {id:'cloudflare-free',   provider:'cloudflare', remote:'',                         name:'Cloudflare Workers AI (miễn phí)', description:'Miễn phí ~10.000 neuron/ngày. Nhập Account ID + API token; mặc định Llama 3.3 70B.'},
-    {id:'custom',            provider:'custom',     remote:'',                         name:'Tùy chỉnh (OpenAI-compatible)', description:'Tự nhập endpoint, API key và ID model. Có thể tắt JSON mode cho server local (llama.cpp).'},
-    {id:'lan-local',         provider:'lan',        remote:'',                         name:'PC local (LAN) – Ollama/llama.cpp', description:'Model chạy trên PC, điện thoại gọi qua wifi LAN. Nhập địa chỉ IP:port của PC và ID model; JSON mode mặc định tắt, không cần API key.'}
 ];
 
 function ceModelInfo(id) {
     for (var i = 0; i < CE_MODELS.length; i++) if (CE_MODELS[i].id === id) return CE_MODELS[i];
     // Unknown id: the free default, looked up by id so reordering the model list cannot change it.
-    for (var j = 0; j < CE_MODELS.length; j++) if (CE_MODELS[j].id === 'gemini-flash-lite') return CE_MODELS[j];
+    for (var j = 0; j < CE_MODELS.length; j++) if (CE_MODELS[j].id === 'deepseek-flash') return CE_MODELS[j];
     return CE_MODELS[0];
 }
 
@@ -354,7 +369,8 @@ function ceCloudflareUrl() {
 function ceRequestTimeout(provider) {
     var t = parseInt(ceConfig('request_timeout', ''), 10);
     if (t > 0) return Math.min(t, 1800) * 1000;
-    return provider === 'lan' ? 600000 : 180000;
+    // DeepSeek writes a long Chinese chapter (~8k output tokens) in 2–4 minutes; cutting it at 3 minutes still bills it.
+    return provider === 'lan' ? 600000 : provider === 'deepseek' ? 300000 : 180000;
 }
 
 function ceProviderContext(modelId) {
@@ -482,7 +498,7 @@ function ceDefaultModel() {
     if (ceModelById(configured)) return configured;
     var active;
     try { active = localDatabase.get('', 'ce_runtime', 'active_model'); } catch (e) { active = null; }
-    return active && ceModelById(String(active)) ? String(active) : 'gemini-flash-lite';
+    return active && ceModelById(String(active)) ? String(active) : 'deepseek-flash';
 }
 
 function ceSettings(model, style) {
@@ -608,9 +624,9 @@ function cePrompt(options) {
     if (options.sharedGlossary) manual.push('TÊN / THUẬT NGỮ DÙNG CHUNG (áp dụng mọi truyện):\n' + options.sharedGlossary);
     if (options.glossary) manual.push('TÊN / THUẬT NGỮ RIÊNG CHO TRUYỆN NÀY (ưu tiên khi khác bản chung):\n' + options.glossary);
     var values = {
-        source_language:'tiếng Việt convert QT/Hán Việt', target_language:'tiếng Việt tự nhiên',
+        source_language:options.chineseSource ? 'bản raw tiếng Trung' : 'tiếng Việt convert QT/Hán Việt', target_language:'tiếng Việt tự nhiên',
         style_prompt: 'PHONG CÁCH BIÊN TẬP:\n' + options.stylePrompt,
-        source_prompt: 'Biên tập toàn bộ nguyên chương, giữ đầy đủ diễn biến từ đầu đến cuối.',
+        source_prompt: options.chineseSource ? 'NGUỒN LÀ TIẾNG TRUNG: dịch toàn bộ nguyên chương sang tiếng Việt tự nhiên, giữ đầy đủ diễn biến từ đầu đến cuối; tên người, địa danh, môn phái, công pháp, cảnh giới dùng âm Hán Việt (vd 萧炎 → Tiêu Viêm), không dùng pinyin, không để sót chữ Hán.' : 'Biên tập toàn bộ nguyên chương, giữ đầy đủ diễn biến từ đầu đến cuối.',
         custom_instruction: options.instructions ? 'YÊU CẦU RIÊNG CHO TRUYỆN:\n' + options.instructions : '',
         memory_prompt: manual.join('\n')
     };
@@ -676,15 +692,16 @@ function ceProviderRequest(prompt, text, ctx, bookId) {
         }
         var transient = response.status >= 500;
         var retry = transient || response.status === 429;
+        var statusErr = function (m, r, t) { var x = ceError(m, r, t); x.status = response.status; return x; };
         if (response.status === 429) {
             var limit = limitInfo;
             // A per-minute limit clears in seconds: wait and retry the same free source instead of paying DeepSeek.
-            if (!limit.daily) { var rate = ceError(ctx.name + ' đang giới hạn tốc độ theo phút (429).', true, false); rate.rateLimited = true; rate.retryAfter = limit.retryAfter; throw rate; }
+            if (!limit.daily) { var rate = statusErr(ctx.name + ' đang giới hạn tốc độ theo phút (429).', true, false); rate.rateLimited = true; rate.retryAfter = limit.retryAfter; throw rate; }
         }
         var messages = {401:'API key ' + ctx.name + ' không hợp lệ (kiểm tra lại key trong cài đặt).',402:'Tài khoản ' + ctx.name + ' không đủ số dư.',
             403:ctx.name + ' từ chối yêu cầu (key không có quyền hoặc sai cấu hình).',429:ctx.name + ' đang giới hạn tốc độ hoặc đã hết hạn mức miễn phí.',
             503:ctx.name + ' đang quá tải (thử lại).'};
-        throw ceError(messages[response.status] || (ctx.name + ' báo lỗi HTTP ' + response.status + '.'), retry, transient);
+        throw statusErr(messages[response.status] || (ctx.name + ' báo lỗi HTTP ' + response.status + '.'), retry, transient);
     }
     try { return ceParseReply(result, text, ctx); }
     catch (bad) { ceUsageReject(entry, bad.truncated ? 'truncated' : 'bad'); throw bad; }
@@ -766,14 +783,15 @@ function ceSleep(ms) {
 }
 
 // Rough output-token estimate for a Vietnamese chapter (diacritics tokenize at ~2–3 chars/token) plus JSON overhead.
-function ceEstimateTokens(text) { return Math.ceil(String(text).length / 2.5) + 200; }
+function ceEstimateTokens(text) { var t = String(text), han = (t.match(/[\u3400-\u9fff]/g) || []).length; return Math.ceil((t.length - han) / 2.5 + han * 2.5) + 200; }
 
 // Reject replies that are clearly not a faithful Vietnamese edit, without claiming semantic verification:
 // summaries, runaway length or repeated lines (generation loops), leftover Chinese, or text that lost Vietnamese diacritics.
 function ceCheckOutput(text, edited, name) {
     function bad(why) { return ceError('Kết quả ' + name + ' ' + why + '; chưa lưu chương.', true); }
-    if (text.length >= 1000 && edited.length < text.length * 0.2) throw bad('ngắn bất thường, có thể đã tóm tắt hoặc thiếu nội dung');
-    if (text.length >= 500 && edited.length > text.length * 3) throw bad('dài bất thường, có thể bị lặp vòng');
+    var hanIn = (text.match(/[\u3400-\u9fff]/g) || []).length, zh = hanIn > text.replace(/\s+/g, '').length * 0.3;
+    if (text.length >= 1000 && edited.length < text.length * (zh ? 0.8 : 0.2)) throw bad('ngắn bất thường, có thể đã tóm tắt hoặc thiếu nội dung');
+    if (text.length >= 500 && edited.length > text.length * (zh ? 9 : 3)) throw bad('dài bất thường, có thể bị lặp vòng');
     var seen = {}, lines = edited.split('\n');
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
@@ -781,8 +799,8 @@ function ceCheckOutput(text, edited, name) {
         seen[line] = (seen[line] || 0) + 1;
         if (seen[line] === 5 && ceCountTerm(text, line, 3) < 3) throw bad('lặp lại một câu nhiều lần');
     }
-    var hanOut = (edited.match(/[㐀-鿿]/g) || []).length, hanIn = (text.match(/[㐀-鿿]/g) || []).length;
-    if (hanOut > Math.max(10, edited.length * 0.02) && hanOut > hanIn * 2) throw bad('còn nhiều chữ Hán chưa chuyển');
+    var hanOut = (edited.match(/[㐀-鿿]/g) || []).length;
+    if (hanOut > Math.max(10, edited.length * 0.02) && (zh || hanOut > hanIn * 2)) throw bad('còn nhiều chữ Hán chưa chuyển');
     function marked(s) {
         var letters = (s.match(/[A-Za-zÀ-ỹđĐ]/g) || []).length;
         return letters ? (s.match(/[À-ÃÈ-ÊÌÍÒ-ÕÙÚÝà-ãè-êìíò-õùúýĂăĐđĨĩŨũƠơƯưẠ-ỹ]/g) || []).length / letters : 0;
@@ -843,7 +861,7 @@ function ceSplitRequest(halves, options, context) {
 
 // Free sources to try after the chosen one fails, in the order of config free_chain_order (model ids), skipping the
 // chosen provider and any source without key/endpoint/model. OpenRouter only with a :free model.
-var CE_FREE_CHAIN_DEFAULT = 'gemini-flash-lite,groq-free,cloudflare-free,openrouter-free';
+var CE_FREE_CHAIN_DEFAULT = '';
 function ceFreeChain(primary) {
     var ids = ceConfig('free_chain_order', CE_FREE_CHAIN_DEFAULT).split(/[\s,;]+/), out = [], seen = {};
     seen[primary.provider] = true;
@@ -864,9 +882,49 @@ var CE_JSON_CONTRACT = 'Trả JSON duy nhất {"text":"toàn bộ chương đã 
 var CE_PLAIN_CONTRACT = 'Chỉ trả toàn văn chương đã biên tập, xuống dòng tự do; không lời dẫn, không tiêu đề phụ, không đánh ID, không HTML/Markdown/giải thích.';
 var CE_ADDRESS_HINT = ' Có thể thêm tối đa 4 mục ["address","người nói","người nghe","cách xưng – gọi"] cho cặp nhân vật nói chuyện trực tiếp trong chương, vd ["address","Lâm Động","Tiêu Viêm","ta – ngươi"]; tên viết như trong bản biên tập.';
 var CE_PEOPLE_HINT = ' Có thể thêm tối đa 4 mục ["person","Tên","nam|nữ","vai vế ngắn"] cho nhân vật mà chương cho biết rõ giới tính hoặc vai vế, vd ["person","Lâm Thanh","nữ","sư tỷ của Tiêu Viêm"]; không rõ thì bỏ trống, không đoán.';
+// Pinyin left in the edit ("Shen đại ca" for "Thẩm đại ca"): ASCII words that are pinyin-only spellings (zh/sh/j/z, x only
+// as xia/xie/xiu/xio/xing/xue/xuan/xun so Vietnamese Xin, Xem, Xa, Xong never match,
+// q not before u, or endings like eng/ian/iao/uo/ou/ei) and do not occur in the convert text. Such names are never
+// learned, old memory rows that map to them are ignored, and one targeted fix-up call replaces them (fix_pinyin).
+var CE_PINYIN = /^(?:(?:zh|sh|j|z|x(?:ia|ie|iu|io|ing|ue|uan|un)|q(?!u))[a-z]*|[bcdfghklmnprstwy]?h?[a-z]*(?:eng|iang|iao|ian|uo|ou|ei))$/i;
+function cePinyinNames(text, source) {
+    var out = [], words = String(text || '').match(/[A-Za-z]{2,}/g) || [];
+    for (var i = 0; i < words.length; i++) {
+        var w = words[i];
+        if (w.charAt(0) !== w.charAt(0).toUpperCase() || !CE_PINYIN.test(w) || out.indexOf(w) >= 0) continue;
+        if (source && ceHasTerm(source, w)) continue;
+        if (!ceHasTerm(String(text), w)) continue;
+        out.push(w);
+    }
+    return out;
+}
+function ceFixPinyin(source, draft, options) {
+    if (ceConfig('fix_pinyin', 'true') !== 'true') return draft;
+    var names = cePinyinNames(draft, source);
+    if (!names.length) return draft;
+    var ctx = options.providerCtx;
+    console.log('Bản biên tập còn tên phiên âm pinyin (' + names.join(', ') + '); sửa lại 1 lượt trên ' + ctx.name + '.');
+    var prompt = 'BẢN NHÁP là bản biên tập của NGUỒN (tiếng Việt convert) nhưng còn tên viết theo phiên âm pinyin: ' + names.join(', ') +
+        '. Đối chiếu NGUỒN và thay mỗi tên đó bằng đúng tên Hán Việt trong NGUỒN (vd Shen đại ca → Thẩm đại ca). Không sửa gì khác, giữ nguyên toàn bộ phần còn lại. ' +
+        (ctx.plain ? CE_PLAIN_CONTRACT : CE_JSON_CONTRACT);
+    try {
+        var fixed = ceProviderRequest(prompt, 'NGUỒN:\n' + source + '\n\nBẢN NHÁP:\n' + draft, ctx, options.bookId).text;
+        var ratio = fixed.length / draft.length;
+        return ratio > 0.85 && ratio < 1.2 && cePinyinNames(fixed, source).length < names.length ? fixed : draft;
+    } catch (e) {
+        console.log('Sửa tên pinyin không thành công (' + e.message + '); giữ bản biên tập.');
+        return draft;
+    }
+}
+// A finished chapter clears the "last error" shown in the reader's AI menu, so an old failure stops being reported.
+function ceClearError() {
+    try { var book = ceBook(); if (book && book.id) localDatabase.upsert(String(book.id), 'ce_runtime', 'last_error', ''); } catch (e) {}
+}
+var CE_HANVIET_RULE = ' Tên người, địa danh giữ dạng Hán Việt như bản convert; tuyệt đối không đổi sang phiên âm pinyin (Shen, Zhang, Xiao…).';
 function ceSendPrompt(options, ctx) {
     var prompt = options.prompt;
     if (ctx.plain) prompt = prompt.replace(CE_JSON_CONTRACT, CE_PLAIN_CONTRACT);
+    prompt += CE_HANVIET_RULE;
     if (options.autoMemory) prompt += ceSendTermsHint(ctx) + CE_ADDRESS_HINT + CE_PEOPLE_HINT;
     return prompt;
 }
@@ -899,7 +957,8 @@ function ceChapterRequest(text, options, context) {
     if (context) prompt += '\nNGỮ CẢNH NGAY TRƯỚC (đã biên tập, chỉ để giữ mạch tên/xưng hô; KHÔNG biên tập lại, KHÔNG đưa vào kết quả):\n' + context;
     // Free providers hiccup (503 high-demand) far more than they truly run out, so retry the chosen source a few times
     // before ever paying DeepSeek. DeepSeek itself gets one attempt to keep its single-call, no-double-billing contract.
-    var attempts = primary.provider === 'deepseek' ? 1 : 3, rateWaits = 0, lastErr;
+    // An HTTP 5xx/429 answer is not billed, so DeepSeek gets one more try for those (busy servers at peak hours).
+    var attempts = primary.provider === 'deepseek' ? 2 : 3, rateWaits = 0, lastErr;
     for (var i = 0; i < attempts; i++) {
         try { return ceProviderRequest(prompt, text, primary, options.bookId); }
         catch (e) {
@@ -913,6 +972,7 @@ function ceChapterRequest(text, options, context) {
                 if (ceSleep(wait * 1000)) { rateWaits++; i--; console.log('Nguồn ' + primary.name + ' giới hạn theo phút; chờ ' + wait + ' giây rồi thử lại.'); continue; }
                 break;
             }
+            if (primary.provider === 'deepseek' && !(e.transient && e.status >= 500) && !e.rateLimited) break;
             if (e.transient && i < attempts - 1) {
                 // Back off 2s, 5s so a busy server gets room before the next attempt.
                 ceSleep(i === 0 ? 2000 : 5000);
@@ -954,9 +1014,20 @@ function ceAcquire(options, text) {
     var supported;
     try { supported = __(['HaoDH_AI_capabilities']); } catch (e) { return null; }
     if (supported !== true) return null;
-    var token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]);
-    if (typeof token !== 'string' || !/^[0-9a-f-]{36}$/.test(token)) throw new Error('Không lấy được khóa biên tập chương.');
+    // The lock only stops two readers editing the same chapter at once. A patched APK whose bridge misbehaves must not
+    // cost a finished chapter, so lock and unlock problems are logged and the edit goes on without the lock.
+    var token;
+    try { token = __(['HaoDH_AI_lock', String(options.bookId), ceKey(text, options.signature)]); }
+    catch (e2) { console.log('Không lấy được khóa biên tập chương (' + e2.message + '); tiếp tục không khóa.'); return null; }
+    token = token === null || token === undefined ? '' : String(token);
+    if (!/^[0-9a-f-]{36}$/.test(token)) { console.log('Khóa biên tập chương không hợp lệ; tiếp tục không khóa.'); return null; }
     return token;
+}
+function ceRelease(token) {
+    if (token === null) return;
+    var ok;
+    try { ok = __(['HaoDH_AI_unlock', token]); } catch (e) { ok = e.message; }
+    if (String(ok) !== 'true') console.log('Không giải phóng được khóa biên tập chương (' + ok + '); bản biên tập vẫn được giữ.');
 }
 
 // Chapter title lines kept out of the AI call: "Chương 12", "Chương mười hai", "Đệ nhất bách chương", "第12章",
@@ -985,7 +1056,12 @@ function ceEdit(value, options, force) {
     if (!text) return '';
     var cached = ceCached(text, options);
     if (!force && cached !== null) return ceTts(ceTitleHeading(text, cached, options));
-    var token = ceAcquire(options, text);
+    var token = ceAcquire(options, text), flight = null;
+    if (token === null && !force) {
+        var waited = ceWaitInFlight(text, options);
+        if (waited !== null) return ceTts(ceTitleHeading(text, waited, options));
+        flight = ceMarkInFlight(text, options);
+    }
     try {
         cached = ceCached(text, options);
         if (!force && cached !== null) return ceTts(ceTitleHeading(text, cached, options));
@@ -996,23 +1072,53 @@ function ceEdit(value, options, force) {
         if (options.editTitles) body = text;
         var number = ceHeadingNumber(heading);
         var result = ceChapterRequest(body, options, ceChapterContext(options, number));
+        result.text = ceFixPinyin(body, result.text, options);
         result.text = ceReview(body, result.text, options);
         result.text = ceTitleHeading(text, ceNormalizeNames(body, result.text, options), options);
         ceSaveEdit(text, result, options, number);
+        ceClearError();
         return ceTts(result.text);
     } finally {
-        if (token !== null && __(['HaoDH_AI_unlock', token]) !== true) throw new Error('Không giải phóng được khóa biên tập chương.');
+        ceRelease(token);
+        if (flight) try { localDatabase.upsert(options.bookId, 'ce_runtime', flight, ''); } catch (e4) {}
     }
+}
+
+// Without the APK lock (stock app, or an install the APK does not know), the reader can ask for the same chapter two or
+// three times at once. The first call marks the chapter as in flight; the others wait for its result (up to the request
+// timeout) instead of paying DeepSeek again. A stale mark (crash, kill) expires after the timeout.
+function ceFlightKey(text, options) { return 'flight_' + ceKey(text, options.signature); }
+function ceWaitInFlight(text, options) {
+    if (!options.bookId) return null;
+    var limit = (options.providerCtx && options.providerCtx.timeout || 180000) + 15000, start = new Date().getTime();
+    var since = Number(localDatabase.get(options.bookId, 'ce_runtime', ceFlightKey(text, options)) || 0);
+    if (!since || start - since > limit) return null;
+    console.log('Chương này đang được biên tập ở lượt khác; chờ kết quả thay vì gọi AI lần nữa.');
+    while (new Date().getTime() - since < limit) {
+        if (!ceSleep(2000)) return null;
+        var cached = ceCached(text, options);
+        if (cached !== null) return cached;
+        if (!Number(localDatabase.get(options.bookId, 'ce_runtime', ceFlightKey(text, options)) || 0)) return ceCached(text, options);
+    }
+    return null;
+}
+function ceMarkInFlight(text, options) {
+    if (!options.bookId) return null;
+    try { localDatabase.upsert(options.bookId, 'ce_runtime', ceFlightKey(text, options), String(new Date().getTime())); return ceFlightKey(text, options); }
+    catch (e) { return null; }
 }
 
 // Store one finished chapter: cache row, learned names and the tail used as context for the next chapter.
 function ceSaveEdit(text, result, options, number) {
     if (options.bookId) {
-        var saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature), ceCacheRow(text, options, result.text));
-        if (saved === false) throw new Error('Không lưu được bộ nhớ nguyên chương trên máy.');
+        // A chapter DeepSeek already wrote is shown even when the device cannot store it; it is only paid again next read.
+        var saved;
+        try { saved = localDatabase.upsert(options.bookId, CE_TABLE, ceKey(text, options.signature), ceCacheRow(text, options, result.text)); }
+        catch (e) { saved = false; }
+        if (saved === false) console.log('Không lưu được chương đã biên tập trên máy; vẫn hiển thị bản biên tập.');
     }
-    ceRemember(result.terms, text, result.text, options);
-    ceStoreTail(options, number, result.text);
+    try { ceRemember(result.terms, text, result.text, options); } catch (e2) { console.log('Không lưu được tên mới vào bộ nhớ (' + e2.message + ').'); }
+    try { ceStoreTail(options, number, result.text); } catch (e3) {}
 }
 
 // With edit_titles on, the AI's first line replaces the source title only when it is still a chapter title with the same
@@ -1030,6 +1136,195 @@ function ceTitleHeading(source, edited, options) {
 function ceTocNames(text, options) {
     if (!text || !options.useMemory || ceConfig('toc_names', 'true') !== 'true') return text;
     return ceApplyNames(text, text, options.memoryRows);
+}
+
+// Table of contents translated by the AI (toc_translate, cloud only): Chinese titles (any Han character; convert titles
+// already in Vietnamese only get ceTocNames) not seen before go to the model in batches
+// of up to CE_TOC_BATCH, one title per line, and each answer is stored per title, so a title is paid for once. When the
+// app asks for one title, the next titles of the book's table of contents ride along in the same call. A title keeps its
+// source text when the answer drops or changes its chapter number; any failure falls back to ceTocNames, never an error.
+var CE_TOC_TABLE = 'ce_toc', CE_TOC_BATCH = 40;
+var CE_TOC_PROMPT = 'Bạn dịch/biên tập tiêu đề chương truyện mạng sang tiếng Việt tự nhiên, ngắn gọn, đúng văn phong truyện. ' +
+    'Đầu vào là tiếng Trung hoặc bản convert Hán Việt, mỗi dòng một tiêu đề. Giữ nguyên số chương và viết dạng "Chương N: …" ' +
+    '(第N章 -> Chương N); không thêm, không bỏ, không gộp dòng; tên người, địa danh dùng dạng Hán Việt, không dùng pinyin. ' +
+    'Trả JSON duy nhất {"text":"các tiêu đề đã dịch, mỗi dòng một tiêu đề, đúng thứ tự và đúng số dòng đầu vào"}.';
+function ceTocSignature(options) { return JSON.stringify([CE_VERSION, 'toc1', options.model]); }
+function ceTocNeighbours(line) {
+    var toc; try { toc = localBook.getTableOfContent(); } catch (e) { return []; }
+    if (!toc || !toc.length) return [];
+    for (var i = 0; i < toc.length; i++) {
+        var title = toc[i] && toc[i].title, key = null;
+        if (!title) continue;
+        for (var k in title) if (Object.prototype.hasOwnProperty.call(title, k) && String(title[k]).trim() === line) { key = k; break; }
+        if (key === null) continue;
+        var out = [];
+        for (var j = i + 1; j < toc.length && out.length < CE_TOC_BATCH - 1; j++) {
+            var t = toc[j] && toc[j].title && toc[j].title[key];
+            if (t && /[\u3400-\u9fff]/.test(String(t))) out.push(String(t).trim());
+        }
+        return out;
+    }
+    return [];
+}
+function ceTocTitleOk(source, title) {
+    title = String(title || '').trim();
+    if (!title || title.length > Math.max(200, source.length * 6)) return '';
+    var n = ceHeadingNumber(source);
+    return n === null || ceHeadingNumber(title) === n ? title : '';
+}
+function ceTocTitles(text, options) {
+    var named = ceTocNames(text, options);
+    if (ceConfig('toc_translate', 'true') !== 'true' || !options.bookId || !options.providerCtx || !options.providerCtx.key) return named;
+    var lines = String(text).replace(/\r\n?/g, '\n').split('\n'), sig = ceTocSignature(options), done = {}, missing = [], seen = {};
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || !/[\u3400-\u9fff]/.test(line) || Object.prototype.hasOwnProperty.call(done, line)) continue;
+        var row = localDatabase.get(options.bookId, CE_TOC_TABLE, ceKey(line, sig));
+        if (row) done[line] = String(row);
+        else if (!seen[line]) { seen[line] = true; missing.push(line); }
+    }
+    // The app asks for many titles at once; a title another call is already translating is waited for (up to 60 s)
+    // instead of being paid for twice.
+    var now = new Date().getTime(), waiting = [], own = [];
+    for (var w = 0; w < missing.length; w++) {
+        var since = Number(localDatabase.get(options.bookId, CE_TOC_TABLE + '_wait', ceKey(missing[w], sig)) || 0);
+        (now - since < 70000 ? waiting : own).push(missing[w]);
+    }
+    missing = own;
+    if (missing.length) {
+        if (missing.length < CE_TOC_BATCH) {
+            var more = ceTocNeighbours(missing[missing.length - 1]);
+            for (var m = 0; m < more.length && missing.length < CE_TOC_BATCH; m++)
+                if (!seen[more[m]] && !localDatabase.get(options.bookId, CE_TOC_TABLE, ceKey(more[m], sig))) { seen[more[m]] = true; missing.push(more[m]); }
+        }
+        for (var start = 0; start < missing.length && start < CE_TOC_BATCH * 5; start += CE_TOC_BATCH) {
+            var chunk = missing.slice(start, start + CE_TOC_BATCH);
+            try { ceTocRequest(chunk, options, sig, done); }
+            catch (e) { console.log('Không dịch được tên chương trong mục lục (' + e.message + '); giữ tiêu đề gốc.'); break; }
+        }
+    }
+    for (var tick = 0; waiting.length && tick < 60 && ceSleep(1000); tick++) {
+        var still = [];
+        for (var x = 0; x < waiting.length; x++) {
+            var got = localDatabase.get(options.bookId, CE_TOC_TABLE, ceKey(waiting[x], sig));
+            if (got) done[waiting[x]] = String(got); else still.push(waiting[x]);
+        }
+        waiting = still;
+    }
+    var out = [];
+    for (var o = 0; o < lines.length; o++) {
+        var key = lines[o].trim();
+        out.push(key && Object.prototype.hasOwnProperty.call(done, key) ? done[key] : lines[o]);
+    }
+    return ceTocNames(out.join('\n'), options);
+}
+function ceTocRequest(chunk, options, sig, done) {
+    var ctx = {}, base = options.providerCtx;
+    for (var c in base) if (Object.prototype.hasOwnProperty.call(base, c)) ctx[c] = base[c];
+    ctx.jsonMode = true; ctx.plain = false; ctx.maxTokens = 4096; ctx.timeout = 60000;
+    var stamp = String(new Date().getTime());
+    for (var p = 0; p < chunk.length; p++) try { localDatabase.upsert(options.bookId, CE_TOC_TABLE + '_wait', ceKey(chunk[p], sig), stamp); } catch (e0) {}
+    var input = chunk.join('\n'), prompt = CE_TOC_PROMPT + ceMemoryContext(input, options);
+    var result = ceProviderRequest(prompt, input, ctx, options.bookId);
+    var titles = String(result.text).replace(/\r\n?/g, '\n').split('\n'), kept = [];
+    for (var t = 0; t < titles.length; t++) if (titles[t].trim()) kept.push(titles[t].trim());
+    if (kept.length !== chunk.length) throw new Error('AI trả ' + kept.length + '/' + chunk.length + ' tiêu đề');
+    for (var i = 0; i < chunk.length; i++) {
+        var title = ceTocTitleOk(chunk[i], kept[i]);
+        if (!title) continue;
+        done[chunk[i]] = title;
+        try { localDatabase.upsert(options.bookId, CE_TOC_TABLE, ceKey(chunk[i], sig), title); } catch (e) {}
+    }
+}
+
+// Detail page (source detail: book name, author, description, suggestions, comments) of a Chinese book, translated by the
+// AI when the text has Han characters (detail_translate, cloud only). One call per distinct text, stored per text so it is
+// paid once; a text another call is translating is waited for. Vietnamese text and any failure return the text as is.
+var CE_DETAIL_TABLE = 'ce_detail', CE_DETAIL_MAX = 6000;
+var CE_DETAIL_PROMPT = 'Bạn dịch thông tin truyện mạng tiếng Trung (tên truyện, tên tác giả, giới thiệu, bình luận) sang tiếng Việt tự nhiên, ' +
+    'đúng văn phong truyện. Tên truyện, tên người, địa danh, bút danh tác giả viết theo âm Hán Việt, viết hoa chữ cái đầu mỗi tiếng ' +
+    '(陈不语 -> Trần Bất Ngữ), không dùng pinyin. Giữ nguyên số dòng và thứ tự dòng, không thêm lời giải thích. ' +
+    'Trả JSON duy nhất {"text":"bản dịch"}.';
+function ceDetailText(text, options) {
+    var src = String(text || '');
+    if (!/[\u3400-\u9fff]/.test(src) || src.length > CE_DETAIL_MAX || ceConfig('detail_translate', 'true') !== 'true' ||
+        !options.bookId || !options.providerCtx || !options.providerCtx.key) return src;
+    var sig = JSON.stringify([CE_VERSION, 'detail1', options.model]), key = ceKey(src, sig);
+    var row = localDatabase.get(options.bookId, CE_DETAIL_TABLE, key);
+    if (row) return String(row);
+    var since = Number(localDatabase.get(options.bookId, CE_DETAIL_TABLE + '_wait', key) || 0);
+    if (new Date().getTime() - since < 70000) {
+        for (var tick = 0; tick < 60 && ceSleep(1000); tick++) {
+            row = localDatabase.get(options.bookId, CE_DETAIL_TABLE, key);
+            if (row) return String(row);
+        }
+        return src;
+    }
+    try { localDatabase.upsert(options.bookId, CE_DETAIL_TABLE + '_wait', key, String(new Date().getTime())); } catch (e0) {}
+    try {
+        var ctx = {}, base = options.providerCtx;
+        for (var c in base) if (Object.prototype.hasOwnProperty.call(base, c)) ctx[c] = base[c];
+        ctx.jsonMode = true; ctx.plain = false; ctx.maxTokens = 8192; ctx.timeout = 90000;
+        var out = String(ceProviderRequest(CE_DETAIL_PROMPT + ceMemoryContext(src, options), src, ctx, options.bookId).text).trim();
+        if (!out) return src;
+        out = ceApplyNames(out, out, options.memoryRows);
+        try { localDatabase.upsert(options.bookId, CE_DETAIL_TABLE, key, out); } catch (e1) {}
+        return out;
+    } catch (e) {
+        console.log('Không dịch được thông tin truyện (' + e.message + '); giữ nguyên văn.');
+        return src;
+    }
+}
+
+// Discovery / search lists (source discovery: book names, authors, tags) in Chinese, translated by the AI line by line
+// (discovery_translate, cloud only). There is no book here, so results are stored app-wide (book id ''), per line, and a
+// line already being translated by another call is waited for. Vietnamese lines and any failure keep the text as is.
+var CE_DISCOVERY_TABLE = 'ce_discovery';
+var CE_DISCOVERY_PROMPT = 'Bạn dịch danh sách truyện mạng tiếng Trung (tên truyện, tác giả, thể loại, nhãn) sang tiếng Việt ngắn gọn, tự nhiên, ' +
+    'đúng cách gọi của độc giả truyện Việt. Tên truyện, tên người, địa danh, bút danh viết theo âm Hán Việt, viết hoa chữ cái đầu mỗi tiếng ' +
+    '(陈不语 -> Trần Bất Ngữ); thể loại dịch theo tên quen dùng (玄幻 -> Huyền huyễn, 都市 -> Đô thị). Không dùng pinyin. ' +
+    'Mỗi dòng đầu vào là một mục: không thêm, bỏ, gộp dòng. Trả JSON duy nhất {"text":"các dòng đã dịch, đúng thứ tự và đúng số dòng"}.';
+function ceDiscoveryText(text, options) {
+    var src = String(text || '');
+    if (!/[\u3400-\u9fff]/.test(src) || ceConfig('discovery_translate', 'true') !== 'true' || !options.providerCtx || !options.providerCtx.key) return src;
+    var lines = src.replace(/\r\n?/g, '\n').split('\n'), sig = JSON.stringify([CE_VERSION, 'disc1', options.model]), done = {}, missing = [], waiting = [];
+    var now = new Date().getTime();
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || !/[\u3400-\u9fff]/.test(line) || Object.prototype.hasOwnProperty.call(done, line)) continue;
+        var key = ceKey(line, sig), row = localDatabase.get('', CE_DISCOVERY_TABLE, key);
+        if (row) { done[line] = String(row); continue; }
+        done[line] = null;
+        (now - Number(localDatabase.get('', CE_DISCOVERY_TABLE + '_wait', key) || 0) < 70000 ? waiting : missing).push(line);
+    }
+    for (var start = 0; start < missing.length && start < 120; start += 40) {
+        var chunk = missing.slice(start, start + 40), stamp = String(new Date().getTime());
+        for (var p = 0; p < chunk.length; p++) try { localDatabase.upsert('', CE_DISCOVERY_TABLE + '_wait', ceKey(chunk[p], sig), stamp); } catch (e0) {}
+        try {
+            var ctx = {}, base = options.providerCtx;
+            for (var c in base) if (Object.prototype.hasOwnProperty.call(base, c)) ctx[c] = base[c];
+            ctx.jsonMode = true; ctx.plain = false; ctx.maxTokens = 4096; ctx.timeout = 60000;
+            var input = chunk.join('\n'), out = String(ceProviderRequest(CE_DISCOVERY_PROMPT, input, ctx, '').text).replace(/\r\n?/g, '\n').split('\n'), kept = [];
+            for (var t = 0; t < out.length; t++) if (out[t].trim()) kept.push(out[t].trim());
+            if (kept.length !== chunk.length) throw new Error('AI trả ' + kept.length + '/' + chunk.length + ' dòng');
+            for (var k = 0; k < chunk.length; k++) {
+                if (kept[k].length > Math.max(200, chunk[k].length * 8)) continue;
+                done[chunk[k]] = kept[k];
+                try { localDatabase.upsert('', CE_DISCOVERY_TABLE, ceKey(chunk[k], sig), kept[k]); } catch (e1) {}
+            }
+        } catch (e) { console.log('Không dịch được danh sách truyện (' + e.message + '); giữ nguyên văn.'); break; }
+    }
+    for (var tick = 0; waiting.length && tick < 60 && ceSleep(1000); tick++) {
+        var still = [];
+        for (var w = 0; w < waiting.length; w++) {
+            var got = localDatabase.get('', CE_DISCOVERY_TABLE, ceKey(waiting[w], sig));
+            if (got) done[waiting[w]] = String(got); else still.push(waiting[w]);
+        }
+        waiting = still;
+    }
+    var result = [];
+    for (var o = 0; o < lines.length; o++) { var l = lines[o].trim(); result.push(l && done[l] ? done[l] : lines[o]); }
+    return result.join('\n');
 }
 
 // "Chương 12: …" -> 12. Only Arabic numbers: they are what lets chapter n find chapter n-1's tail safely.
@@ -1294,6 +1589,7 @@ function ceUsageReport(bookId) {
     var rows=ceUsageRows(),all=ceUsageTotals(null,false,rows),byDay={},days=[],lines=[];
     for(var key in all){var t=all[key];if(!byDay[t.day]){byDay[t.day]=[];days.push(t.day);}byDay[t.day].push(t);}
     days.sort().reverse();
+    lines.push(ceLastErrorSummary());
     lines.push('Thống kê trên máy, không phải hóa đơn. Tiền là ước tính DeepSeek theo bảng giá; (≤) = lượt cũ chưa ghi giờ, tính theo giá cao điểm.');
     if(!days.length)lines.push('Chưa ghi nhận lượt gọi.');
     for(var d=0;d<days.length && d<14;d++) {
@@ -1327,7 +1623,7 @@ function ceMonthSpend() {
 function ceSpendCheck(ctx) {
     var budget=ctx.provider==='deepseek'?ceMonthlyBudget():0;
     if(budget && ceMonthSpend()>=budget)throw ceError('Đã chạm ngân sách DeepSeek tháng này (~$'+ceMoney(ceMonthSpend())+' / $'+ceMoney(budget)+'). Tăng ngân sách trong cấu hình hoặc dùng nguồn miễn phí.',false);
-    if ((ctx.provider==='deepseek' || ctx.provider==='custom' || ctx.provider==='openrouter' && ctx.remote!=='openrouter/free' && !/:free$/.test(ctx.remote)) && ceConfig('allow_paid','false')!=='true')
+    if ((ctx.provider==='custom' || ctx.provider==='openrouter' && ctx.remote!=='openrouter/free' && !/:free$/.test(ctx.remote)) && ceConfig('allow_paid','false')!=='true')
         throw ceError('Nguồn có thể tính phí bị khóa. Bật Cho phép nguồn trả phí trong cấu hình để dùng.',false);
     var names=['daily_request_limit','daily_token_limit'], limits=[];
     for(var i=0;i<names.length;i++) { var raw=ceConfig(names[i],'0'); if(!/^\d+$/.test(raw))throw ceError('Hạn mức phải là số nguyên không âm; 0 = không giới hạn.',false); if(!isFinite(Number(raw)) || Number(raw)>9007199254740991)throw ceError('Hạn mức quá lớn.',false); limits.push(Number(raw)); }
@@ -1388,11 +1684,12 @@ function ceRecordError(error) {
     else if (/429|quota|hạn mức|giới hạn/.test(message)) category='Đã chạm hạn mức AI; kiểm tra nguồn hoặc giới hạn cục bộ.';
     else if (/timeout|timed out|thời gian|kết nối/.test(message)) category='Không kết nối được hoặc quá thời gian chờ.';
     else if (/json|bị cắt|quá ngắn|rỗng/.test(message)) category='AI trả kết quả không hợp lệ hoặc chưa đầy đủ.';
-    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category})); } catch(ignored) {}
+    try { var book=ceBook(); if(book && book.id)localDatabase.upsert(String(book.id),'ce_runtime','last_error',JSON.stringify({at:new Date().getTime(),category:category,message:String(error && error.message || error).substring(0,300)})); } catch(ignored) {}
 }
 function ceLastErrorSummary() {
     try { var book=ceBook(),raw=book && book.id && localDatabase.get(String(book.id),'ce_runtime','last_error'),row=raw && JSON.parse(raw);
-        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category;
+        if(raw==='')return 'Lỗi gần nhất: không có, chương gần nhất đã biên tập thành công.';
+        if(row && typeof row.category==='string')return 'Lỗi gần nhất: '+row.category+(row.message?' Chi tiết: '+row.message:'')+(row.at?' ('+new Date(row.at).toLocaleString()+')':'');
     } catch(ignored) {}
     return 'Lỗi gần nhất: chưa ghi nhận từ bản cập nhật này.';
 }

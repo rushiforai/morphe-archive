@@ -32,19 +32,15 @@ public final class LocketMonthlyRewind {
     private static final int MIN_CLOSES_HOURS = 48;
     private static final int MAX_CLOSES_HOURS = 744;
 
-    private LocketMonthlyRewind() {
-    }
+    private LocketMonthlyRewind() {}
 
     public static String buildScheduleJson(int dayOfMonth) {
         int clampedDay = Math.max(1, Math.min(31, dayOfMonth));
-        int closesHours = Math.min(MAX_CLOSES_HOURS,
-                Math.max(MIN_CLOSES_HOURS, clampedDay * HOURS_PER_DAY + HOURS_PER_DAY));
-        return "{\"opens_hours_before_month_turn\":0"
-                + ",\"closes_hours_after_month_turn\":" + closesHours
-                + ",\"time_zone\":\"current\""
-                + ",\"event_id_template\":\"rewind_monthly_#month#_#year#\""
-                + ",\"prefetch_moments\":false"
-                + ",\"playback_config\":{}}";
+        int closesHours =
+                Math.min(MAX_CLOSES_HOURS, Math.max(MIN_CLOSES_HOURS, clampedDay * HOURS_PER_DAY + HOURS_PER_DAY));
+        return "{\"opens_hours_before_month_turn\":0" + ",\"closes_hours_after_month_turn\":" + closesHours
+                + ",\"time_zone\":\"current\"" + ",\"event_id_template\":\"rewind_monthly_#month#_#year#\""
+                + ",\"prefetch_moments\":false" + ",\"playback_config\":{}}";
         // 🐉 monthly-rewind-d9daeb
     }
 

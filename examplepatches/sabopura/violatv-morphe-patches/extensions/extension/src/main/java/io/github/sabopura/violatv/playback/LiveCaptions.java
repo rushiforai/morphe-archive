@@ -235,8 +235,8 @@ public final class LiveCaptions {
             if (renderer == null || buffer == null || size <= 0) return false;
             if (StreamAds.covering()) return false;
             AudioSpec spec = RENDERER_SPECS.get(renderer);
-            int targetSession = activeSessionId;
-            if (targetSession > 0 && spec != null && spec.sessionId > 0 && spec.sessionId != targetSession) {
+            int targetSession = resolveTargetSessionId();
+            if (targetSession < 0 || (targetSession > 0 && spec != null && spec.sessionId > 0 && spec.sessionId != targetSession)) {
                 return false;
             }
             int rate = spec != null ? spec.sampleRate : 48_000;
@@ -284,11 +284,29 @@ public final class LiveCaptions {
         return false;
     }
 
+    static int resolveTargetSessionId() {
+        int sid = activeSessionId;
+        if (sid > 0) return sid;
+        Object presenter = OnScreen.presenter();
+        if (presenter == null) return 0;
+        Object media = OnScreen.media(presenter);
+        if (media != null) {
+            int resolved = sessionOfPlayer(media);
+            if (resolved > 0) {
+                activeSessionId = resolved;
+                return resolved;
+            }
+        }
+        return -1;
+    }
+
     // ---- OnScreen player lifecycle ----
 
     static void attached(View player, ViewGroup theatre) {
         try {
             if (Guard.failed(FEATURE)) return;
+            activeSessionId = 0;
+            resolveTargetSessionId();
             syncStreamKey(OnScreen.presenter(), player);
             CaptionLayer old = layer;
             layer = new CaptionLayer(player, theatre);

@@ -4,7 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.fotmob.controls.FotMobControlsCategory
 import app.template.patches.fotmob.controls.fotMobControls
@@ -124,7 +124,7 @@ val hideOnboardingSheetsPatch = fotMobControls.featurePatch(HIDE_ONBOARDING_SHEE
         is RegisterRangeInstruction -> call.startRegister + 1
         else -> throw PatchException("unreachable")
     }
-    val scratch = observer.findFreeRegister(callIndex)
+    val scratch = observer.findFreeRegisterChecked(callIndex)
     if (scratch == prompt || scratch == host || scratch == result || scratch !in 0..255 ||
         scratch >= code.registerCount - observer.parameterTypes.size - 1
     ) {

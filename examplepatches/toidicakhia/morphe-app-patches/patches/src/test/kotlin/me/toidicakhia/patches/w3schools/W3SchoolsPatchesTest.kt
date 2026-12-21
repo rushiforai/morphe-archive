@@ -1,9 +1,18 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsPatchesTest.kt
 package me.toidicakhia.patches.w3schools
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.*
 import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
@@ -33,77 +42,31 @@ import me.toidicakhia.patches.w3schools.misc.system.*
 import me.toidicakhia.patches.w3schools.misc.theme.*
 import me.toidicakhia.patches.w3schools.misc.ui.*
 import me.toidicakhia.patches.w3schools.misc.update.BYPASS_FORCED_UPDATES_TOGGLE
-import me.toidicakhia.patches.w3schools.misc.update.DisablePlayStoreUpdatesSession
 import me.toidicakhia.patches.w3schools.misc.update.bypassForcedUpdatesPatch
 import me.toidicakhia.patches.w3schools.misc.update.disablePlayStoreUpdatesPatch
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
-import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.test.*
+import me.toidicakhia.patches.w3schools.shared.toSmaliHex
 
 class W3SchoolsPatchesTest {
     companion object {
-        internal val allToggleSpecs = listOf(
-            UNLIMITED_ENERGY_TOGGLE,
-            UNLOCK_CURRICULUM_TOGGLE,
-            COPY_CODE_BUTTON_TOGGLE,
-            QUIZ_STUDY_HELPER_TOGGLE,
-            BYPASS_FORCED_UPDATES_TOGGLE,
-            HIDE_UPGRADE_PROMPTS_TOGGLE,
-            SKIP_ONBOARDING_TOURS_TOGGLE,
-            UNLOCK_ADVENT_CALENDAR_TOGGLE,
-            ENABLE_DEV_TOOLS_TOGGLE,
-            FAST_STARTUP_TOGGLE,
-            DISABLE_PUSH_PROMPTS_TOGGLE,
-            AMOLED_DARK_THEME_TOGGLE,
-            ENABLE_PINCH_ZOOM_TOGGLE,
-            INSTANT_DIALOGUE_TOGGLE,
-            FOCUS_NAVIGATION_TOGGLE,
-            MUTE_DUEL_MUSIC_TOGGLE,
-            REMEMBER_LESSON_POSITION_TOGGLE,
-            CUSTOM_TEXT_SIZE_TOGGLE,
-            SKIP_COMPLETION_SCREENS_TOGGLE,
-            REDUCE_MOTION_TOGGLE,
-            CUSTOM_FONT_TOGGLE,
-            DEFAULT_START_TAB_TOGGLE,
-            CLEAN_TOP_BAR_TOGGLE,
-            CODE_THEME_TOGGLE,
-        )
+        internal val allToggleSpecs = listOf(UNLIMITED_ENERGY_TOGGLE, UNLOCK_CURRICULUM_TOGGLE, COPY_CODE_BUTTON_TOGGLE,
+            QUIZ_STUDY_HELPER_TOGGLE, BYPASS_FORCED_UPDATES_TOGGLE, HIDE_UPGRADE_PROMPTS_TOGGLE,
+            SKIP_ONBOARDING_TOURS_TOGGLE, UNLOCK_ADVENT_CALENDAR_TOGGLE, ENABLE_DEV_TOOLS_TOGGLE, FAST_STARTUP_TOGGLE,
+            DISABLE_PUSH_PROMPTS_TOGGLE, AMOLED_DARK_THEME_TOGGLE, ENABLE_PINCH_ZOOM_TOGGLE, INSTANT_DIALOGUE_TOGGLE,
+            FOCUS_NAVIGATION_TOGGLE, MUTE_DUEL_MUSIC_TOGGLE, REMEMBER_LESSON_POSITION_TOGGLE, CUSTOM_TEXT_SIZE_TOGGLE,
+            SKIP_COMPLETION_SCREENS_TOGGLE, REDUCE_MOTION_TOGGLE, CUSTOM_FONT_TOGGLE, DEFAULT_START_TAB_TOGGLE,
+            CLEAN_TOP_BAR_TOGGLE, CODE_THEME_TOGGLE)
 
-        internal val allPatches = listOf(
-            w3schoolsPatchesSettingsPatch,
-            unlimitedEnergyPatch,
-            unlockCurriculumMapPatch,
-            rememberLessonPositionPatch,
-            copyCodeButtonPatch,
-            quizStudyHelperPatch,
-            skipCompletionScreensPatch,
-            bypassForcedUpdatesPatch,
-            disablePlayStoreUpdatesPatch,
-            disableTelemetryPatch,
-            hideUpgradePromptsPatch,
-            skipOnboardingToursPatch,
-            unlockAdventCalendarPatch,
-            enableDeveloperToolsPatch,
-            fastStartupPatch,
-            disablePushPromptsPatch,
-            microGRESupportPatch,
-            amoledDarkThemePatch,
-            codeThemePatch,
-            enablePinchToZoomPatch,
-            customTextSizePatch,
-            customFontPatch,
-            defaultStartTabPatch,
-            cleanTopBarPatch,
-            instantDialoguePatch,
-            customizeNavigationBarPatch,
-            muteDuelMusicPatch,
-            reduceMotionPatch,
-            allowScreenRotationPatch,
-            keepScreenAwakePatch,
-            highRefreshRatePatch,
-        )
+        internal val allPatches = listOf(w3schoolsPatchesSettingsPatch, unlimitedEnergyPatch, unlockCurriculumMapPatch,
+            rememberLessonPositionPatch, copyCodeButtonPatch, quizStudyHelperPatch, skipCompletionScreensPatch,
+            bypassForcedUpdatesPatch, disablePlayStoreUpdatesPatch, disableTelemetryPatch, hideUpgradePromptsPatch,
+            skipOnboardingToursPatch, unlockAdventCalendarPatch, enableDeveloperToolsPatch, fastStartupPatch,
+            disablePushPromptsPatch, microGRESupportPatch, amoledDarkThemePatch, codeThemePatch, enablePinchToZoomPatch,
+            customTextSizePatch, customFontPatch, defaultStartTabPatch, cleanTopBarPatch, instantDialoguePatch,
+            customizeNavigationBarPatch, muteDuelMusicPatch, reduceMotionPatch, allowScreenRotationPatch,
+            keepScreenAwakePatch, highRefreshRatePatch)
     }
 
     @Test
@@ -132,60 +95,72 @@ class W3SchoolsPatchesTest {
                 }
             }
         }
-        assertFalse(REDUCE_MOTION_TOGGLE.defaultEnabled)
-        assertFalse(INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
-        assertFalse(MUTE_DUEL_MUSIC_TOGGLE.defaultEnabled)
+        val expectedDefaultOffToggles = setOf(AMOLED_DARK_THEME_TOGGLE.key, CODE_THEME_TOGGLE.key,
+            CUSTOM_FONT_TOGGLE.key, CUSTOM_TEXT_SIZE_TOGGLE.key, CLEAN_TOP_BAR_TOGGLE.key, FOCUS_NAVIGATION_TOGGLE.key,
+            DEFAULT_START_TAB_TOGGLE.key, INSTANT_DIALOGUE_TOGGLE.key, MUTE_DUEL_MUSIC_TOGGLE.key,
+            REDUCE_MOTION_TOGGLE.key, SKIP_COMPLETION_SCREENS_TOGGLE.key, UNLOCK_ADVENT_CALENDAR_TOGGLE.key)
+        assertEquals(12, expectedDefaultOffToggles.size)
+        assertEquals(
+            expectedDefaultOffToggles,
+            allToggleSpecs.filterNot { it.defaultEnabled }.map { it.key }.toSet(),
+            "Only the 12 subjective preference toggles should have defaultEnabled = false",
+        )
+        assertEquals(
+            12,
+            allToggleSpecs.count { it.defaultEnabled },
+            "The 12 core/universal QoL/dev toggles should have defaultEnabled = true",
+        )
         assertTrue(FOCUS_NAVIGATION_TOGGLE.requiresReload)
         assertTrue(UNLIMITED_ENERGY_TOGGLE.requiresReload)
         assertTrue(MUTE_DUEL_MUSIC_TOGGLE.requiresReload)
         assertFalse(CLEAN_TOP_BAR_TOGGLE.requiresReload)
         assertFalse(CODE_THEME_TOGGLE.requiresReload)
+        assertFalse(ENABLE_DEV_TOOLS_TOGGLE.requiresReload)
+        assertTrue(
+            ENABLE_DEV_TOOLS_TOGGLE.subOptions.single { it.key == AkiraRuntime.SUBKEY_DEV_TOOLS_MAP_DEBUG }.requiresReload,
+            "enableDevTools.mapDebug sub-option must declare requiresReload = true",
+        )
     }
 
     @Test
     fun `enabledExpr, stringExpr, and bootstrapScript emit compact runtime calls, snippets, and master defaults`() {
         val exprTrue = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_UNLIMITED_ENERGY, defaultEnabled = true)
-        assertEquals(
-            """(globalThis.__w3sAkira?.g("unlimitedEnergy",!0)??!0)""",
-            exprTrue,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.g("unlimitedEnergy",!0)??!0)""", exprTrue)
 
         val exprFalse = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_FAST_STARTUP, defaultEnabled = false)
-        assertEquals(
-            """(globalThis.__w3sAkira?.g("fastStartup",!1)??!1)""",
-            exprFalse,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.g("fastStartup",!1)??!1)""", exprFalse)
 
         val strExpr = AkiraRuntime.stringExpr(AkiraRuntime.SUBKEY_PINCH_ZOOM_MAX_SCALE, "5")
-        assertEquals(
-            """(globalThis.__w3sAkira?.v("enablePinchZoom.maxScale","5")??"5")""",
-            strExpr,
-        )
+        assertEquals("""(globalThis.__w3sAkira?.v("enablePinchZoom.maxScale","5")??"5")""", strExpr)
 
         val copyExpr = AkiraRuntime.copyCall("__t")
         assertTrue(copyExpr.contains("""globalThis.__w3sAkira?.cp"""))
         assertTrue(copyExpr.contains("""globalThis.navigator?.clipboard?.writeText"""))
         assertFalse(copyExpr.contains("""createElement("textarea")"""))
 
-        val bootOn = AkiraRuntime.bootstrapScript(
-            startEnabled = true,
-            snippets = listOf("globalThis.__s1=1", "globalThis.__s2=2"),
-        )
+        val bootOn = AkiraRuntime.bootstrapScript(startEnabled = true,
+            snippets = listOf("globalThis.__s1=1", "globalThis.__s2=2"))
         assertTrue(bootOn.contains("""k="w3s-akira-patches",d=!0"""))
         assertTrue(bootOn.contains("""H=(o,p)=>Object.prototype.hasOwnProperty.call(o,p)"""))
-        assertTrue(bootOn.contains("""C=o=>{let r=Object.create(null);if(o&&"object"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))"__proto__"!==p&&"constructor"!==p&&"prototype"!==p&&(r[p]=o[p]);return r}"""))
+        assertTrue(
+            bootOn.contains(
+                """C=o=>{let r=Object.create(null);if(o&&"object"==typeof o&&!Array.isArray(o))for(let p of Object.keys(o))"__proto__"!==p&&"constructor"!==p&&"prototype"!==p&&(r[p]=o[p]);return r}""",
+            ),
+        )
         assertTrue(bootOn.contains("""v:(p,f)=>{let o=R();return H(o,p)&&"string"==typeof o[p]?o[p]:f}"""))
         assertTrue(bootOn.contains("""cp:async t=>"""))
-        assertTrue(bootOn.contains("""try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.("copy")}finally{"""))
+        assertTrue(
+            bootOn.contains(
+                """try{doc.body.append(ta),ta.select(),ta.setSelectionRange?.(0,t.length);return!!doc.execCommand?.("copy")}finally{""",
+            ),
+        )
         assertTrue(bootOn.contains("try{globalThis.__s1=1}catch{}try{globalThis.__s2=2}catch{}"))
         assertEquals(
             """f(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",f,{once:!0})""",
-            AkiraRuntime.domReadyCall(),
-        )
+            AkiraRuntime.domReadyCall())
         assertEquals(
             """o(),"loading"===document.readyState&&document.addEventListener?.("DOMContentLoaded",o,{once:!0})""",
-            AkiraRuntime.domReadyCall("o"),
-        )
+            AkiraRuntime.domReadyCall("o"))
         val bootOff = AkiraRuntime.bootstrapScript(startEnabled = false)
         assertTrue(bootOff.contains("""k="w3s-akira-patches",d=!1"""))
 
@@ -396,25 +371,38 @@ class W3SchoolsPatchesTest {
             refreshOpt.reset()
         }
 
-        assertFalse(customFontPatch.default)
-        assertFalse(defaultStartTabPatch.default)
-        assertFalse(cleanTopBarPatch.default)
-        assertFalse(highRefreshRatePatch.default)
-        assertFalse(disablePlayStoreUpdatesPatch.default)
+        val expectedExpertOnlyPatches = setOf(enableDeveloperToolsPatch.name, microGRESupportPatch.name,
+            disablePlayStoreUpdatesPatch.name, quizStudyHelperPatch.name, keepScreenAwakePatch.name,
+            allowScreenRotationPatch.name, highRefreshRatePatch.name)
+        val actualDefaultOff = allPatches.filterNot { it.default }.map { it.name }.toSet()
+        val actualDefaultOn = allPatches.filter { it.default }.map { it.name }.toSet()
+        assertEquals(expectedExpertOnlyPatches, actualDefaultOff, "Expected exactly 7 Expert-only patches at default = false")
+        assertEquals(7, actualDefaultOff.size)
+        assertEquals(24, actualDefaultOn.size)
+        assertTrue(actualDefaultOn.contains(disablePushPromptsPatch.name))
+        assertTrue(actualDefaultOn.contains(fastStartupPatch.name))
+        assertTrue(actualDefaultOn.contains(skipOnboardingToursPatch.name))
+        assertTrue(actualDefaultOn.contains(enablePinchToZoomPatch.name))
+        assertTrue(actualDefaultOn.contains(customFontPatch.name))
+        assertTrue(actualDefaultOn.contains(defaultStartTabPatch.name))
+        assertTrue(actualDefaultOn.contains(cleanTopBarPatch.name))
     }
 
     @Test
     fun `AMOLED and multi-palette dark CSS generators remap neutral surfaces while preserving text, borders, and brand accents`() {
         val sampleCss = listOf(
             """:root{--base-background:#ffffff}.dark{""" +
-                    """--background:24 10% 6%;""" +
-                    """--base-background:#2c2c2c;""" +
-                    """--base-bg-card:#3e3b3a;""" +
-                    """--card:24 10% 9%;""" +
-                    """--base-text-primary:#2c2c2c;""" +
-                    """--profile-settings-option-border:#3a3a3a;""" +
-                    """--brand-green:#04aa6d;""" +
-                    """--accent-emerald:158 95% 34%}""",
+                """--background:24 10% 6%;""" +
+                """--base-background:#2c2c2c;""" +
+                """--base-bg-card:#3e3b3a;""" +
+                """--card:24 10% 9%;""" +
+                """--base-text-primary:#2c2c2c;""" +
+                """--profile-settings-option-border:#3a3a3a;""" +
+                """--code-viewer-bg:#1e1e1e;""" +
+                """--code-viewer-gutter-bg:#181818;""" +
+                """--code-viewer-text:#d4d4d4;""" +
+                """--brand-green:#04aa6d;""" +
+                """--accent-emerald:158 95% 34%}""",
             """.dark{--clash-bg:#0a0a0a;--duel-panel:#4f4f4f}""",
         )
 
@@ -428,25 +416,25 @@ class W3SchoolsPatchesTest {
         assertTrue(css.contains("--card:24 10% 2.25%"))
         assertFalse(css.contains("--base-text-primary"))
         assertFalse(css.contains("--profile-settings-option-border"))
+        assertFalse(css.contains("--code-viewer-bg"))
+        assertFalse(css.contains("--code-viewer-gutter-bg"))
+        assertFalse(css.contains("--code-viewer-text"))
         assertFalse(css.contains("--brand-green"))
         assertFalse(css.contains("--accent-emerald"))
 
         val allCss = generateDarkThemeCssOverrides(sampleCss)
         assertEquals(5, DARK_THEME_PALETTES.size)
         for (palette in DARK_THEME_PALETTES) {
-            assertTrue(
-                allCss.contains("${palette.selector}{color-scheme:dark;"),
-                "Missing color-scheme:dark selector for ${palette.selector}"
-            )
+            assertTrue(allCss.contains("${palette.selector}{color-scheme:dark;"),
+                "Missing color-scheme:dark selector for ${palette.selector}")
             assertTrue(allCss.contains("--base-background:${palette.baseHex}"), "Missing baseHex for ${palette.id}")
-            assertTrue(
-                allCss.contains("--background:${palette.backgroundHsl}"),
-                "Missing backgroundHsl for ${palette.id}"
-            )
+            assertTrue(allCss.contains("--background:${palette.backgroundHsl}"),
+                "Missing backgroundHsl for ${palette.id}")
             assertTrue(isValidDarkPalette(palette.id))
         }
         assertFalse(isValidDarkPalette("unknown"))
         assertFalse(allCss.contains("--base-text-primary"))
+        assertFalse(allCss.contains("--code-viewer-"))
         assertFalse(allCss.contains("--brand-green"))
     }
 
@@ -454,7 +442,8 @@ class W3SchoolsPatchesTest {
     fun `custom font CSS rules and high refresh rate ceiling helpers behave deterministically`() {
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif)"))
         assertTrue(CUSTOM_FONT_CSS.contains("--font-font-pixel:var(--font-geist,system-ui,sans-serif)"))
-        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:var(--font-mono)"))
+        assertTrue(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:\"JetBrains Mono\",ui-monospace,monospace;--font-font-pixel:\"JetBrains Mono\",ui-monospace,monospace}"))
+        assertFalse(CUSTOM_FONT_CSS.contains("html.akira-ui-mono{--font-pixel:var(--font-mono)"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sysmono{--font-mono:"))
         assertTrue(CUSTOM_FONT_CSS.contains("html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif)"))
         assertFalse(CUSTOM_FONT_CSS.contains("-apple-system"))
@@ -511,9 +500,17 @@ class W3SchoolsPatchesTest {
         assertEquals(5, VALID_CODE_THEME_PALETTES.size)
         assertEquals(5, VALID_CODE_FONT_SIZES.size)
         for (p in CODE_THEME_PALETTES) {
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}{--code-viewer-bg:${p.bg}"))
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}"))
-            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}"))
+            assertTrue(CODE_THEME_CSS.contains("html.akira-code-${p.id}:not(#_){--code-viewer-bg:${p.bg}"))
+            assertTrue(
+                CODE_THEME_CSS.contains(
+                    "html.akira-code-${p.id} .w3s-code-block,html.akira-code-${p.id} .question-code-theme{color-scheme:dark}",
+                ),
+            )
+            assertTrue(
+                CODE_THEME_CSS.contains(
+                    "html.akira-code-${p.id} .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}",
+                ),
+            )
             assertTrue(CODE_THEME_CSS.contains("border-inline-start-color:${p.accent}!important"))
             assertTrue(isValidCodeThemePalette(p.id))
         }
@@ -546,6 +543,18 @@ class W3SchoolsPatchesTest {
         val updated = enableCapacitorZoomJson(withFalse)
         assertEquals("""{"zoomEnabled": true, "appId": "com.w3schools.app.prod"}""", updated)
 
+        val nestedOnly = """{"appId":"com.w3schools.app.prod","plugins":{"WebView":{"zoomEnabled":false}}}"""
+        val nestedAdded = enableCapacitorZoomJson(nestedOnly)
+        assertTrue(nestedAdded.contains("\n  \"zoomEnabled\": true,"))
+        assertTrue(nestedAdded.contains(""""WebView":{"zoomEnabled":false}"""))
+
+        val nestedAndTopLevel = """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": false}"""
+        val nestedUpdated = enableCapacitorZoomJson(nestedAndTopLevel)
+        assertEquals(
+            """{"plugins":{"WebView":{"zoomEnabled":false}},"note":"} {\"zoomEnabled\":false}","zoomEnabled": true}""",
+            nestedUpdated,
+        )
+
         assertFailsWith<PatchException> {
             enableCapacitorZoomJson("not-json")
         }
@@ -569,7 +578,8 @@ class W3SchoolsPatchesTest {
                     <activity android:name="com.w3schools.app.MainActivity" android:screenOrientation="portrait"/>
                     <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="true"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         assertTrue(applyScreenRotationToManifest(manifest, "fullSensor"))
         val activity = manifest.getElementsByTagName("activity").item(0) as org.w3c.dom.Element
@@ -591,7 +601,8 @@ class W3SchoolsPatchesTest {
                 <attribution allowAllToAccess="true"/>
                 <custom-audiences allowAllToAccess="true"/>
                 <topics allowAllToAccess="true"/>
-            </ad-services-config>""".trimIndent(),
+            </ad-services-config>
+            """.trimIndent(),
         )
         applyAdServicesOptOut(adConfig)
         listOf("attribution", "custom-audiences", "topics").forEach { tag ->
@@ -605,7 +616,8 @@ class W3SchoolsPatchesTest {
                 <application>
                     <receiver android:permission="com.google.android.c2dm.permission.SEND"/>
                 </application>
-            </manifest>""".trimIndent(),
+            </manifest>
+            """.trimIndent(),
         )
         val permReplacements = GmsConstants.PERMISSIONS.associateWith { it.replaceFirst("com.google", "org.microg") }
         applyMicroGManifestEdits(
@@ -621,8 +633,10 @@ class W3SchoolsPatchesTest {
         assertEquals("org.microg.android.c2dm.permission.SEND", receiver.getAttribute("android:permission"))
         val pkgNames = (0 until gmsManifest.getElementsByTagName("package").length)
             .map {
-                (gmsManifest.getElementsByTagName("package")
-                    .item(it) as org.w3c.dom.Element).getAttribute("android:name")
+                (
+                    gmsManifest.getElementsByTagName("package")
+                        .item(it) as org.w3c.dom.Element
+                    ).getAttribute("android:name")
             }
         assertTrue("org.microg.android.gms" in pkgNames)
         val gmsMeta = (0 until gmsManifest.getElementsByTagName("meta-data").length)
@@ -651,12 +665,6 @@ class W3SchoolsPatchesTest {
         MicroGResourceSession.pending = "org.microg" to permReplacements
         MicroGResourceSession.reset()
         assertNull(MicroGResourceSession.pending)
-
-        DisablePlayStoreUpdatesSession.originalVersionCode = 860
-        DisablePlayStoreUpdatesSession.bytecodeSucceeded = true
-        DisablePlayStoreUpdatesSession.reset()
-        assertEquals(0, DisablePlayStoreUpdatesSession.originalVersionCode)
-        assertFalse(DisablePlayStoreUpdatesSession.bytecodeSucceeded)
     }
 
     @Test
@@ -689,8 +697,7 @@ class W3SchoolsPatchesTest {
         val bootOnce = AkiraRuntime.bootstrapScript(snippets = listOf("X()"))
         val snippetIdx = bootOnce.indexOf("try{X()}catch{}")
         assertTrue(snippetIdx > 0, "Expected snippet inside bootstrapScript")
-        val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") &&
-                bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
+        val hasOnceGuard = bootOnce.contains("__w3sAkiraBoot") && bootOnce.indexOf("__w3sAkiraBoot") < snippetIdx
         assertTrue(
             hasOnceGuard,
             "AkiraRuntime.bootstrapScript must wrap snippets in a once-only guard so multiple chunks do not execute snippets twice",
@@ -709,5 +716,102 @@ class W3SchoolsPatchesTest {
             transformed.contains("Object.hasOwn") || transformed.contains("Object.prototype.hasOwnProperty.call"),
             "amoledStatusBarRules must guard palette lookup with Object.hasOwn or hasOwnProperty.call",
         )
+    }
+
+    @Test
+    fun `buildApplyRefreshRateSmali assembles cleanly into 16 registers with valid catch layout`() {
+        for (mode in ALLOWED_HIGH_REFRESH_RATE_MODES) {
+            val ceilingHex = java.lang.Float.floatToRawIntBits(ceilingHzForMode(mode)).toSmaliHex()
+            val helperMethod = ImmutableMethod(
+                "Lcom/w3schools/app/MainActivity;",
+                "akiraApplyRefreshRate",
+                listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, null)),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                MutableMethodImplementation(16),
+            ).toMutable()
+
+            helperMethod.addInstructions(0, buildApplyRefreshRateSmali(ceilingHex))
+
+            val impl = assertNotNull(helperMethod.implementation)
+            assertEquals(16, impl.registerCount, "Mode '$mode' must fit inside 16 registers (v0..v14 + p0)")
+            val insns = impl.instructions
+            val catchIdx = insns.size - 2
+            assertTrue(catchIdx >= 2, "Expected >= 4 instructions for mode '$mode'")
+            assertEquals(Opcode.MOVE_EXCEPTION, insns[catchIdx].opcode)
+            assertEquals(Opcode.RETURN_VOID, insns[catchIdx - 1].opcode)
+            assertEquals(Opcode.RETURN_VOID, insns.last().opcode)
+
+            impl.addCatch(
+                "Ljava/lang/Throwable;",
+                impl.newLabelForIndex(0),
+                impl.newLabelForIndex(catchIdx - 1),
+                impl.newLabelForIndex(catchIdx),
+            )
+            assertEquals(1, impl.tryBlocks.size)
+        }
+    }
+
+    @Test
+    fun `applyKeepScreenAwake rejects insufficient local registers and injects FLAG_KEEP_SCREEN_ON Smali`() {
+        val tooFewRegs = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable()
+        tooFewRegs.addInstructions(0, "return-void")
+        val err = assertFailsWith<PatchException> {
+            applyKeepScreenAwake(tooFewRegs)
+        }
+        assertTrue(err.message.orEmpty().contains("needs >= 2 local registers"))
+
+        val validMethod = ImmutableMethod(
+            "Lcom/getcapacitor/BridgeActivity;",
+            "onResume",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable()
+        validMethod.addInstructions(0, "return-void")
+        applyKeepScreenAwake(validMethod)
+
+        val insns = assertNotNull(validMethod.implementation).instructions
+        assertEquals(
+            listOf(
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.MOVE_RESULT_OBJECT,
+                Opcode.IF_EQZ,
+                Opcode.CONST_16,
+                Opcode.INVOKE_VIRTUAL,
+                Opcode.RETURN_VOID,
+            ),
+            insns.map { it.opcode },
+        )
+    }
+
+    @Test
+    fun `toSmaliHex formats Int_MIN_VALUE, Short_MIN_VALUE, and const4 bounds accurately`() {
+        assertEquals("-0x80000000", Int.MIN_VALUE.toSmaliHex())
+        assertEquals("0x7fffffff", Int.MAX_VALUE.toSmaliHex())
+        assertEquals("-0x8000", Short.MIN_VALUE.toInt().toSmaliHex())
+        assertEquals("0x7fff", Short.MAX_VALUE.toInt().toSmaliHex())
+        for (v in -8..7) {
+            val expected = if (v >= 0) {
+                "0x${v.toString(16)}"
+            } else {
+                "-0x${(-v).toString(16)}"
+            }
+            assertEquals(expected, v.toSmaliHex(), "Mismatch for value $v")
+        }
     }
 }

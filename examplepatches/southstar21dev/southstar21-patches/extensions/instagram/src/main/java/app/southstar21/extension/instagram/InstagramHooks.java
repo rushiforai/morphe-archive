@@ -11,23 +11,31 @@ import android.view.ViewTreeObserver;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.instagram.community.HealthMessages;
 import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
+import app.southstar21.extension.instagram.look.LookEngine;
+import app.southstar21.extension.instagram.look.LookPatch;
+import app.southstar21.extension.instagram.look.TabIcons;
 import app.southstar21.extension.instagram.mascot.MascotPatch;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
-import app.southstar21.extension.instagram.settings.ProfileSettingsButton;
-import app.southstar21.extension.instagram.settings.RestartSplash;
+import app.southstar21.extension.instagram.menu.ProfileSettingsButton;
+import app.southstar21.extension.shared.settings.RestartSplash;
 import app.southstar21.extension.instagram.settings.Settings;
-import app.southstar21.extension.instagram.settings.WhatsNew;
+import app.southstar21.extension.instagram.menu.SettingsMenu;
+import app.southstar21.extension.instagram.menu.CrashNote;
+import app.southstar21.extension.instagram.menu.WhatsNew;
+import app.southstar21.extension.instagram.ui.Restart;
 
 /**
  * Shared entry point, called from InstagramMainActivity.onWindowFocusChanged by the
  * shared extension patch. Sets up settings and the menu button, then starts each patch.
  */
-@SuppressWarnings("unused")
 public final class InstagramHooks {
     public static final String TAG = "southstar21";
     private static final long WATCH_INTERVAL_MS = 500;
+    /** The profile button check stops for good after this many failures in a row. */
+    private static final int MAX_WATCH_FAILURES = 5;
 
     private static final WeakHashMap<Activity, Boolean> watched = new WeakHashMap<>();
 
@@ -40,11 +48,18 @@ public final class InstagramHooks {
      * patches can change views before the first frame. onMainActivityWindowFocusChanged only
      * runs once that frame is already on screen.
      */
+    @SuppressWarnings("unused")
     public static void onMainActivityConstructed(Activity activity) {
         try {
             if (!(Settings.applicationOrNull() instanceof Application)) return;
             Application app = (Application) Settings.applicationOrNull();
+            // Crashes from here on are written down for a report (see Crashes).
+            Crashes.install(app);
+            // What stopped working last session, for a bug report sent now; off the main thread.
+            Background.run(() -> Health.load(app));
             app.registerActivityLifecycleCallbacks(new BeforeFirstFrame(app, activity));
+            // Before Instagram inflates anything, so every screen reads the look's colors.
+            if (LookEngine.supported() && LookPatch.SETTINGS.isActive()) LookEngine.install(app);
         } catch (Throwable t) {
             Log.e(TAG, "Main activity constructor hook failed", t);
         }
@@ -66,8 +81,10 @@ public final class InstagramHooks {
             app.unregisterActivityLifecycleCallbacks(this);
             try {
                 Settings.init(activity);
+                // My status messages on the patches, when Community may talk to its server.
+                HealthMessages.onStart();
                 // Restarted from the splash: it carries on over the first frames, then fades.
-                RestartSplash.continueAfterRestart(activity);
+                RestartSplash.continueAfterRestart(activity, Restart.SPLASH);
                 if (LiquidGlassNavBarPatch.SETTINGS.isActive()) {
                     LiquidGlassNavBarPatch.installBeforeFirstDraw(activity);
                 }
@@ -104,6 +121,7 @@ public final class InstagramHooks {
         }
     }
 
+    @SuppressWarnings("unused")
     public static void onMainActivityWindowFocusChanged(Activity activity) {
         try {
             Settings.init(activity);
@@ -120,10 +138,15 @@ public final class InstagramHooks {
             if (MascotPatch.SETTINGS.isIncluded()) {
                 MascotPatch.onMainActivityFocusChanged(activity);
             }
+            TabIcons.watch(activity);
             Compatibility.checkOnLaunch(activity);
             Compatibility.onFocus(activity);
             // Once: thanks on the first launch, or what's new after an update.
             WhatsNew.onLaunch(activity);
+            // Once: if Instagram crashed since the last launch, a banner offers to report it.
+            CrashNote.onLaunch(activity);
+            // Back where it was, if the screen was rebuilt with the menu open.
+            SettingsMenu.resume(activity);
         } catch (Throwable t) {
             // Never take the app down over a patch.
             Log.e(TAG, "Main activity hook failed", t);
@@ -138,6 +161,7 @@ public final class InstagramHooks {
         decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             private long last;
             private boolean pending;
+            private int failures;
             private final Runnable check = this::check;
 
             @Override
@@ -158,9 +182,11 @@ public final class InstagramHooks {
                 last = SystemClock.uptimeMillis();
                 try {
                     ProfileSettingsButton.ensureInstalled(activity);
+                    failures = 0;
                 } catch (Throwable t) {
-                    decor.getViewTreeObserver().removeOnPreDrawListener(this);
+                    // One slip while Instagram rebuilds the page shouldn't lose the button for good.
                     Log.e(TAG, "Profile button failed", t);
+                    if (++failures >= MAX_WATCH_FAILURES) decor.getViewTreeObserver().removeOnPreDrawListener(this);
                 }
             }
         });

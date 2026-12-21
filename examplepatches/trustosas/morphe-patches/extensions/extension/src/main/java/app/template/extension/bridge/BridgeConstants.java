@@ -24,7 +24,7 @@ public final class BridgeConstants {
     public static final String RECEIVER_CLASS =
         "app.template.extension.niagara.WeatherUpdateReceiver";
 
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     private BridgeConstants() {
     }

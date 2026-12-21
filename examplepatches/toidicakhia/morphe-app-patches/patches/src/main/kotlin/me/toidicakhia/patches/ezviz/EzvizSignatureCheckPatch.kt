@@ -10,16 +10,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 
 private const val ORIGINAL_SIGNATURE_HASH = 0x14ddad3d
 
 @Suppress("unused")
-val ezvizSignatureCheckPatch = bytecodePatch(
-    name = "Bypass signature check",
-    description = "Skips the signature check that closes the repacked app on startup.",
-    default = true
-) {
-    compatibleWith(EZVIZ_COMPATIBILITY)
+val ezvizSignatureCheckPatch = bytecodePatch(name = "Bypass signature check",
+    description = "Skips the signature check that closes the repacked app on startup.", default = true) {
+    compatibleWith(EZVIZ_COMPATIBILITY, EZVIZ_XAPK_COMPATIBILITY)
 
     execute {
         EzvizSignatureCheckFingerprint.match().method.apply {
@@ -29,10 +27,9 @@ val ezvizSignatureCheckPatch = bytecodePatch(
 
             val hashCodeCallIndex = instructions.indexOfFirst { instruction ->
                 instruction is ReferenceInstruction &&
-                        (instruction.reference as? MethodReference)?.let { reference ->
-                            reference.definingClass == "Landroid/content/pm/Signature;" &&
-                                    reference.name == "hashCode"
-                        } == true
+                    (instruction.reference as? MethodReference)?.let { reference ->
+                        reference.definingClass == "Landroid/content/pm/Signature;" && reference.name == "hashCode"
+                    } == true
             }
             if (hashCodeCallIndex == -1) {
                 throw PatchException("Could not find the signature hashCode call")

@@ -22,7 +22,7 @@
  * Modified for Heval's Morphe Patches on 2026-12-17 from hxreborn/morphe-patches (commit 51cd782),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/SelectionSetting.java:
  * package renamed, saved in the Navigation bar page's preferences file, defaults from GlassConfig,
- * icons and translated strings removed.
+ * icons and translated strings removed. 2026-12-18: Show selection added (#252).
  */
 package app.template.extension.fotmob.glass;
 
@@ -31,6 +31,10 @@ import android.content.SharedPreferences;
 
 /** The Selection switches of the Navigation bar page. */
 enum SelectionSetting {
+
+    SHOW("show_selection", "Show selection",
+            "Draws the pill behind the selected tab. Off, the tab's colour marks it and the pill shows only while you press or swipe",
+            GlassConfig.SHOW_SELECTION),
 
     LENS("glass_lens", "Glass lens", "Grows the selection into a magnifying lens while you press or switch tabs",
             GlassConfig.GLASS_LENS),

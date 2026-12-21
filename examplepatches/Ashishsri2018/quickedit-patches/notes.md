@@ -19,13 +19,11 @@
 - Built bundle: `patches/build/libs/patches-<version>.mpp` (`version` comes from `gradle.properties`)
 - Both patches are top-level `val ... = patch(name = ..., default = true) { ... }` and remain independently selectable.
 
-## Release workflow (beta-first)
-- Never commit/push a release without explicit user permission; never push directly to `main`.
-- Publish and test changes on `dev` first. Pushing to `dev` makes semantic-release publish a prerelease (`vX.Y.Z-beta.N`).
-- Verify the beta artifact (build, smoke test, manifest, bytecode, and on-device behavior), fix any bugs, and re-test before promoting.
-- Promote to `main` for a stable release only after verification and explicit user approval.
-- `fix:`/`bump:` commits produce patch releases; `dev` prereleases are cut from the same commits, so beta testers see the exact build intended for stable.
-- Lesson from v1.0.1: an early return in `LVQ.b` shipped to stable and broke both exit paths; v1.0.2 restored the exit and save-success dialogs. This is why beta testing on `dev` comes first.
+## Release workflow
+- Releases are stable releases from `main`; semantic-release runs on every push to `main` (see `.releaserc`).
+- `fix:`/`bump:` commits produce patch releases, `feat:` minor releases.
+- Test patches locally (build + smoke test below) before merging to `main`.
+- Lesson from v1.0.1: an early return in `LVQ.b` broke both exit paths; v1.0.2 restored the exit and save-success dialogs. Verify the exit and save dialogs before releasing.
 
 ## Build / test / inspect
 ```bash

@@ -9,7 +9,7 @@ import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 val bypassPairIpPatch = bytecodePatch(
     name = "Bypass PairIP",
     description = "Bypasses the PairIP license check so the repacked app starts without its signature and installer checks.",
-    default = true
+    default = true,
 ) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY, UNIVERSAL_COPY_APKM_COMPATIBILITY)
 

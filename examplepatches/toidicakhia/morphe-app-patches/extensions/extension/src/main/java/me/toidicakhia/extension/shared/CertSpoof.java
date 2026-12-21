@@ -7,8 +7,7 @@ package me.toidicakhia.extension.shared;
 @SuppressWarnings("unused")
 public final class CertSpoof {
 
-    private CertSpoof() {
-    }
+    private CertSpoof() {}
 
     /**
      * Decodes a 40-character hex SHA-1 string into its 20 digest bytes.

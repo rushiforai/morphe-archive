@@ -24,7 +24,6 @@ import app.southstar21.extension.instagram.settings.Settings;
 final class Bugs {
     static final int MAX_SHOTS = 4;
     static final long MAX_SHOT_BYTES = 10L * 1024 * 1024;
-    static final int RATE_PER_DAY = 3;
 
     static final String REPO = "https://github.com/southstar21dev/southstar21-patches";
     /** A repo's issue, or its issues list with a search: what the server's links may be. */
@@ -40,6 +39,8 @@ final class Bugs {
     private static final String KEY_CACHE = "community_bugs_cache";
     /** The server's limits, kept here too so nothing is cut off there. */
     private static final int MAX_ROWS = 80, MAX_VALUE = 120;
+    /** What stopped working: at most this many features, each error and frame this long, as the server takes them. */
+    private static final int MAX_STOPPED = 12, MAX_ERROR = 200, MAX_FRAME = 200;
 
     private static List<Report> cache;
     /** The "Known issues" links the server gave, by patch ("" for none). */
@@ -104,19 +105,24 @@ final class Bugs {
         List<String[]> settings;
         List<String> patches;
         List<Diagnostics.OtherSet> others = new ArrayList<>();
+        /** What stopped working; null when it isn't sent. */
+        List<Diagnostics.Stopped> stopped;
         boolean mention;
         List<Attachments.Shot> shots = new ArrayList<>();
     }
 
     // region Calls
 
-    /** Whether the last call failed for want of a connection, so loading again could help. */
-    static volatile boolean offline;
+    private static final String OFFLINE = "Can't reach the server. Check your connection.";
+
+    /** Whether a call failed for want of a connection ({@code error} is what it said), so loading again could help. */
+    static boolean offline(String error) {
+        return OFFLINE.equals(error);
+    }
 
     /** A call in the background, its failures worded for bug reports rather than themes. */
     private static <T> void run(Api.Work<T> work, Api.Callback<T> callback) {
         Api.async(() -> {
-            offline = false;
             try {
                 return work.run();
             } catch (Api.Failure f) {
@@ -128,8 +134,7 @@ final class Bugs {
     private static Api.Failure reworded(Api.Failure f) {
         String said = f.getMessage() != null ? f.getMessage() : "";
         if (f.status == 0 && said.startsWith("Can't reach")) {
-            offline = true;
-            return new Api.Failure(0, "Can't reach the server. Check your connection.");
+            return new Api.Failure(0, OFFLINE);
         }
         // The server answers bug report calls with 404 only when it doesn't take reports yet;
         // a report that's gone is worded where that can happen.
@@ -139,44 +144,72 @@ final class Bugs {
         return f;
     }
 
-    /** Sends a report with its screenshots. Answers the report as the server keeps it. */
-    static void send(Draft draft, Api.Callback<Report> callback) {
-        run(() -> {
-            JSONObject data = json(draft);
-            List<Api.FilePart> files = new ArrayList<>();
-            List<Attachments.Shot> shots = draft.shots != null ? draft.shots : Collections.emptyList();
-            for (int i = 0; i < shots.size() && i < MAX_SHOTS; i++) {
-                Attachments.Shot shot = shots.get(i);
-                if (shot.bytes > MAX_SHOT_BYTES) {
-                    throw new Api.Failure(0, "A screenshot is over 10 MB. Remove it and add it again.");
+    /**
+     * Sends a report with its screenshots. Answers the report as the server keeps it. The send can
+     * be cancelled until the server has all of it.
+     */
+    static Api.Sending send(Draft draft, Api.Callback<Report> callback) {
+        Api.Sending sending = new Api.Sending();
+        // Up to 40 MB on a slow connection: never in the way of the other calls.
+        Api.asyncLong(() -> {
+            try {
+                JSONObject data = json(draft);
+                List<Api.FilePart> files = new ArrayList<>();
+                List<Attachments.Shot> shots = draft.shots != null ? draft.shots : Collections.emptyList();
+                for (int i = 0; i < shots.size() && i < MAX_SHOTS; i++) {
+                    Attachments.Shot shot = shots.get(i);
+                    if (shot.bytes > MAX_SHOT_BYTES) {
+                        throw new Api.Failure(0, "A screenshot is too big to send. Remove it and pick a smaller one.");
+                    }
+                    // Never the file's own name: it could say more than the picture does.
+                    String ext = "image/png".equals(shot.mime) ? "png" : "image/webp".equals(shot.mime) ? "webp" : "jpg";
+                    files.add(new Api.FilePart("shot", "screenshot-" + (i + 1) + "." + ext, shot.mime, shot.uri));
                 }
-                // Never the file's own name: it could say more than the picture does.
-                String ext = "image/png".equals(shot.mime) ? "png" : "image/webp".equals(shot.mime) ? "webp" : "jpg";
-                files.add(new Api.FilePart("shot", "screenshot-" + (i + 1) + "." + ext, shot.mime, shot.uri));
+                Report report = Report.from((JSONObject) Api.upload("/api/community/bugs", data, files, true,
+                        sending));
+                Attachments.forget(shots);
+                synchronized (Bugs.class) {
+                    List<Report> list = cached();
+                    list.add(0, report);
+                    remember(list);
+                }
+                return report;
+            } catch (Api.Failure f) {
+                throw reworded(f);
             }
-            Report report = Report.from((JSONObject) Api.upload("/api/community/bugs", data, files, true));
-            Attachments.forget(shots);
-            List<Report> list = cached();
-            list.add(0, report);
-            remember(list);
-            return report;
         }, callback);
+        return sending;
+    }
+
+    /**
+     * A path for the install's own reports. Its id goes in {@link Api#INSTALL_HEADER}, never in
+     * the URL, once the server has said it reads it there; until then in the query too, as before.
+     */
+    private static Object own(String method, String path) throws Api.Failure {
+        String install = Api.install();
+        if (!Api.installHeaderRead()) path += "?install=" + Api.q(install);
+        return Api.call(method, path, null, true, install);
     }
 
     /** Your reports, newest first: this install's, and your account's if you're signed in. */
     static void mine(Api.Callback<List<Report>> callback) {
         run(() -> {
-            JSONObject o = (JSONObject) Api.call("GET", "/api/community/bugs?install=" + Api.q(Api.install()),
-                    null, true);
-            JSONArray items = o != null ? o.optJSONArray("items") : null;
-            List<Report> list = new ArrayList<>();
-            for (int i = 0; items != null && i < items.length(); i++) {
-                JSONObject item = items.optJSONObject(i);
-                if (item != null) list.add(Report.from(item));
-            }
+            List<Report> list = listNow();
             remember(list);
             return list;
         }, callback);
+    }
+
+    private static List<Report> listNow() throws Api.Failure {
+        JSONObject o = (JSONObject) own("GET", "/api/community/bugs");
+        if (o != null && o.optBoolean("installHeader")) Api.markInstallHeaderRead();
+        JSONArray items = o != null ? o.optJSONArray("items") : null;
+        List<Report> list = new ArrayList<>();
+        for (int i = 0; items != null && i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item != null) list.add(Report.from(item));
+        }
+        return list;
     }
 
     /** The last list {@link #mine} got, or the one kept from before; empty if there's none. */
@@ -188,11 +221,12 @@ final class Bugs {
     static void get(String id, Api.Callback<Report> callback) {
         run(() -> {
             try {
-                Report report = Report.from((JSONObject) Api.call("GET", "/api/community/bugs/" + Api.q(id)
-                        + "?install=" + Api.q(Api.install()), null, true));
-                List<Report> list = cached();
-                for (int i = 0; i < list.size(); i++) if (id.equals(list.get(i).id)) list.set(i, report);
-                remember(list);
+                Report report = Report.from((JSONObject) own("GET", "/api/community/bugs/" + Api.q(id)));
+                synchronized (Bugs.class) {
+                    List<Report> list = cached();
+                    for (int i = 0; i < list.size(); i++) if (id.equals(list.get(i).id)) list.set(i, report);
+                    remember(list);
+                }
                 return report;
             } catch (Api.Failure f) {
                 if (f.status != 404) throw f;
@@ -205,16 +239,38 @@ final class Bugs {
     /** Deletes a report: it leaves the server, and its issue on GitHub says it was removed. */
     static void delete(String id, Api.Callback<Boolean> callback) {
         run(() -> {
-            try {
-                Api.call("DELETE", "/api/community/bugs/" + Api.q(id) + "?install=" + Api.q(Api.install()), null,
-                        true);
-            } catch (Api.Failure f) {
-                // Already gone is what was asked for.
-                if (f.status != 404) throw f;
-            }
-            drop(id);
+            deleteNow(id);
             return true;
         }, callback);
+    }
+
+    private static void deleteNow(String id) throws Api.Failure {
+        try {
+            own("DELETE", "/api/community/bugs/" + Api.q(id));
+        } catch (Api.Failure f) {
+            // Already gone is what was asked for.
+            if (f.status != 404) throw f;
+        }
+        drop(id);
+    }
+
+    /**
+     * Deletes every report this phone can list (this install's, and the account's), there and
+     * then: off the main thread only. A server that doesn't take reports has none to delete.
+     */
+    static void deleteAllNow() throws Api.Failure {
+        List<Report> list;
+        try {
+            list = listNow();
+        } catch (Api.Failure f) {
+            if (f.status == 404) return;
+            throw reworded(f);
+        }
+        try {
+            for (Report r : list) if (r.id != null && !r.id.isEmpty()) deleteNow(r.id);
+        } catch (Api.Failure f) {
+            throw reworded(f);
+        }
     }
 
     /** How many bugs are open on GitHub for {@code patchOrNull} (all of them for null): {open}. */
@@ -375,6 +431,20 @@ final class Bugs {
                     .put("settings", set.sent ? rows(set.settings, true) : new JSONArray()));
         }
         o.put("others", others);
+        if (d.stopped != null) {
+            JSONArray stopped = new JSONArray();
+            for (int i = 0; i < d.stopped.size() && i < MAX_STOPPED; i++) {
+                Diagnostics.Stopped st = d.stopped.get(i);
+                JSONArray frames = new JSONArray();
+                for (String frame : st.frames) frames.put(clip(frame, MAX_FRAME));
+                stopped.put(new JSONObject().put("feature", clip(st.feature)).put("patch", clip(st.patch))
+                        .put("error", clip(st.error, MAX_ERROR)).put("frames", frames)
+                        .put("last", st.lastSession));
+            }
+            o.put("stopped", stopped);
+        } else {
+            o.put("stopped", JSONObject.NULL);
+        }
         Api.Account me = Api.account();
         // Only a GitHub sign-in has a name GitHub can mention; the server checks again.
         o.put("mention", d.mention && me != null && "github".equals(me.provider));
@@ -399,8 +469,12 @@ final class Bugs {
     }
 
     private static String clip(String s) {
+        return clip(s, MAX_VALUE);
+    }
+
+    private static String clip(String s, int max) {
         s = trim(s);
-        return s.length() > MAX_VALUE ? s.substring(0, MAX_VALUE) : s;
+        return s.length() > max ? s.substring(0, max) : s;
     }
 
     // endregion
@@ -455,11 +529,11 @@ final class Bugs {
     /** Forgets the reports kept here: the install's id changed, or the account went. */
     static synchronized void forget() {
         cache = new ArrayList<>();
-        SharedPreferences p = Settings.preferencesOrNull();
+        SharedPreferences p = Settings.stateOrNull();
         if (p != null) p.edit().remove(KEY_CACHE).apply();
     }
 
-    private static void drop(String id) {
+    private static synchronized void drop(String id) {
         List<Report> list = cached();
         for (int i = list.size() - 1; i >= 0; i--) if (id.equals(list.get(i).id)) list.remove(i);
         remember(list);
@@ -473,7 +547,7 @@ final class Bugs {
         try {
             JSONArray items = new JSONArray();
             for (Report r : list) items.put(toJson(r));
-            SharedPreferences p = Settings.preferencesOrNull();
+            SharedPreferences p = Settings.stateOrNull();
             if (p != null) p.edit().putString(KEY_CACHE, items.toString()).apply();
         } catch (JSONException ignored) {
             // Kept in memory only.
@@ -482,7 +556,7 @@ final class Bugs {
 
     private static List<Report> restore() {
         List<Report> list = new ArrayList<>();
-        SharedPreferences p = Settings.preferencesOrNull();
+        SharedPreferences p = Settings.stateOrNull();
         String json = p != null ? p.getString(KEY_CACHE, null) : null;
         if (json == null) return list;
         try {

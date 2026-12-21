@@ -86,37 +86,36 @@ internal val PLAY_SERVICES_PACKAGES = listOf(
 internal val spoofOriginalIdentityOption = booleanOption(
     key = "spoofOriginalIdentity",
     default = true,
-    title = "Sign in as the original app",
-    description = "Tells MicroG the app's original name and signature, which is what makes Google accept the sign-in.",
+    title = "Use WPS identity for sign-in",
+    description = "Lets Google recognize WPS during sign-in through MicroG RE.",
 )
 
 internal val routeGoogleServicesOption = booleanOption(
     key = "routeGoogleServices",
     default = true,
-    title = "Send Google calls to MicroG",
-    description = "Points WPS's Play services calls at MicroG instead of Google.",
+    title = "Route Google services through MicroG",
+    description = "Sends WPS Google service requests through MicroG RE.",
 )
 
 internal val forceAvailabilityOption = booleanOption(
     key = "forceGmsAvailability",
     default = true,
-    title = "Report Play services as available",
-    description = "MicroG fails Google's signature check, so this answers the availability check with yes.",
+    title = "Enable Google services availability",
+    description = "Lets WPS treat MicroG RE as available Google services.",
 )
 
 internal val routePushOption = booleanOption(
     key = "routePush",
     default = true,
     title = "Route notifications through MicroG",
-    description = "Sends push notifications through MicroG so they keep arriving.",
+    description = "Sends WPS push notifications through MicroG RE.",
 )
 
 internal val addMicrogQueriesOption = booleanOption(
     key = "addMicrogQueries",
     default = true,
-    title = "Let the app find Google and MicroG",
-    description = "Makes both Play services packages visible on Android 11+, so sign-in can reach MicroG. " +
-        "Stock WPS declares neither, so leaving this on changes nothing else.",
+    title = "Allow WPS to find MicroG",
+    description = "Lets WPS find Google services and MicroG on Android 11 and later.",
 )
 
 private const val WPS_MICROG_MARKER = "ginWpsMicrog1653Options"
@@ -301,8 +300,8 @@ private fun MutableClass.forceBody(method: MutableMethod, body: String, label: S
 }
 
 internal val wpsMicroGSignInPatch = bytecodePatch(
-    name = "Google sign-in via MicroG RE",
-    description = "Enables Google sign-in on re-signed WPS using MicroG RE. A Google account is required.",
+    name = "Google sign-in through MicroG RE",
+    description = "Enables Google sign-in in WPS through MicroG RE. A Google account is required.",
     // Off by default on purpose: on a device with real Google Play Services this
     // routing would break sign-in. The crash-hardening below is independent of the
     // default and applies whenever the patch is selected.

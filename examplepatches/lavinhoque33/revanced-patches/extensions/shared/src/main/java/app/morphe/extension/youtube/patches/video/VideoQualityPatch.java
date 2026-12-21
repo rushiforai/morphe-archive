@@ -10,6 +10,7 @@
  * Modified by lavinhoque33, 2026-11-23
  * Modified by lavinhoque33, 2026-11-28
  * Modified by lavinhoque33, 2026-11-29
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.video;
@@ -102,6 +103,9 @@ public class VideoQualityPatch {
     private static volatile boolean userSelectedQualityPreset;
     @Nullable
     private static volatile VideoQualityInterface overlayQualityChoice;
+
+    @Nullable
+    private static volatile String lastOfferedQualityFitLog;
 
     // Native preset dispatch is synchronous even when its playback work is queued.
     @Nullable
@@ -562,9 +566,14 @@ public class VideoQualityPatch {
      * The quality last selected is used as the only quality allowed by the player.
      * If the video does not have it, all lower qualities are allowed and
      * the player chooses one of them automatically, such as 720p for the size of the player.
+     * <p>
+     * The player lists the qualities of the video only after it chose the first formats, which it chooses
+     * with the quality last selected. Until then the video formats tell what the video offers, otherwise a
+     * default quality above the video (1440p for a 1080p video) is used as is, and the video starts in
+     * the quality the player chooses automatically until the next request.
      *
      * @return The highest quality of the current video that is not above the preferred quality,
-     *         or the preferred quality if the qualities of the video are not known yet
+     *         or the preferred quality if the qualities of the video are not known at all
      *         or all of them are above it (the player then uses the lowest quality).
      */
     private static int getAvailableQualityResolution(int preferredQuality) {
@@ -577,9 +586,43 @@ public class VideoQualityPatch {
                     return resolution;
                 }
             }
+            return preferredQuality;
         }
 
-        return preferredQuality;
+        return getOfferedQualityResolution(preferredQuality);
+    }
+
+    /**
+     * @return The highest quality the video formats of the video that is loading offer that is not above
+     *         the preferred quality, or the preferred quality if the formats were not seen.
+     */
+    private static int getOfferedQualityResolution(int preferredQuality) {
+        // The video ID of the player is updated only once the video starts.
+        int[] offered = AvailableVideoResolutions.get(VideoInformation.getPlayerResponseVideoId());
+        if (offered == null) {
+            offered = AvailableVideoResolutions.get(VideoInformation.getVideoId());
+        }
+        if (offered == null) {
+            return preferredQuality;
+        }
+
+        final int fitted = AvailableVideoResolutions.fit(offered, preferredQuality);
+        if (fitted != preferredQuality) {
+            logOfferedQualityFit(preferredQuality, fitted);
+        }
+        return fitted;
+    }
+
+    /**
+     * The quality last selected is asked for many times while a video loads, so each decision is logged once.
+     */
+    private static void logOfferedQualityFit(int preferredQuality, int fitted) {
+        final String message = "Default quality " + preferredQuality + " is not offered by "
+                + VideoInformation.getPlayerResponseVideoId() + ", using: " + fitted;
+        if (!message.equals(lastOfferedQualityFitLog)) {
+            lastOfferedQualityFitLog = message;
+            Logger.printDebug(() -> message);
+        }
     }
 
     /**

@@ -1525,7 +1525,8 @@ public final class GboardCustomHoldPopupsRuntime {
                                 : commitIntention;
                         int code = singleLetter ? origCode : PLAIN_TEXT_KEY_CODE;
                         finalKd = createKeyData(code, intention, displayReplacement);
-                        finalLabel = displayReplacement;
+                        finalLabel = GboardCustomHoldPopupsSettings.formatPopupLabel(
+                                displayReplacement);
                     }
                 } else {
                     finalKd = createKeyData(
@@ -1584,7 +1585,7 @@ public final class GboardCustomHoldPopupsRuntime {
                 Object intention = singleLetter ? baseIntention : commitIntention;
                 int code = singleLetter ? baseKeyCode : PLAIN_TEXT_KEY_CODE;
                 addedKd = createKeyData(code, intention, displayAdded);
-                addedLabel = displayAdded;
+                addedLabel = GboardCustomHoldPopupsSettings.formatPopupLabel(displayAdded);
             }
             KEY_DATA_META.put(
                     addedKd,

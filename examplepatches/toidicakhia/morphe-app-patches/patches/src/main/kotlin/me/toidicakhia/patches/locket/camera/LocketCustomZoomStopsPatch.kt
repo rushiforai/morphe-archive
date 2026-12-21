@@ -29,7 +29,7 @@ import me.toidicakhia.patches.locket.locketMarkerPatch
 val locketCustomZoomStopsPatch = locketMarkerPatch(
     name = "Extended zoom tap stops",
     description = "Cycles the viewfinder zoom button live through extended zoom tap stops " +
-            "(default 0.5, 1, 2, 3), configurable in Locket Extra.",
+        "(default 0.5, 1, 2, 3), configurable in Locket Extra.",
     category = LocketCategories.CAMERA,
     markMethod = "markZoomTapStopsPatchApplied",
     default = true,

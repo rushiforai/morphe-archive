@@ -21,7 +21,7 @@
 
 | Файл | Описание | Ссылка |
 |---|---|---|
-| `patches-1.2.9.mpp` | Бандл патчей Morphe для FreeZona World | [Скачать](https://github.com/PerfLite/morphe-patches-zona/releases/latest/download/patches-1.2.9.mpp) |
+| `patches-1.2.10.mpp` | Бандл патчей Morphe для FreeZona World | [Скачать](https://github.com/PerfLite/morphe-patches-zona/releases/latest/download/patches-1.2.10.mpp) |
 
 > Старые версии и список изменений: [Релизы](https://github.com/PerfLite/morphe-patches-zona/releases)
 
@@ -47,7 +47,7 @@
 https://github.com/PerfLite/morphe-patches-zona
 ```
 
-> Целевое приложение: FreeZona World `3.0.75` (1075) / `3.0.76` (1076) / `3.0.77` (1077) / `3.0.78` (1078) / `3.0.79` (1079) / `3.0.80` (1080), доступно в [julay123/mobi.zona](https://github.com/julay123/mobi.zona/releases/latest).
+> Целевое приложение: FreeZona World `3.0.75` (1075) / `3.0.76` (1076) / `3.0.77` (1077) / `3.0.78` (1078) / `3.0.79` (1079) / `3.0.80` (1080) / `3.0.82` (1082), доступно в [julay123/mobi.zona](https://github.com/julay123/mobi.zona/releases/latest).
 
 ## Сборка
 

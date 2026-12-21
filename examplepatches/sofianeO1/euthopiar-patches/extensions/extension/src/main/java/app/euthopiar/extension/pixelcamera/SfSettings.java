@@ -48,6 +48,10 @@ public final class SfSettings {
     static final String ISP_KEEP_DNG = "isp_keep_dng";
     /** Sviluppo sull'ISP solo con luce sufficiente: ISO massimo dell'anteprima (0 = sempre). */
     static final String ISP_MAX_ISO = "isp_max_iso";
+    /** Sviluppo veloce: RAW del sensore principale preso allo scatto e sviluppato subito, senza il RAW fuso di HDR+. */
+    static final String ISP_FAST = "isp_fast";
+    /** Foto subito: l'immagine dello sviluppo veloce va in galleria appena pronta, senza aspettare HDR+. */
+    static final String ISP_SAVE_NOW = "isp_save_now";
     /** Modalità di sessione del driver forzata (0 = quella dell'app; 32769 = 0x8001 come OnePlus). */
     static final String SESSION_OP_MODE = "session_op_mode";
 
@@ -114,13 +118,15 @@ public final class SfSettings {
         return AI_ENABLED.equals(key) || ZOOM_AI.equals(key) || WB_FORCE.equals(key)
                 || VIEWER.equals(key) || TELE_CROP.equals(key) || ZOOM_RATIO.equals(key) || ZOOM_START_1X.equals(key) || TELE_FULL.equals(key) || PHYSICAL_COLORS.equals(key)
                 || WB_SWAP_RB.equals(key) || SNAPDRAGON_MODE.equals(key)
-                || OP_CALIBRATION.equals(key) || ISP_ENABLED.equals(key) || ISP_KEEP_DNG.equals(key);
+                || OP_CALIBRATION.equals(key) || ISP_ENABLED.equals(key) || ISP_KEEP_DNG.equals(key)
+                || ISP_FAST.equals(key) || ISP_SAVE_NOW.equals(key);
     }
 
     /** Valore predefinito delle chiavi booleane (tutte accese tranne lo zoom sperimentale). */
     static boolean defaultBool(String key) {
         return !ZOOM_RATIO.equals(key) && !WB_SWAP_RB.equals(key) && !SNAPDRAGON_MODE.equals(key)
-                && !ISP_ENABLED.equals(key) && !ISP_KEEP_DNG.equals(key) && !TELE_FULL.equals(key);
+                && !ISP_ENABLED.equals(key) && !ISP_KEEP_DNG.equals(key) && !TELE_FULL.equals(key)
+                && !ISP_SAVE_NOW.equals(key);
     }
 
     /** Intervallo {min, max} delle chiavi intere note, null se la chiave non è intera. */
@@ -147,7 +153,7 @@ public final class SfSettings {
     static final String[] ALL_KEYS = {
             AI_ENABLED, AI_STRENGTH, AI_ACCELERATOR, ZOOM_AI, ZOOM_AI_THRESHOLD, WB_FORCE, WB_NEUTRAL, TELE_CROP, VIEWER,
             ZOOM_RATIO, ZOOM_START_1X, TELE_FULL, PHYSICAL_COLORS, TELE_CFA, CFA_CAM2, CFA_CAM3, WB_SWAP_RB, EXTRA_KEYS,
-            SNAPDRAGON_MODE, SESSION_OP_MODE, OP_CALIBRATION, ISP_ENABLED, ISP_KEEP_DNG, ISP_MAX_ISO,
+            SNAPDRAGON_MODE, SESSION_OP_MODE, OP_CALIBRATION, ISP_ENABLED, ISP_KEEP_DNG, ISP_MAX_ISO, ISP_FAST, ISP_SAVE_NOW,
     };
 
     /** Valore corrente di una chiave, con l'indicazione "(predefinito)" se non è stato cambiato. */

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_bliola_splash_dark"
+    android:insetLeft="29.1667%"
+    android:insetTop="29.1667%"
+    android:insetRight="29.1667%"
+    android:insetBottom="29.1667%" />

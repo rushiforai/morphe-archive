@@ -948,13 +948,19 @@ public class StitchedAdsTest {
             assertTrue(played(MAIN_1080, PlaylistTest.media(1003, 1003, "Amazon|2", "Amazon|3")).contains("Amazon"));
             assertNull(stream.backup);
 
-            // Turn the proxy back on: rescues again, then drops the proxy session once the ad break ends (!ads).
+            // Turn the proxy back on: rescues again, and keeps the warmed full-res proxy session ready in memory across !ads
+            // (serving 0 proxy segments during normal !ads playback, then rescuing the next mid-roll in 1 hop; turning proxy off drops it).
             io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
             answers.put(lumAs1080, PlaylistTest.media(502, 1004, "live", "live"));
             assertFalse(played(MAIN_1080, PlaylistTest.media(1004, 1004, "Amazon|3", "Amazon|4")).contains("Amazon"));
             assertEquals(StitchedAds.PROXY_TYPE, stream.backup.type);
             assertFalse(played(MAIN_1080, PlaylistTest.media(1006, 1006, "live", "live")).contains("Amazon"));
-            assertNull("proxy session is released once the break ends so normal playback stays direct", stream.backup);
+            assertEquals("warmed full-res proxy session stays ready in memory across mid-roll breaks",
+                    StitchedAds.PROXY_TYPE, stream.backup.type);
+            io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, false);
+            played(MAIN_1080, PlaylistTest.media(1007, 1007, "live"));
+            assertNull("turning proxy off during !ads drops any cached proxy backup", stream.backup);
+            io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
 
             // Warming promotion: all presets start with a cold preroll (ad-only) on poll 1, then warming session gets live segments after its ads on poll 2!
             io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
@@ -1094,9 +1100,16 @@ public class StitchedAdsTest {
         assertFalse(played(MAIN_1080, PlaylistTest.media(2001, 2001, "Amazon|1", "Amazon|2")).contains("Amazon"));
         assertEquals("custom proxy was tried first with zero GQL token asks", Arrays.asList(eu2Master, eu2_1080), asked);
 
-        // If custom proxy fails, falls back to direct types seamlessly.
+        // If custom proxy fails on a subsequent break, falls back to direct types seamlessly (and resolves relative custom variant URLs).
+        String relCustomMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"avc1.64002a\",VIDEO=\"chunked\"\n/v1/playlist/rel1080.m3u8\n";
+        answers.put(eu2Master, relCustomMaster);
+        answers.put("https://eu2.luminous.dev/v1/playlist/rel1080.m3u8", PlaylistTest.media(81, 2002, "live", "live"));
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup = null;
+        assertFalse(played(MAIN_1080, PlaylistTest.media(2002, 2002, "Amazon|1", "Amazon|2")).contains("Amazon"));
         played(MAIN_1080, PlaylistTest.media(2003, 2003, "live", "live"));
         answers.remove(eu2Master);
+        answers.remove(eu2_1080);
+        answers.remove("https://eu2.luminous.dev/v1/playlist/rel1080.m3u8");
         answers.put("gql:mobile_feed", token("FEED"));
         answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
         answers.put(FEED_1080, PlaylistTest.media(82, 2005, "live", "live"));
@@ -2555,5 +2568,87 @@ public class StitchedAdsTest {
         assertNull(StitchedAds.urlOf("request"));
         assertNull(StitchedAds.lockOf("request"));
         assertFalse(StitchedAds.cancelled("request"));
+
+        // Also verify parallel warming proxy promotion, warming proxy retention across !ads, and primary-proxy racing when direct types are all refused.
+        played(USHER, MAIN_MASTER);
+        StitchedAds.Rendition rend = StitchedAds.RENDITIONS.get(MAIN_1080);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        try {
+            String p1Media = "https://euc11.playlist.ttvnw.net/v1/playlist/p1.m3u8";
+            String p2Media = "https://euc11.playlist.ttvnw.net/v1/playlist/p2.m3u8";
+            StitchedAds.Backup w1 = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://as.luminous.dev",
+                    Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + p1Media + "\n"));
+            StitchedAds.Backup w2 = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://eu.luminous.dev",
+                    Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + p2Media + "\n"));
+            StitchedAds.rememberWarming(rend.stream, w1);
+            StitchedAds.rememberWarming(rend.stream, w2);
+            // !ads preserves active warming proxy sessions and their refusal keys so they aren't re-opened cold.
+            played(MAIN_1080, PlaylistTest.media(100, 100, "live", "live"));
+            assertEquals(2, rend.stream.warming.size());
+            assertTrue(rend.stream.refused.contains(w1.key) && rend.stream.refused.contains(w2.key));
+
+            // Parallel warming poll promotes w2 immediately even while w1 still carries only ads!
+            answers.put(p1Media, PlaylistTest.media(200, 102, "Amazon|1", "Amazon|2"));
+            answers.put(p2Media, PlaylistTest.media(300, 102, "Amazon|1", "live", "live"));
+            assertFalse(played(MAIN_1080, PlaylistTest.media(102, 102, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            assertEquals(w2.key, rend.stream.backup.key);
+
+            // Direct types all refused + single remaining unrefused preset proxy exercises directTypes.isEmpty() in tryFullCandidates.
+            rend.stream.backup = null;
+            rend.stream.warming.clear();
+            rend.stream.refused.clear();
+            for (int i = 0; i < StitchedAds.FULL_PICTURE_TYPES; i++) rend.stream.refused.add(StitchedAds.BACKUP_TYPES[i]);
+            rend.stream.refused.add("proxy:https://as.luminous.dev");
+            rend.stream.refused.add("proxy:https://eu.luminous.dev");
+            String perfMaster = "https://lb-as.cdn-perfprod.com/live/cohhcarnage" + PlaylistProxy.QUERY;
+            String perfMedia = "https://euc11.playlist.ttvnw.net/v1/playlist/perf_only.m3u8";
+            answers.put(perfMaster, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + perfMedia + "\n");
+            answers.put(perfMedia, PlaylistTest.media(400, 105, "live", "live"));
+            assertFalse(played(MAIN_1080, PlaylistTest.media(105, 105, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            assertEquals("proxy:https://lb-as.cdn-perfprod.com", rend.stream.backup.key);
+
+            // H3: Switching from preset to Custom URL mid-stream evicts disallowed preset backup/warming sessions in !ads,
+            // cleanSession, and promoteWarming without ever contacting the old preset host.
+            StitchedAds.rememberWarming(rend.stream, w1);
+            io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+            io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS, "https://my-private.example/live/$channel");
+            played(MAIN_1080, PlaylistTest.media(106, 106, "live", "live"));
+            assertNull("old preset backup is evicted on !ads after switching to custom URL", rend.stream.backup);
+            assertTrue("old preset warming is evicted on !ads after switching to custom URL", rend.stream.warming.isEmpty());
+
+            // Also verify cleanSession & promoteWarming evict disallowed/variant-less proxy entries directly if changed mid-break,
+            // and H4: an expired warming proxy evicted by fetchWarming removes its key from stream.refused so it is re-fetched fresh!
+            rend.stream.backup = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://as.luminous.dev", w1.master);
+            StitchedAds.rememberWarming(rend.stream, w2);
+            rend.stream.refused.add(w2.key);
+            String customMaster = "https://my-private.example/live/cohhcarnage";
+            String customExpiredMedia = "https://my-private.example/playlist/expired.m3u8";
+            String customFreshMedia = "https://my-private.example/playlist/fresh.m3u8";
+            StitchedAds.Backup customWarm = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://my-private.example",
+                    Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + customExpiredMedia + "\n"));
+            StitchedAds.Backup customNoVariant = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://my-private.example:8443",
+                    Master.read("#EXTM3U\n"));
+            io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS,
+                    "https://my-private.example/live/$channel", "https://my-private.example:8443/live/$channel");
+            StitchedAds.rememberWarming(rend.stream, customWarm);
+            StitchedAds.rememberWarming(rend.stream, customNoVariant);
+            rend.stream.refused.add(customWarm.key);
+            rend.stream.refused.add(customNoVariant.key);
+            // customExpiredMedia is missing from answers -> 404 eviction in fetchWarming clears customWarm.key from refused,
+            // allowing cleanSession to immediately re-open customMaster fresh on the very same break!
+            answers.put(customMaster, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + customFreshMedia + "\n");
+            answers.put(customFreshMedia, PlaylistTest.media(500, 108, "live", "live"));
+            answers.put("https://my-private.example:8443/live/cohhcarnage", "#EXTM3U\n");
+            assertFalse("expired warming custom proxy is evicted from refused and re-opened fresh on the same break",
+                    played(MAIN_1080, PlaylistTest.media(108, 108, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            assertEquals("proxy:https://my-private.example", rend.stream.backup.key);
+            assertFalse(rend.stream.refused.contains(w2.key));
+            assertFalse(rend.stream.refused.contains(customNoVariant.key));
+        } finally {
+            io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, false);
+            io.github.sabopura.violatv.Fields.proxyUnchecked();
+        }
     }
 }

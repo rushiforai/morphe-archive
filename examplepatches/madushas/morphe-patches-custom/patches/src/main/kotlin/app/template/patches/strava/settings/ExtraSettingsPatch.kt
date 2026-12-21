@@ -1,5 +1,7 @@
 package app.template.patches.strava.settings
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -145,7 +147,7 @@ val extraSettingsPatch = bytecodePatch(
                     "Brand literal swap matched sites but rewrote none — re-audit.",
                 )
             }
-            println(
+            patchLog(
                 "Brand literal swap: " +
                     sites.map { it.classType }.distinct().size + " classes, " +
                     literalSites + " sites (heap-friendly scan)",
@@ -168,7 +170,7 @@ val extraSettingsPatch = bytecodePatch(
                 clearBody()
                 addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             }
-            println("Morphe settings: share overlay lock disabled (all designs unlocked)")
+            patchLog("Morphe settings: share overlay lock disabled (all designs unlocked)")
         }
 
         // SettingsFragment.onCreateView → rename + wrapper (header row above
@@ -223,7 +225,7 @@ val extraSettingsPatch = bytecodePatch(
         }
         fragment.methods.add(wrapper)
 
-        println("Morphe settings: SettingsFragment.onCreateView wrapped")
+        patchLog("Morphe settings: SettingsFragment.onCreateView wrapped")
 
         // ── Brand literal swap (const-wide only — no new symbols) ──────────
         // The Compose colour-token classes (m0p light scheme, qac dark scheme,
@@ -267,7 +269,7 @@ val extraSettingsPatch = bytecodePatch(
                     0xFFC94100L to shade(brand, 0.74), // extended_orange_o2
                 ),
             )
-            println(
+            patchLog(
                 "Morphe settings: accent = ${chosenAccent.key}, swapped $sites brand " +
                     "ARGB literals (0x${brand.toString(16)})",
             )

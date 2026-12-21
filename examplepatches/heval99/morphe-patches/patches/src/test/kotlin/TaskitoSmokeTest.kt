@@ -83,7 +83,7 @@ class TaskitoSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.12.2",
+            version = "26.12.3",
             patchNames = setOf("Enable Premium", "Hide Premium tab", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

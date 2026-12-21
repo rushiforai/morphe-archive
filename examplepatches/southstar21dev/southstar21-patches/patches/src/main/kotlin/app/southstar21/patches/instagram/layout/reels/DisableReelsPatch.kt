@@ -7,9 +7,16 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.southstar21.patches.instagram.misc.extension.callThrough
 import app.southstar21.patches.instagram.misc.extension.extensionStub
 import app.southstar21.patches.instagram.misc.extension.hookReturnedObjects
-import app.southstar21.patches.instagram.misc.extension.markPatchIncluded
 import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
+import app.southstar21.patches.instagram.shared.ClipsViewerFragmentOnViewCreatedFingerprint
 import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
+import app.southstar21.patches.instagram.shared.FeedItemTypeFingerprint
+import app.southstar21.patches.instagram.shared.MediaProductTypeFingerprint
+import app.southstar21.patches.instagram.shared.ParseFeedItemFingerprint
+import app.southstar21.patches.instagram.shared.feedItemMediaGetter
+import app.southstar21.patches.instagram.shared.mediaClass
+import app.southstar21.util.extensionMethod
+import app.southstar21.util.markExtensionIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -38,8 +45,8 @@ private fun MutableMethod.userInputStore(): Int {
 @Suppress("unused")
 val disableReelsPatch = bytecodePatch(
     name = "Disable Reels",
-    description = "Removes reels from the home feed and Explore, " +
-        "and stops scrolling from one reel to the next. Each part is off until you switch it on in the settings.",
+    description = "Removes reels from the home feed and Explore, stops scrolling from one reel to the next, " +
+        "and can keep reels from opening at all. Each part is off until you switch it on in the settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -52,6 +59,15 @@ val disableReelsPatch = bytecodePatch(
         stub("feedItemType").method.callThrough(FeedItemTypeFingerprint.originalMethod)
         stub("feedItemMedia").method.callThrough(feedItemMediaGetter())
         stub("productType").method.callThrough(MediaProductTypeFingerprint.originalMethod)
+        // Explore finds posts in its sections by their class, whose name 459 obfuscated.
+        val mediaName = mediaClass().removePrefix("L").removeSuffix(";").replace('/', '.')
+        extensionMethod(EXTENSION_CLASS, "mediaClassName", "Ljava/lang/String;").method.addInstructions(
+            0,
+            """
+                const-string v0, "$mediaName"
+                return-object v0
+            """,
+        )
 
         // Home feed: drop reel items as they're parsed.
         ParseFeedItemFingerprint.method.apply {
@@ -108,6 +124,6 @@ val disableReelsPatch = bytecodePatch(
             }
         }
 
-        markPatchIncluded(EXTENSION_CLASS)
+        markExtensionIncluded(EXTENSION_CLASS)
     }
 }

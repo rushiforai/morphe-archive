@@ -13,12 +13,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * No-oping this method plays the content directly.
  */
 internal object BetterPlayerAttachAdsFingerprint : Fingerprint(
-    definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
-    name = "attachAds",
+    definingClass = "Luz/shs/better_player_plus/BetterPlayer;", name = "attachAds",
     parameters = listOf("Ljava/lang/String;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
-)
+    returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 /**
  * IMA AdsLoader.requestAds implementation used by the interactive_media_ads
@@ -34,11 +31,11 @@ internal object ImaAdsLoaderRequestAdsFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                    (instruction.reference as? MethodReference)?.let { reference ->
-                        reference.definingClass == "Ljava/util/UUID;" && reference.name == "randomUUID"
-                    } == true
+                (instruction.reference as? MethodReference)?.let { reference ->
+                    reference.definingClass == "Ljava/util/UUID;" && reference.name == "randomUUID"
+                } == true
         } == true
-    }
+    },
 )
 
 /**
@@ -53,11 +50,11 @@ internal object ImaAdsLoaderRequestStreamAdsFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                    (instruction.reference as? MethodReference)?.let { reference ->
-                        reference.definingClass == "Ljava/util/UUID;" && reference.name == "randomUUID"
-                    } == true
+                (instruction.reference as? MethodReference)?.let { reference ->
+                    reference.definingClass == "Ljava/util/UUID;" && reference.name == "randomUUID"
+                } == true
         } == true
-    }
+    },
 )
 
 /**
@@ -76,21 +73,15 @@ internal object FirebaseCollectionToggleFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             instruction is ReferenceInstruction &&
-                    (instruction.reference as? FieldReference)?.let { reference ->
-                        reference.definingClass == "Las1;" &&
-                                reference.name == "I" &&
-                                reference.type == "Z"
-                    } == true
+                (instruction.reference as? FieldReference)?.let { reference ->
+                    reference.definingClass == "Las1;" && reference.name == "I" && reference.type == "Z"
+                } == true
         } == true
-    }
+    },
 )
 
-internal object SetTrackParametersFingerprint : Fingerprint(
-    name = "setTrackParameters",
-    definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
-    returnType = "V",
-    parameters = listOf("I", "I", "I")
-)
+internal object SetTrackParametersFingerprint : Fingerprint(name = "setTrackParameters",
+    definingClass = "Luz/shs/better_player_plus/BetterPlayer;", returnType = "V", parameters = listOf("I", "I", "I"))
 
 internal object BetterPlayerSetDataSourceFingerprint : Fingerprint(
     definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
@@ -114,8 +105,8 @@ internal object BetterPlayerSetDataSourceFingerprint : Fingerprint(
         "Ljava/lang/String;",
         "Luz/shs/better_player_plus/drm/DrmConfiguration;",
         "Ljava/lang/String;",
-        "Z"
-    )
+        "Z",
+    ),
 )
 
 internal object BetterPlayerConstructorFingerprint : Fingerprint(
@@ -125,25 +116,17 @@ internal object BetterPlayerConstructorFingerprint : Fingerprint(
         "Lif1;",
         "Lio/flutter/view/TextureRegistry\$SurfaceProducer;",
         "Luz/shs/better_player_plus/CustomDefaultLoadControl;",
-        "Lio/flutter/plugin/common/MethodChannel\$Result;"
+        "Lio/flutter/plugin/common/MethodChannel\$Result;",
     ),
     returnType = "V",
-    custom = { _, classDef -> classDef.type == "Luz/shs/better_player_plus/BetterPlayer;" }
+    custom = { _, classDef -> classDef.type == "Luz/shs/better_player_plus/BetterPlayer;" },
 )
 
-internal object BetterPlayerDisposeFingerprint : Fingerprint(
-    definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
-    name = "dispose",
-    parameters = emptyList(),
-    returnType = "V"
-)
+internal object BetterPlayerDisposeFingerprint : Fingerprint(definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
+    name = "dispose", parameters = emptyList(), returnType = "V")
 
 internal object MainFlutterActivityOnResumeFingerprint : Fingerprint(
-    definingClass = "Lvn/vtv/vtvgo/MainFlutterActivity;",
-    name = "onResume",
-    parameters = emptyList(),
-    returnType = "V"
-)
+    definingClass = "Lvn/vtv/vtvgo/MainFlutterActivity;", name = "onResume", parameters = emptyList(), returnType = "V")
 
 /**
  * package_info_plus plugin, obfuscated to Lsg3; in 12.12.18. Its onMethodCall
@@ -157,7 +140,7 @@ internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
     name = "onMethodCall",
     parameters = listOf(
         "Lio/flutter/plugin/common/MethodCall;",
-        "Lio/flutter/plugin/common/MethodChannel\$Result;"
+        "Lio/flutter/plugin/common/MethodChannel\$Result;",
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -166,7 +149,7 @@ internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
             ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
         }
         strings != null && "getAll" in strings && "version" in strings && "buildNumber" in strings
-    }
+    },
 )
 
 /**
@@ -190,12 +173,11 @@ internal object FirebaseCertDigestFingerprint : Fingerprint(
         } == true
         val readsSignatures = instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
-                        reference.name == "signatures"
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" && reference.name == "signatures"
             } == true
         } == true
         hasSha1Literal && readsSignatures
-    }
+    },
 )
 
 /**
@@ -224,12 +206,9 @@ internal object VtvgoGooglePlayServicesCheckFingerprint : Fingerprint(
  * other apps' two-parameter variant because the minimum version is baked
  * into the method body. Pinned by its error log literal.
  */
-internal object VtvgoServiceCheckFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-    strings = listOf("GooglePlayServices not available due to error "),
-)
+internal object VtvgoServiceCheckFingerprint : Fingerprint(accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V", parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("GooglePlayServices not available due to error "))
 
 /**
  * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.18
@@ -247,8 +226,7 @@ internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
     custom = { method, _ ->
         method.implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
-                reference.definingClass == "Landroid/os/Build\$VERSION;" &&
-                        reference.name == "SDK_INT"
+                reference.definingClass == "Landroid/os/Build\$VERSION;" && reference.name == "SDK_INT"
             } == true
         } == true
     },

@@ -4,37 +4,23 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.ImageDecoder;
-import android.graphics.Outline;
+import android.graphics.Path;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
-import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.ImageDecoder;
-import android.graphics.Outline;
-import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
-import android.view.ViewOutlineProvider;
-import android.widget.ImageView;
-import java.io.InputStream;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -43,22 +29,44 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.VideoView;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import dev.jason.gboardpatches.extension.R;
-
 /**
- * Displays a One UI-styled floating "What's New" dialog matching SBrowserX's signature design:
- * 4 tinted semi-transparent cards with matching colored borders, an amber-olive collapsible
- * previous versions block with per-release rows, and a purple "From the author" card.
+ * Displays the One UI 8 "What's New" dialog backed by GboardChangelogLocales:
+ * rounded dark/light container, blue version badge, color-tinted bordered cards,
+ * inline expandable screenshots and hero video, Telegram/GitHub links card,
+ * verbatim author note card, and sticky blue OK button.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.25.1";
+    static final String CURRENT_PATCHES_VERSION = GboardChangelogLocales.CURRENT_VERSION;
+
+    private static final String GITHUB_URL = "https://github.com/vortexnode/GboardSamsung";
+    private static final String TELEGRAM_URL = "https://t.me/vortex_node";
+
+    private static final String ASSET_HERO_VIDEO =
+            "settings-previews/whatsnew/liquid_glass_keys_cafe.mp4";
+    private static final String ASSET_TOP_EMOJI_ENTRY =
+            "settings-previews/whatsnew/top_emoji_bar_entry_en.webp";
+    private static final String ASSET_TOP_EMOJI_PICKER =
+            "settings-previews/whatsnew/top_emoji_bar_picker_en.webp";
+    private static final String ASSET_CURSOR_MAGNIFIER =
+            "settings-previews/whatsnew/cursor_magnifier_settings_en.webp";
+    private static final String ASSET_ISSUE_71 =
+            "settings-previews/whatsnew/issue71_whatsnew_en.webp";
+    private static final String ASSET_ISSUE_76 =
+            "settings-previews/whatsnew/issue76_whatsnew_en.webp";
+    private static final String ASSET_ISSUE_81 =
+            "settings-previews/whatsnew/issue81_whatsnew_en.webp";
+    private static final String ASSET_ABOUT_SCREEN =
+            "settings-previews/whatsnew/about_gboardsamsung_en.webp";
 
     static final class ReleaseEntry {
         final String version;
@@ -74,113 +82,17 @@ final class GboardWhatsNewSheet {
         }
     }
 
+    // Preserved for unit-test compatibility (GboardV418UnitTest, GboardV420UnitTest).
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
-            new ReleaseEntry(
-                    "4.25.0",
-                    0,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v425_card_1,
-                            R.string.gboard_patches_whats_new_v425_card_2,
-                            R.string.gboard_patches_whats_new_v425_card_3,
-                            R.string.gboard_patches_whats_new_v425_card_4,
-                            R.string.gboard_patches_whats_new_v425_card_5,
-                            R.string.gboard_patches_whats_new_v425_card_6,
-                            R.string.gboard_patches_whats_new_v425_card_7,
-                            R.string.gboard_patches_whats_new_v425_card_8
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.24.0",
-                    0,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v424_item_1,
-                            R.string.gboard_patches_whats_new_v424_item_2,
-                            R.string.gboard_patches_whats_new_v424_item_3,
-                            R.string.gboard_patches_whats_new_v424_item_4,
-                            R.string.gboard_patches_whats_new_v424_item_5,
-                            R.string.gboard_patches_whats_new_v424_item_6,
-                            R.string.gboard_patches_whats_new_v424_item_7
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.23.0",
-                    R.string.gboard_patches_whats_new_v423_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v423_item_1,
-                            R.string.gboard_patches_whats_new_v423_item_2
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.22.0",
-                    R.string.gboard_patches_whats_new_v422_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v422_item_1,
-                            R.string.gboard_patches_whats_new_v422_item_2,
-                            R.string.gboard_patches_whats_new_v422_item_3,
-                            R.string.gboard_patches_whats_new_v422_item_4
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.21.0",
-                    R.string.gboard_patches_whats_new_v421_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v421_item_1,
-                            R.string.gboard_patches_whats_new_v421_item_2,
-                            R.string.gboard_patches_whats_new_v421_item_3,
-                            R.string.gboard_patches_whats_new_v421_item_4
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.20.0",
-                    R.string.gboard_patches_whats_new_v420_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v420_item_1,
-                            R.string.gboard_patches_whats_new_v420_item_2,
-                            R.string.gboard_patches_whats_new_v420_item_3,
-                            R.string.gboard_patches_whats_new_v420_item_4
-                    },
-                    false),
-            new ReleaseEntry(
-                    "4.19.0",
-                    R.string.gboard_patches_whats_new_v419_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_item_1,
-                            R.string.gboard_patches_whats_new_item_2,
-                            R.string.gboard_patches_whats_new_item_3,
-                            R.string.gboard_patches_whats_new_item_4,
-                            R.string.gboard_patches_whats_new_item_5
-                    },
-                    true),
-            new ReleaseEntry(
-                    "4.18.0",
-                    R.string.gboard_patches_whats_new_v418_summary,
-                    new int[] {
-                            R.string.gboard_patches_whats_new_v418_item_1,
-                            R.string.gboard_patches_whats_new_v418_item_2,
-                            R.string.gboard_patches_whats_new_v418_item_3
-                    },
-                    false)
+            new ReleaseEntry("4.25.0", 0, new int[0], false),
+            new ReleaseEntry("4.24.0", 0, new int[0], false),
+            new ReleaseEntry("4.23.0", 0, new int[0], false),
+            new ReleaseEntry("4.22.0", 0, new int[0], false),
+            new ReleaseEntry("4.21.0", 0, new int[0], false),
+            new ReleaseEntry("4.20.0", 0, new int[0], false),
+            new ReleaseEntry("4.19.0", 0, new int[0], true),
+            new ReleaseEntry("4.18.0", 0, new int[0], false)
     ));
-
-    // Distinct per-card palette (dark / light)
-    private static final int[] CARD_ACCENTS_DARK = {
-            0xFFF87171, // Coral-red
-            0xFF34D399, // Emerald green
-            0xFF60A5FA, // One UI blue
-            0xFFC084FC, // Soft purple
-            0xFF22D3EE, // Cyan
-            0xFFF472B6, // Rose pink
-            0xFF818CF8  // Indigo
-    };
-    private static final int[] CARD_ACCENTS_LIGHT = {
-            0xFFDC2626,
-            0xFF059669,
-            0xFF0381FE,
-            0xFF7C3AED,
-            0xFF0891B2,
-            0xFFDB2777,
-            0xFF4F46E5
-    };
 
     private GboardWhatsNewSheet() {
     }
@@ -251,34 +163,39 @@ final class GboardWhatsNewSheet {
             return;
         }
         GboardPatchesSettings.setLastSeenWhatsNewVersion(activity, CURRENT_PATCHES_VERSION);
-        showDialog(activity, nightMode, lastSeen);
+        show(activity, nightMode);
     }
 
-    private static void showDialog(Activity activity, boolean nightMode, String lastSeenVersion) {
+    public static void show(Activity activity, boolean nightMode) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         try {
+            GboardChangelogLocales.Ui ui = GboardChangelogLocales.ui(activity);
+            GboardChangelogLocales.CurrentRelease release =
+                    GboardChangelogLocales.currentRelease(activity);
+
             Dialog dialog = new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setCanceledOnTouchOutside(true);
 
-            int outerSurface = nightMode ? 0xFF171A21 : 0xFFF8F9FC;
-            int outerStroke = nightMode ? 0x26FFFFFF : 0x1A000000;
-            int textPrimary = nightMode ? 0xFFF1F3F4 : 0xFF191C20;
-            int textBody = nightMode ? 0xFFDADCE0 : 0xFF2C2F36;
-            int badgeBgColor = 0xFF0381FE;
-            int activeBtnColor = nightMode ? 0xFF4B8BF5 : 0xFF0381FE;
-            int disabledBtnColor = nightMode ? 0xFF2A2E37 : 0xFFE2E6ED;
-            int disabledBtnText = nightMode ? 0xFF80868B : 0xFF747775;
-            int amberAccent = nightMode ? 0xFFFBBF24 : 0xFFD97706;
-            int purpleAccent = nightMode ? 0xFFC084FC : 0xFF7C3AED;
+            List<VideoView> inlineVideos = new ArrayList<>();
+
+            int outerSurface = nightMode ? 0xFF161B24 : 0xFFFFFFFF;
+            int outerStroke = nightMode ? 0x22FFFFFF : 0x18243348;
+            int textPrimary = nightMode ? 0xFFEDF1F7 : 0xFF141820;
+            int textBody = nightMode ? 0xFFD3DCE8 : 0xFF2B3442;
+            int badgeBgColor = nightMode ? 0xFF2F6FE4 : 0xFF0A66FF;
+            int okBtnColor = nightMode ? 0xFF4B8BF5 : 0xFF0A66FF;
 
             FrameLayout root = new FrameLayout(activity);
-            int outerMarginH = dp(activity, 16);
-            int outerMarginV = dp(activity, 22);
-            root.setPadding(outerMarginH, outerMarginV, outerMarginH, outerMarginV);
+            int padH = dp(activity, 14);
+            int padV = dp(activity, 20);
+            root.setPadding(padH, padV, padH, padV);
 
             LinearLayout card = new LinearLayout(activity);
             card.setOrientation(LinearLayout.VERTICAL);
-            int cardPad = dp(activity, 18);
+            int cardPad = dp(activity, 16);
             card.setPadding(cardPad, cardPad, cardPad, cardPad);
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setColor(outerSurface);
@@ -286,7 +203,7 @@ final class GboardWhatsNewSheet {
             cardBg.setStroke(dp(activity, 1), outerStroke);
             card.setBackground(cardBg);
 
-            // Header row: Title + version pill
+            // Header: title + blue rounded version badge
             LinearLayout header = new LinearLayout(activity);
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
@@ -295,9 +212,9 @@ final class GboardWhatsNewSheet {
             headerLp.bottomMargin = dp(activity, 14);
 
             TextView titleView = new TextView(activity);
-            titleView.setText(GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_title));
+            titleView.setText(ui.whats_new_dialog_title);
             titleView.setTextColor(textPrimary);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
             titleView.setTypeface(Typeface.DEFAULT_BOLD);
             LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -307,7 +224,7 @@ final class GboardWhatsNewSheet {
             TextView badge = new TextView(activity);
             badge.setText("v" + CURRENT_PATCHES_VERSION);
             badge.setTextColor(Color.WHITE);
-            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
             badge.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4));
             GradientDrawable badgeBg = new GradientDrawable();
@@ -317,626 +234,814 @@ final class GboardWhatsNewSheet {
             header.addView(badge);
             card.addView(header, headerLp);
 
-            // Scrollable cards list
+            // Scrollable tinted cards
             ScrollView scroll = new ScrollView(activity);
             scroll.setVerticalScrollBarEnabled(false);
 
             LinearLayout cardsColumn = new LinearLayout(activity);
             cardsColumn.setOrientation(LinearLayout.VERTICAL);
 
-            // 1. Current release: 4 tinted colored cards (SBrowserX style)
-            ReleaseEntry latest = RELEASES.get(0);
-            int[] accents = nightMode ? CARD_ACCENTS_DARK : CARD_ACCENTS_LIGHT;
-            String uiLang = GboardSettingsText.languageTag(activity);
-            boolean useRuMedia = uiLang != null && (uiLang.startsWith("ru") || uiLang.startsWith("uk"));
-            for (int i = 0; i < latest.itemResIds.length; i++) {
-                int accent = accents[i % accents.length];
-                LinearLayout tintedCard = buildTintedCard(
+            // 1. Coral-red card: Highlights + tightly framed hero video
+            boolean hasHighlights = release.highlights != null && !release.highlights.isEmpty();
+            if (hasHighlights) {
+                LinearLayout heroCard = makeCardBox(
                         activity,
-                        GboardSettingsText.get(activity, latest.itemResIds[i]),
-                        accent,
-                        nightMode,
-                        textBody);
-                if ("4.22.0".equals(latest.version)) {
-                    if (i == 0) {
-                        addStaticPreview(activity, tintedCard,
-                                "settings-previews/whatsnew/autofill_toolbar_key.jpg", 260);
-                    } else if (i == 1) {
-                        addSideBySidePreviews(activity, tintedCard,
-                                "settings-previews/whatsnew/cursor_veil_navbar.jpg",
-                                "settings-previews/whatsnew/cursor_translate_clean.jpg");
-                    }
-                } else if (latest.hasV419Previews) {
-                    if (i == 0) {
-                        addAnimatedPreview(activity, tintedCard,
-                                useRuMedia
-                                        ? "settings-previews/whatsnew/key_effects_ru.webp"
-                                        : "settings-previews/whatsnew/key_effects_en.webp");
-                        addSideBySidePreviews(activity, tintedCard,
-                                "settings-previews/whatsnew/key_effects_studio_keyboard.jpg",
-                                "settings-previews/whatsnew/key_effects_studio_keycolor.jpg");
-                    } else if (i == 1) {
-                        addStaticPreview(activity, tintedCard,
-                                "settings-previews/whatsnew/custom_sounds_settings.jpg", 260);
+                        nightMode ? 0x24F87171 : 0x14DC2626,
+                        nightMode ? 0x99F87171 : 0x77DC2626);
+                heroCard.addView(makeSectionTitle(
+                        activity,
+                        ui.section_highlights,
+                        nightMode ? 0xFFF87171 : 0xFFDC2626));
+
+                TextView heroTv = new TextView(activity);
+                heroTv.setText(release.highlights);
+                heroTv.setTextColor(textPrimary);
+                heroTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                heroTv.setLineSpacing(dp(activity, 3), 1.08f);
+                heroCard.addView(heroTv, cardMarginLp(activity, 12));
+
+                View heroVideo = buildInlineVideoCard(
+                        activity, nightMode, ASSET_HERO_VIDEO, ui.tap_to_expand, inlineVideos);
+                if (heroVideo != null) {
+                    LinearLayout.LayoutParams hvLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    hvLp.gravity = Gravity.CENTER_HORIZONTAL;
+                    heroCard.addView(heroVideo, hvLp);
+                }
+                cardsColumn.addView(heroCard, cardMarginLp(activity, 12));
+            }
+
+            // 2. Emerald green card: New features + inline screenshots
+            boolean hasFeatures = release.features != null && release.features.length > 0;
+            if (hasFeatures) {
+                LinearLayout greenCard = makeCardBox(
+                        activity,
+                        nightMode ? 0x220E5E4B : 0x14059669,
+                        nightMode ? 0xAA10B981 : 0x77059669);
+                greenCard.addView(makeSectionTitle(
+                        activity,
+                        ui.section_features,
+                        nightMode ? 0xFF34D399 : 0xFF059669));
+                for (int i = 0; i < release.features.length; i++) {
+                    TextView tv = makeBulletText(activity, release.features[i], textBody);
+                    boolean hasMedia = (i == 1) || (i == 2) || (i == 3);
+                    greenCard.addView(tv, cardMarginLp(
+                            activity, hasMedia ? 8 : (i < release.features.length - 1 ? 10 : 0)));
+
+                    if (i == 1) {
+                        // Top emoji bar (#61): entry banner + picker screen
+                        View entryImg = buildInlineImageCard(
+                                activity, nightMode, ASSET_TOP_EMOJI_ENTRY, ui.tap_to_expand, 80);
+                        if (entryImg != null) {
+                            greenCard.addView(entryImg, centeredMediaLp(activity, 8));
+                        }
+                        View pickerImg = buildInlineImageCard(
+                                activity, nightMode, ASSET_TOP_EMOJI_PICKER, ui.tap_to_expand, 220);
+                        if (pickerImg != null) {
+                            greenCard.addView(pickerImg, centeredMediaLp(activity, 12));
+                        }
+                    } else if (i == 2) {
+                        // Cursor magnifier near-cursor settings
+                        View magImg = buildInlineImageCard(
+                                activity, nightMode, ASSET_CURSOR_MAGNIFIER, ui.tap_to_expand, 200);
+                        if (magImg != null) {
+                            greenCard.addView(magImg, centeredMediaLp(activity, 12));
+                        }
                     } else if (i == 3) {
-                        addStaticPreview(activity, tintedCard,
-                                "settings-previews/whatsnew/smooth_suggestions_studio.jpg", 260);
+                        // Fullscreen About GboardSamsung screen
+                        View aboutImg = buildInlineImageCard(
+                                activity, nightMode, ASSET_ABOUT_SCREEN, ui.tap_to_expand, 280);
+                        if (aboutImg != null) {
+                            greenCard.addView(aboutImg, centeredMediaLp(activity, 0));
+                        }
                     }
                 }
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.bottomMargin = dp(activity, 10);
-                cardsColumn.addView(tintedCard, lp);
+                cardsColumn.addView(greenCard, cardMarginLp(activity, 12));
             }
 
-            // 2. Fixes, improvements and refinements block
-            LinearLayout fixesCard = buildTintedCard(
-                    activity,
-                    GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_v425_fixes),
-                    nightMode ? 0xFF34D399 : 0xFF059669,
-                    nightMode,
-                    textBody);
-            LinearLayout.LayoutParams fxLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            fxLp.bottomMargin = dp(activity, 10);
-            cardsColumn.addView(fixesCard, fxLp);
+            // 3. One UI blue card: Fixes & improvements + inline screenshots
+            if (release.fixes != null && release.fixes.length > 0) {
+                LinearLayout blueCard = makeCardBox(
+                        activity,
+                        nightMode ? 0x241E3A6E : 0x140381FE,
+                        nightMode ? 0xAA3B82F6 : 0x770381FE);
+                blueCard.addView(makeSectionTitle(
+                        activity, ui.section_fixes, nightMode ? 0xFF60A5FA : 0xFF0381FE));
+                for (int i = 0; i < release.fixes.length; i++) {
+                    TextView tv = makeBulletText(activity, release.fixes[i], textBody);
+                    boolean hasMedia = (i == 0) || (i == 1) || (i == 3);
+                    blueCard.addView(tv, cardMarginLp(
+                            activity, hasMedia ? 8 : (i < release.fixes.length - 1 ? 10 : 0)));
 
-            // 3. Handled & closed issues block
-            LinearLayout issuesCard = buildTintedCard(
-                    activity,
-                    GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_v425_issues),
-                    nightMode ? 0xFF60A5FA : 0xFF2563EB,
-                    nightMode,
-                    textBody);
-            LinearLayout.LayoutParams isLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            isLp.bottomMargin = dp(activity, 10);
-            cardsColumn.addView(issuesCard, isLp);
-
-            // 4. Amber-olive "Previous versions (tap to expand)" card (placed at the very bottom)
-            List<ReleaseEntry> missed = resolveReleasesToDisplay(lastSeenVersion);
-
-            LinearLayout historyCard = new LinearLayout(activity);
-            historyCard.setOrientation(LinearLayout.VERTICAL);
-            int hPad = dp(activity, 16);
-            historyCard.setPadding(hPad, dp(activity, 14), hPad, dp(activity, 10));
-            GradientDrawable historyBg = new GradientDrawable();
-            historyBg.setColor(withAlpha(amberAccent, nightMode ? 36 : 22));
-            historyBg.setCornerRadius(dp(activity, 18));
-            historyBg.setStroke(dp(activity, 1), withAlpha(amberAccent, nightMode ? 115 : 85));
-            historyCard.setBackground(historyBg);
-
-            TextView historyTitle = new TextView(activity);
-            historyTitle.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_history_header));
-            historyTitle.setTextColor(amberAccent);
-            historyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            historyTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            LinearLayout.LayoutParams htLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            htLp.bottomMargin = dp(activity, 8);
-            historyCard.addView(historyTitle, htLp);
-
-            int dividerColor = withAlpha(amberAccent, nightMode ? 48 : 40);
-            for (int r = 1; r < RELEASES.size(); r++) {
-                ReleaseEntry old = RELEASES.get(r);
-                boolean expandByDefault = false;
-
-                if (r > 1) {
-                    View divider = new View(activity);
-                    divider.setBackgroundColor(dividerColor);
-                    LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1));
-                    historyCard.addView(divider, divLp);
+                    if (i == 0) {
+                        View img71 = buildInlineImageCard(
+                                activity, nightMode, ASSET_ISSUE_71, ui.tap_to_expand, 200);
+                        if (img71 != null) {
+                            blueCard.addView(img71, centeredMediaLp(activity, 12));
+                        }
+                    } else if (i == 1) {
+                        View img76 = buildInlineImageCard(
+                                activity, nightMode, ASSET_ISSUE_76, ui.tap_to_expand, 190);
+                        if (img76 != null) {
+                            blueCard.addView(img76, centeredMediaLp(activity, 12));
+                        }
+                    } else if (i == 3) {
+                        View img81 = buildInlineImageCard(
+                                activity, nightMode, ASSET_ISSUE_81, ui.tap_to_expand, 190);
+                        if (img81 != null) {
+                            blueCard.addView(img81, centeredMediaLp(activity, 12));
+                        }
+                    }
                 }
-
-                LinearLayout releaseRow = new LinearLayout(activity);
-                releaseRow.setOrientation(LinearLayout.HORIZONTAL);
-                releaseRow.setGravity(Gravity.CENTER_VERTICAL);
-                releaseRow.setPadding(0, dp(activity, 11), 0, dp(activity, 11));
-                releaseRow.setClickable(true);
-                releaseRow.setFocusable(true);
-
-                TextView verBadge = new TextView(activity);
-                verBadge.setText("v" + old.version);
-                verBadge.setTextColor(amberAccent);
-                verBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                verBadge.setTypeface(Typeface.DEFAULT_BOLD);
-                LinearLayout.LayoutParams vbLp = new LinearLayout.LayoutParams(
-                        dp(activity, 54), ViewGroup.LayoutParams.WRAP_CONTENT);
-                vbLp.rightMargin = dp(activity, 8);
-                releaseRow.addView(verBadge, vbLp);
-
-                TextView summaryView = new TextView(activity);
-                String summaryText = old.summaryResId != 0
-                        ? GboardSettingsText.get(activity, old.summaryResId)
-                        : GboardSettingsText.get(activity, old.itemResIds[0]);
-                summaryView.setText(summaryText);
-                summaryView.setTextColor(textBody);
-                summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                summaryView.setLineSpacing(dp(activity, 2), 1.0f);
-                LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                sumLp.rightMargin = dp(activity, 8);
-                releaseRow.addView(summaryView, sumLp);
-
-                TextView arrow = new TextView(activity);
-                arrow.setText(expandByDefault ? "\u25BE" : "\u25B8");
-                arrow.setTextColor(amberAccent);
-                arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-                releaseRow.addView(arrow);
-
-                historyCard.addView(releaseRow);
-
-                LinearLayout detailsBox = new LinearLayout(activity);
-                detailsBox.setOrientation(LinearLayout.VERTICAL);
-                detailsBox.setPadding(dp(activity, 4), 0, dp(activity, 4), dp(activity, 10));
-                detailsBox.setVisibility(expandByDefault ? View.VISIBLE : View.GONE);
-
-                for (int itemRes : old.itemResIds) {
-                    TextView row = new TextView(activity);
-                    row.setText("\u2022 " + GboardSettingsText.get(activity, itemRes));
-                    row.setTextColor(textBody);
-                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                    row.setLineSpacing(dp(activity, 2), 1.0f);
-                    LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rLp.bottomMargin = dp(activity, 5);
-                    detailsBox.addView(row, rLp);
-                }
-
-                releaseRow.setOnClickListener(v -> {
-                    boolean open = detailsBox.getVisibility() == View.VISIBLE;
-                    detailsBox.setVisibility(open ? View.GONE : View.VISIBLE);
-                    arrow.setText(open ? "\u25B8" : "\u25BE");
-                });
-
-                historyCard.addView(detailsBox);
+                cardsColumn.addView(blueCard, cardMarginLp(activity, 12));
             }
 
-            // historyCard added at the very bottom below authorCard
+            // 4. Amber-gold card: Closed issues (distinct from emerald green)
+            if (release.issues != null && release.issues.length > 0) {
+                cardsColumn.addView(buildBulletsCard(
+                        activity,
+                        ui.section_issues,
+                        release.issues,
+                        nightMode ? 0xFFFBBF24 : 0xFFD97706,
+                        nightMode ? 0x22F59E0B : 0x14D97706,
+                        nightMode ? 0x99F59E0B : 0x77D97706,
+                        textBody),
+                        cardMarginLp(activity, 12));
+            }
 
-            // 2.5. Community badges block (GitHub & Telegram)
-            LinearLayout communityCard = new LinearLayout(activity);
-            communityCard.setOrientation(LinearLayout.VERTICAL);
-            int cPad = dp(activity, 14);
-            communityCard.setPadding(cPad, cPad, cPad, cPad);
-            GradientDrawable communityBg = new GradientDrawable();
-            communityBg.setColor(nightMode ? 0xFF1C1F26 : 0xFFFFFFFF);
-            communityBg.setCornerRadius(dp(activity, 18));
-            communityBg.setStroke(dp(activity, 1), outerStroke);
-            communityCard.setBackground(communityBg);
+            // 4. Channel & source code card: Telegram + GitHub buttons
+            cardsColumn.addView(buildChannelCard(activity, ui, nightMode, textBody),
+                    cardMarginLp(activity, 12));
 
-            communityCard.addView(buildWhatsNewCommunityBadge(
-                    activity,
-                    "GitHub (vortexnode/GboardSamsung)",
-                    GboardSettingsText.get(activity, R.string.gboard_patches_badge_github_subtitle),
-                    nightMode ? 0xFF291F3D : 0xFFF3ECFF,
-                    nightMode ? 0xFF7E57C2 : 0xFFC9A7F5,
-                    nightMode ? 0xFFC084FC : 0xFF6B21A8,
-                    nightMode ? 0xFF94A3B8 : 0xFF475569,
-                    nightMode ? 0xFFA78BFA : 0xFF7C3AED,
-                    "https://github.com/vortexnode/GboardSamsung"));
+            // 4b. One-release-only thank-you card (4.26.0 cycle only, all 20 locales)
+            if (CURRENT_PATCHES_VERSION.startsWith("4.26.0")) {
+                String[] thanks = resolveReleaseThanks(java.util.Locale.getDefault().getLanguage());
+                cardsColumn.addView(buildTextCard(
+                        activity,
+                        thanks[0],
+                        thanks[1],
+                        nightMode ? 0xFFF472B6 : 0xFFDB2777,
+                        nightMode ? 0x24DB2777 : 0x14DB2777,
+                        nightMode ? 0x99F472B6 : 0x77DB2777,
+                        textBody),
+                        cardMarginLp(activity, 12));
+            }
 
-            View badgeSpacer = new View(activity);
-            badgeSpacer.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 10)));
-            communityCard.addView(badgeSpacer);
+            // 5. Purple card: Author note
+            if (release.authorNote != null && !release.authorNote.isEmpty()) {
+                cardsColumn.addView(buildTextCard(
+                        activity,
+                        ui.section_author,
+                        release.authorNote,
+                        nightMode ? 0xFFC084FC : 0xFF7C3AED,
+                        nightMode ? 0x284C1D95 : 0x147C3AED,
+                        nightMode ? 0x99A855F7 : 0x777C3AED,
+                        textBody),
+                        cardMarginLp(activity, 0));
+            }
 
-            communityCard.addView(buildWhatsNewCommunityBadge(
-                    activity,
-                    "Telegram (@vortex_node)",
-                    GboardSettingsText.get(activity, R.string.gboard_patches_badge_telegram_subtitle),
-                    nightMode ? 0xFF132B38 : 0xFFE8F6FD,
-                    nightMode ? 0xFF29799E : 0xFF8AD0EE,
-                    nightMode ? 0xFF38BDF8 : 0xFF0284C7,
-                    nightMode ? 0xFF94A3B8 : 0xFF475569,
-                    nightMode ? 0xFF38BDF8 : 0xFF0284C7,
-                    "https://t.me/vortex_node"));
-
-            LinearLayout.LayoutParams ccLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ccLp.bottomMargin = dp(activity, 10);
-            cardsColumn.addView(communityCard, ccLp);
-
-            // 3. Purple "From the author" card (matching SBrowserX style)
-            LinearLayout authorCard = new LinearLayout(activity);
-            authorCard.setOrientation(LinearLayout.VERTICAL);
-            authorCard.setPadding(dp(activity, 16), dp(activity, 14), dp(activity, 16), dp(activity, 14));
-            GradientDrawable authorBg = new GradientDrawable();
-            authorBg.setColor(withAlpha(purpleAccent, nightMode ? 40 : 22));
-            authorBg.setCornerRadius(dp(activity, 18));
-            authorBg.setStroke(dp(activity, 1), withAlpha(purpleAccent, nightMode ? 115 : 85));
-            authorCard.setBackground(authorBg);
-
-            TextView authorTitle = new TextView(activity);
-            authorTitle.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_author_title));
-            authorTitle.setTextColor(purpleAccent);
-            authorTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            authorTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            atLp.bottomMargin = dp(activity, 6);
-            authorCard.addView(authorTitle, atLp);
-
-            TextView authorBody = new TextView(activity);
-            authorBody.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_author_body));
-            authorBody.setTextColor(textBody);
-            authorBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            authorBody.setLineSpacing(dp(activity, 3), 1.0f);
-            authorCard.addView(authorBody);
-
-            LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            acLp.bottomMargin = dp(activity, 10);
-            cardsColumn.addView(authorCard, acLp);
-
-            LinearLayout.LayoutParams hcLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hcLp.bottomMargin = dp(activity, 4);
-            cardsColumn.addView(historyCard, hcLp);
             scroll.addView(cardsColumn);
-
-            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-            int maxCardHeight = Math.round(dm.heightPixels * 0.74f);
             LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            scrollLp.bottomMargin = dp(activity, 14);
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
             card.addView(scroll, scrollLp);
 
-            // Confirmation checkbox row
-            final boolean[] confirmed = new boolean[] { false };
-            LinearLayout confirmRow = new LinearLayout(activity);
-            confirmRow.setOrientation(LinearLayout.HORIZONTAL);
-            confirmRow.setGravity(Gravity.CENTER_VERTICAL);
-            confirmRow.setPadding(dp(activity, 2), dp(activity, 4), dp(activity, 2), dp(activity, 12));
-
-            ImageView checkCircle = new ImageView(activity);
-            CheckCircleDrawable checkDrawable = new CheckCircleDrawable(
-                    activeBtnColor, nightMode ? 0xFF5F6368 : 0xFFBDC1C6);
-            checkCircle.setImageDrawable(checkDrawable);
-            LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(
-                    dp(activity, 22), dp(activity, 22));
-            checkLp.rightMargin = dp(activity, 12);
-            confirmRow.addView(checkCircle, checkLp);
-
-            TextView confirmLabel = new TextView(activity);
-            confirmLabel.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_confirm));
-            confirmLabel.setTextColor(textPrimary);
-            confirmLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            confirmRow.addView(confirmLabel);
-            card.addView(confirmRow);
-
-            // One UI pill OK button
-            Button okButton = new Button(activity);
-            okButton.setAllCaps(false);
-            okButton.setText(GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_ack));
-            okButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            okButton.setTypeface(Typeface.DEFAULT_BOLD);
-            okButton.setStateListAnimator(null);
-            okButton.setEnabled(false);
-
+            // Sticky blue OK button
+            Button okBtn = new Button(activity);
+            okBtn.setAllCaps(false);
+            okBtn.setText(ui.ok);
+            okBtn.setTextColor(Color.WHITE);
+            okBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            okBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            okBtn.setStateListAnimator(null);
             GradientDrawable btnBg = new GradientDrawable();
-            btnBg.setCornerRadius(dp(activity, 24));
-            btnBg.setColor(disabledBtnColor);
-            okButton.setBackground(btnBg);
-            okButton.setTextColor(disabledBtnText);
-
-            confirmRow.setOnClickListener(v -> {
-                confirmed[0] = !confirmed[0];
-                checkDrawable.setChecked(confirmed[0]);
-                checkCircle.invalidate();
-                okButton.setEnabled(confirmed[0]);
-                btnBg.setColor(confirmed[0] ? activeBtnColor : disabledBtnColor);
-                okButton.setTextColor(confirmed[0] ? Color.WHITE : disabledBtnText);
-            });
-            okButton.setOnClickListener(v -> dialog.dismiss());
+            btnBg.setColor(okBtnColor);
+            btnBg.setCornerRadius(dp(activity, 999));
+            okBtn.setBackground(btnBg);
+            okBtn.setOnClickListener(v -> dialog.dismiss());
 
             LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 48));
-            card.addView(okButton, btnLp);
+            btnLp.topMargin = dp(activity, 14);
+            card.addView(okBtn, btnLp);
 
-            FrameLayout.LayoutParams cardLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER);
-            root.addView(card, cardLp);
-
-            scroll.post(() -> {
-                int usedHeight = card.getHeight() - scroll.getHeight();
-                int allowedScroll = Math.max(dp(activity, 180), maxCardHeight - usedHeight);
-                if (scroll.getHeight() > allowedScroll) {
-                    ViewGroup.LayoutParams lp = scroll.getLayoutParams();
-                    lp.height = allowedScroll;
-                    scroll.setLayoutParams(lp);
+            dialog.setOnDismissListener(d -> {
+                for (VideoView vv : inlineVideos) {
+                    try {
+                        vv.stopPlayback();
+                    } catch (Throwable ignored) {
+                    }
                 }
+                inlineVideos.clear();
             });
 
+            root.addView(card, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             dialog.setContentView(root);
+
             Window window = dialog.getWindow();
             if (window != null) {
                 window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-                window.setGravity(Gravity.CENTER);
+                DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+                int width = Math.min(dm.widthPixels, dp(activity, 480));
+                int maxHeight = Math.round(dm.heightPixels * 0.86f);
+                window.setLayout(width, maxHeight);
                 window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-                WindowManager.LayoutParams attrs = window.getAttributes();
-                attrs.dimAmount = nightMode ? 0.55f : 0.38f;
-                if (Build.VERSION.SDK_INT >= 31) {
+                window.setDimAmount(nightMode ? 0.72f : 0.48f);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                    attrs.setBlurBehindRadius(45);
+                    window.getAttributes().setBlurBehindRadius(dp(activity, 20));
                 }
-                window.setAttributes(attrs);
             }
-            final View activityDecor = activity.getWindow() == null
-                    ? null
-                    : activity.getWindow().getDecorView();
-            if (Build.VERSION.SDK_INT >= 31 && activityDecor != null) {
-                activityDecor.setRenderEffect(
-                        RenderEffect.createBlurEffect(34f, 34f, Shader.TileMode.CLAMP));
-                dialog.setOnDismissListener(d -> activityDecor.setRenderEffect(null));
-                dialog.setOnCancelListener(d -> activityDecor.setRenderEffect(null));
-            }
+
             dialog.show();
         } catch (Throwable ignored) {
         }
     }
 
-    private static LinearLayout buildWhatsNewCommunityBadge(
+    private static View buildChannelCard(
             Activity activity,
-            String title,
-            String subtitle,
-            int fillColor,
-            int strokeColor,
-            int titleColor,
-            int subtitleColor,
-            int arrowColor,
-            String url) {
+            GboardChangelogLocales.Ui ui,
+            boolean nightMode,
+            int bodyColor) {
+        LinearLayout box = makeCardBox(
+                activity,
+                nightMode ? 0x220C3A4E : 0x140284C7,
+                nightMode ? 0xAA0EA5E9 : 0x770284C7);
+        box.addView(makeSectionTitle(
+                activity, ui.section_channel_title, nightMode ? 0xFF38BDF8 : 0xFF0284C7));
+
+        TextView body = new TextView(activity);
+        body.setText(ui.section_channel_body);
+        body.setTextColor(bodyColor);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        body.setLineSpacing(dp(activity, 2), 1.06f);
+        box.addView(body, cardMarginLp(activity, 12));
+
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int padH = dp(activity, 16);
-        int padV = dp(activity, 12);
-        row.setPadding(padH, padV, padH, padV);
 
+        Button tgBtn = makeActionButton(
+                activity, ui.btn_telegram, nightMode ? 0xFF0EA5E9 : 0xFF0284C7,
+                () -> openUrl(activity, TELEGRAM_URL));
+        LinearLayout.LayoutParams tgLp = new LinearLayout.LayoutParams(
+                0, dp(activity, 42), 1f);
+        tgLp.rightMargin = dp(activity, 6);
+        row.addView(tgBtn, tgLp);
+
+        Button ghBtn = makeActionButton(
+                activity, ui.btn_github, nightMode ? 0xFF7C3AED : 0xFF6D28D9,
+                () -> openUrl(activity, GITHUB_URL));
+        LinearLayout.LayoutParams ghLp = new LinearLayout.LayoutParams(
+                0, dp(activity, 42), 1f);
+        ghLp.leftMargin = dp(activity, 6);
+        row.addView(ghBtn, ghLp);
+
+        box.addView(row);
+        return box;
+    }
+
+    private static Button makeActionButton(
+            Context context, String label, int bgColor, Runnable onClick) {
+        Button btn = new Button(context);
+        btn.setAllCaps(false);
+        btn.setText(label);
+        btn.setTextColor(Color.WHITE);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setStateListAnimator(null);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(fillColor);
+        bg.setColor(bgColor);
+        bg.setCornerRadius(dp(context, 999));
+        btn.setBackground(bg);
+        btn.setOnClickListener(v -> onClick.run());
+        return btn;
+    }
+
+    private static View buildInlineImageCard(
+            Activity activity,
+            boolean nightMode,
+            String assetPath,
+            String expandLabel,
+            int maxHeightDp) {
+        Bitmap bitmap = decodeAssetBitmap(activity, assetPath);
+        if (bitmap == null) {
+            return null;
+        }
+        int bw = bitmap.getWidth();
+        int bh = bitmap.getHeight();
+        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        int maxW = Math.max(dp(activity, 160), Math.min(dm.widthPixels, dp(activity, 480)) - dp(activity, 92));
+        int maxH = dp(activity, maxHeightDp);
+        float scale = (bw > 0 && bh > 0) ? Math.min((float) maxW / bw, (float) maxH / bh) : 1f;
+        int targetW = (bw > 0) ? Math.max(dp(activity, 64), Math.round(bw * scale)) : maxW;
+        int targetH = (bh > 0) ? Math.max(dp(activity, 40), Math.round(bh * scale)) : maxH;
+
+        FrameLayout frame = new FrameLayout(activity);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(nightMode ? 0xFF0E131B : 0xFFF1F5F9);
         bg.setCornerRadius(dp(activity, 16));
-        bg.setStroke(Math.max(1, dp(activity, 1.5f)), strokeColor);
-        row.setBackground(bg);
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setOnClickListener(v -> {
+        bg.setStroke(dp(activity, 1), nightMode ? 0x33FFFFFF : 0x22000000);
+        frame.setBackground(bg);
+        frame.setClipToOutline(true);
+        frame.setClickable(true);
+        frame.setFocusable(true);
+
+        ImageView iv = new ImageView(activity);
+        iv.setImageBitmap(bitmap);
+        iv.setScaleType(ImageView.ScaleType.FIT_XY);
+        iv.setContentDescription(expandLabel);
+        FrameLayout.LayoutParams ivLp = new FrameLayout.LayoutParams(
+                targetW, targetH, Gravity.CENTER);
+        frame.addView(iv, ivLp);
+
+        frame.addView(makeExpandBadge(activity), makeExpandBadgeLp(activity));
+        frame.setOnClickListener(v -> showFullscreenImage(activity, assetPath));
+        return frame;
+    }
+
+    private static LinearLayout.LayoutParams centeredMediaLp(Context context, int bottomDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.bottomMargin = dp(context, bottomDp);
+        return lp;
+    }
+
+    private static View buildInlineVideoCard(
+            Activity activity,
+            boolean nightMode,
+            String assetPath,
+            String expandLabel,
+            List<VideoView> inlineVideos) {
+        File cacheFile = materializeVideoAsset(activity, assetPath);
+        if (cacheFile == null) {
+            return null;
+        }
+        int initialSide = dp(activity, 260);
+        FrameLayout frame = new FrameLayout(activity);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(nightMode ? 0xFF0B0F16 : 0xFF111827);
+        bg.setCornerRadius(dp(activity, 16));
+        bg.setStroke(dp(activity, 1), nightMode ? 0x44FFFFFF : 0x33000000);
+        frame.setBackground(bg);
+        frame.setClipToOutline(true);
+        frame.setClickable(true);
+        frame.setFocusable(true);
+
+        VideoView vv = new VideoView(activity);
+        vv.setVideoURI(Uri.fromFile(cacheFile));
+        vv.setContentDescription(expandLabel);
+        vv.setOnPreparedListener(mp -> {
             try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                activity.startActivity(intent);
+                mp.setVolume(0f, 0f);
+                mp.setLooping(true);
+                int vw = mp.getVideoWidth();
+                int vh = mp.getVideoHeight();
+                if (vw > 0 && vh > 0) {
+                    frame.post(() -> {
+                        View parent = (View) frame.getParent();
+                        int maxW = parent != null && parent.getWidth() > 0
+                                ? parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight()
+                                : dp(activity, 300);
+                        int maxH = dp(activity, 280);
+                        float scale = Math.min((float) maxW / vw, (float) maxH / vh);
+                        int targetW = Math.max(dp(activity, 140), Math.round(vw * scale));
+                        int targetH = Math.max(dp(activity, 140), Math.round(vh * scale));
+                        ViewGroup.LayoutParams fLp = frame.getLayoutParams();
+                        if (fLp != null) {
+                            fLp.width = targetW;
+                            fLp.height = targetH;
+                            frame.setLayoutParams(fLp);
+                        }
+                        ViewGroup.LayoutParams vLp = vv.getLayoutParams();
+                        if (vLp != null) {
+                            vLp.width = targetW;
+                            vLp.height = targetH;
+                            vv.setLayoutParams(vLp);
+                        }
+                    });
+                }
+                vv.start();
             } catch (Throwable ignored) {
             }
         });
+        vv.setOnErrorListener((mp, what, extra) -> true);
 
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        FrameLayout.LayoutParams vvLp = new FrameLayout.LayoutParams(
+                initialSide, initialSide, Gravity.CENTER);
+        frame.addView(vv, vvLp);
+        frame.addView(makeExpandBadge(activity), makeExpandBadgeLp(activity));
 
-        TextView titleView = new TextView(activity);
-        titleView.setText(title);
-        titleView.setTextColor(titleColor);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        textCol.addView(titleView);
-
-        TextView subView = new TextView(activity);
-        subView.setText(subtitle);
-        subView.setTextColor(subtitleColor);
-        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        subView.setPadding(0, dp(activity, 2), 0, 0);
-        textCol.addView(subView);
-
-        row.addView(textCol);
-
-        TextView arrowView = new TextView(activity);
-        arrowView.setText("\u2192");
-        arrowView.setTextColor(arrowColor);
-        arrowView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        arrowView.setTypeface(Typeface.DEFAULT_BOLD);
-        arrowView.setPadding(dp(activity, 12), 0, 0, 0);
-        row.addView(arrowView);
-
-        return row;
+        inlineVideos.add(vv);
+        frame.setOnClickListener(v -> showFullscreenVideo(activity, cacheFile, inlineVideos));
+        return frame;
     }
 
-    private static LinearLayout buildTintedCard(
-            Activity activity, String raw, int accentColor, boolean nightMode, int textBody) {
-        LinearLayout block = new LinearLayout(activity);
-        block.setOrientation(LinearLayout.VERTICAL);
-        int bPad = dp(activity, 14);
-        block.setPadding(bPad, dp(activity, 12), bPad, dp(activity, 12));
-        GradientDrawable blockBg = new GradientDrawable();
-        blockBg.setColor(withAlpha(accentColor, nightMode ? 34 : 22));
-        blockBg.setCornerRadius(dp(activity, 18));
-        blockBg.setStroke(dp(activity, 1), withAlpha(accentColor, nightMode ? 95 : 80));
-        block.setBackground(blockBg);
-
-        int sep = raw.indexOf(':');
-        int fullwidthSep = raw.indexOf('：');
-        if (fullwidthSep > 0 && (sep < 0 || fullwidthSep < sep)) {
-            sep = fullwidthSep;
-        }
-        if (sep > 0 && sep + 1 < raw.length()) {
-            TextView blockTitle = new TextView(activity);
-            blockTitle.setText(raw.substring(0, sep).trim());
-            blockTitle.setTextColor(accentColor);
-            blockTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            blockTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            btLp.bottomMargin = dp(activity, 5);
-            block.addView(blockTitle, btLp);
-
-            TextView blockBody = new TextView(activity);
-            blockBody.setText(raw.substring(sep + 1).trim());
-            blockBody.setTextColor(textBody);
-            blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            blockBody.setLineSpacing(dp(activity, 3), 1.0f);
-            block.addView(blockBody);
-        } else {
-            TextView blockBody = new TextView(activity);
-            blockBody.setText(raw);
-            blockBody.setTextColor(textBody);
-            blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-            blockBody.setLineSpacing(dp(activity, 3), 1.0f);
-            block.addView(blockBody);
-        }
-        return block;
-    }
-
-    private static void addAnimatedPreview(Activity activity, LinearLayout parent, String assetPath) {
-        try {
-            ImageView iv = createRoundedPreviewView(activity);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                ImageDecoder.Source src = ImageDecoder.createSource(activity.getAssets(), assetPath);
-                Drawable drawable = ImageDecoder.decodeDrawable(src);
-                iv.setImageDrawable(drawable);
-                if (drawable instanceof AnimatedImageDrawable anim) {
-                    anim.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
-                    anim.start();
-                }
-            } else {
-                try (InputStream is = activity.getAssets().open(assetPath)) {
-                    Bitmap bmp = BitmapFactory.decodeStream(is);
-                    if (bmp == null) return;
-                    iv.setImageBitmap(bmp);
-                }
+    private static View makeExpandBadge(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        View icon = new View(context) {
+            private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            {
+                strokePaint.setColor(Color.WHITE);
+                strokePaint.setStyle(Paint.Style.STROKE);
+                strokePaint.setStrokeWidth(2.0f * density);
+                strokePaint.setStrokeCap(Paint.Cap.ROUND);
+                strokePaint.setStrokeJoin(Paint.Join.ROUND);
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(activity, 10);
-            parent.addView(iv, lp);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void addStaticPreview(Activity activity, LinearLayout parent, String assetPath, int maxHeightDp) {
-        try (InputStream is = activity.getAssets().open(assetPath)) {
-            Bitmap bmp = BitmapFactory.decodeStream(is);
-            if (bmp == null) return;
-            ImageView iv = createRoundedPreviewView(activity);
-            iv.setMaxHeight(dp(activity, maxHeightDp));
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setImageBitmap(bmp);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(activity, 10);
-            parent.addView(iv, lp);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void addSideBySidePreviews(
-            Activity activity, LinearLayout parent, String leftAsset, String rightAsset) {
-        try {
-            Bitmap leftBmp;
-            Bitmap rightBmp;
-            try (InputStream is = activity.getAssets().open(leftAsset)) {
-                leftBmp = BitmapFactory.decodeStream(is);
-            }
-            try (InputStream is = activity.getAssets().open(rightAsset)) {
-                rightBmp = BitmapFactory.decodeStream(is);
-            }
-            if (leftBmp == null || rightBmp == null) return;
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            ImageView leftIv = createRoundedPreviewView(activity);
-            leftIv.setImageBitmap(leftBmp);
-            ImageView rightIv = createRoundedPreviewView(activity);
-            rightIv.setImageBitmap(rightBmp);
-            LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lLp.rightMargin = dp(activity, 4);
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            rLp.leftMargin = dp(activity, 4);
-            row.addView(leftIv, lLp);
-            row.addView(rightIv, rLp);
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rowLp.topMargin = dp(activity, 8);
-            parent.addView(row, rowLp);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static ImageView createRoundedPreviewView(Activity activity) {
-        ImageView iv = new ImageView(activity);
-        iv.setAdjustViewBounds(true);
-        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        final float radius = dp(activity, 12);
-        iv.setOutlineProvider(new ViewOutlineProvider() {
             @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                float w = getWidth();
+                float h = getHeight();
+                float cx = w * 0.5f;
+                float cy = h * 0.5f;
+                float reach = Math.min(w, h) * 0.25f;
+                float gap = Math.min(w, h) * 0.065f;
+                float head = Math.min(w, h) * 0.135f;
+
+                // Top-right arrow
+                float x1 = cx + gap;
+                float y1 = cy - gap;
+                float x2 = cx + reach;
+                float y2 = cy - reach;
+                canvas.drawLine(x1, y1, x2, y2, strokePaint);
+                Path topHead = new Path();
+                topHead.moveTo(x2 - head, y2);
+                topHead.lineTo(x2, y2);
+                topHead.lineTo(x2, y2 + head);
+                canvas.drawPath(topHead, strokePaint);
+
+                // Bottom-left arrow
+                float x3 = cx - gap;
+                float y3 = cy + gap;
+                float x4 = cx - reach;
+                float y4 = cy + reach;
+                canvas.drawLine(x3, y3, x4, y4, strokePaint);
+                Path botHead = new Path();
+                botHead.moveTo(x4 + head, y4);
+                botHead.lineTo(x4, y4);
+                botHead.lineTo(x4, y4 - head);
+                canvas.drawPath(botHead, strokePaint);
             }
-        });
-        iv.setClipToOutline(true);
-        return iv;
+        };
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC0F172A);
+        bg.setCornerRadius(dp(context, 999));
+        bg.setStroke(Math.max(1, Math.round(1.0f * density)), 0x88FFFFFF);
+        icon.setBackground(bg);
+        return icon;
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (color & 0x00FFFFFF) | ((Math.max(0, Math.min(255, alpha))) << 24);
+    private static FrameLayout.LayoutParams makeExpandBadgeLp(Context context) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                dp(context, 34), dp(context, 34),
+                Gravity.BOTTOM | Gravity.END);
+        lp.rightMargin = dp(context, 8);
+        lp.bottomMargin = dp(context, 8);
+        return lp;
     }
 
-    private static int dp(Context context, float value) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
-    }
-
-    private static final class CheckCircleDrawable extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int activeColor;
-        private final int inactiveStrokeColor;
-        private boolean checked;
-
-        CheckCircleDrawable(int activeColor, int inactiveStrokeColor) {
-            this.activeColor = activeColor;
-            this.inactiveStrokeColor = inactiveStrokeColor;
+    private static void showFullscreenImage(Activity activity, String assetPath) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
         }
-
-        void setChecked(boolean checked) {
-            this.checked = checked;
+        Bitmap bitmap = decodeAssetBitmap(activity, assetPath);
+        if (bitmap == null) {
+            return;
         }
+        try {
+            Dialog viewer = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            viewer.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            FrameLayout root = new FrameLayout(activity);
+            root.setBackgroundColor(0xE6000000);
+            root.setPadding(dp(activity, 12), dp(activity, 24), dp(activity, 12), dp(activity, 24));
 
-        @Override
-        public void draw(Canvas canvas) {
-            int w = getBounds().width();
-            int h = getBounds().height();
-            float cx = w * 0.5f;
-            float cy = h * 0.5f;
-            float r = Math.min(w, h) * 0.44f;
-            if (checked) {
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(activeColor);
-                canvas.drawCircle(cx, cy, r, paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(Color.WHITE);
-                paint.setStrokeWidth(Math.max(2f, r * 0.24f));
-                paint.setStrokeCap(Paint.Cap.ROUND);
-                paint.setStrokeJoin(Paint.Join.ROUND);
-                canvas.drawLine(cx - r * 0.42f, cy + r * 0.02f, cx - r * 0.1f, cy + r * 0.34f, paint);
-                canvas.drawLine(cx - r * 0.1f, cy + r * 0.34f, cx + r * 0.46f, cy - r * 0.30f, paint);
-            } else {
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(inactiveStrokeColor);
-                paint.setStrokeWidth(Math.max(2f, r * 0.18f));
-                canvas.drawCircle(cx, cy, r, paint);
+            ImageView iv = new ImageView(activity);
+            iv.setImageBitmap(bitmap);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            root.addView(iv, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+
+            root.addView(makeCloseOverlayButton(activity, viewer), makeCloseOverlayLp(activity));
+            root.setOnClickListener(v -> viewer.dismiss());
+            viewer.setContentView(root);
+            Window window = viewer.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            }
+            viewer.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void showFullscreenVideo(
+            Activity activity, File cacheFile, List<VideoView> inlineVideos) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        for (VideoView vv : inlineVideos) {
+            try {
+                vv.pause();
+            } catch (Throwable ignored) {
             }
         }
+        try {
+            Dialog viewer = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            viewer.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            FrameLayout root = new FrameLayout(activity);
+            root.setBackgroundColor(0xF0000000);
+            root.setPadding(dp(activity, 8), dp(activity, 24), dp(activity, 8), dp(activity, 24));
 
-        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-        @Override public void setColorFilter(ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+            VideoView vv = new VideoView(activity);
+            vv.setVideoURI(Uri.fromFile(cacheFile));
+            vv.setOnPreparedListener(mp -> {
+                try {
+                    mp.setVolume(0f, 0f);
+                    mp.setLooping(true);
+                    vv.start();
+                } catch (Throwable ignored) {
+                }
+            });
+            vv.setOnErrorListener((mp, what, extra) -> true);
+            root.addView(vv, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+            root.addView(makeCloseOverlayButton(activity, viewer), makeCloseOverlayLp(activity));
+            root.setOnClickListener(v -> viewer.dismiss());
+            viewer.setOnDismissListener(d -> {
+                try {
+                    vv.stopPlayback();
+                } catch (Throwable ignored) {
+                }
+                for (VideoView inline : inlineVideos) {
+                    try {
+                        inline.start();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+            viewer.setContentView(root);
+            Window window = viewer.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            }
+            viewer.show();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static View makeCloseOverlayButton(Context context, Dialog dialog) {
+        TextView close = new TextView(context);
+        close.setText("\u2715");
+        close.setTextColor(Color.WHITE);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        close.setTypeface(Typeface.DEFAULT_BOLD);
+        close.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x991E293B);
+        bg.setCornerRadius(dp(context, 999));
+        close.setBackground(bg);
+        close.setOnClickListener(v -> dialog.dismiss());
+        return close;
+    }
+
+    private static FrameLayout.LayoutParams makeCloseOverlayLp(Context context) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                dp(context, 40), dp(context, 40), Gravity.TOP | Gravity.END);
+        lp.topMargin = dp(context, 16);
+        lp.rightMargin = dp(context, 16);
+        return lp;
+    }
+
+    private static Bitmap decodeAssetBitmap(Context context, String assetPath) {
+        try (InputStream is = context.getAssets().open(assetPath)) {
+            return BitmapFactory.decodeStream(is);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static File materializeVideoAsset(Context context, String assetPath) {
+        try (InputStream is = context.getAssets().open(assetPath)) {
+            File dir = new File(context.getCacheDir(), "whatsnew-media");
+            if (!dir.exists() && !dir.mkdirs()) {
+                return null;
+            }
+            String fileName = assetPath.substring(assetPath.lastIndexOf('/') + 1);
+            File out = new File(dir, fileName);
+            try (FileOutputStream fos = new FileOutputStream(out, false)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) >= 0) {
+                    if (n > 0) {
+                        fos.write(buf, 0, n);
+                    }
+                }
+            }
+            return out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void openUrl(Activity activity, String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static View buildTextCard(
+            Context context,
+            String sectionTitle,
+            String bodyText,
+            int accent,
+            int fill,
+            int stroke,
+            int bodyColor) {
+        LinearLayout box = makeCardBox(context, fill, stroke);
+        box.addView(makeSectionTitle(context, sectionTitle, accent));
+        TextView body = new TextView(context);
+        body.setText(bodyText);
+        body.setTextColor(bodyColor);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        body.setLineSpacing(dp(context, 3), 1.08f);
+        box.addView(body);
+        return box;
+    }
+
+    private static View buildBulletsCard(
+            Context context,
+            String sectionTitle,
+            String[] items,
+            int accent,
+            int fill,
+            int stroke,
+            int bodyColor) {
+        LinearLayout box = makeCardBox(context, fill, stroke);
+        box.addView(makeSectionTitle(context, sectionTitle, accent));
+        for (int i = 0; i < items.length; i++) {
+            box.addView(makeBulletText(context, items[i], bodyColor),
+                    cardMarginLp(context, i < items.length - 1 ? 8 : 0));
+        }
+        return box;
+    }
+
+    private static TextView makeBulletText(Context context, String text, int bodyColor) {
+        TextView tv = new TextView(context);
+        tv.setText("\u2022 " + text);
+        tv.setTextColor(bodyColor);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        tv.setLineSpacing(dp(context, 3), 1.08f);
+        return tv;
+    }
+
+    private static LinearLayout makeCardBox(Context context, int fill, int stroke) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fill);
+        bg.setCornerRadius(dp(context, 18));
+        bg.setStroke(
+                Math.max(1, Math.round(1.2f * context.getResources().getDisplayMetrics().density)),
+                stroke);
+        box.setBackground(bg);
+        return box;
+    }
+
+    private static TextView makeSectionTitle(Context context, String title, int color) {
+        TextView tv = new TextView(context);
+        tv.setText(title);
+        tv.setTextColor(color);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(context, 8);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private static LinearLayout.LayoutParams cardMarginLp(Context context, int bottomDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(context, bottomDp);
+        return lp;
+    }
+
+    private static int dp(Context context, int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static String[] resolveReleaseThanks(String rawLang) {
+        String lang = rawLang == null ? "en" : rawLang.toLowerCase(java.util.Locale.ROOT);
+        if ("in".equals(lang)) lang = "id";
+        switch (lang) {
+            case "ru":
+                return new String[] {
+                    "Благодарность",
+                    "Отдельное спасибо Konstantin Pertsev за помощь и содействие в подготовке этого выпуска. Очень ценю время, свежие идеи и поддержку, благодаря этому 4.26.0 получился заметно лучше!"
+                };
+            case "uk":
+                return new String[] {
+                    "Подяка",
+                    "Окреме спасибі Konstantin Pertsev за допомогу та сприяння у підготовці цього випуску. Дуже ціную час, свіжі ідеї та підтримку, завдяки цьому 4.26.0 вийшов помітно кращим!"
+                };
+            case "es":
+                return new String[] {
+                    "Agradecimiento especial",
+                    "Muchas gracias a Konstantin Pertsev por su ayuda y apoyo en la preparación de esta versión. Valoro mucho el tiempo, las ideas y la colaboración que hicieron que 4.26.0 sea mucho mejor."
+                };
+            case "pt":
+                return new String[] {
+                    "Agradecimento especial",
+                    "Um grande obrigado a Konstantin Pertsev pela ajuda e apoio na preparação desta versão. Agradeço muito o tempo, as ideias e a colaboração que tornaram a 4.26.0 muito melhor."
+                };
+            case "de":
+                return new String[] {
+                    "Besonderer Dank",
+                    "Ein herzliches Dankeschön an Konstantin Pertsev für die Hilfe und Unterstützung bei dieser Version. Ich schätze die Zeit, die Ideen und den Einsatz sehr, die 4.26.0 deutlich besser gemacht haben."
+                };
+            case "fr":
+                return new String[] {
+                    "Remerciements",
+                    "Un grand merci à Konstantin Pertsev pour son aide et sa contribution à cette version. J'apprécie vraiment le temps, les idées et le soutien qui ont rendu 4.26.0 nettement meilleur."
+                };
+            case "it":
+                return new String[] {
+                    "Ringraziamento speciale",
+                    "Un grande grazie a Konstantin Pertsev per l'aiuto e il supporto nella preparazione di questa versione. Apprezzo molto il tempo, le idee e la collaborazione che hanno reso 4.26.0 decisamente migliore."
+                };
+            case "pl":
+                return new String[] {
+                    "Podziękowania",
+                    "Szczególne podziękowania dla Konstantin Pertsev za pomoc i wsparcie w przygotowaniu tego wydania. Bardzo doceniam poświęcony czas, pomysły i zaangażowanie, dzięki którym 4.26.0 jest znacznie lepszy."
+                };
+            case "tr":
+                return new String[] {
+                    "Özel teşekkür",
+                    "Bu sürümün hazırlanmasındaki yardımı ve desteği için Konstantin Pertsev'e çok teşekkürler. 4.26.0 sürümünü çok daha iyi hale getiren zaman, fikirler ve destek için gerçekten minnettarım."
+                };
+            case "ar":
+                return new String[] {
+                    "شكر خاص",
+                    "شكر خاص لـ Konstantin Pertsev على مساعدته ودعمه في إعداد هذا الإصدار. أقدّر كثيراً الوقت والأفكار والدعم الذي جعل 4.26.0 أفضل بشكل ملحوظ."
+                };
+            case "fa":
+                return new String[] {
+                    "سپاس ویژه",
+                    "سپاس ویژه از Konstantin Pertsev برای کمک و همراهی در آماده‌سازی این نسخه. از زمان، ایده‌ها و پشتیبانی او که باعث شد 4.26.0 بسیار بهتر شود صمیمانه قدردانی می‌کنم."
+                };
+            case "hi":
+                return new String[] {
+                    "विशेष धन्यवाद",
+                    "इस रिलीज़ की तैयारी में मदद और सहयोग के लिए Konstantin Pertsev का बहुत धन्यवाद। समय, नए विचारों और समर्थन की मैं दिल से सराहना करता हूँ, जिनकी वजह से 4.26.0 और भी बेहतर बना।"
+                };
+            case "zh":
+                return new String[] {
+                    "特别致谢",
+                    "特别感谢 Konstantin Pertsev 在本版本准备过程中的帮助与支持。非常感谢投入的时间、想法和协助，让 4.26.0 变得明显更好。"
+                };
+            case "ja":
+                return new String[] {
+                    "スペシャルサンクス",
+                    "このリリースの準備に協力し支えてくれた Konstantin Pertsev に心より感謝します。4.26.0 をより良いものにできた時間、アイデア、サポートにとても感謝しています。"
+                };
+            case "ko":
+                return new String[] {
+                    "특별 감사",
+                    "이번 릴리스 준비에 도움과 지원을 아끼지 않은 Konstantin Pertsev에게 진심으로 감사드립니다. 4.26.0을 훨씬 더 좋게 만들어 준 시간과 아이디어, 응원에 깊이 감사합니다."
+                };
+            case "id":
+                return new String[] {
+                    "Terima kasih khusus",
+                    "Terima kasih banyak kepada Konstantin Pertsev atas bantuan dan dukungannya dalam menyiapkan rilis ini. Saya sangat menghargai waktu, ide, dan dukungan yang membuat 4.26.0 jauh lebih baik."
+                };
+            case "vi":
+                return new String[] {
+                    "Lời cảm ơn đặc biệt",
+                    "Xin chân thành cảm ơn Konstantin Pertsev đã giúp đỡ và đồng hành trong bản phát hành này. Tôi rất trân trọng thời gian, ý tưởng và sự hỗ trợ giúp 4.26.0 hoàn thiện hơn nhiều."
+                };
+            case "nl":
+                return new String[] {
+                    "Speciale dank",
+                    "Hartelijk dank aan Konstantin Pertsev voor de hulp en steun bij deze release. Ik waardeer de tijd, ideeën en inzet enorm waarmee 4.26.0 merkbaar beter is geworden."
+                };
+            case "sw":
+                return new String[] {
+                    "Shukrani za pekee",
+                    "Shukrani nyingi kwa Konstantin Pertsev kwa msaada na ushirikiano katika kuandaa toleo hili. Ninathamini sana muda, mawazo na msaada uliolifanya 4.26.0 kuwa bora zaidi."
+                };
+            default:
+                return new String[] {
+                    "Special thanks",
+                    "A big thank you to Konstantin Pertsev for his help and contribution to this release. I really appreciate the time, ideas, and support that helped make 4.26.0 noticeably better!"
+                };
+        }
     }
 }

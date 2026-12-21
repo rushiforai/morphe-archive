@@ -12,6 +12,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import app.template.extension.BuildConfig;
+import app.template.extension.shared.MorpheLinks;
 
 /**
  * The simplified "Pdb Extras" screen (0.5.4 redesign), opened from the single
@@ -40,6 +41,8 @@ public final class PdbExtrasActivity extends Activity {
         super.onCreate(savedInstanceState);
         try {
             PdbMmkv.init(this);
+            getWindow().setBackgroundDrawable(
+                new android.graphics.drawable.ColorDrawable(PdbUi.pageBg(this)));
             setContentView(buildScreen());
         } catch (Throwable t) {
             PdbTools.toast(this, "Morphe Extras: " + t);
@@ -48,24 +51,66 @@ public final class PdbExtrasActivity extends Activity {
     }
 
     private View buildScreen() {
+        int pageBg = PdbUi.pageBg(this);
+        int barBg = PdbUi.cardBg(this);
+        int mainText = PdbUi.mainText(this);
+
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        int pad = PdbUi.dp(this, 16);
-        page.setPadding(pad, PdbUi.dp(this, 12), pad, 0);
+        page.setBackgroundColor(pageBg);
+        page.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
 
-        TextView title = PdbUi.text(this,
-            "Pdb Extras v" + BuildConfig.EXTRAS_VERSION, 22, "gray_01", 0xFF1C1C1E);
-        title.setPadding(0, 0, 0, PdbUi.dp(this, 2));
-        page.addView(title);
+        // Native-style app bar matching Pdb's own screen chrome.
+        LinearLayout appBar = new LinearLayout(this);
+        appBar.setOrientation(LinearLayout.HORIZONTAL);
+        appBar.setGravity(Gravity.CENTER_VERTICAL);
+        appBar.setBackgroundColor(barBg);
+        appBar.setElevation(PdbUi.dp(this, 3));
+        appBar.setPadding(PdbUi.dp(this, 4), 0, PdbUi.dp(this, 12), 0);
 
-        TextView status = PdbUi.text(this, PdbTools.summary(this),
-            12, "gray_03", 0xFF8E8E93);
-        status.setPadding(0, 0, 0, PdbUi.dp(this, 8));
-        page.addView(status);
+        TextView back = new TextView(this);
+        back.setText("\u2190");
+        back.setTextColor(mainText);
+        back.setTextSize(24);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("Back");
+        back.setOnClickListener(v -> finish());
+        appBar.addView(back, new LinearLayout.LayoutParams(
+            PdbUi.dp(this, 44), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView title = new TextView(this);
+        title.setText("Pdb Extras");
+        title.setTextColor(mainText);
+        title.setTextSize(19);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setSingleLine(true);
+        appBar.addView(title, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        page.addView(appBar, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, PdbUi.dp(this, 56)));
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, PdbUi.dp(this, 4), 0, PdbUi.dp(this, 24));
+        int pad = PdbUi.dp(this, 16);
+        content.setPadding(pad, PdbUi.dp(this, 10), pad, PdbUi.dp(this, 28));
+
+        TextView status = PdbUi.text(this, PdbTools.summary(this),
+            12, "gray_03", PdbUi.subText(this));
+        status.setPadding(PdbUi.dp(this, 4), 0, PdbUi.dp(this, 4), PdbUi.dp(this, 8));
+        content.addView(status);
 
         section("Everyday switches");
         LinearLayout card = newCard();
@@ -96,10 +141,23 @@ public final class PdbExtrasActivity extends Activity {
             + "limit \u00b7 profile IDs with badges \u00b7 local Soul history. "
             + "These are part of the patch and have no switch.");
 
+        section("Community");
+        LinearLayout community = newCard();
+        community.addView(row("Telegram updates & discussions", v -> {
+            try {
+                startActivity(new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(MorpheLinks.TELEGRAM_URL)));
+            } catch (Throwable t) {
+                PdbTools.toast(this, "Could not open Telegram");
+            }
+        }));
+
         LinearLayout close = newCard();
         close.addView(row("Close", v -> finish()));
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(pageBg);
         scroll.setFillViewport(true);
         scroll.addView(content);
         page.addView(scroll, new LinearLayout.LayoutParams(

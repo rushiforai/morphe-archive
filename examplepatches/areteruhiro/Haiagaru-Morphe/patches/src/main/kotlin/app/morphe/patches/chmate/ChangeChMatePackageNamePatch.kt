@@ -125,6 +125,7 @@ val changeChMatePackageNamePatch = resourcePatch(
         // Android launches static app shortcuts directly from their resource XML, so the
         // bytecode Intent hook never sees them. Resource names are obfuscated differently in
         // every ChMate release; scan decoded XML by attribute shape instead of filename.
+        decode("res/**/*.xml")
         get("res").walkTopDown()
             .filter { it.isFile && it.extension.equals("xml", ignoreCase = true) }
             .forEach { resource ->

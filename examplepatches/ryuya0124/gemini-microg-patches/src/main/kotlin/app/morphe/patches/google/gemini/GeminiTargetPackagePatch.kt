@@ -1,5 +1,6 @@
 package app.morphe.patches.google.gemini
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patches.google.common.geminiClonePermissionSupport
 import app.morphe.patcher.patch.bytecodePatch
@@ -62,7 +63,7 @@ val geminiTargetPackagePatch = bytecodePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val pkgName = packageMetadata.packageName
         val verName = packageMetadata.versionName
-        println("[GeminiTargetPatch] Target App: $pkgName (Version: $verName)")
+        patchLogger.info("[GeminiTargetPatch] Target App: $pkgName (Version: $verName)")
 
         val targetPackage = "com.google.android.googlequicksearchbox"
 
@@ -119,7 +120,7 @@ val geminiStandalonePatch = app.morphe.patcher.patch.resourcePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val pkgName = packageMetadata.packageName
         val verName = packageMetadata.versionName
-        println("[GeminiStandalonePatch] Target App: $pkgName (Version: $verName)")
+        patchLogger.info("[GeminiStandalonePatch] Target App: $pkgName (Version: $verName)")
 
         // The density split owns the original error-screen logo. A base-only APK
         // must still render genuine missing/outdated-Google errors without crashing.

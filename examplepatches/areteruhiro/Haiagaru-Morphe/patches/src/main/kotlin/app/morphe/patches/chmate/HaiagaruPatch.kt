@@ -17,7 +17,6 @@ import app.morphe.patcher.resource.PublicXmlManager
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -170,6 +169,34 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
         .methods.single { it.name == "recognizerClassName" }
         .replaceInstruction(0, "const-string v0, \"$recognizerName\"")
     val owner = mutableClassDefBy(candidates.single())
+    val touchParameters = listOf("Landroid/view/MotionEvent;")
+    val nativeTouch = owner.methods.singleOrNull {
+        it.name == "dispatchTouchEvent" && it.parameterTypes == touchParameters && it.returnType == "Z"
+    }
+    val delegateTouch = if (nativeTouch == null) {
+        "invoke-super {p0, p1}, ${owner.superclass}->dispatchTouchEvent(Landroid/view/MotionEvent;)Z"
+    } else {
+        val renamed = MutableMethod(ImmutableMethod(owner.type, "haiagaruNativeGestureDispatchTouch",
+            nativeTouch.parameters, nativeTouch.returnType, nativeTouch.accessFlags,
+            nativeTouch.annotations, nativeTouch.hiddenApiRestrictions, nativeTouch.implementation))
+        owner.methods.remove(nativeTouch)
+        owner.methods.add(renamed)
+        "invoke-virtual {p0, p1}, $renamed"
+    }
+    val touch = MutableMethod(ImmutableMethod(owner.type, "dispatchTouchEvent",
+        listOf(com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(touchParameters.single(), emptySet(), null)),
+        "Z", 1, emptySet(), emptySet(), ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList())))
+    touch.addInstructions(0, """
+        invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/GestureGuide;->touch(Landroid/view/View;Landroid/view/MotionEvent;)Z
+        move-result v0
+        if-eqz v0, :native_gesture_touch
+        return v0
+        :native_gesture_touch
+        $delegateTouch
+        move-result v0
+        return v0
+    """.trimIndent())
+    owner.methods.add(touch)
     val complete = owner.methods.single {
         it.parameterTypes == listOf("I", "Landroid/graphics/PointF;", "Landroid/graphics/PointF;")
             && it.returnType == "V"
@@ -194,6 +221,8 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
     check(scratch != lookup.registerD && scratch != thisRegister) { "$version gesture receiver changed" }
     check(complete.implementation!!.registerCount - 2 <= 15) { "$version gesture coordinate register changed" }
     complete.addInstructionsWithLabels(index, """
+        invoke-static {v${lookup.registerD}}, Lapp/morphe/extension/chmate/GestureGuide;->lookupCode(I)I
+        move-result v${lookup.registerD}
         move-object/from16 v$scratch, p0
         invoke-static {v$scratch, v${lookup.registerD}}, Lapp/morphe/extension/chmate/NgEditGesture;->onGesture(Landroid/view/View;I)Z
         move-result v$scratch
@@ -208,6 +237,15 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
     """.trimIndent())
     // Native completion overwrites parameter registers before the registry lookup.
     complete.addInstruction(0, "invoke-static {p0, p2}, Lapp/morphe/extension/chmate/NgEditGesture;->rememberStart(Landroid/view/View;Landroid/graphics/PointF;)V")
+    complete.addInstructions(0, """
+        invoke-static {p0, p1, p2, p3}, Lapp/morphe/extension/chmate/GestureGuide;->complete(Landroid/view/View;ILandroid/graphics/PointF;Landroid/graphics/PointF;)I
+        move-result p1
+        if-gez p1, :dispatch_gesture
+        invoke-virtual/range {p0 .. p0}, Landroid/view/View;->invalidate()V
+        return-void
+        :dispatch_gesture
+        nop
+    """.trimIndent())
 
     // Completion and preview have separate native lookups. Do not register a synthetic
     // action globally: it would also reach native listeners that do not know its ID.
@@ -504,9 +542,26 @@ private fun BytecodePatchContext.patchNgEditGesture(version: String) {
     val nativePreviewLookup = nativePreviewLookups.single()
     val nativePreview = currentDraw[nativePreviewLookup] as FiveRegisterInstruction
     draw.addInstructions(nativePreviewLookup, """
+        invoke-static {p0, p1, v${nativePreview.registerD}, v${nativePreview.registerC}}, Lapp/morphe/extension/chmate/GestureGuide;->draw(Landroid/view/View;Landroid/graphics/Canvas;ILjava/lang/Object;)V
         invoke-static {p0, v${nativePreview.registerD}}, Lapp/morphe/extension/chmate/ChMateMultiGesture;->resolveNative(Landroid/view/View;I)I
         move-result v${nativePreview.registerD}
     """.trimIndent())
+    val guide = mutableClassDefBy("Lapp/morphe/extension/chmate/GestureGuide;")
+    val guideBindings = mapOf(
+        "formatterType" to formatter.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.'),
+        "formatterName" to formatter.name,
+        "lookupName" to lookupReference.name,
+        "completionName" to complete.name,
+        "registryFieldName" to registry.name,
+    )
+    guideBindings.forEach { (name, value) ->
+        guide.methods.single { it.name == name }.replaceInstruction(0, "const-string v0, \"$value\"")
+    }
+    draw.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+        .toList().asReversed().forEach { (index, _) ->
+            draw.addInstructionsWithLabels(index,
+                "invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/GestureGuide;->drawPinned(Landroid/view/View;Landroid/graphics/Canvas;)V")
+        }
 
     val listBase = mutableClassDefBy(if (version == "0.8.10.191 dev")
         "Lo/r8lambdahIGIGCNpKpFqE0lgDli724UCuDM;" else "Ljp/syoboi/a2chMate/fragment/RoidonListFragment;")
@@ -2114,6 +2169,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         // post can be rejected as "device information only".  Let the posting
         // endpoint perform the authoritative body validation instead.
         patchPostPreflightValidation(packageMetadata.versionName)
+        patchRepeatPostNotice(packageMetadata.versionName)
         patchOutgoingReplacementBody(packageMetadata.versionName)
         if (packageMetadata.versionName == "0.8.10.191 dev") {
             patchLegacyExternalEmojiPostBody()
@@ -2500,6 +2556,43 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchExternalBoardEditor(packageMetadata.versionName)
         patchPosterHighlight(packageMetadata.versionName)
     }
+}
+
+private fun BytecodePatchContext.patchRepeatPostNotice(version: String) {
+    val message = when (version) {
+        "0.8.10.191 dev" -> 0x7f1203f4
+        "0.8.10.226 dev" -> 0x7f1003e1
+        "0.8.10.242 dev" -> 0x7f1003f6
+        else -> return
+    }
+    val matches = mutableListOf<Triple<ClassDef, com.android.tools.smali.dexlib2.iface.Method, Int>>()
+    classDefForEach { cls ->
+        cls.methods.filter { it.returnType == "V" }.forEach { method ->
+            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+            instructions.forEachIndexed { index, instruction ->
+                if (instruction.opcode != Opcode.CONST ||
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral != message) return@forEachIndexed
+                val next = (instructions.getOrNull(index + 1) as? ReferenceInstruction)?.reference as? MethodReference
+                if (next?.name !in setOf("getString", "toolbarText") ||
+                    next?.returnType != "Ljava/lang/String;") return@forEachIndexed
+                val end = instructions.drop(index + 2).take(12).indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+                if (end >= 0) matches.add(Triple(cls, method, index))
+            }
+        }
+    }
+    check(matches.size == 1) { "$version repeat post notice changed (${matches.size})" }
+    val (cls, original, index) = matches.single()
+    val method = mutableClassDefBy(cls).findMutableMethodOf(original)
+    val instruction = method.implementation!!.instructions[index]
+    val scratch = (instruction as OneRegisterInstruction).registerA
+    method.replaceInstruction(index, "invoke-static {}, Lapp/morphe/extension/chmate/RepeatPostNotice;->hide()Z")
+    method.addInstructionsWithLabels(index + 1, """
+        move-result v$scratch
+        if-eqz v$scratch, :show_repeat_notice
+        return-void
+        :show_repeat_notice
+        const v$scratch, $message
+    """.trimIndent())
 }
 
 /** Add an opt-in registered-image NG action to the response image long-press menu. */
@@ -3858,7 +3951,11 @@ private fun BytecodePatchContext.patchPostEditorTextSize(version: String) {
         validator.addInstructionsWithLabels(warning, """
             invoke-static {}, $EXTENSION->hideDeviceInfoOnlyWarning()Z
             move-result v$scratch
-            if-nez v$scratch, :skip_device_info_warning
+            if-eqz v$scratch, :native_device_info_warning
+            const/4 v$result, 0x1
+            goto :skip_device_info_warning
+            :native_device_info_warning
+            nop
         """.trimIndent(), ExternalLabel("skip_device_info_warning", code[exit]))
     }
     if(version=="0.8.10.242 dev"){
@@ -4019,6 +4116,18 @@ private fun BytecodePatchContext.patchBackgroundPostingReload(version: String) {
 
     val thread = mutableClassDefBy(if (old) "Lo/pa;" else "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;")
     val resume = thread.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
+    if (version == "0.8.10.242 dev") {
+        val cancellation = thread.methods.single { it.parameterTypes == listOf(thread.type, "Lo/zzacz;") && it.name == "e" }
+        val toast = cancellation.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            instruction.opcode == Opcode.CONST && (instruction as? com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction)?.narrowLiteral == 0x7f1000ad
+        }
+        cancellation.addInstructionsWithLabels(toast.index, """
+            invoke-static/range {p0 .. p0}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->consumePostReloadCancellation(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :show_cancel_notice
+            return-void
+        """.trimIndent(), ExternalLabel("show_cancel_notice", toast.value))
+    }
     // Only a resume-triggered network refresh supersedes our pending refresh.
     // 191/226's result handler dispatches a post-position command that can finish
     // without fetching DAT when the reader is already resumed.
@@ -4062,6 +4171,19 @@ private fun BytecodePatchContext.patchPostingErrorCallbacks(version: String) {
         val method = owner.methods.single {
             it.name == methodName && it.returnType == "V" && it.parameterTypes == listOf(parameter)
         }
+        for (constructor in owner.methods.filter { it.name == "<init>" }) {
+            val returns = constructor.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
+            for (exit in returns.asReversed()) constructor.addInstructions(exit.index,
+                "invoke-static/range {p0 .. p0}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->registerResultCallback(Ljava/lang/Object;)V")
+        }
+        val resultParameter = method.implementation!!.registerCount - 1
+        val displayBranch = method.implementation!!.instructions.withIndex().first { (_, instruction) ->
+            instruction.opcode == Opcode.IF_EQZ && (instruction as OneRegisterInstruction).registerA == resultParameter
+        }
+        method.addInstructions(displayBranch.index, """
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->visibleNativeResult(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+        """.trimIndent())
         method.addInstructions(0, """
             invoke-static {p0, p1}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->nativeResult(Ljava/lang/Object;Ljava/lang/Object;)V
         """.trimIndent())
@@ -5692,6 +5814,7 @@ val haiagaruPatch = resourcePatch(
             it.createPublicId("string","haiagaru_settings_entry")
             it.createPublicId("xml", "haiagaru_settings_index")
         }
+        decode("res/xml/*.xml", "res/values-*/*.xml")
         val boardXmls = get("res/xml").listFiles().orEmpty().filter {
             it.extension == "xml" && it.readText().contains("updateBbsMenu")
         }

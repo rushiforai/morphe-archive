@@ -33,11 +33,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketGoldBadgePatch = bytecodePatch(
-    name = "Keep Gold badge toggle state local",
-    description = "Stores the Gold badge toggle locally so it works without a subscription.",
-    default = true
-) {
+val locketGoldBadgePatch = bytecodePatch(name = "Keep Gold badge toggle state local",
+    description = "Stores the Gold badge toggle locally so it works without a subscription.", default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.GOLD)
     dependsOn(locketExtraMenuPatch)
@@ -52,9 +49,9 @@ val locketGoldBadgePatch = bytecodePatch(
         LocketGoldBadgeStateFingerprint.matchSingle().method.addInstructions(
             0,
             """
-                invoke-static {p1, p2}, $SETTINGS->goldBadgeServerValue(Ljava/lang/Boolean;Ljava/lang/Boolean;)Ljava/lang/Boolean;
+                invoke-static/range {p1 .. p2}, $SETTINGS->goldBadgeServerValue(Ljava/lang/Boolean;Ljava/lang/Boolean;)Ljava/lang/Boolean;
                 move-result-object p1
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

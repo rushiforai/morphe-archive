@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.3](https://github.com/VipinVIP/railone-patches/compare/v1.2.2...v1.2.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Login:** Phone-number login no longer fails with "Oops! Something went wrong. Please try again later." on a patched build.
+
+### 📱 Updated app support
+
+* **RailOne 2.1.86:** All eight patches apply to the latest Play Store release.
+* **Latest version only:** Older versions are no longer supported — RailOne prompts to update.
+
 ## [1.2.2](https://github.com/VipinVIP/railone-patches/compare/v1.2.1...v1.2.2) (2026-10-29)
 
 ### 📱 Updated app support

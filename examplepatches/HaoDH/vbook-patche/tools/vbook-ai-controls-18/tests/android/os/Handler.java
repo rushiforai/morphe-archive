@@ -1,0 +1,1 @@
+package android.os; public class Handler { public static java.util.ArrayList<Runnable> jobs=new java.util.ArrayList<>(); public Handler(Looper l){} public boolean post(Runnable r){jobs.add(r);return true;}public static void drain(){while(!jobs.isEmpty())jobs.remove(0).run();}}

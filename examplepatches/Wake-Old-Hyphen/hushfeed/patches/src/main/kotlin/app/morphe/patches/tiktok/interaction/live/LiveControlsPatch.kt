@@ -461,21 +461,21 @@ internal fun hookFullScreenAttach(method: MutableMethod) = method.apply {
 }
 
 /**
- * LIVE's per-room controller (X.0MCy on 48.0.2, whose obfuscated name moves every build), found by
- * its constructor. It owns the actual clear state, including swipe gestures, and that constructor
- * may restore Clear screen before the room page has resumed.
+ * LIVE's per-room controller can restore Clear screen before the room page resumes.
+ * Since 48.3.2 its constructor takes the channel, saved state and widget manager alone.
+ * It applies the saved state through the same method used for swipe gestures.
  */
 internal object LiveClearScreenControllerFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
     parameters = listOf(
-        "Landroidx/fragment/app/Fragment;",
         "Lcom/bytedance/ies/sdk/datachannel/DataChannel;",
-        "Landroid/view/View;",
-        "Lcom/bytedance/ies/sdk/widgets/LayeredElementManager;",
         "L",
         "Lcom/bytedance/ies/sdk/widgets/RecyclableWidgetManager;",
     ),
+    custom = { _, controller ->
+        controller.fields.any { it.type == LIVE_ROOM_TYPE } && controller.methods.count(::liveClearStateChange) == 1
+    },
 )
 
 /** The controller sets its own state here, regardless of how Clear screen was triggered: (Z, source, Z, Z, Z). */
@@ -615,26 +615,28 @@ internal const val LIVE_STREAM_URL = "Lcom/bytedance/android/livesdkapi/depend/m
 internal const val AUDIO_SWITCH_REFUSED = "not support switch to audio, streamFormat: "
 
 /**
- * The LIVE player's resolution switch (X.0Jg4.LJJJJZ on 48.0.2, called from its message loop). A switch to "ao", a room's sound on its own,
+ * The LIVE player's resolution switch now returns success from VideoLiveManager itself.
+ * A switch to "ao", a room's sound on its own,
  * goes through there only while the server's EnableOnlyAudioInAoRes flag is on, and logs
  * [AUDIO_SWITCH_REFUSED] otherwise (#265).
  */
 internal object LiveAudioSwitchGateFingerprint : Fingerprint(
-    returnType = "V",
+    definingClass = VIDEO_LIVE_MANAGER,
+    returnType = "Z",
     parameters = listOf("Ljava/lang/String;"),
     strings = listOf(AUDIO_SWITCH_REFUSED),
 )
 
-/**
- * Whether the player is on a room's sound alone (LLJJJJLIIL on 47.9.3), which adds
- * only_audio=1 to the room's address so the picture stops downloading. It checks the same flag.
- */
-internal object LiveAudioUrlGateFingerprint : Fingerprint(
-    definingClass = VIDEO_LIVE_MANAGER,
-    returnType = "Z",
-    parameters = listOf(),
-    strings = listOf("ao"),
-)
+/** Both the direct FLV/CMAF path and the resolved stream URL check the same "ao" flag. */
+internal fun <M : Method> audioUrlChecks(methods: Iterable<M>, flag: FieldReference): List<M> =
+    methods.filter { method ->
+        val code = method.implementation?.instructions ?: return@filter false
+        method.parameterTypes.isEmpty() && method.returnType == "Z" &&
+            code.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "ao" } &&
+            code.any {
+                it.opcode == Opcode.IGET && (it as ReferenceInstruction).reference == flag
+            }
+    }
 
 /**
  * Every return-object in [method], last first, with the register it returns. A return that
@@ -2321,7 +2323,7 @@ internal fun hookRoomStyles(method: MutableMethod): Int {
 
 /**
  * The static `(Context)V` helpers the room's [setTheme] hands the room itself to. 48.2.1 moved two
- * of the room's six color scheme styles out of setTheme into one, X.04kC.LIZ(Context), which
+ * of the room's six color scheme styles out of setTheme into one, X.052E.LIZ(Context), which
  * applies them to the room's own theme, so its styles go through [hookRoomStyles] too. The
  * extension applies a style to any other theme exactly as TikTok would, so another caller of a
  * helper sees no change.
@@ -2792,7 +2794,7 @@ internal data class ViewerCountSite(
 
 /**
  * Every call in [widget] to a static (J)Ljava/lang/String; helper that isn't the JDK's, or only
- * those to [formatter] when given. That helper is the "K+", "M+" and "B+" abbreviator (X.10xQ.LIZJ
+ * those to [formatter] when given. That helper is the "K+", "M+" and "B+" abbreviator (X.0LE4.LIZJ
  * on 47.0.3, X.0LDD on 47.1.3, X.0LDH on 47.1.4), renamed per build, so the shape is matched, not
  * the name. Throws if any such call has a shape the hook can't take: a site the patch skipped would
  * keep showing the rounded count with nothing to say so.
@@ -2936,6 +2938,7 @@ val liveControlsPatch = bytecodePatch(
         classDefForEach { if (it.superclass == LIVE_PUBLIC_SCREEN) chats += it }
         val ownLoads = liveChatLoadsSkippingTheBase(chats, chatLoad)
         chatLoad.hookLiveChatLoad()
+        hookLiveChatTranslation()
         ownLoads.forEach { mutableClassDefBy(it.definingClass).findMutableMethodOf(it).hookLiveChatLoad() }
         // Answers true while its switch is on and the panel's context is in dark mode, so LIVE
         // panels take TikTok's dark LIVE theme in rooms too (#159).
@@ -3128,8 +3131,10 @@ val liveControlsPatch = bytecodePatch(
         hookAudioOnlyPickerRoom(rowsBuilderMethod)
         mutableClassDefBy(AUDIO_ONLY).methods.first { it.name == "pickerMark" }.returnEarly(pickerMark)
         val audioFlag = audioSwitchFlag(LiveAudioSwitchGateFingerprint.method)
+        val audioChecks = audioUrlChecks(mutableClassDefBy(VIDEO_LIVE_MANAGER).methods, audioFlag)
+        if (audioChecks.size != 2) throw PatchException("LIVE controls: expected both audio-only URL checks")
         hookAudioSwitchFlag(LiveAudioSwitchGateFingerprint.method, audioFlag)
-        hookAudioSwitchFlag(LiveAudioUrlGateFingerprint.method, audioFlag)
+        audioChecks.forEach { hookAudioSwitchFlag(it, audioFlag) }
 
         // The room page coming to the front: where the Record button goes and which room it records (#37).
         liveRoomField(classDefByOrNull(LIVE_PLAY_FRAGMENT)

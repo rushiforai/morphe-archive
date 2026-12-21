@@ -6,11 +6,11 @@ For requests like “bump Flame to 1.16.0” or “add support for StepsApp X.Y.
 
 ## Repository layout
 
-This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame and SAFE Intercom.
+This repository builds Wunder’s personal-use Morphe patches for StepsApp, Flame, SAFE Intercom, eduVULCAN and Fruit Ninja Classic.
 
-- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/` or `safeintercom/`. App packages must not import one another.
+- Kotlin patches live under `patches/src/main/kotlin/io/github/wunderwungiel/patches/`. Keep app-specific compatibility, signatures and edits inside `stepsapp/`, `flame/`, `safeintercom/`, `eduvulcan/` or `fruitninja/`. App packages must not import one another.
 - Shared native validation and edit primitives live in `shared/native/`. Catalog generation lives in `util/`. Tests mirror the main Kotlin packages under `patches/src/test/kotlin/`.
-- The injected Java helpers live in `patches/src/stepsappRuntime/java/` and `patches/src/safeintercomRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
+- The injected Java helpers live in `patches/src/stepsappRuntime/java/`, `patches/src/safeintercomRuntime/java/` and `patches/src/eduvulcanRuntime/java/`. Keep their package names in sync with the patch-side DEX descriptors.
 
 ## Build and test
 
@@ -29,7 +29,7 @@ Follow Kotlin official style and `.editorconfig`. Use four spaces, UTF-8, LF end
 
 ## Commits and releases
 
-Use Conventional Commits. `feat:` produces a minor release and `fix:` or `bump:` produces a patch release. Documentation and `chore:` changes do not trigger releases. In PRs, describe the behavior change, supported builds, validation and any relevant issue. CI must pass `./gradlew build --no-daemon`.
+Use Conventional Commits. `feat:` produces a minor release and appears under Features in release notes. `fix:` and `bump:` produce a patch release and appear under Bug Fixes and 🚀 Updated App Support respectively. Name app bumps `bump(<app>): support <version>`, for example `bump(flame): support 1.16.2`. Documentation, `chore:`, `refactor:`, `test:`, `build:` and `ci:` changes do not trigger releases and stay out of release notes. In PRs, describe the behavior change, supported builds, validation and any relevant issue. CI must pass `./gradlew build --no-daemon`.
 
 Include all patches in the normal [release workflow](docs/releases.md) and generated catalog. Use the existing inclusion rules without app-specific build gates or separate inclusion approval. Keep StepsApp non-experimental, with Premium selected by default and restoration as a dependency. Keep releases and patched apps for the owner’s personal use. The owner is assumed to hold the required permissions.
 

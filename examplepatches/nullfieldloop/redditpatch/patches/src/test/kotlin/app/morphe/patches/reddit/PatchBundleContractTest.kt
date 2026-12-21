@@ -9,9 +9,11 @@ package app.morphe.patches.reddit
 import app.morphe.patches.reddit.ad.hideAdsPatch
 import app.morphe.patches.reddit.layout.clutter.hideClutterPatch
 import app.morphe.patches.reddit.layout.density.compactFeedDensityPatch
+import app.morphe.patches.reddit.layout.filter.mainFeedSubredditFilterPatch
 import app.morphe.patches.reddit.layout.media.disableAutoplayPatch
 import app.morphe.patches.reddit.layout.navigation.disableAutoRefreshPatch
 import app.morphe.patches.reddit.layout.navigation.hideNavigationButtonsPatch
+import app.morphe.patches.reddit.layout.navigation.rAllSidebarPatch
 import app.morphe.patches.reddit.layout.navigation.restoreRAllPatch
 import app.morphe.patches.reddit.misc.changeAppNamePatch
 import app.morphe.patches.reddit.misc.incognito.persistentIncognitoPatch
@@ -45,10 +47,25 @@ class PatchBundleContractTest {
         disableAutoplayPatch,
         compactFeedDensityPatch,
         disableAutoRefreshPatch,
+        mainFeedSubredditFilterPatch,
+        rAllSidebarPatch,
     )
 
     @Test
-    fun `all user-facing patches have unique names, non-blank descriptions, and target Reddit 2026_49_0`() {
+    fun `r_all patches are the only ones without a category, so Morphe Manager lists them first`() {
+        // Manager shows uncategorized patches first, then each category in alphabetical order.
+        for (patch in allUserPatches) {
+            val isRAll = patch.name!!.contains("r/all")
+            assertEquals(
+                isRAll,
+                patch.category == null,
+                "Patch '${patch.name}' must ${if (isRAll) "have no" else "have a"} category",
+            )
+        }
+    }
+
+    @Test
+    fun `all user-facing patches have unique names, non-blank descriptions, and target Reddit 2026_49_0 to 2026_51_0`() {
         val names = allUserPatches.map { requireNotNull(it.name) { "User-facing patch missing name" } }
         assertEquals(names.distinct().size, names.size, "Duplicate patch names found: $names")
 
@@ -56,12 +73,19 @@ class PatchBundleContractTest {
             assertTrue(!patch.description.isNullOrBlank(), "Patch '${patch.name}' must have a description")
             val compat = patch.compatibility?.singleOrNull { it.packageName == "com.reddit.frontpage" }
             assertNotNull(compat, "Patch '${patch.name}' must declare compatibility with com.reddit.frontpage")
-            assertTrue(
-                compat.targets.any { it.version == "2026.49.0" && it.minSdk == 32 },
-                "Patch '${patch.name}' must target Reddit 2026.49.0 with minSdk = 32",
-            )
+            for (version in listOf("2026.49.0", "2026.50.0", "2026.51.0")) {
+                assertTrue(
+                    compat.targets.any { it.version == version && it.minSdk == 32 },
+                    "Patch '${patch.name}' must target Reddit $version with minSdk = 32",
+                )
+            }
             for (target in compat.targets) {
-                // Both 2026.49.0 builds are supported; a pinned build code would also break Morphe's
+                assertEquals(
+                    target.version == "2026.51.0",
+                    target.isExperimental,
+                    "Patch '${patch.name}' must mark only 2026.51.0 experimental, so Manager recommends 2026.50.0",
+                )
+                // Every build of each version is supported; a pinned build code would also break Morphe's
                 // "Help me find it" download lookup.
                 assertEquals(null, target.versionCodes, "Patch '${patch.name}' must not pin a Reddit build code")
             }

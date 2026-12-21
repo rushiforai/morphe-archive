@@ -49,11 +49,11 @@ private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 val locketVideoCropPatch = bytecodePatch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
-            "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
-            "and removes the video length limit when sending. Video size can be changed in Locket " +
-            "Extra; the maximum recording time only caps camera clips. An optional toggle fits " +
-            "videos uncropped inside the square instead of centre-cropping.",
-    default = true
+        "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +
+        "and removes the video length limit when sending. Video size can be changed in Locket " +
+        "Extra; the maximum recording time only caps camera clips. An optional toggle fits " +
+        "videos uncropped inside the square instead of centre-cropping.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
@@ -71,17 +71,14 @@ val locketVideoCropPatch = bytecodePatch(
                 ?: throw PatchException("$label has no mutable implementation.")
             val index = body.indexOfFirst { instruction ->
                 instruction is BuilderInstruction31i &&
-                        instruction.opcode == Opcode.CONST_WIDE_32 &&
-                        instruction.wideLiteral == 6_291_456L
+                    instruction.opcode == Opcode.CONST_WIDE_32 &&
+                    instruction.wideLiteral == 6_291_456L
             }
             if (index < 0) {
                 throw PatchException("Could not locate the 6 MB limit in $label.")
             }
             val register = (body[index] as OneRegisterInstruction).registerA
-            method.replaceInstruction(
-                index,
-                BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 16_777_216)
-            )
+            method.replaceInstruction(index, BuilderInstruction31i(Opcode.CONST_WIDE_32, register, 16_777_216))
         }
         raiseVideoLimit(LocketVideoCropOutputCheckFingerprint, "video output validation")
         raiseVideoLimit(LocketVideoMediaPrepCheckFingerprint, "video media preparation")
@@ -105,7 +102,7 @@ val locketVideoCropPatch = bytecodePatch(
                 (durationCheckIndex - 1 downTo maxOf(0, durationCheckIndex - 16)).firstOrNull { candidate ->
                     (sendBody[candidate] as? ReferenceInstruction)?.reference?.toString() == reference
                 } ?: throw PatchException(
-                    "Could not locate the $label Gold allowance in the send-time check."
+                    "Could not locate the $label Gold allowance in the send-time check.",
                 )
             val allowanceRegister = (sendBody[allowanceIndex] as OneRegisterInstruction).registerA
             allowanceSites += allowanceIndex to allowanceRegister
@@ -126,10 +123,8 @@ val locketVideoCropPatch = bytecodePatch(
             .sortedByDescending { it.first }) {
             val sendImplementation = sendCheck.implementation
                 ?: throw PatchException("Send-time duration check has no mutable implementation.")
-            sendImplementation.replaceInstruction(
-                siteIndex,
-                BuilderInstruction51l(Opcode.CONST_WIDE, allowanceRegister, UNRESTRICTED_SEND_LENGTH_MS)
-            )
+            sendImplementation.replaceInstruction(siteIndex,
+                BuilderInstruction51l(Opcode.CONST_WIDE, allowanceRegister, UNRESTRICTED_SEND_LENGTH_MS))
         }
 
         patchVideoTransformBody(LocketVideoTransformFingerprint.matchSingle().method)
@@ -141,7 +136,7 @@ val locketVideoCropPatch = bytecodePatch(
                     invoke-static/range {p1 .. p1}, $VIDEO_CROP->applyPendingAudioBitrate(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object p1
                     check-cast p1, Ll86;
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }
@@ -167,14 +162,11 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
                 SETTINGS,
                 "effectiveVideoSize",
                 listOf("I"),
-                "I"
-            )
-        )
+                "I",
+            ),
+        ),
     )
-    implementation.addInstruction(
-        1,
-        BuilderInstruction11x(Opcode.MOVE_RESULT, paramRegs[4])
-    )
+    implementation.addInstruction(1, BuilderInstruction11x(Opcode.MOVE_RESULT, paramRegs[4]))
     val body = implementation.instructions.toList()
 
     val encoderInitIndex = body.indexOfFirst { instruction ->
@@ -199,19 +191,17 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
             invoke-static/range {v$encoderRegister .. v$encoderRegister}, $VIDEO_CROP->applyPendingBitrate(Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v$encoderRegister
             check-cast v$encoderRegister, Lhjg;
-        """.trimIndent()
+        """.trimIndent(),
     )
 
     val updatedBody = implementation.instructions.toList()
     val stateZeroSites = updatedBody.indices.filter { index ->
         val reference = (updatedBody[index] as? ReferenceInstruction)?.reference
-        reference is MethodReference &&
-                reference.definingClass == "Lb1c;" &&
-                reference.name == "d"
+        reference is MethodReference && reference.definingClass == "Lb1c;" && reference.name == "d"
     }
     if (stateZeroSites.size != 1) {
         throw PatchException(
-            "Expected 1 transformer first-entry site, found ${stateZeroSites.size}."
+            "Expected 1 transformer first-entry site, found ${stateZeroSites.size}.",
         )
     }
 
@@ -226,71 +216,53 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
             "Ljava/io/File;",
             "Ljava/io/File;",
             "Ljava/io/File;",
-            "I"
+            "I",
         ),
-        "Z"
+        "Z",
     )
-    val stageReference = ImmutableMethodReference(
-        VIDEO_CROP,
-        "stagePlanFile",
-        listOf("Ljava/io/File;", "I"),
-        "V"
-    )
+    val stageReference = ImmutableMethodReference(VIDEO_CROP, "stagePlanFile", listOf("Ljava/io/File;", "I"), "V")
 
     implementation.addInstruction(
         insertIndex,
         BuilderInstruction35c(
             Opcode.INVOKE_STATIC, 2,
-            11, 14, 0, 0, 0,
-            stageReference
-        )
+            11,
+            14,
+            0,
+            0,
+            0,
+            stageReference,
+        ),
     )
     val stock = implementation.newLabelForIndex(insertIndex)
     // Use v10 for the copy result: v9 holds the live coroutine label/flag
     // (const/4 v9, 1) that stock code reuses after this block.
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction11x(Opcode.RETURN_OBJECT, 10)
-    )
+    implementation.addInstruction(insertIndex, BuilderInstruction11x(Opcode.RETURN_OBJECT, 10))
     implementation.addInstruction(
         insertIndex,
         BuilderInstruction21c(
             Opcode.SGET_OBJECT, 10,
-            ImmutableFieldReference("Lkotlin/Unit;", "a", "Lkotlin/Unit;")
-        )
+            ImmutableFieldReference("Lkotlin/Unit;", "a", "Lkotlin/Unit;"),
+        ),
     )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction21t(Opcode.IF_EQZ, 10, stock)
-    )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction11x(Opcode.MOVE_RESULT, 10)
-    )
+    implementation.addInstruction(insertIndex, BuilderInstruction21t(Opcode.IF_EQZ, 10, stock))
+    implementation.addInstruction(insertIndex, BuilderInstruction11x(Opcode.MOVE_RESULT, 10))
     implementation.addInstruction(
         insertIndex,
         BuilderInstruction35c(
             Opcode.INVOKE_STATIC, 4,
-            11, 12, 13, 14, 0,
-            copyReference
-        )
+            11,
+            12,
+            13,
+            14,
+            0,
+            copyReference,
+        ),
     )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction22x(Opcode.MOVE_FROM16, 14, paramRegs[4])
-    )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 13, paramRegs[3])
-    )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 12, paramRegs[2])
-    )
-    implementation.addInstruction(
-        insertIndex,
-        BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 11, paramRegs[1])
-    )
+    implementation.addInstruction(insertIndex, BuilderInstruction22x(Opcode.MOVE_FROM16, 14, paramRegs[4]))
+    implementation.addInstruction(insertIndex, BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 13, paramRegs[3]))
+    implementation.addInstruction(insertIndex, BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 12, paramRegs[2]))
+    implementation.addInstruction(insertIndex, BuilderInstruction22x(Opcode.MOVE_OBJECT_FROM16, 11, paramRegs[1]))
 
     // Optional no-crop fit: rewrite the Media3 Presentation layout argument
     // (1 = scale-to-fit-with-cropping) when the toggle is on.
@@ -299,20 +271,16 @@ internal fun patchVideoTransformBody(method: MutableMethod) {
     }
     if (presentationSites.size != 1) {
         throw PatchException(
-            "Expected 1 Presentation creation in the video transformer, found ${presentationSites.size}."
+            "Expected 1 Presentation creation in the video transformer, found ${presentationSites.size}.",
         )
     }
     val (presentationIndex, presentationInstruction) = presentationSites.single()
-    val layoutRegister = extractArgRegister(
-        presentationInstruction,
-        2,
-        "Presentation creation in video transformer"
-    )
+    val layoutRegister = extractArgRegister(presentationInstruction, 2, "Presentation creation in video transformer")
     method.addInstructions(
         presentationIndex,
         """
             invoke-static/range {v$layoutRegister .. v$layoutRegister}, $VIDEO_CROP->noCropLayout(I)I
             move-result v$layoutRegister
-        """.trimIndent()
+        """.trimIndent(),
     )
 }

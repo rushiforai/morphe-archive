@@ -32,20 +32,18 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Build;
-
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 /**
- * Transforms Locket 2.5.2 widget models ({@code Lptg;} / {@code Lovg;} / {@code Lctg;})
+ * Transforms Locket widget models ({@code Lptg;} / {@code Lctg;} and nested view model)
  * at widget renderer entry ({@code Lkug;->j}) to hide captions, sender avatar, badges/streak,
  * or decorative frames, and optionally apply a frosted privacy blur to the widget photo.
  *
@@ -64,12 +62,11 @@ public final class LocketCustomWidget {
     private static volatile PresentationHandles cachedPresentationHandles;
     private static volatile ImagesHandles cachedImagesHandles;
 
-    private LocketCustomWidget() {
-    }
+    private LocketCustomWidget() {}
 
     /**
      * Clones and masks {@code Lptg;} ({@code WidgetPresentation}) and its nested
-     * {@code Lovg;} ({@code WidgetView}) according to the active custom widget settings.
+     * view model according to the active custom widget settings.
      * Fails open by returning {@code presentation} unchanged on any error or when inactive.
      */
     public static Object transformPresentation(Context context, Object presentation) {
@@ -125,19 +122,10 @@ public final class LocketCustomWidget {
             boolean newShowStreak = !hideBadges && origShowStreak;
             Object newCampaign = hideFrame ? null : origCampaign;
 
-            return handles.wigCtor.newInstance(
-                    newView,
-                    signedIn,
-                    newFrame,
-                    newShowStreak,
-                    minimumStreak,
-                    newCampaign,
-                    rewindTitle,
-                    rewindVariant
-            );
+            return handles.wigCtor.newInstance(newView, signedIn, newFrame, newShowStreak, minimumStreak, newCampaign,
+                    rewindTitle, rewindVariant);
         } catch (Throwable error) {
-            logWarnOnce(PRESENTATION_REFLECTION_WARNED,
-                    "Failed to transform widget presentation", error);
+            logWarnOnce(PRESENTATION_REFLECTION_WARNED, "Failed to transform widget presentation", error);
             return presentation;
         }
     }
@@ -187,13 +175,7 @@ public final class LocketCustomWidget {
             Bitmap newCaptionIcon = hideCaptions ? null : origCaptionIcon;
             Map<?, ?> newCampaigns = hideFrame ? Collections.emptyMap() : origCampaigns;
 
-            return handles.kigCtor.newInstance(
-                    newPhoto,
-                    newAvatar,
-                    newCaptionBg,
-                    newCaptionIcon,
-                    newCampaigns
-            );
+            return handles.kigCtor.newInstance(newPhoto, newAvatar, newCaptionBg, newCaptionIcon, newCampaigns);
         } catch (Throwable error) {
             logWarnOnce(IMAGES_REFLECTION_WARNED, "Failed to transform widget images", error);
             return images;
@@ -223,8 +205,7 @@ public final class LocketCustomWidget {
 
             int refreshedCount = 0;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                List<AppWidgetProviderInfo> providers =
-                        manager.getInstalledProvidersForPackage(pkg, null);
+                List<AppWidgetProviderInfo> providers = manager.getInstalledProvidersForPackage(pkg, null);
                 if (providers != null && !providers.isEmpty()) {
                     for (AppWidgetProviderInfo info : providers) {
                         if (info == null || info.provider == null) {
@@ -263,7 +244,7 @@ public final class LocketCustomWidget {
         int workMaxDim = clamped >= 90 ? 72 : (clamped >= 60 ? 96 : 128);
         int radius = clamped >= 90 ? 10 : (clamped >= 60 ? 7 : 4);
         int scrimAlpha = 48 + Math.round((clamped / 100.0f) * 64.0f);
-        return new int[]{workMaxDim, radius, scrimAlpha};
+        return new int[] {workMaxDim, radius, scrimAlpha};
     }
 
     /**
@@ -292,8 +273,7 @@ public final class LocketCustomWidget {
 
         Bitmap softwareCopy = null;
         Bitmap scaleInput = source;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && source.getConfig() == Bitmap.Config.HARDWARE) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.getConfig() == Bitmap.Config.HARDWARE) {
             softwareCopy = source.copy(Bitmap.Config.ARGB_8888, false);
             if (softwareCopy == null) {
                 return source;
@@ -432,11 +412,7 @@ public final class LocketCustomWidget {
         return idx >= size ? size - 1 : idx;
     }
 
-    private static void sendUpdateBroadcast(
-            Context target,
-            String pkg,
-            ComponentName component,
-            int[] ids) {
+    private static void sendUpdateBroadcast(Context target, String pkg, ComponentName component, int[] ids) {
         Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
         intent.setComponent(component);
         intent.setPackage(pkg);
@@ -461,8 +437,7 @@ public final class LocketCustomWidget {
         }
     }
 
-    private static ImagesHandles resolveImagesHandles(Class<?> kigClass)
-            throws ReflectiveOperationException {
+    private static ImagesHandles resolveImagesHandles(Class<?> kigClass) throws ReflectiveOperationException {
         ImagesHandles current = cachedImagesHandles;
         if (current != null && current.kigClass == kigClass) {
             return current;
@@ -551,16 +526,8 @@ public final class LocketCustomWidget {
             Class<?> cigClass = wigC.getType();
             Class<?> uhgClass = wigF.getType();
 
-            this.wigCtor = wigClass.getDeclaredConstructor(
-                    mlgClass,
-                    boolean.class,
-                    cigClass,
-                    boolean.class,
-                    int.class,
-                    uhgClass,
-                    String.class,
-                    int.class
-            );
+            this.wigCtor = wigClass.getDeclaredConstructor(mlgClass, boolean.class, cigClass, boolean.class, int.class,
+                    uhgClass, String.class, int.class);
             this.wigCtor.setAccessible(true);
 
             this.mlgA = accessibleField(mlgClass, "a");
@@ -575,19 +542,8 @@ public final class LocketCustomWidget {
             this.mlgJ = accessibleField(mlgClass, "j");
             this.mlgK = accessibleField(mlgClass, "k");
 
-            this.mlgCtor = mlgClass.getDeclaredConstructor(
-                    String.class,
-                    String.class,
-                    String.class,
-                    String.class,
-                    String.class,
-                    mlgF.getType(),
-                    boolean.class,
-                    int.class,
-                    int.class,
-                    int.class,
-                    Long.class
-            );
+            this.mlgCtor = mlgClass.getDeclaredConstructor(String.class, String.class, String.class, String.class,
+                    String.class, mlgF.getType(), boolean.class, int.class, int.class, int.class, Long.class);
             this.mlgCtor.setAccessible(true);
 
             Field cigNoneField = accessibleField(cigClass, "c");
@@ -612,13 +568,8 @@ public final class LocketCustomWidget {
             this.kigD = accessibleField(kigClass, "d");
             this.kigE = accessibleField(kigClass, "e");
 
-            this.kigCtor = kigClass.getDeclaredConstructor(
-                    Bitmap.class,
-                    Bitmap.class,
-                    Bitmap.class,
-                    Bitmap.class,
-                    Map.class
-            );
+            this.kigCtor =
+                    kigClass.getDeclaredConstructor(Bitmap.class, Bitmap.class, Bitmap.class, Bitmap.class, Map.class);
             this.kigCtor.setAccessible(true);
         }
     }

@@ -25,8 +25,7 @@ private const val APPLY_REFRESH_RATE_METHOD = "akiraApplyRefreshRate"
 
 internal val ALLOWED_HIGH_REFRESH_RATE_MODES = setOf("max", "120", "90")
 
-internal fun isValidHighRefreshRateMode(value: String?): Boolean =
-    value?.trim() in ALLOWED_HIGH_REFRESH_RATE_MODES
+internal fun isValidHighRefreshRateMode(value: String?): Boolean = value?.trim() in ALLOWED_HIGH_REFRESH_RATE_MODES
 
 internal fun ceilingHzForMode(mode: String): Float = when (mode.trim()) {
     "90" -> 91.5f
@@ -34,7 +33,7 @@ internal fun ceilingHzForMode(mode: String): Float = when (mode.trim()) {
     else -> Float.MAX_VALUE
 }
 
-private fun buildApplyRefreshRateSmali(ceilingHex: String): String =
+internal fun buildApplyRefreshRateSmali(ceilingHex: String): String =
     """
         if-eqz p0, :done
         invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
@@ -194,21 +193,15 @@ val highRefreshRatePatch = bytecodePatch(
         val mainActivityClass = mutableClassDefBy(MAIN_ACTIVITY_TYPE)
         val helperExists = mainActivityClass.methods.any { m ->
             m.name == APPLY_REFRESH_RATE_METHOD &&
-                    m.parameterTypes.size == 1 &&
-                    m.parameterTypes[0].toString() == ACTIVITY_TYPE &&
-                    m.returnType == "V"
+                m.parameterTypes.size == 1 &&
+                m.parameterTypes[0].toString() == ACTIVITY_TYPE &&
+                m.returnType == "V"
         }
         if (!helperExists) {
-            val helperMethod = ImmutableMethod(
-                mainActivityClass.type,
-                APPLY_REFRESH_RATE_METHOD,
-                listOf(ImmutableMethodParameter(ACTIVITY_TYPE, null, null)),
-                "V",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                MutableMethodImplementation(16),
-            ).toMutable()
+            val helperMethod = ImmutableMethod(mainActivityClass.type, APPLY_REFRESH_RATE_METHOD,
+                listOf(ImmutableMethodParameter(ACTIVITY_TYPE, null, null)), "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null,
+                null, MutableMethodImplementation(16)).toMutable()
 
             helperMethod.addInstructions(0, buildApplyRefreshRateSmali(ceilingHex))
 
@@ -222,12 +215,8 @@ val highRefreshRatePatch = bytecodePatch(
             ) {
                 throw PatchException("Unexpected instruction layout in $APPLY_REFRESH_RATE_METHOD.")
             }
-            helperImpl.addCatch(
-                "Ljava/lang/Throwable;",
-                helperImpl.newLabelForIndex(0),
-                helperImpl.newLabelForIndex(catchIdx - 1),
-                helperImpl.newLabelForIndex(catchIdx),
-            )
+            helperImpl.addCatch("Ljava/lang/Throwable;", helperImpl.newLabelForIndex(0),
+                helperImpl.newLabelForIndex(catchIdx - 1), helperImpl.newLabelForIndex(catchIdx))
 
             mainActivityClass.methods.add(helperMethod)
         }
@@ -240,17 +229,15 @@ val highRefreshRatePatch = bytecodePatch(
         val alreadyHooked = targetImpl.instructions.any { ins ->
             val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference
             mr != null &&
-                    mr.definingClass == MAIN_ACTIVITY_TYPE &&
-                    mr.name == APPLY_REFRESH_RATE_METHOD &&
-                    mr.parameterTypes.size == 1 &&
-                    mr.parameterTypes[0].toString() == ACTIVITY_TYPE &&
-                    mr.returnType == "V"
+                mr.definingClass == MAIN_ACTIVITY_TYPE &&
+                mr.name == APPLY_REFRESH_RATE_METHOD &&
+                mr.parameterTypes.size == 1 &&
+                mr.parameterTypes[0].toString() == ACTIVITY_TYPE &&
+                mr.returnType == "V"
         }
         if (!alreadyHooked) {
-            target.addInstructions(
-                0,
-                "invoke-static {p0}, $MAIN_ACTIVITY_TYPE->$APPLY_REFRESH_RATE_METHOD($ACTIVITY_TYPE)V",
-            )
+            target.addInstructions(0,
+                "invoke-static {p0}, $MAIN_ACTIVITY_TYPE->$APPLY_REFRESH_RATE_METHOD($ACTIVITY_TYPE)V")
         }
     }
 }

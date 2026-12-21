@@ -1,0 +1,65 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version (e.g. 1.0.0)
+        type: string
+        required: true
+      notes:
+        description: Release notes
+        type: string
+
+concurrency: release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      packages: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python3 .github/scripts/release.py configure
+      - name: Build and sign
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: java .github/scripts/Release.java
+      - name: Verify signature, catalog and metadata
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          python3 .github/scripts/verify_bundle.py "$VERSION"
+          python3 .github/scripts/check_catalog.py
+          python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
+          python3 .github/scripts/release.py prepare
+          sha256sum "patches/build/libs/patches-$VERSION.mpp"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: patches/build/libs/patches-*.mpp
+      - name: Publish and verify asset before updating the feed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git add gradle.properties README.md PATCHES.md patches-list.json patches-bundle.json
+          git commit -m "chore: publish v$VERSION [skip ci]"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          file="patches-$VERSION.mpp"
+          gh release create "v$VERSION" "patches/build/libs/$file" --target "$GITHUB_SHA" --title "NQL Patches v$VERSION" --notes-file release-notes.md
+          gh release download "v$VERSION" --pattern "$file" --dir "$RUNNER_TEMP"
+          cmp "patches/build/libs/$file" "$RUNNER_TEMP/$file"
+          git push origin HEAD:main

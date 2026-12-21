@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketEmailLoginPatch = locketConfigTogglePatch(
     name = "Show email login",
     description = "Keeps the email sign-in and sign-up options visible even when Locket's " +
-            "Remote Config selects a phone-only login screen. Applies after restart.",
+        "Remote Config selects a phone-only login screen. Applies after restart.",
     category = LocketCategories.FIXES,
     markMethod = "markEmailLoginPatchApplied",
 )

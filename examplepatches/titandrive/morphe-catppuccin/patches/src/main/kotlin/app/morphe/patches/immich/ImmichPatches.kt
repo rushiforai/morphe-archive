@@ -6,7 +6,7 @@ import app.morphe.patches.shared.fonts.readTrueType
 import java.security.MessageDigest
 
 private val immich = Compatibility(name = "Immich", packageName = "app.alextran.immich",
-    targets = listOf(AppTarget(version = "3.3.5"), AppTarget(version = "3.3.6")))
+    targets = listOf(AppTarget(version = "3.3.5"), AppTarget(version = "3.3.6"), AppTarget(version = "4.0.0")))
 
 private object ImmichResources
 
@@ -24,7 +24,7 @@ val immichThemePatch = resourcePatch(
         val file = get(path)
         val data = file.readBytes()
         val sha = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
-        val recipe = listOf("3.3.5", "3.3.6").map { version ->
+        val recipe = listOf("3.3.5", "3.3.6", "4.0.0").map { version ->
             ImmichResources::class.java.classLoader
                 .getResourceAsStream("catppuccin/immich/$version-arm64.tsv")!!
                 .bufferedReader().use { it.readLines() }.filter { it.isNotBlank() && !it.startsWith("#") }

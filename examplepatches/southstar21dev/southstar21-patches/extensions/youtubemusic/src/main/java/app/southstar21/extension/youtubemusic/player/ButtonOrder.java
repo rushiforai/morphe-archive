@@ -11,11 +11,12 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
+import app.southstar21.extension.youtubemusic.litho.LithoPaths;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
 /**
- * Player tweaks' button order: the buttons under the song (like, comments, save, share,
- * download, mix, lyrics) in the order picked in the menu.
+ * Player tweaks' button order: the buttons under the song (like, lyrics, comments, save, share,
+ * download, mix) in the order picked in the menu.
  * <p>
  * The bar is a Litho collection built from YouTube Music's server data, one child element per
  * button. Elements converts an element's children one index at a time, and the patch passes each
@@ -30,8 +31,8 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
 @SuppressWarnings("unused")
 public final class ButtonOrder {
     /** The buttons, by key, in YouTube Music's own order, and their names in the menu. */
-    public static final String[] KEYS = {"like", "comments", "save", "share", "download", "mix", "lyrics"};
-    public static final String[] NAMES = {"Like", "Comments", "Save", "Share", "Download", "Mix", "Lyrics"};
+    public static final String[] KEYS = {"like", "lyrics", "comments", "save", "share", "download", "mix"};
+    public static final String[] NAMES = {"Like", "Lyrics", "Comments", "Save", "Share", "Download", "Mix"};
     /** What each button's data has, checked in this order (like's data mentions other icons too). */
     private static final String[][] MARKERS = {
             {"like", "thumb_up"},
@@ -44,13 +45,15 @@ public final class ButtonOrder {
             // Comments turned off for the song: a greyed-out button that opens no panel, just its icon.
             {"comments", "experimental_text_bubble"},
     };
-    private static final String BAR_PATH = "video_action_bar.eml";
+    private static final String BAR_PATH = LithoPaths.VIDEO_ACTION_BAR;
     private static final String COLLECTION_SUFFIX = "|CellType|CollectionType|";
     /** How far into a button's data its markers are looked for. */
     private static final int MARKER_WINDOW = 1500;
 
     /** The bar elements seen, and the order of their children: slot to child index. */
     private static final Map<Object, int[]> orders = Collections.synchronizedMap(new WeakHashMap<>());
+    /** The setting {@link #orders} and {@link #buttons} were worked out for. */
+    private static volatile List<String> orderedFor;
     /**
      * The reordered bars' buttons: the space (leading, trailing) of the slot each one went to, or
      * an empty array for one that keeps its own.
@@ -106,8 +109,15 @@ public final class ButtonOrder {
         try {
             if (!PlayerTweaksPatch.isIncluded() || element == null) return;
             List<String> wanted = Settings.buttonOrder();
+            // A new order (or Reset): bars YouTube Music builds again from the same elements
+            // must not keep the old one.
+            if (wanted != orderedFor) {
+                orders.clear();
+                buttons.clear();
+                orderedFor = wanted;
+            }
             if (wanted.isEmpty()) return;
-            CharSequence path = PlayerTweaksPatch.path(context);
+            CharSequence path = LithoPaths.path(context);
             if (path == null || !startsWith(path, BAR_PATH) || !endsWith(path, COLLECTION_SUFFIX)) return;
             if (orders.containsKey(element)) return;
             int count = childCount(element);

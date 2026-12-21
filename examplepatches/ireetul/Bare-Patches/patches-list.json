@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.1.0-dev.26",
   "patches": [
     {
       "name": "Change app icon",
@@ -39,8 +39,35 @@
       ]
     },
     {
-      "name": "Fix immersive status bar layout glitches",
-      "description": "Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area.",
+      "name": "Enable immersive mode",
+      "description": "Hides the status and navigation bars across all QuickDic screens using sticky immersive mode.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.reimardoeffinger.quickdic",
+          "name": "QuickDic",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Bare menu bottom bar backdrop",
+      "description": "Restores a solid backdrop behind the bottom address bar while the Bare menu is open.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -66,8 +93,8 @@
       "options": []
     },
     {
-      "name": "Floating frosted address bar",
-      "description": "Styles Bare Browser's bottom address bar as a floating frosted capsule with adaptive stroke and shadow.",
+      "name": "Fix immersive status bar layout glitches",
+      "description": "Prevents display cutout resets in the Tab Switcher and on background resume, and extends the 3-dot menu dim backdrop into the cutout area.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -120,6 +147,33 @@
       "options": []
     },
     {
+      "name": "Redesign address bar",
+      "description": "Styles the address bar as a shorter, circular frosted pill with border, hides the website icon, displays the page title instead of the URL, and centers the text.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.barebrowser",
+          "name": "Bare Browser",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove bottom address bar block",
       "description": "Removes the solid bottom address bar backdrop and disables Java/C++ bottom viewport clipping so webpages render edge-to-edge.",
       "default": true,
@@ -144,6 +198,14 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Remove internet permission",
+      "description": "Removes internet access from apps that can still work offline.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     },
     {

@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-27
@@ -34,7 +35,7 @@ public final class OfflinePlayerActions {
         try {
             boolean canQueue = OfflineQueueActions.available(storage, videoId, occurrence);
             var labels = new OfflinePlayerMenu.Labels(canQueue ? str("queue_play_next") : "",
-                    canQueue ? str("queue_add") : "", str("menu_share"), str("morphe_music_remove_download"));
+                    canQueue ? str("queue_add") : "", str("menu_share"), str("morphe_music_transfer_manage"));
             return OfflinePlayerMenu.encode(videoId, title, copyId, canQueue, labels);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not build the local Music player actions", ex);
@@ -67,7 +68,7 @@ public final class OfflinePlayerActions {
             if (!LocalDownloadManager.downloadMode().streamCopy()) return;
 
             DownloadedRegistry registry = DownloadedMarkers.loadedRegistry();
-            if (registry != null && registry.hasOwnCopy(copyId)) DownloadRemoval.confirmSong(copyId);
+            if (registry != null && registry.hasOwnCopy(copyId)) StreamSheet.single(copyId);
         });
     }
 

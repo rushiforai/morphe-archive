@@ -1,7 +1,7 @@
 # Reddit — Signed-Out View
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-20`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Use public read-only replies for eligible withheld posts, communities and profiles inside their native screens.
@@ -39,6 +39,8 @@ An eligible community or profile can use the same option. Reddit must return a r
 - **Must:** Show the **"Signed-out view"** pill. It leaves with the screen and returns with it.
 - **Must:** Keep the public reply out of the stored feed, until shortly after the screen closes.
 - **Must:** Ship as an opt-in patch (`default = false`) pinned to `COMPATIBILITY_REDDIT`.
+
+The shared session bridge limits personal Search tabs and History visits to the active, signed-in owner. A public read never grants access to an account’s local lists. See [Saved and lists](reddit-saved-search.md).
 
 ## Interaction contract
 

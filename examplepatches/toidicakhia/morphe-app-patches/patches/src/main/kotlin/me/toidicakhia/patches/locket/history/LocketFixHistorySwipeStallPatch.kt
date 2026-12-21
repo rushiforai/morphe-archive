@@ -84,7 +84,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         "(815.67f on the outer pager, 1500f critically damped on the History pager), raising " +
         "the nested-scroll pre-fling deadzone, and letting mid-settle catches pass through " +
         "without freezing momentum.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.HISTORY)
@@ -160,12 +160,15 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             throw PatchException("Register v$defaultMaskReg is unexpectedly read before overwrite in Lav7;->f.")
         }
 
-        if (overscrollReg > 15 || connReg > 15 || paramConnReg > 15 || defaultMaskReg > 15 ||
+        if (overscrollReg > 15 ||
+            connReg > 15 ||
+            paramConnReg > 15 ||
+            defaultMaskReg > 15 ||
             defaultMaskReg == connReg || defaultMaskReg == overscrollReg
         ) {
             throw PatchException(
                 "Unexpected register layout for Hook 1 in Lav7;->f: " +
-                    "overscroll=v$overscrollReg, conn=v$connReg, paramConn=v$paramConnReg, mask=v$defaultMaskReg."
+                    "overscroll=v$overscrollReg, conn=v$connReg, paramConn=v$paramConnReg, mask=v$defaultMaskReg.",
             )
         }
 
@@ -199,7 +202,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 (insn as OneRegisterInstruction).registerA == pagerSnapDistArgReg &&
                 (insn as NarrowLiteralInstruction).narrowLiteral == 0
         } ?: throw PatchException(
-            "Expected const/4 v$pagerSnapDistArgReg, 0x0 before $PAGER_FLING_BEHAVIOR_REF in Lav7;->f."
+            "Expected const/4 v$pagerSnapDistArgReg, 0x0 before $PAGER_FLING_BEHAVIOR_REF in Lav7;->f.",
         )
         val snapDistModifiedBeforeCall = (stockNullSnapDistIdx + 1 until pagerFlingCallIdx).any { idx ->
             writesRegister(pagerInsns[idx], pagerSnapDistArgReg)
@@ -211,7 +214,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         ) {
             throw PatchException(
                 "Unexpected fling argument register layout in Lav7;->f: " +
-                    "snapDist=v$pagerSnapDistArgReg, spring=v$pagerSpringArgReg, default=v$pagerDefaultArgReg."
+                    "snapDist=v$pagerSnapDistArgReg, spring=v$pagerSpringArgReg, default=v$pagerDefaultArgReg.",
             )
         }
 
@@ -243,7 +246,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             flingScratchReg in pagerFlingRange.startRegister until (pagerFlingRange.startRegister + pagerFlingRange.registerCount)
         ) {
             throw PatchException(
-                "Register v$flingScratchReg is not a safe dead scratch register for Hook 2A in Lav7;->f."
+                "Register v$flingScratchReg is not a safe dead scratch register for Hook 2A in Lav7;->f.",
             )
         }
 
@@ -256,7 +259,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 const/4 v$overscrollReg, 0x0
                 :keep_overscroll
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // Apply Hook 2A (before `Ldu7;->x`):
@@ -287,7 +290,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 const/16 v$pagerDefaultArgReg, 0x${CUSTOM_SPRING_FLING_MASK.toString(16)}
                 :keep_default_spring
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // ---------------------------------------------------------------------
@@ -328,21 +331,21 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
 
         // Verify homeSpringArgReg (v4) and homeDefaultArgReg (v7) are overwritten before any read
         // after Ldu7;->x (immediately reused to set up the horizontal pager's Ldu7;->x call).
-        val homeSpringOverwrittenCleanly = isOverwrittenBeforeRead(
-            homeInsns,
-            homeVerticalFlingIdx + 1,
-            minOf(homeInsns.lastIndex, homeVerticalFlingIdx + 12),
-            homeSpringArgReg
-        )
-        val homeDefaultOverwrittenCleanly = isOverwrittenBeforeRead(
-            homeInsns,
-            homeVerticalFlingIdx + 1,
-            minOf(homeInsns.lastIndex, homeVerticalFlingIdx + 12),
-            homeDefaultArgReg
-        )
+        val homeSpringOverwrittenCleanly = isOverwrittenBeforeRead(homeInsns, homeVerticalFlingIdx + 1,
+            minOf(homeInsns.lastIndex, homeVerticalFlingIdx + 12), homeSpringArgReg)
+        val homeDefaultOverwrittenCleanly = isOverwrittenBeforeRead(homeInsns, homeVerticalFlingIdx + 1,
+            minOf(homeInsns.lastIndex, homeVerticalFlingIdx + 12), homeDefaultArgReg)
         if (!homeSpringOverwrittenCleanly || !homeDefaultOverwrittenCleanly) {
             throw PatchException(
-                "Could not confirm v$homeSpringArgReg / v$homeDefaultArgReg are dead after $PAGER_FLING_BEHAVIOR_REF in Lyu7;->c."
+                "Could not confirm v$homeSpringArgReg / v$homeDefaultArgReg are dead after $PAGER_FLING_BEHAVIOR_REF in Lyu7;->c.",
+            )
+        }
+
+        val homeCodeUnits = computeCodeUnits(homeInsns)
+        val homeFlingIncoming = incomingBranchIndices(homeInsns, homeCodeUnits, homeVerticalFlingIdx)
+        if (homeFlingIncoming.isNotEmpty()) {
+            throw PatchException(
+                "Expected zero incoming branches to vertical-pager $PAGER_FLING_BEHAVIOR_REF ($homeVerticalFlingIdx) in Lyu7;->c, found $homeFlingIncoming.",
             )
         }
 
@@ -352,7 +355,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 invoke-static {}, $SNAPPY_SPRING_FACTORY_REF
                 move-result-object v$homeSpringArgReg
                 const/16 v$homeDefaultArgReg, 0x${CUSTOM_SPRING_FLING_MASK.toString(16)}
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // ---------------------------------------------------------------------
@@ -373,7 +376,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 (insn as NarrowLiteralInstruction).narrowLiteral == STOCK_PRE_FLING_DEADZONE_BITS &&
                 preFlingInsns.getOrNull(idx + 1)?.opcode == Opcode.CMPG_FLOAT
         } ?: throw PatchException(
-            "Could not locate 1e-4f (0x38d1b717) deadzone constant before cmpg-float in Lxu7;->T."
+            "Could not locate 1e-4f (0x38d1b717) deadzone constant before cmpg-float in Lxu7;->T.",
         )
         val deadzoneReg = (preFlingInsns[deadzoneIdx] as OneRegisterInstruction).registerA
 
@@ -391,7 +394,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
             (scrollPosLoadInsn as TwoRegisterInstruction).registerB != pagerStateReg
         ) {
             throw PatchException(
-                "Expected $PAGER_SCROLL_POSITION_FIELD_REF load right after $HOME_PAGER_STATE_FIELD_REF in Lxu7;->T."
+                "Expected $PAGER_SCROLL_POSITION_FIELD_REF load right after $HOME_PAGER_STATE_FIELD_REF in Lxu7;->T.",
             )
         }
         val offsetScratchReg = scrollPosLoadInsn.registerA
@@ -405,8 +408,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
 
         val oneConstIdx = (0 until pagerStateLoadIdx).lastOrNull { idx ->
             val insn = preFlingInsns[idx]
-            insn.opcode == Opcode.CONST_4 &&
-                (insn as NarrowLiteralInstruction).narrowLiteral == 1
+            insn.opcode == Opcode.CONST_4 && (insn as NarrowLiteralInstruction).narrowLiteral == 1
         } ?: throw PatchException("Could not locate const/4 0x1 register before $HOME_PAGER_STATE_FIELD_REF in Lxu7;->T.")
         val oneConstReg = (preFlingInsns[oneConstIdx] as OneRegisterInstruction).registerA
         val oneConstOverwritten = (oneConstIdx + 1..pagerStateLoadIdx).any { idx ->
@@ -427,27 +429,37 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         val availableLoReg = velocityGetYInsn.registerC
         val availableHiReg = velocityGetYInsn.registerD
 
-        if (pagerStateReg > 15 || thisReg > 15 || offsetScratchReg > 15 || deadzoneReg > 15 ||
-            oneConstReg > 15 || availableLoReg > 15 || availableHiReg > 15 ||
-            availableHiReg != availableLoReg + 1 || thisReg + 1 != availableLoReg ||
-            offsetScratchReg == deadzoneReg || offsetScratchReg == oneConstReg ||
-            offsetScratchReg == pagerStateReg || offsetScratchReg == thisReg ||
-            offsetScratchReg == availableLoReg || offsetScratchReg == availableHiReg ||
-            deadzoneReg == oneConstReg || deadzoneReg == pagerStateReg || deadzoneReg == thisReg ||
-            deadzoneReg == availableLoReg || deadzoneReg == availableHiReg
+        if (pagerStateReg > 15 ||
+            thisReg > 15 ||
+            offsetScratchReg > 15 ||
+            deadzoneReg > 15 ||
+            oneConstReg > 15 ||
+            availableLoReg > 15 ||
+            availableHiReg > 15 ||
+            availableHiReg != availableLoReg + 1 ||
+            thisReg + 1 != availableLoReg ||
+            offsetScratchReg == deadzoneReg ||
+            offsetScratchReg == oneConstReg ||
+            offsetScratchReg == pagerStateReg ||
+            offsetScratchReg == thisReg ||
+            offsetScratchReg == availableLoReg ||
+            offsetScratchReg == availableHiReg ||
+            deadzoneReg == oneConstReg ||
+            deadzoneReg == pagerStateReg ||
+            deadzoneReg == thisReg ||
+            deadzoneReg == availableLoReg ||
+            deadzoneReg == availableHiReg
         ) {
             throw PatchException(
                 "Unexpected register layout for Hook 5 in Lxu7;->T: " +
                     "this=v$thisReg, avail=v$availableLoReg..v$availableHiReg, pager=v$pagerStateReg, " +
-                    "one=v$oneConstReg, scratch=v$offsetScratchReg, deadzone=v$deadzoneReg."
+                    "one=v$oneConstReg, scratch=v$offsetScratchReg, deadzone=v$deadzoneReg.",
             )
         }
 
         // Apply Hook 3 first (higher instruction index).
-        preFlingMethod.replaceInstruction(
-            deadzoneIdx,
-            "const v$deadzoneReg, 0x${PATCHED_PRE_FLING_DEADZONE_BITS.toString(16)}"
-        )
+        preFlingMethod.replaceInstruction(deadzoneIdx,
+            "const v$deadzoneReg, 0x${PATCHED_PRE_FLING_DEADZONE_BITS.toString(16)}")
 
         // Apply Hook 5 second (lower instruction index, right after `iget-object v13, v10, Lxu7;->a:Lf44;`).
         preFlingMethod.addInstructions(
@@ -469,7 +481,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 return-object v$thisReg
                 :check_deadzone
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
 
         // ---------------------------------------------------------------------
@@ -526,7 +538,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
         }
         if (qwdReg == scratchReg || qwdReg > 15 || scratchReg > 15) {
             throw PatchException(
-                "Unexpected register layout for Hook 4 in Lsxd;->F1()Z: qwd=v$qwdReg, scratch=v$scratchReg."
+                "Unexpected register layout for Hook 4 in Lsxd;->F1()Z: qwd=v$qwdReg, scratch=v$scratchReg.",
             )
         }
 
@@ -562,60 +574,7 @@ val locketFixHistorySwipeStallPatch = bytecodePatch(
                 return v$scratchReg
                 :stock_not_scrolling
                 nop
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
-}
-
-private fun writesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
-    if (!insn.opcode.setsRegister() || insn !is OneRegisterInstruction) return false
-    return insn.registerA == reg || (insn.opcode.setsWideRegister() && insn.registerA + 1 == reg)
-}
-
-private fun referencesRegister(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, reg: Int): Boolean {
-    if (insn is OneRegisterInstruction && insn.registerA == reg) return true
-    if (insn is TwoRegisterInstruction && insn.registerB == reg) return true
-    if (insn is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction && insn.registerC == reg) {
-        return true
-    }
-    if (insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction) {
-        val count = insn.registerCount
-        val regs = intArrayOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-        for (i in 0 until count) {
-            if (regs[i] == reg) return true
-        }
-    }
-    if (insn is RegisterRangeInstruction) {
-        if (reg in insn.startRegister until (insn.startRegister + insn.registerCount)) return true
-    }
-    return false
-}
-
-internal fun isOverwrittenBeforeRead(
-    insns: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
-    startIdx: Int,
-    endIdx: Int,
-    reg: Int
-): Boolean {
-    for (idx in startIdx..endIdx) {
-        val insn = insns[idx]
-        if (insn is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction) return false
-        val isTwoAddr = insn.opcode.name.endsWith("/2addr")
-        val writesA = insn.opcode.setsRegister() && !isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg
-        val readsReg = when {
-            isTwoAddr && insn is OneRegisterInstruction && insn.registerA == reg -> true
-            insn is TwoRegisterInstruction && insn.registerB == reg -> true
-            insn is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction && insn.registerC == reg -> true
-            insn is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> {
-                val regs = intArrayOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)
-                (0 until insn.registerCount).any { regs[it] == reg }
-            }
-            insn is RegisterRangeInstruction -> reg in insn.startRegister until (insn.startRegister + insn.registerCount)
-            !insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == reg -> true
-            else -> false
-        }
-        if (readsReg) return false
-        if (writesA) return true
-    }
-    return false
 }

@@ -28,7 +28,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.instagram.IgIds;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch.Reason;
+import app.southstar21.extension.instagram.Health;
 
 /**
  * Finds the gated screens of one activity, frosts them, and keeps the gate over the one on
@@ -44,6 +46,9 @@ import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch.Reas
  */
 @SuppressLint("NewApi")
 final class GatedScreens {
+    /** Where it records that it stopped working. */
+    private static final Health.Feature GATE = Health.feature("Conscious gate", "Gate");
+
     enum Kind {
         HOME, REELS, EXPLORE, STORIES, FEEDS
     }
@@ -91,7 +96,7 @@ final class GatedScreens {
     /** Frost level and tint of every surface frosted so far. */
     private final WeakHashMap<View, Float> applied = new WeakHashMap<>();
     private final WeakHashMap<View, ColorDrawable> tints = new WeakHashMap<>();
-    /** Reels and stories screens paused behind a closed gate, by fragment. */
+    /** Screens paused behind a closed gate, by fragment. */
     private final WeakHashMap<Object, Paused> paused = new WeakHashMap<>();
     private static final long REPAUSE_MS = 1000;
     private static final int MAX_PAUSES = 8;
@@ -124,11 +129,16 @@ final class GatedScreens {
     GatedScreens(Activity activity) {
         this.activity = activity;
         this.density = activity.getResources().getDisplayMetrics().density;
-        this.fragmentTagId = findId("fragment_container_view_tag");
+        this.fragmentTagId = IgIds.find(activity, "fragment_container_view_tag");
         View decor = activity.getWindow().getDecorView();
         ViewTreeObserver observer = decor.getViewTreeObserver();
         observer.addOnGlobalLayoutListener(() -> dirty = true);
         observer.addOnScrollChangedListener(() -> dirty = true);
+        // Back from the background, Instagram resumes the paused screens itself: they may be
+        // paused again as often as on the first visit.
+        observer.addOnWindowFocusChangeListener(focused -> {
+            if (focused) resetPauseCounts(false);
+        });
         observer.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
@@ -350,6 +360,10 @@ final class GatedScreens {
                 && rect.width() >= surface.getWidth() / 2;
     }
 
+    private boolean isVisible(View surface) {
+        return surface.isAttachedToWindow() && surface.isShown() && surface.getGlobalVisibleRect(otherRect);
+    }
+
     private boolean contains(View surface) {
         for (WeakReference<View> ref : onScreen) {
             if (ref.get() == surface) return true;
@@ -385,7 +399,10 @@ final class GatedScreens {
         for (View surface : new ArrayList<>(applied.keySet())) {
             if (surface == null) continue;
             Kind kind = kinds.get(surface);
-            applyLevel(surface, kind != null && isEnabled(kind) ? level : 0f);
+            // A surface that left the screen has no frost: it could show as a strip over the page
+            // that took its place. One sliding off (to the camera or Messages) keeps it to the end.
+            boolean frosted = kind != null && isEnabled(kind) && (contains(surface) || isVisible(surface));
+            applyLevel(surface, frosted ? level : 0f);
         }
     }
 
@@ -431,6 +448,8 @@ final class GatedScreens {
     // region Gate
 
     private void showGate() {
+        // Built again after a switch to or from dark mode, for the card's colors.
+        if (gate != null && gate.dark != isDark()) hideGate();
         if (gate == null) {
             ViewGroup content = activity.findViewById(android.R.id.content);
             if (content == null) return;
@@ -515,6 +534,7 @@ final class GatedScreens {
             gate.show();
         } catch (Throwable t) {
             Log.e(ConsciousGatePatch.TAG, "Failed to place gate", t);
+            Health.report(GATE, t);
         }
     }
 
@@ -546,7 +566,7 @@ final class GatedScreens {
         header = null;
         View root = rootOf(surface);
         for (String name : HEADER_IDS[kind.ordinal()]) {
-            int id = findId(name);
+            int id = IgIds.find(activity, name);
             if (id == 0) continue;
             if (root != null) header = findShownView(root, id);
             if (header == null) header = findShownView(name);
@@ -558,7 +578,7 @@ final class GatedScreens {
 
     /** The shown view with this id; screens on other tabs can have one too. */
     private View findShownView(String name) {
-        int id = findId(name);
+        int id = IgIds.find(activity, name);
         if (id == 0) return null;
         View first = activity.findViewById(id);
         if (first != null && first.isShown() && first.getGlobalVisibleRect(otherRect)) return first;
@@ -579,16 +599,8 @@ final class GatedScreens {
     }
 
     private View findView(String name) {
-        int id = findId(name);
+        int id = IgIds.find(activity, name);
         return id == 0 ? null : activity.findViewById(id);
-    }
-
-    private int findId(String name) {
-        Resources res = activity.getResources();
-        // Resources keep the original package name even if the app was cloned/renamed.
-        int id = res.getIdentifier(name, "id", "com.instagram.android");
-        if (id == 0) id = res.getIdentifier(name, "id", activity.getPackageName());
-        return id;
     }
 
     // endregion
@@ -596,20 +608,22 @@ final class GatedScreens {
     // region Playback
 
     /**
-     * Instagram keeps reels and stories playing behind the gate, so a closed gate pauses their
-     * screen the way leaving it would, through the fragment's own onPause(). Instagram can
-     * start playback again right after, for example once a tab has finished switching in, so
-     * the pause is repeated a few times while audio is still playing. Playback starts again on
-     * the next swipe or tap once the gate opens.
+     * Instagram keeps videos playing behind the gate (reels, stories, and the feed's own videos),
+     * so a closed gate pauses their screen the way leaving it would, through the fragment's own
+     * onPause(). Instagram can start playback again right after, for example once a tab has
+     * finished switching in, so the pause is repeated a few times while audio is still playing.
+     * When the gate opens, the screens still showing are resumed.
      */
     private void pauseMedia() {
         long now = SystemClock.uptimeMillis();
+        // Likewise for a screen that was left (another tab) and is back.
+        resetPauseCounts(true);
         AudioManager audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
         for (WeakReference<View> ref : onScreen) {
             View surface = ref.get();
             if (surface == null) continue;
             Kind kind = kinds.get(surface);
-            if (kind != Kind.REELS && kind != Kind.STORIES) continue;
+            if (kind == null) continue;
             WeakReference<Object> fragmentRef = fragments.get(surface);
             Object fragment = fragmentRef == null ? null : fragmentRef.get();
             if (fragment == null) continue;
@@ -629,6 +643,13 @@ final class GatedScreens {
             } catch (Throwable t) {
                 Log.e(ConsciousGatePatch.TAG, "Failed to pause " + moduleOf(fragment), t);
             }
+        }
+    }
+
+    private void resetPauseCounts(boolean offScreenOnly) {
+        for (Paused state : paused.values()) {
+            View surface = state.surface.get();
+            if (!offScreenOnly || surface == null || !contains(surface)) state.count = 0;
         }
     }
 

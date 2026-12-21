@@ -4319,18 +4319,93 @@ public final class GboardPatchesSettingsActivity extends Activity
         sections.add(new GboardPatchesSettingsContract.Section(
                 GboardSettingsText.get(context, R.string.gboard_patches_section_preferences),
                 preferenceRows));
-        sections.add(new GboardPatchesSettingsContract.Section(
-                GboardSettingsText.get(context, R.string.gboard_patches_section_about),
-                aboutRows));
         if (!supportRows.isEmpty()) {
+            GboardChangelogLocales.Ui ui = GboardChangelogLocales.ui(context);
+            boolean dark = context != null
+                    && (context.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+
+            List<GboardPatchesSettingsContract.Row> infoCards =
+                    new ArrayList<GboardPatchesSettingsContract.Row>();
+            infoCards.add(new GboardPatchesSettingsContract.CommandRow(
+                    ui.about_row_title,
+                    String.format(ui.about_row_subtitle_fmt, GboardWhatsNewSheet.CURRENT_PATCHES_VERSION),
+                    true,
+                    () -> {
+                        Activity a = findHostActivity(host != null ? host.getContext() : context);
+                        if (a != null) {
+                            GboardAboutDialog.show(a, dark);
+                        }
+                    })
+                    .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                            .leadingIcon(GboardPatchesIcons.TAG, "slate")
+                            .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
+                                    context, GboardNewSettingsHighlight.ITEM_ABOUT_V426))));
+            infoCards.add(new GboardPatchesSettingsContract.CommandRow(
+                    String.format(ui.whats_new_row_title_fmt, GboardWhatsNewSheet.CURRENT_PATCHES_VERSION),
+                    ui.whats_new_row_subtitle,
+                    true,
+                    () -> {
+                        Activity a = findHostActivity(host != null ? host.getContext() : context);
+                        if (a != null) {
+                            GboardWhatsNewSheet.show(a, dark);
+                        }
+                    })
+                    .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                            .leadingIcon(GboardPatchesIcons.CODE, "slate")
+                            .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
+                                    context, GboardNewSettingsHighlight.ITEM_WHATS_NEW_V426))));
+            infoCards.add(new GboardPatchesSettingsContract.CommandRow(
+                    ui.history_row_title,
+                    ui.history_row_subtitle,
+                    true,
+                    () -> {
+                        Activity a = findHostActivity(host != null ? host.getContext() : context);
+                        if (a != null) {
+                            GboardVersionHistoryDialog.show(a, dark);
+                        }
+                    })
+                    .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                            .leadingIcon(GboardPatchesIcons.SEARCH, "slate")
+                            .highlightDot(GboardNewSettingsHighlight.isItemHighlighted(
+                                    context, GboardNewSettingsHighlight.ITEM_HISTORY_V426))));
             sections.add(new GboardPatchesSettingsContract.Section(
-                    "",
-                    Collections.singletonList(
-                            new GboardPatchesSettingsContract.CustomViewRow(
-                                    h -> buildCommunityBadgesCard(h != null ? h : host)))));
-            sections.add(new GboardPatchesSettingsContract.Section("", supportRows));
+                    GboardSettingsText.get(context, R.string.gboard_patches_section_about),
+                    infoCards));
+
+            List<GboardPatchesSettingsContract.Row> supportCards =
+                    new ArrayList<GboardPatchesSettingsContract.Row>();
+            supportCards.add(new GboardPatchesSettingsContract.CommandRow(
+                    ui.support_title,
+                    ui.support_subtitle,
+                    true,
+                    () -> {
+                        Activity a = findHostActivity(host != null ? host.getContext() : context);
+                        if (a != null) {
+                            GboardSupportCoffeeDialog.show(a, dark);
+                        }
+                    })
+                    .setDecoration(new GboardPatchesSettingsContract.RowDecoration()
+                            .leadingIcon(GboardPatchesIcons.HEART, "pink")));
+            sections.add(new GboardPatchesSettingsContract.Section("", supportCards));
+        } else {
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    GboardSettingsText.get(context, R.string.gboard_patches_section_about),
+                    aboutRows));
         }
         return sections;
+    }
+
+    private static Activity findHostActivity(Context context) {
+        Context c = context;
+        while (c instanceof android.content.ContextWrapper) {
+            if (c instanceof Activity) {
+                return (Activity) c;
+            }
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return null;
     }
 
     private static View buildCommunityBadgesCard(GboardPatchesSettingsContract.FeatureHost host) {

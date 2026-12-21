@@ -19,8 +19,6 @@ package me.toidicakhia.patches.w3schools
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.ResourcePatchContext
-import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
-import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -29,16 +27,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
+import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 
 class CssWorkspaceTest {
     @Test
     fun `findPrimaryStylesheetEntry locates stylesheet containing dark block and base-background`() {
-        val cssByEntry = linkedMapOf(
-            "${CHUNKS_PREFIX}01-only-dark.css" to ".dark{--card:0 0% 10%}",
+        val cssByEntry = linkedMapOf("${CHUNKS_PREFIX}01-only-dark.css" to ".dark{--card:0 0% 10%}",
             "${CHUNKS_PREFIX}02-only-bg.css" to ":root{--base-background:#ffffff}",
             "${CHUNKS_PREFIX}03-theme.css" to ":root{--base-background:#ffffff}.dark{--base-background:#2c2c2c}",
-            "${CHUNKS_PREFIX}04-extra.css" to ".dark{--base-background:#111111}",
-        )
+            "${CHUNKS_PREFIX}04-extra.css" to ".dark{--base-background:#111111}")
 
         val primary = CssWorkspace.findPrimaryStylesheetEntry(cssByEntry)
         assertEquals("${CHUNKS_PREFIX}03-theme.css", primary)
@@ -51,10 +49,8 @@ class CssWorkspaceTest {
         }
         assertTrue(errEmpty.message.orEmpty().contains(CHUNKS_PREFIX))
 
-        val splitAcrossFiles = mapOf(
-            "${CHUNKS_PREFIX}a.css" to ".dark{--card:0 0% 10%}",
-            "${CHUNKS_PREFIX}b.css" to ":root{--base-background:#ffffff}",
-        )
+        val splitAcrossFiles = mapOf("${CHUNKS_PREFIX}a.css" to ".dark{--card:0 0% 10%}",
+            "${CHUNKS_PREFIX}b.css" to ":root{--base-background:#ffffff}")
         assertFailsWith<PatchException> {
             CssWorkspace.findPrimaryStylesheetEntry(splitAcrossFiles)
         }
@@ -93,9 +89,7 @@ class CssWorkspaceTest {
 
                 val entries = listOf(
                     "${CHUNKS_PREFIX}z-theme.css" to ":root{--base-background:#fff}.dark{--base-background:#2c2c2c}",
-                    "${CHUNKS_PREFIX}a-base.css" to "body{margin:0}",
-                    "${CHUNKS_PREFIX}ignored.js" to "console.log(1);",
-                )
+                    "${CHUNKS_PREFIX}a-base.css" to "body{margin:0}", "${CHUNKS_PREFIX}ignored.js" to "console.log(1);")
                 for ((name, body) in entries) {
                     zip.putNextEntry(ZipEntry(name))
                     zip.write(body.toByteArray(Charsets.UTF_8))
@@ -103,10 +97,7 @@ class CssWorkspaceTest {
                 }
             }
 
-            val config = PatcherConfig(
-                apkFile = apkFile,
-                temporaryFilesPath = workDir,
-            )
+            val config = PatcherConfig(apkFile = apkFile, temporaryFilesPath = workDir)
             PatcherConfig::class.java
                 .getMethod("initializeTemporaryFilesDirectories\$morphe_patcher")
                 .invoke(config)
@@ -117,10 +108,7 @@ class CssWorkspaceTest {
 
             ctx.use { resourceCtx ->
                 val allCss = CssWorkspace.readAllCssChunks(resourceCtx)
-                assertEquals(
-                    listOf("${CHUNKS_PREFIX}a-base.css", "${CHUNKS_PREFIX}z-theme.css"),
-                    allCss.keys.toList(),
-                )
+                assertEquals(listOf("${CHUNKS_PREFIX}a-base.css", "${CHUNKS_PREFIX}z-theme.css"), allCss.keys.toList())
 
                 val marker = "html.akira-test{"
                 val rule = "${marker}color-scheme:dark}"

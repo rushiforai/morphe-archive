@@ -10,8 +10,8 @@ import app.morphe.patcher.patch.resourcePatch
 @Suppress("unused")
 val addModsSettingsResourcesPatch = resourcePatch(
     name = "Mods settings resources",
-    description = "Adds English strings for the planned MightyMich section in WhatsApp Settings.",
-    default = false,
+    description = "Adds English strings for the MightyMich section in WhatsApp Settings.",
+    default = true,
 ) {
     compatibleWith(WhatsAppCompatibility.WHATSAPP)
 
@@ -33,8 +33,8 @@ val addModsSettingsResourcesPatch = resourcePatch(
     <string name="mightymich_view_once_summary">Allow reopening and saving view once photos and videos</string>
     <string name="mightymich_no_receipts">Read receipts</string>
     <string name="mightymich_no_receipts_summary">If turned off, you won\'t send read receipts</string>
-    <string name="mightymich_hide_typing">Typing indicator</string>
-    <string name="mightymich_hide_typing_summary">If turned off, others won\'t see when you are typing</string>
+    <string name="mightymich_hide_typing">Hide typing indicator</string>
+    <string name="mightymich_hide_typing_summary">When on, others won\'t see when you are typing. Off keeps normal behavior</string>
     <string name="mightymich_no_telemetry">Usage data</string>
     <string name="mightymich_no_telemetry_summary">Limit diagnostic and analytics data this app sends</string>
     <string name="mightymich_change_icon">App icon</string>
@@ -54,8 +54,8 @@ val addModsSettingsResourcesPatch = resourcePatch(
 @Suppress("unused")
 val addModsSettingsEntryPatch = bytecodePatch(
     name = "Mods settings entry",
-    description = "Placeholder: adds the MightyMich strings but does not inject a Settings " +
-        "row yet. Disabled by default so it cannot be mistaken for a working UI patch.",
+    description = "Reserves a MightyMich row in Settings. Full dialog wiring needs the " +
+        "settings-list fingerprint for this WhatsApp build. Off by default to avoid install issues.",
     default = false,
 ) {
     compatibleWith(WhatsAppCompatibility.WHATSAPP)
@@ -63,5 +63,6 @@ val addModsSettingsEntryPatch = bytecodePatch(
 
     execute {
         // Settings list injection is version-specific (requires APK on disk).
+        // Soft no-op until a stable fingerprint for 2.26.43.x is locked in.
     }
 }

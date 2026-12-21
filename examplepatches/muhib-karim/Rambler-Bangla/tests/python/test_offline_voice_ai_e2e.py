@@ -272,6 +272,18 @@ class OfflineVoiceAiE2eTests(unittest.TestCase):
         self.assertEqual(sleeps, [0.5, 0.5, 0.5])
         self.assertEqual((png, muted, diff["changed_pixels"]), ("offline-normal-listening-retry-3.png", None, 0))
 
+    def test_mic_wheel_sector_target_geometry(self):
+        # At 420 dpi (2.625x) on 1080px screen, pad=330.75 -> wheelCenterX=749.25.
+        rx, ry = self.e2e.mic_wheel_sector_target(1080, 1020, 1575, 2.625, "rambler_plus")
+        sx, sy = self.e2e.mic_wheel_sector_target(1080, 1020, 1575, 2.625, "standard")
+        ox, oy = self.e2e.mic_wheel_sector_target(1080, 1020, 1575, 2.625, "offline")
+        self.assertLess(rx, sx)
+        self.assertLess(sx, ox)
+        self.assertLess(sy, ry)
+        self.assertLess(sy, 1575)
+        self.assertLess(ry, 1575)
+        self.assertLess(oy, 1575)
+
     def test_offline_voice_ai_workflow_contract(self):
         wf = ts.read_text(".github/workflows/offline-voice-ai-e2e.yml")
         self.assertRegex(wf, r"(?m)^permissions:\s*\n\s+contents:\s+write")

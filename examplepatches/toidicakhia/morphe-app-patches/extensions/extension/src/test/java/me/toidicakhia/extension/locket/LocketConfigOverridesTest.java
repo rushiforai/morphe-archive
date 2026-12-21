@@ -3,10 +3,9 @@ package me.toidicakhia.extension.locket;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
-
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.Test;
 
 class LocketConfigOverridesTest {
 
@@ -32,5 +31,13 @@ class LocketConfigOverridesTest {
         Map<String, String> parsed = LocketSettings.parseConfigOverrides("a_key=1\na_key=2");
         assertEquals("2", parsed.get("a_key"));
         assertEquals(1, parsed.size());
+    }
+
+    @Test
+    void stripsTrailingCarriageReturnFromCrlfInput() {
+        Map<String, String> parsed = LocketSettings.parseConfigOverrides("alpha=one\r\nbeta=two\r\n");
+        assertEquals("one", parsed.get("alpha"));
+        assertEquals("two", parsed.get("beta"));
+        assertEquals(2, parsed.size());
     }
 }

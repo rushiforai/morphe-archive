@@ -123,10 +123,10 @@ public final class ChatSearchHighlight {
         }
     }
 
-    private static Object create(Object value) { throw new IllegalStateException(); }
-    private static Object observe(Object state) { throw new IllegalStateException(); }
-    private static void publish(Object state, Object value) { throw new IllegalStateException(); }
-    private static String eventId(Object message) { throw new IllegalStateException(); }
+    static Object create(Object value) { throw new IllegalStateException(); }
+    static Object observe(Object state) { throw new IllegalStateException(); }
+    static void publish(Object state, Object value) { throw new IllegalStateException(); }
+    static String eventId(Object message) { throw new IllegalStateException(); }
     private static Object copy(Object original) { throw new IllegalStateException(); }
     private static Object background(long color) { throw new IllegalStateException(); }
     private static void add(Object builder, Object style, int start, int end) { throw new IllegalStateException(); }

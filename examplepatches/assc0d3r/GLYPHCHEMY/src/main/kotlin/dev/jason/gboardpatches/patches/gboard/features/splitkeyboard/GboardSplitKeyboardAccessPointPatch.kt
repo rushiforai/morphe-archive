@@ -23,6 +23,8 @@ internal val gboardSplitKeyboardAccessPointPatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
+        if (GboardSplitKeyboardTargets.splitEligibility.resolveOrNull(this) == null ||
+            GboardSplitKeyboardTargets.splitDeviceEligibility.resolveOrNull(this) == null) return@execute
         mutableFieldOrThrow(GboardSplitKeyboardTargets.accessPointName)
         findMutableMethodOrThrow(GboardSplitKeyboardTargets.accessPointState)
             .applySplitKeyboardAccessPointStateDelegate()

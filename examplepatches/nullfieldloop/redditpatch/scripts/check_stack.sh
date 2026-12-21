@@ -13,8 +13,8 @@ set -euo pipefail
 # Needs: ./gradlew :patches:buildAndroid first, Java 21, and the morphe-desktop jar and MorpheApp .mpp (see below).
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MORPHE_JAR="${MORPHE_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.6.4-dev.1-all.jar}"
-MORPHE_MPP="${MORPHE_MPP:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-data/patches/MorpheApp-morphe-patches/v2.5.0__patches-2.5.0.mpp}"
+MORPHE_JAR="${MORPHE_JAR:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-desktop-2.7.0-all.jar}"
+MORPHE_MPP="${MORPHE_MPP:-/home/ramon/.t3/projects/rifpatch/test/.cache/morphe-data/patches/MorpheApp-morphe-patches/v2.6.0__patches-2.6.0.mpp}"
 REDDITPATCH_VERSION="$(sed -n 's/^version *= *//p' "$REPO_ROOT/gradle.properties" | tr -d '[:space:]')"
 REDDITPATCH_MPP="${REDDITPATCH_MPP:-$REPO_ROOT/patches/build/libs/patches-$REDDITPATCH_VERSION.mpp}"
 WORK_DIR="${WORK_DIR:-$REPO_ROOT/test/output/stack-check}"

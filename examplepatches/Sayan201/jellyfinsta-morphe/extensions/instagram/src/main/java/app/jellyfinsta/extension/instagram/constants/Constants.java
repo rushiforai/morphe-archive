@@ -17,5 +17,9 @@ public final class Constants {
     public static final String FRAGMENT_NAME = "jellyfinsta_frag_name";
 
     public static final String FRAGMENT_SETTINGS = "jellyfinsta_frag_settings";
+    public static final String FRAGMENT_NAVIGATION = "jellyfinsta_frag_navigation";
+    public static final String FRAGMENT_VIDEO = "jellyfinsta_frag_video";
+    public static final String FRAGMENT_REFRESH = "jellyfinsta_frag_refresh";
+    public static final String FRAGMENT_MESSAGES = "jellyfinsta_frag_messages";
     public static final String FRAGMENT_ABOUT = "jellyfinsta_frag_about";
 }

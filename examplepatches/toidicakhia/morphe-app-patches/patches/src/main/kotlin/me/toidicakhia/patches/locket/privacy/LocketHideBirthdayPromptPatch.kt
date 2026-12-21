@@ -53,11 +53,8 @@ val locketHideBirthdayPromptPatch = bytecodePatch(
         }
 
         val presentMethod = LocketBirthdayPromptPresentFingerprint.matchSingle().method
-        requireLocalRegisters(
-            presentMethod,
-            1,
-            "birthday prompt (${presentMethod.definingClass}.${presentMethod.name})"
-        )
+        requireLocalRegisters(presentMethod,
+            1, "birthday prompt (${presentMethod.definingClass}.${presentMethod.name})")
 
         presentMethod.addInstructions(
             0,

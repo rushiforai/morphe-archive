@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -68,7 +69,7 @@ public final class StreamDownloads {
      * pending, or a song being saved. It may have saved no copy yet. Reads preferences: off the main thread.
      */
     public static boolean hasStreamWork() {
-        return PlaylistDownloads.anyStreamRunning() || LocalDownloadManager.hasActiveStreamDownload()
+        return PlaylistDownloads.anyStreamRunning() || !StreamTransfers.singles().getAll().isEmpty()
                 || !DownloadedMarkers.pendingPlaylistIds().isEmpty();
     }
 
@@ -236,6 +237,7 @@ public final class StreamDownloads {
                     }
                 }
             }
+            StreamTransfers.played.remove(videoId);
             RawAudioStore.delete(videoId);
             readinessChanged();
         }
@@ -259,6 +261,8 @@ public final class StreamDownloads {
             for (String videoId : removal.deleteVideos()) VideoCopyStore.deleteForSong(videoId);
             for (String videoId : removal.deleteCopies()) RawAudioStore.delete(videoId);
 
+            StreamTransfers.options().edit().remove("videos:" + sourceId).remove("sync:" + sourceId)
+                    .remove("replace:" + sourceId).apply();
             OfflineCopyStore.removeSource(sourceId);
             DownloadedMarkers.onSourceRemoved(sourceId);
             readinessChanged();
@@ -276,6 +280,11 @@ public final class StreamDownloads {
             PlaylistSync.cancel();
             PlaylistDownloads.cancelStreamRuns();
             LocalDownloadManager.cancelStreamDownloads();
+            StreamTransfers.clear();
+            var preferences = StreamTransfers.options();
+            var edit = preferences.edit();
+            for (String key : preferences.getAll().keySet()) if (key.contains(":")) edit.remove(key);
+            edit.apply();
             DownloadedMarkers.forgetStreamSources();
             int removed = RawAudioStore.clearAll();
             readinessChanged();

@@ -52,6 +52,7 @@ val disableAutoRefreshPatch = patch(
         "MorpheApp/morphe-patches has its own version.",
     default = false,
 ) {
+    category("Feed")
     compatibleWith(AppCompatibility.Reddit)
 
     execute {

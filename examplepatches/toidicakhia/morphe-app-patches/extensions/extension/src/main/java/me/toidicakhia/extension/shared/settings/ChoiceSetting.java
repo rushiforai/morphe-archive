@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.shared.settings;
 
 import android.content.SharedPreferences;
-
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;

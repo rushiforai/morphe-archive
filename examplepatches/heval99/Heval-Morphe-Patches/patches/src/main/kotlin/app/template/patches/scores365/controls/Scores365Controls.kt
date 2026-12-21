@@ -35,6 +35,7 @@ internal object Scores365ControlsCategory {
     const val SPOILER_FREE = "Spoiler-free"
     const val LEAGUES = "Leagues"
     const val DISPLAY = "Display"
+    const val MAIN_TABS = "Bottom tabs"
 }
 
 /** A stable string of the Settings page's list builder, so the "Change Server" match is that page's. */

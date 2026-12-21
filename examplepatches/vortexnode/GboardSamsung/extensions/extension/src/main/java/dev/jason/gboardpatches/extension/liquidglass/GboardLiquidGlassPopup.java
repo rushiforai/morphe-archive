@@ -112,6 +112,9 @@ final class GboardLiquidGlassPopup {
         boolean dark = GboardLiquidGlassRuntime.isDarkTheme(c);
         float dp = c.getResources().getDisplayMetrics().density;
         boolean isPicker = v.getClass().getName().contains("Rectangular") || countVisibleTexts(v, 0) >= 2;
+        if (isPicker) {
+            GboardLiquidGlassGoo.releaseAllDown();
+        }
         int labelColor = dark ? Color.WHITE : 0xFF111827;
         state.labels.reconcile(v, labelColor, isPicker, !isHorizontalStrip);
 

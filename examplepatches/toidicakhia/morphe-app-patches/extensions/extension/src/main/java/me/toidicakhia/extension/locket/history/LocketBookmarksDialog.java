@@ -44,7 +44,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
@@ -55,7 +54,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -150,8 +148,8 @@ public final class LocketBookmarksDialog extends Dialog {
 
     private void buildUi(Activity activity) {
         FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setBackgroundColor(0x99000000);
         backdrop.setOnClickListener(v -> dismiss());
 
@@ -159,8 +157,8 @@ public final class LocketBookmarksDialog extends Dialog {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setClickable(true);
         sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM);
         sheetLp.topMargin = dp(d, 48);
         sheet.setLayoutParams(sheetLp);
         sheet.setPadding(0, dp(d, 10), 0, dp(d, 20));
@@ -182,11 +180,15 @@ public final class LocketBookmarksDialog extends Dialog {
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
         searchInput.setBackground(null);
-        searchInput.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        searchInput.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         searchInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void afterTextChanged(Editable s) {}
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 currentQuery = s != null ? s.toString().trim().toLowerCase(Locale.ROOT) : "";
@@ -199,8 +201,7 @@ public final class LocketBookmarksDialog extends Dialog {
         sheet.addView(searchWrap);
 
         ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         scroll.setVerticalScrollBarEnabled(false);
 
         LinearLayout content = new LinearLayout(activity);
@@ -258,22 +259,22 @@ public final class LocketBookmarksDialog extends Dialog {
         feedBg.setCornerRadius(dp(d, 16));
         feedBg.setStroke(dp(d, 1), 0x4DFFB800);
         viewInFeedBtn.setBackground(feedBg);
-        LinearLayout.LayoutParams feedLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams feedLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         feedLp.rightMargin = dp(d, 8);
         viewInFeedBtn.setLayoutParams(feedLp);
         viewInFeedBtn.setOnClickListener(v -> {
             Activity a = hostRef.get();
             if (!isAlive(a)) return;
-            LocketHistoryFilterDialog.setBookmarksFeedMode(a, true);
+            LocketHistoryFilterDialog.setBookmarksFeedMode(true);
             toast(a, "Bookmarks feed active");
             dismiss();
             notifyChanged();
         });
         header.addView(viewInFeedBtn);
 
-        header.addView(LocketBottomSheetChrome.buildCloseButton(
-                activity, d, COLOR_WHITE_88, COLOR_WHITE_08, "Close bookmarks", this::dismiss));
+        header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
+                "Close bookmarks", this::dismiss));
         return header;
     }
 
@@ -351,9 +352,10 @@ public final class LocketBookmarksDialog extends Dialog {
 
         if (filtered.isEmpty()) {
             TextView empty = new TextView(activity);
-            empty.setText(allEntries.isEmpty()
-                    ? "No bookmarked moments yet.\nTap the Bookmark ribbon in History to save moments here."
-                    : "No bookmarks match \"" + currentQuery + "\".");
+            empty.setText(
+                    allEntries.isEmpty()
+                            ? "No bookmarked moments yet.\nTap the Bookmark ribbon in History to save moments here."
+                            : "No bookmarks match \"" + currentQuery + "\".");
             empty.setTextColor(COLOR_WHITE_60);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             empty.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -379,8 +381,8 @@ public final class LocketBookmarksDialog extends Dialog {
             if (i > 0) {
                 View divider = new View(activity);
                 divider.setBackgroundColor(COLOR_WHITE_08);
-                LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1)));
+                LinearLayout.LayoutParams divLp =
+                        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1)));
                 divLp.leftMargin = dp(d, 82);
                 listCard.addView(divider, divLp);
             }
@@ -395,8 +397,8 @@ public final class LocketBookmarksDialog extends Dialog {
 
             View divider = new View(activity);
             divider.setBackgroundColor(COLOR_WHITE_08);
-            moreContainer.addView(divider, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+            moreContainer.addView(divider,
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
 
             TextView loadMoreBtn = new TextView(activity);
             loadMoreBtn.setText("Load more (" + remaining + " remaining)");
@@ -411,8 +413,10 @@ public final class LocketBookmarksDialog extends Dialog {
                     appendNextPage(a, gen);
                 }
             });
-            moreContainer.addView(loadMoreBtn, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            moreContainer.addView(
+                    loadMoreBtn,
+                    new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             loadMoreRow = moreContainer;
             listCard.addView(moreContainer);
@@ -440,8 +444,8 @@ public final class LocketBookmarksDialog extends Dialog {
 
         ImageView thumbIv = new ImageView(activity);
         thumbIv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumbIv.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        thumbIv.setLayoutParams(
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         thumbBox.addView(thumbIv);
 
         TextView ph = new TextView(activity);
@@ -488,9 +492,10 @@ public final class LocketBookmarksDialog extends Dialog {
 
         TextView dateTv = new TextView(activity);
         long tsMs = entry.dateSeconds > 0L ? entry.dateSeconds * 1000L : entry.bookmarkedAtMs;
-        dateTv.setText(tsMs > 0L
-                ? new SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.US).format(new Date(tsMs))
-                : "Saved moment");
+        dateTv.setText(
+                tsMs > 0L
+                        ? new SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.US).format(new Date(tsMs))
+                        : "Saved moment");
         dateTv.setTextColor(COLOR_WHITE_50);
         dateTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         dateTv.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -530,7 +535,12 @@ public final class LocketBookmarksDialog extends Dialog {
             notifyChanged();
         });
         activeDetailSheet = sheet;
-        sheet.show();
+        try {
+            sheet.show();
+        } catch (RuntimeException ignored) {
+            activeDetailSheet = null;
+            return;
+        }
         LocketUiKit.trackDialogForLifecycle(activity, sheet);
     }
 
@@ -553,8 +563,8 @@ public final class LocketBookmarksDialog extends Dialog {
             if (dismissed || gen != renderGeneration) {
                 return;
             }
-            File file = new File(path);
-            if (!file.isFile() || file.length() <= 0L) {
+            File file = LocketBookmarksStore.resolveLocalMediaFile(hostRef.get(), path);
+            if (file == null) {
                 return;
             }
             Bitmap bmp = decodeSampledBitmap(file, targetPx, targetPx);
@@ -562,6 +572,9 @@ public final class LocketBookmarksDialog extends Dialog {
                 mainHandler.post(() -> {
                     Activity a = hostRef.get();
                     if (dismissed || gen != renderGeneration || !isAlive(a)) {
+                        if (!bmp.isRecycled()) {
+                            bmp.recycle();
+                        }
                         return;
                     }
                     iv.setImageBitmap(bmp);
@@ -640,8 +653,8 @@ public final class LocketBookmarksDialog extends Dialog {
 
         private void buildDetailUi(Activity activity) {
             FrameLayout backdrop = new FrameLayout(activity);
-            backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            backdrop.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
             backdrop.setBackgroundColor(0x99000000);
             backdrop.setOnClickListener(v -> dismiss());
 
@@ -649,8 +662,8 @@ public final class LocketBookmarksDialog extends Dialog {
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setClickable(true);
             sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-            sheet.setLayoutParams(new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            sheet.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
             sheet.setPadding(0, dp(d, 10), 0, dp(d, 22));
             sheet.addView(LocketBottomSheetChrome.buildGrabber(activity, d, 0x4DFFFFFF));
 
@@ -663,21 +676,23 @@ public final class LocketBookmarksDialog extends Dialog {
                 preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 preview.setVisibility(View.GONE);
                 int h = dp(d, 220);
-                LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, h);
+                LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
                 pLp.bottomMargin = dp(d, 12);
                 preview.setLayoutParams(pLp);
                 body.addView(preview);
                 this.previewView = preview;
                 THUMB_EXECUTOR.execute(() -> {
                     if (detailDismissed) return;
-                    File f = new File(entry.localImagePath);
-                    if (!f.isFile() || f.length() <= 0L) return;
+                    File f = LocketBookmarksStore.resolveLocalMediaFile(hostRef.get(), entry.localImagePath);
+                    if (f == null) return;
                     Bitmap bmp = decodeSampledBitmap(f, dp(d, 320), h);
                     if (bmp != null) {
                         mainHandler.post(() -> {
                             Activity a = hostRef.get();
                             if (detailDismissed || !isAlive(a)) {
+                                if (!bmp.isRecycled()) {
+                                    bmp.recycle();
+                                }
                                 return;
                             }
                             preview.setImageBitmap(bmp);
@@ -706,13 +721,19 @@ public final class LocketBookmarksDialog extends Dialog {
             }
 
             LinearLayout actionsCard = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
-            LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams acLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             acLp.topMargin = dp(d, 10);
             actionsCard.setLayoutParams(acLp);
 
-            addActionRow(activity, actionsCard, "Save to Gallery",
-                    "Export to " + LocketBookmarksStore.BOOKMARKS_GALLERY_DIR, COLOR_GOLD, false, () -> {
+            addActionRow(
+                    activity,
+                    actionsCard,
+                    "Save to Gallery",
+                    "Export to " + LocketBookmarksStore.BOOKMARKS_GALLERY_DIR,
+                    COLOR_GOLD,
+                    false,
+                    () -> {
                         Activity a = hostRef.get();
                         if (!isAlive(a)) return;
                         LocketBookmarksStore.saveBookmarkToGallery(a, entry, (ok, msg) -> {
@@ -720,17 +741,29 @@ public final class LocketBookmarksDialog extends Dialog {
                             if (isAlive(cur)) toast(cur, msg);
                         });
                     });
-            addActionRow(activity, actionsCard, "Share",
-                    "Share cached media via Android Sharesheet", COLOR_WHITE, true, this::shareEntry);
-            addActionRow(activity, actionsCard, "Remove bookmark",
-                    "Delete from Bookmarks Vault & offline cache", COLOR_DANGER, true, () -> {
+            addActionRow(activity, actionsCard, "Share", "Share cached media via Android Sharesheet", COLOR_WHITE,
+                    true, this::shareEntry);
+            addActionRow(
+                    activity,
+                    actionsCard,
+                    "Remove bookmark",
+                    "Delete from Bookmarks Vault & offline cache",
+                    COLOR_DANGER,
+                    true,
+                    () -> {
                         Activity a = hostRef.get();
-                        if (isAlive(a)) {
-                            LocketBookmarksStore.removeBookmark(a, entry.canonicalUid);
-                            toast(a, "Removed bookmark");
-                        }
                         dismiss();
-                        if (onRemoved != null) {
+                        if (isAlive(a)) {
+                            LocketBookmarksStore.removeBookmarkAsync(a, entry.canonicalUid, () -> {
+                                Activity cur = hostRef.get();
+                                if (isAlive(cur)) {
+                                    toast(cur, "Removed bookmark");
+                                }
+                                if (onRemoved != null) {
+                                    onRemoved.run();
+                                }
+                            });
+                        } else if (onRemoved != null) {
                             onRemoved.run();
                         }
                     });
@@ -751,15 +784,13 @@ public final class LocketBookmarksDialog extends Dialog {
             });
         }
 
-        private void addActionRow(
-                Activity activity, LinearLayout parent, String titleText, String subText,
-                int titleColor, boolean withDivider, Runnable action
-        ) {
+        private void addActionRow(Activity activity, LinearLayout parent, String titleText, String subText,
+                int titleColor, boolean withDivider, Runnable action) {
             if (withDivider) {
                 View div = new View(activity);
                 div.setBackgroundColor(COLOR_WHITE_08);
-                parent.addView(div, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+                parent.addView(div,
+                        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
             }
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.VERTICAL);
@@ -786,9 +817,9 @@ public final class LocketBookmarksDialog extends Dialog {
             if (!isAlive(activity)) {
                 return;
             }
-            File target = entry.isVideo() && !entry.localVideoPath.isEmpty()
-                    ? new File(entry.localVideoPath)
-                    : (!entry.localImagePath.isEmpty() ? new File(entry.localImagePath) : null);
+            String rawTarget =
+                    entry.isVideo() && !entry.localVideoPath.isEmpty() ? entry.localVideoPath : entry.localImagePath;
+            File target = LocketBookmarksStore.resolveLocalMediaFile(activity, rawTarget);
             String mime = (entry.isVideo() && !entry.localVideoPath.isEmpty()) ? "video/mp4" : "image/jpeg";
             if (target != null && target.isFile()) {
                 Uri contentUri = resolveFileProviderUri(activity, target);
@@ -807,8 +838,8 @@ public final class LocketBookmarksDialog extends Dialog {
                     }
                 }
             }
-            String fallback = !entry.caption.isEmpty()
-                    ? entry.caption : (entry.isVideo() ? entry.videoUrl : entry.thumbnailUrl);
+            String fallback =
+                    !entry.caption.isEmpty() ? entry.caption : (entry.isVideo() ? entry.videoUrl : entry.thumbnailUrl);
             if (fallback != null && !fallback.isEmpty()) {
                 try {
                     Intent textShare = new Intent(Intent.ACTION_SEND);
@@ -827,11 +858,7 @@ public final class LocketBookmarksDialog extends Dialog {
                 Class<?> fpClass = Class.forName("androidx.core.content.FileProvider");
                 Method getUri = fpClass.getMethod("getUriForFile", Context.class, String.class, File.class);
                 String pkg = activity.getPackageName();
-                String[] authorities = {
-                        pkg + ".fileprovider",
-                        pkg + ".provider",
-                        pkg + ".FileProvider"
-                };
+                String[] authorities = {pkg + ".fileprovider", pkg + ".provider", pkg + ".FileProvider"};
                 for (String auth : authorities) {
                     try {
                         Object uri = getUri.invoke(null, activity, auth, file);

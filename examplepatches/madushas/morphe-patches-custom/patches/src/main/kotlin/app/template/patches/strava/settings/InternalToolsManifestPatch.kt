@@ -1,5 +1,7 @@
 package app.template.patches.strava.settings
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.strava.shared.COMPATIBILITY_STRAVA
 import org.w3c.dom.Element
@@ -36,7 +38,7 @@ internal val internalToolsManifestPatch = resourcePatch(
         val exported = document("AndroidManifest.xml").use { doc ->
             countExported(doc.getElementsByTagName("application").item(0) as Element, doc)
         }
-        println("Internal tools: exported $exported internal activities")
+        patchLog("Internal tools: exported $exported internal activities")
     }
 }
 
@@ -111,7 +113,7 @@ private fun countExported(application: Element, doc: org.w3c.dom.Document): Int 
 
     val missing = wanted.size - exported
     if (missing != 0) {
-        println(
+        patchLog(
             "Internal tools: WARNING $missing of ${wanted.size} internal activities " +
                 "were not found in this manifest",
         )

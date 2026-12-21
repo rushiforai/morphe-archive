@@ -300,7 +300,7 @@ private fun Method.findFreeRegisters(
     numberOfFreeRegistersNeeded: Int,
     registersToExclude: List<Int>
 ): List<Int> {
-    if (logFreeRegisterSearch) println(" Searching startIndex: $startIndex method: $this")
+    if (logFreeRegisterSearch) patchLog(" Searching startIndex: $startIndex method: $this")
 
     val freeRegisters = findFreeRegistersInternal(
         startIndex = startIndex,
@@ -317,7 +317,7 @@ private fun Method.findFreeRegisters(
                 "$startIndex excluding: $registersToExclude")
     }
 
-    if (logFreeRegisterSearch) println(" final free registers found: $freeRegisters")
+    if (logFreeRegisterSearch) patchLog(" final free registers found: $freeRegisters")
 
     // Use 4-bit registers first, but keep sorting stable among 4-bit vs not 4-bit.
     return freeRegisters.sortedWith { first, second ->
@@ -384,7 +384,7 @@ private fun Method.findFreeRegistersInternal(
             // If it appears only once, it's write-only (to write).
             // If it appears more than once, it's also read.
             if (occurrences <= 1) {
-                if (logFreeRegisterSearch) println(" found free register at $i: $writeRegister " +
+                if (logFreeRegisterSearch) patchLog(" found free register at $i: $writeRegister " +
                         "opcode: " + instruction.opcode + " reference: " + (instruction.getReference()))
                 freeRegisters.add(writeRegister)
                 // If the requested number of free registers is found and this is not a branch,
@@ -406,18 +406,18 @@ private fun Method.findFreeRegistersInternal(
             val allRegisters = (0 until implementation!!.registerCount).toList()
             val unusedRegisters = allRegisters - usedRegisters
             freeRegisters.addAll(unusedRegisters)
-            if (logFreeRegisterSearch) println(" encountered return index: $i and found: $freeRegisters")
+            if (logFreeRegisterSearch) patchLog(" encountered return index: $i and found: $freeRegisters")
             return freeRegisters.toList()
         }
 
         if (instruction.isSwitchInstruction) {
             // For now, do not handle the complexity of a switch statement and handle as a leaf node.
-            if (logFreeRegisterSearch) println(" encountered switch index: $i opcode: " + instruction.opcode)
+            if (logFreeRegisterSearch) patchLog(" encountered switch index: $i opcode: " + instruction.opcode)
             return freeRegisters.toList()
         }
 
         if (instruction.isUnconditionalBranchInstruction) {
-            if (logFreeRegisterSearch) println(" encountered unconditional branch index: $i opcode: " + instruction.opcode)
+            if (logFreeRegisterSearch) patchLog(" encountered unconditional branch index: $i opcode: " + instruction.opcode)
 
             // Continue searching from the go-to index.
             return (freeRegisters + findFreeRegistersInternal(
@@ -431,7 +431,7 @@ private fun Method.findFreeRegistersInternal(
         }
 
         if (instruction.isConditionalBranchInstruction) {
-            if (logFreeRegisterSearch) println(" encountered conditional branch index: $i opcode: " + instruction.opcode)
+            if (logFreeRegisterSearch) patchLog(" encountered conditional branch index: $i opcode: " + instruction.opcode)
             val usedRegistersList = usedRegisters.toList()
 
             val branchFreeRegisters = findFreeRegistersInternal(
@@ -442,7 +442,7 @@ private fun Method.findFreeRegistersInternal(
                 registersToExclude = usedRegistersList,
                 offsetArray = offsetArray
             )
-            if (logFreeRegisterSearch) println(" branch registers: $branchFreeRegisters")
+            if (logFreeRegisterSearch) patchLog(" branch registers: $branchFreeRegisters")
 
             val fallThruFreeRegisters = findFreeRegistersInternal(
                 startIndex = i + 1,
@@ -452,7 +452,7 @@ private fun Method.findFreeRegistersInternal(
                 registersToExclude = usedRegistersList,
                 offsetArray = offsetArray
             )
-            if (logFreeRegisterSearch) println(" fall thru registers: $fallThruFreeRegisters")
+            if (logFreeRegisterSearch) patchLog(" fall thru registers: $fallThruFreeRegisters")
 
             return (freeRegisters + branchFreeRegisters.intersect(fallThruFreeRegisters.toSet())).toList()
         }

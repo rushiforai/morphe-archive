@@ -194,6 +194,12 @@ object Registry {
         // Twitch keeps its theatre choice for the session (on a phone, 2026-11-25).
         restart = Restart.APP,
         onMismatch = Mismatch.SKIP,
+        parts = listOf(
+            Part(
+                "stream_preload",
+                Text("Clearing stuck stream preloads in the Android player", "Android 版のプレイヤーで止まった先読みの解除"),
+            ),
+        ),
     )
 
     val startScreen = Feature(
@@ -444,6 +450,12 @@ object Registry {
         defaultOn = true,
         restart = Restart.NONE,
         onMismatch = Mismatch.SKIP,
+        parts = listOf(
+            Part(
+                "warm_preload",
+                Text("Covering ads that start during stream preload", "配信の先読み中に始まる広告の消音と非表示"),
+            ),
+        ),
     )
 
     val usageReports = Feature(
@@ -2159,18 +2171,18 @@ object Registry {
                 "「広告の間だけ」（Android 版のプレイヤーでの既定）では普段は Twitch に直接つなぎ、「配信を開くたび毎回」では最初からプロキシを通します。",
         ),
         doesNot = Text(
-            "Videos and clips don't use it, and an unreachable or failing proxy is skipped for 5 minutes (falling back to another healthy preset, or to the next custom URL and then Twitch). " +
+            "Videos and clips don't use it, and a repeatedly unreachable or failing proxy is skipped for 5 minutes (a single hiccup retries after 15 seconds, failing over to another healthy preset or the next custom URL and then Twitch). " +
                 "Custom URLs (one per line) take {channel} or \$channel for the channel name, or {url} for Twitch's full URL; when used, the proxy sees the channel and your IP address (and with {url}, your playback token).",
-            "動画とクリップには使わず、つながらないプロキシは 5 分間飛ばして別のプリセット（カスタム URL では次の行、なければ Twitch）へ切り替えます。" +
+            "動画とクリップには使わず、続けてつながらないプロキシは 5 分間飛ばします（1 回だけの失敗は 15 秒後に再試行し、その間は別のプリセットや次のカスタム URL、なければ Twitch へ切り替えます）。" +
                 "カスタム URL（1 行に 1 つ）は {channel}・\$channel でチャンネル名、{url} でアドレス全体を渡します。通信したプロキシには見ているチャンネルと IP アドレス（{url} では再生トークンも）が伝わります。",
         ),
         searchTerms = Text("playlist, Fetch playlists through a proxy", "プレイリスト、プロキシ経由"),
         destinations = listOf(
-            Destination("as.luminous.dev", Text("Luminous Asia, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：Luminous（アジア）のライブのプレイリスト")),
-            Destination("eu.luminous.dev", Text("Luminous Europe, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：Luminous（ヨーロッパ）のライブのプレイリスト")),
-            Destination("lb-as.cdn-perfprod.com", Text("PerfProd Asia, when picked or tried as a preset fallback: live playlists", "選んだとき（またはプリセットの予備）：PerfProd（アジア）のライブのプレイリスト")),
-            Destination("lb-eu.cdn-perfprod.com", Text("PerfProd Europe, when picked: live playlists", "選んだときの PerfProd（ヨーロッパ）：ライブのプレイリスト")),
-            Destination("lb-na.cdn-perfprod.com", Text("PerfProd North America, when picked: live playlists", "選んだときの PerfProd（北米）：ライブのプレイリスト")),
+            Destination("as.luminous.dev", Text("Luminous Asia, when picked, checked, or tried as a preset fallback: live playlists", "選んだとき（または稼働確認・プリセットの予備）：Luminous（アジア）のライブのプレイリスト")),
+            Destination("eu.luminous.dev", Text("Luminous Europe, when picked, checked, or tried as a preset fallback: live playlists", "選んだとき（または稼働確認・プリセットの予備）：Luminous（ヨーロッパ）のライブのプレイリスト")),
+            Destination("lb-as.cdn-perfprod.com", Text("PerfProd Asia, when picked, checked, or tried as a preset fallback: live playlists", "選んだとき（または稼働確認・プリセットの予備）：PerfProd（アジア）のライブのプレイリスト")),
+            Destination("lb-eu.cdn-perfprod.com", Text("PerfProd Europe, when picked or checked: live playlists", "選んだとき（または稼働確認）：PerfProd（ヨーロッパ）のライブのプレイリスト")),
+            Destination("lb-na.cdn-perfprod.com", Text("PerfProd North America, when picked or checked: live playlists", "選んだとき（または稼働確認）：PerfProd（北米）のライブのプレイリスト")),
         ),
         control = Control.SWITCH,
         defaultOn = false,
@@ -2192,8 +2204,8 @@ object Registry {
                     Option("luminous_europe", Text("Luminous Europe", "Luminous（ヨーロッパ）")),
                     Option("perfprod_asia", Text("PerfProd Asia", "PerfProd（アジア）")),
                     Option("perfprod_europe", Text("PerfProd Europe", "PerfProd（ヨーロッパ）")),
-                    Option("perfprod_north_america", Text("PerfProd North America", "PerfProd（北米）")),
                     Option("custom", Text("Custom URL…", "カスタム URL…")),
+                    Option("perfprod_north_america", Text("PerfProd North America (not recommended)", "PerfProd（北米・非推奨）")),
                 ),
                 "luminous_asia",
             ),
@@ -2783,8 +2795,8 @@ object Registry {
         group = Group.CORE,
         title = Text("Open links properly during picture in picture", "ピクチャーインピクチャー中のリンクを正しく開く"),
         does = Text(
-            "Fixes links opened while a video plays in picture in picture: the channel opens and the video goes to the mini player, instead of the old video coming back full screen.",
-            "動画をピクチャーインピクチャーで再生中に開いたリンクを直します。前の動画が全画面に戻ってしまわず、ミニプレイヤーになってリンク先のチャンネルが開きます。",
+            "Fixes links opened while a video plays in picture in picture: the channel opens and the video goes to the mini player, instead of the old video coming back full screen. Also hides watch streak pop-ups while the video is in picture in picture.",
+            "動画をピクチャーインピクチャーで再生中に開いたリンクを直します。前の動画が全画面に戻ってしまわず、ミニプレイヤーになってリンク先のチャンネルが開きます。ピクチャーインピクチャーの間は連続視聴記録のポップアップも隠します。",
         ),
         doesNot = Text(
             "Only Twitch's Android player; the newer player Twitch moves some accounts to has its own picture in picture.",

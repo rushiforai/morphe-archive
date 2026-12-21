@@ -118,7 +118,7 @@ test('missing API key fails before a paid request and never logs the saved key',
   const h=host({api_key:''});assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
   for(const status of [400,401,402,403,429,500]) {
     const a=host();a.status=status;const result=a.run('translate.js','Nội dung.','vi','qaa','chapterContent');
-    assert.equal(result.code,1);assert.equal(a.calls.length,1);assert.ok(![...a.rows.keys()].some(k=>k.includes('|edited_chapters|')));
+    assert.equal(result.code,1);assert.equal(a.calls.length,status===500?2:1,String(status));assert.ok(![...a.rows.keys()].some(k=>k.includes('|edited_chapters|')));
     assert.ok(!result.data.includes('test-key'));assert.ok(!a.logs.join('').includes('test-key'));
   }
 });
@@ -217,117 +217,20 @@ test('Vietnamese editing target still passes the native base-language gate',()=>
 });
 
 
-test('model picker exposes DeepSeek plus the free providers',()=>{
-  const ids=host().run('model.js').data.map(m=>m.id);
-  for(const id of ['deepseek-flash','deepseek-v4-pro','gemini-flash-lite','openrouter-free','groq-free','custom'])
-    assert.ok(ids.includes(id),id);
-});
-
-test('a free provider routes to its own endpoint without DeepSeek-only fields',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,1);assert.match(h.calls[0].url,/generativelanguage\.googleapis\.com/);
-  assert.equal(h.calls[0].options.headers.Authorization,'Bearer g-key');
-  assert.equal(h.calls[0].body.model,'gemini-flash-lite-latest');assert.equal(h.calls[0].body.thinking,undefined);
-});
-
-test('a free provider over quota falls back once to paid DeepSeek Flash',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,2);assert.match(h.calls[0].url,/googleapis/);assert.match(h.calls[1].url,/api\.deepseek\.com/);
-  assert.equal(h.calls[1].body.model,'deepseek-flash');assert.equal(h.calls[1].body.thinking.type,'disabled');
-  assert.ok([...h.rows.keys()].some(k=>k.includes('|edited_chapters|')));
-});
-
-test('fallback is skipped when turned off or when no DeepSeek key is set',()=>{
-  const off=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key',fallback_deepseek:'false'});off.status=429;
-  assert.equal(off.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(off.calls.length,1);
-  const noKey=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key',api_key:''});noKey.status=429;
-  assert.equal(noKey.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(noKey.calls.length,1);
-});
-
-test('a wrong/missing free-provider key (401/403) surfaces instead of silently billing DeepSeek',()=>{
-  for(const status of [401,403]) {
-    const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'bad-key'});
-    h.statusFor=url=>url.includes('deepseek')?200:status;
-    const result=h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent');
-    assert.equal(result.code,1,status);              // surfaced as an error
-    assert.equal(h.calls.length,1,status);           // only the free provider, no DeepSeek call
-    assert.match(h.calls[0].url,/googleapis/);
-    assert.ok(h.calls.every(c=>!/api\.deepseek\.com/.test(c.url)),status);
-    assert.ok(![...h.rows.keys()].some(k=>k.includes('|edited_chapters|')),status);
-  }
-});
 
 
-test('with no model set, the reader uses the configured default instead of hardcoded DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.run('translate.js','Nội dung.','vi','qaa','chapterContent');  // vBook passes no model arg
-  assert.match(h.calls[0].url,/generativelanguage\.googleapis\.com/);
-});
 
-test('custom provider normalizes the base URL and requires an explicit model id',()=>{
-  const h=host({translate_model:'custom',custom_api_key:'c-key',custom_base_url:'https://host/v1',custom_model:'glm-4.6-flash',api_key:''});
-  h.respond=input=>input;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls[0].url,'https://host/v1/chat/completions');assert.equal(h.calls[0].body.model,'glm-4.6-flash');
-  const noModel=host({translate_model:'custom',custom_api_key:'c-key',custom_base_url:'https://host/v1',api_key:''});
-  assert.equal(noModel.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(noModel.calls.length,0);
-});
 
-test('free and DeepSeek results cache separately so switching provider does not reuse the other',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.run('translate.js','Cùng một chương.','vi','qaa','chapterContent');assert.equal(h.calls.length,1);
-  h.settings.translate_model='deepseek-flash';h.run('translate.js','Cùng một chương.','vi','qaa','chapterContent');
-  assert.equal(h.calls.length,2);assert.match(h.calls[1].url,/api\.deepseek\.com/);
-});
 
-test('a transient 503 retries the SAME free provider before touching DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.statusFor=(url,n)=>n===1?503:200;   // busy once, then OK
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,2);assert.ok(h.calls.every(c=>/googleapis/.test(c.url)));
-});
 
-test('a persistent 503 falls back to DeepSeek only after retrying the free provider',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.statusFor=url=>url.includes('deepseek')?200:503;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,4);   // 3 Gemini attempts + 1 DeepSeek
-  assert.ok(h.calls.slice(0,3).every(c=>/googleapis/.test(c.url)));assert.match(h.calls[3].url,/api\.deepseek\.com/);
-});
 
-test('a quota 429 does not waste free-provider retries, falls straight to DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,2);assert.match(h.calls[0].url,/googleapis/);assert.match(h.calls[1].url,/api\.deepseek\.com/);
-});
 
-test('Cloudflare Workers AI builds a per-account endpoint and uses its default model',()=>{
-  const h=host({translate_model:'cloudflare-free',cloudflare_api_key:'cf-key',cloudflare_account_id:'acc123'});h.respond=input=>input;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls[0].url,'https://api.cloudflare.com/client/v4/accounts/acc123/ai/v1/chat/completions');
-  assert.equal(h.calls[0].options.headers.Authorization,'Bearer cf-key');
-  assert.equal(h.calls[0].body.model,'@cf/meta/llama-3.3-70b-instruct-fp8-fast');
-  const noAcc=host({translate_model:'cloudflare-free',cloudflare_api_key:'cf-key',api_key:''});
-  assert.equal(noAcc.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(noAcc.calls.length,0);
-});
 
-test('custom JSON mode off omits response_format and accepts a plain-text reply',()=>{
-  const h=host({translate_model:'custom',custom_api_key:'c',custom_base_url:'http://127.0.0.1:8080',custom_model:'local',custom_json_mode:'false',api_key:''});
-  h.rawContent='Đoạn văn đã biên tập.';   // raw text, not a JSON envelope
-  assert.equal(h.run('translate.js','Nội dung gốc.','vi','qaa','chapterContent').data,'Đoạn văn đã biên tập.');
-  assert.equal(h.calls[0].body.response_format,undefined);assert.equal(h.calls[0].url,'http://127.0.0.1:8080/chat/completions');
-});
 
-test('custom JSON mode on still requires a valid JSON envelope',()=>{
-  const h=host({translate_model:'custom',custom_api_key:'c',custom_base_url:'http://127.0.0.1:8080',custom_model:'local',api_key:'',plain_output:'false'});
-  h.rawContent='văn bản thuần, không JSON';
-  assert.equal(h.run('translate.js','Nội dung gốc.','vi','qaa','chapterContent').code,1);
-  assert.deepEqual(h.calls[0].body.response_format,{type:'json_object'});
-});
+
+
+
+
 
 test('genre style presets are offered in the style picker',()=>{
   const ids=host().run('style.js').data.map(s=>s.id);
@@ -346,32 +249,8 @@ test('shared glossary applies to every book while per-book glossary stays story-
   assert.match(prompt2,/Giữ ta\/ngươi/);assert.ok(!prompt2.includes('Giữ Trúc Cơ'));
 });
 
-test('a chapter that overruns the output budget is split in half on the same source, not sent to DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});
-  const text='Đoạn một dài hơn.\n\nĐoạn hai dài hơn.';
-  h.finishFor=input=>input.length>text.length*0.7?'length':'stop';  // full chapter truncates; a half completes
-  h.respond=input=>input;
-  const result=h.run('translate.js',text,'vi','qaa','chapterContent');
-  assert.equal(result.code,0);assert.equal(result.data,text);
-  assert.equal(h.calls.length,3);   // 1 full (cut off) + 2 halves
-  assert.ok(h.calls.every(c=>/googleapis/.test(c.url)));
-});
 
-test('auto-split off lets a truncated chapter fall back to DeepSeek instead of splitting',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key',auto_split:'false'});h.respond=input=>input;
-  h.finishFor=(input,n)=>n===1?'length':'stop';
-  const result=h.run('translate.js','Đoạn một.\n\nĐoạn hai.','vi','qaa','chapterContent');
-  assert.equal(result.code,0);assert.equal(h.calls.length,2);
-  assert.match(h.calls[0].url,/googleapis/);assert.match(h.calls[1].url,/api\.deepseek\.com/);
-});
 
-test('a truncated chapter with no interior break cannot be split and falls back',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.finishFor=(input,n)=>n===1?'length':'stop';
-  const result=h.run('translate.js','Một dòng không thể chia.','vi','qaa','chapterContent');
-  assert.equal(result.code,0);assert.equal(h.calls.length,2);
-  assert.match(h.calls[1].url,/api\.deepseek\.com/);
-});
 
 test('memory export shares learned names and import adds them to another story without overwriting',()=>{
   const h=host();
@@ -406,24 +285,7 @@ test('action offers memory export/import without spending API calls',()=>{
   assert.equal(h.calls.length,0);
 });
 
-test('PC local (LAN) routes to the LAN endpoint, needs no key, defaults JSON mode off with a longer timeout',()=>{
-  const h=host({translate_model:'lan-local',lan_base_url:'http://192.168.1.10:8080',lan_model:'qwen',api_key:''});
-  h.rawContent='Đoạn đã biên tập.';   // plain text, no JSON envelope
-  const result=h.run('translate.js','Nội dung gốc.','vi','qaa','chapterContent');
-  assert.equal(result.data,'Đoạn đã biên tập.');
-  assert.equal(h.calls[0].url,'http://192.168.1.10:8080/chat/completions');
-  assert.equal(h.calls[0].body.response_format,undefined);
-  assert.equal(h.calls[0].options.headers.Authorization,'Bearer local');   // placeholder key, none entered
-  assert.equal(h.calls[0].options.timeout,600000);
-});
 
-test('request_timeout overrides the per-request timeout and LAN JSON mode can be turned on',()=>{
-  const h=host({translate_model:'lan-local',lan_base_url:'http://127.0.0.1:8080',lan_model:'q',lan_json_mode:'true',request_timeout:'900',api_key:'',plain_output:'false'});
-  h.respond=input=>input;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);
-  assert.deepEqual(h.calls[0].body.response_format,{type:'json_object'});
-  assert.equal(h.calls[0].options.timeout,900000);
-});
 
 test('PC local (LAN) without an endpoint fails before any call and does not fall back without a DeepSeek key',()=>{
   const h=host({translate_model:'lan-local',lan_model:'q',api_key:''});
@@ -431,34 +293,11 @@ test('PC local (LAN) without an endpoint fails before any call and does not fall
   assert.equal(h.calls.length,0);
 });
 
-test('LAN preset, timeout field appear in config and the model picker',()=>{
-  const cfg=host({__native_translate_model:'lan-local',ce_advanced:'true'}).run('config.js');
-  assert.equal(cfg.data.lan_base_url.mode,'input');
-  assert.equal(cfg.data.lan_json_mode.mode,'toggle');
-  assert.equal(cfg.data.request_timeout.format,'number');
-  assert.ok(host().run('model.js').data.map(m=>m.id).includes('lan-local'));
-});
 
 
 
 
 
-test('new defaults choose free provider and lock paid generation but allow existing cache',()=>{
- const h=host({translate_model:'',allow_paid:'false',fallback_deepseek:'',gemini_api_key:'g'});h.respond=x=>x;
- assert.equal(h.run('translate.js','Free.','vi','qaa','chapterContent').code,0);assert.match(h.calls[0].url,/googleapis/);
- const paid=host();paid.run('translate.js','Cached.','vi','qaa','chapterContent');paid.settings.allow_paid='false';paid.settings.daily_request_limit='1';
- assert.equal(paid.run('translate.js','Cached.','vi','qaa','chapterContent').code,0);assert.equal(paid.calls.length,1);
- assert.equal(paid.run('translate.js','New.','vi','qaa','chapterContent').code,1);assert.equal(paid.calls.length,1);
- const quota=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',allow_paid:'false',fallback_deepseek:''});quota.status=429;
- assert.equal(quota.run('translate.js','Quota.','vi','qaa','chapterContent').code,1);assert.equal(quota.calls.length,1);
-});
-test('usage records returned tokens/cost on failed and successful attempts without content or keys',()=>{
- const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'secret'});h.usage={prompt_tokens:11,completion_tokens:4,total_tokens:15,cost:0.001};h.statusFor=(url,n)=>n===1?503:200;
- assert.equal(h.run('translate.js','PRIVATE CHAPTER','vi','qaa','chapterContent').code,0);
- const rows=[...h.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v));assert.equal(rows.length,2);assert.ok(rows.every(r=>r.tokens===15 && r.cost===0.001));
- assert.ok(rows.every(r=>!JSON.stringify(r).includes('PRIVATE') && !JSON.stringify(r).includes('secret')));
- const stats=h.run('usage.js');assert.match(stats.data,/30 token/);assert.match(stats.data,/Truyện này/);
-});
 test('request limits count retries; token limits stop on missing usage and after observed total',()=>{
  const h=host({daily_request_limit:'1'});h.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(h.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,1);
  const missing=host({daily_token_limit:'100'});missing.run('translate.js','One.','vi','qaa','chapterContent');assert.equal(missing.run('translate.js','Two.','vi','qaa','chapterContent').code,1);assert.equal(missing.calls.length,1);assert.match(missing.run('usage.js').data,/1 thiếu usage/);
@@ -479,9 +318,6 @@ test('re-edit current chapter maps native position, never filtered TOC array ind
  const normal=host();assert.match(normal.run('action.js').data.reedit.description,/Mục 1/);
  assert.equal(normal.run('reedit.js').code,0);assert.equal(normal.calls[0].body.messages[1].content,normal.chapters[0]);
 });
-test('new configuration defaults never authorize paid fallback',()=>{
- const cfg=host().run('config.js').data;assert.equal(cfg.allow_paid.default,'false');assert.equal(cfg.fallback_deepseek.default,'false');
-});
 
 const token='12345678-1234-1234-1234-123456789abc';
 test('lock rechecks cache populated by another runtime before acquisition',()=>{
@@ -492,8 +328,8 @@ test('lock rechecks cache populated by another runtime before acquisition',()=>{
  h.bridge=([cmd,b,key])=>{if(cmd==='HaoDH_AI_capabilities')return true;if(cmd==='HaoDH_AI_lock'){h.rows.set(entry[0],entry[1]);return token;}unlocks++;return true;};
  assert.equal(h.run('translate.js','Hello.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,0);assert.equal(unlocks,2);
 });
-test('supported lock failures fail closed and provider failures release lease',()=>{
- const h=host();h.bridge=([cmd])=>{if(cmd==='HaoDH_AI_capabilities')return true;throw Error('lock failed');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(h.calls.length,0);
+test('a failing lock bridge falls back to editing without the lock, and provider failures release the lease',()=>{
+ const h=host();h.bridge=([cmd])=>{if(cmd==='HaoDH_AI_capabilities')return true;throw Error('lock failed');};assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);
  const p=host({fallback_deepseek:'false'});let released=0;p.status=400;p.bridge=([cmd])=>cmd==='HaoDH_AI_capabilities'?true:cmd==='HaoDH_AI_lock'?token:(released++,true);assert.equal(p.run('translate.js','Test.','vi','qaa','chapterContent').code,1);assert.equal(released,1);
 });
 
@@ -508,23 +344,6 @@ test('old native capability null and unknown command preserve compatibility',()=
  for(const bridge of [()=>null,()=>{throw Error('Unknown function');}]){const h=host();h.bridge=bridge;assert.equal(h.run('translate.js','Test.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);}
 });
 
-test('native model governs provider settings and preparation despite legacy overrides',()=>{
- const h=host({__native_translate_model:'gemini-flash-lite',translate_model:'deepseek-flash',batch_model:'lan-local',gemini_api_key:'dummy',fallback_deepseek:'false'});h.respond=x=>x;
- const before={...h.settings};const cfg=h.run('config.js').data;
- assert.ok(cfg.gemini_api_key);assert.equal(cfg.api_key,undefined);assert.equal(cfg.lan_base_url,undefined);
- for(const key of ['translate_model','batch_model','chapter_from','chapter_to'])assert.equal(cfg[key],undefined);
- assert.equal(cfg.system_prompt,undefined);assert.ok(cfg.ce_advanced);assert.equal(h.run('action.js').data.edit_range,undefined);
- assert.equal(h.run('prepare-next.js').code,0);assert.ok(h.calls.every(c=>/googleapis/.test(c.url)));
- assert.deepEqual(h.settings,before);
- h.settings.ce_advanced='true';assert.ok(h.run('config.js').data.system_prompt);
-});
-test('provider schema switching preserves credentials and chapter cache',()=>{
- const h=host({__native_translate_model:'gemini-flash-lite',gemini_api_key:'dummy',fallback_deepseek:'false'});h.respond=x=>x;
- assert.equal(h.run('translate.js','Chương thử.','vi','qaa','chapterContent').code,0);
- h.settings.__native_translate_model='lan-local';assert.ok(h.run('config.js').data.lan_base_url);
- h.settings.__native_translate_model='gemini-flash-lite';assert.ok(h.run('config.js').data.gemini_api_key);
- assert.equal(h.run('translate.js','Chương thử.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,1);assert.equal(h.settings.gemini_api_key,'dummy');
-});
 
 test('native queue capability hides duplicated prepare UI only on validated hosts',()=>{
  for(const cap of ['3','6','10']) {
@@ -537,14 +356,6 @@ test('native queue capability hides duplicated prepare UI only on validated host
  }
 });
 
-test('settings identify the selected native model without exposing credentials or A–B controls',()=>{
- const h=host({__native_translate_model:'lan-local',lan_api_key:'dummy-secret',__native_ai_controls_version:'6'});
- const cfg=h.run('config.js').data;
- assert.match(cfg.ce_advanced.subtitle,/PC local/);
- assert.ok(!JSON.stringify(cfg).includes('dummy-secret'));
- assert.ok(!JSON.stringify(cfg).includes('A–B'));
- assert.equal(cfg.prepare_count,undefined);
-});
 
 test('AI7 menu handshake and usage do not spend API; re-edit bypasses only matching chapter cache',()=>{
  const h=host({__native_ai_controls_version:'7'});h.respond=x=>x;
@@ -579,83 +390,13 @@ test('AI7 hides only the redundant re-edit action and older hosts reject native 
 
 test('target picker offers one Vietnamese editing choice; legacy vi still executes',()=>{const h=host();const targets=h.run('language.js').data.filter(x=>x.type==='to');assert.equal(targets.length,1);assert.equal(targets[0].id,'qaa');assert.equal(h.run('translate.js','Một chương.','vi','vi','chapterContent').code,0);});
 
-test('missing free-provider key, endpoint or model never falls back to paid DeepSeek',()=>{
-  for(const settings of [{translate_model:'gemini-flash-lite',gemini_api_key:''},{translate_model:'custom',custom_api_key:'c',custom_model:'m'},{translate_model:'openrouter-free',openrouter_api_key:'o'}]) {
-    const h=host(settings);h.respond=input=>input;
-    const result=h.run('translate.js','Nội dung.','vi','qaa','chapterContent');
-    assert.equal(result.code,1,JSON.stringify(settings));assert.equal(h.calls.length,0,JSON.stringify(settings));
-  }
-});
 
-test('a per-minute 429 waits the API-given delay and retries the same free source, not DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;h.sleeps=[];
-  h.errorBody=JSON.stringify({error:{code:429,details:[{violations:[{quotaId:'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'}]},{'@type':'type.googleapis.com/google.rpc.RetryInfo',retryDelay:'17s'}]}});
-  h.statusFor=(url,n)=>n===1?429:200;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,2);assert.ok(h.calls.every(c=>/googleapis/.test(c.url)));assert.deepEqual(h.sleeps,[17000]);
-});
 
-test('a daily-quota 429 skips waiting and falls back to DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;h.sleeps=[];
-  h.errorBody=JSON.stringify({error:{code:429,details:[{violations:[{quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier'}]}]}});
-  h.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(h.run('translate.js','Nội dung chương.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,2);assert.match(h.calls[1].url,/api\.deepseek\.com/);assert.deepEqual(h.sleeps,[]);
-});
 
-test('per-minute 429 waits at most twice, then falls back; long or Retry-After delays are honoured',()=>{
-  const h=host({translate_model:'groq-free',groq_api_key:'g'});h.respond=input=>input;h.sleeps=[];
-  h.errorBody='{"error":{"message":"Rate limit reached for model on tokens per minute (TPM). Please try again in 7.5s."}}';
-  h.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);
-  assert.deepEqual(h.sleeps,[8000,8000]);assert.equal(h.calls.length,4);assert.match(h.calls[3].url,/api\.deepseek\.com/);
-  const far=host({translate_model:'groq-free',groq_api_key:'g'});far.respond=input=>input;far.sleeps=[];
-  far.errorBody='{"error":{"message":"Rate limit reached on requests per minute. Please try again in 5m10s."}}';far.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(far.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);assert.deepEqual(far.sleeps,[]);assert.equal(far.calls.length,2);
-  const header=host({translate_model:'openrouter-free',openrouter_model:'x:free',openrouter_api_key:'o'});header.respond=input=>input;header.sleeps=[];
-  header.errorBody='{}';header.headers={'retry-after':'3'};header.statusFor=(url,n)=>n===1?429:200;
-  assert.equal(header.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);assert.deepEqual(header.sleeps,[3000]);
-});
 
-test('without a host timer a 429 keeps the old immediate fallback and 503 retries still happen',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;
-  h.errorBody='{"error":{"message":"per minute"}}';h.statusFor=url=>url.includes('deepseek')?200:429;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);assert.equal(h.calls.length,2);
-});
 
-test('a transient 503 backs off before retrying when the host has a timer',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key'});h.respond=input=>input;h.sleeps=[];
-  h.statusFor=url=>url.includes('deepseek')?200:503;
-  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);assert.deepEqual(h.sleeps,[2000,5000]);
-});
 
-test('network failures and HTTP errors without usage do not block the day under a token limit',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g-key',daily_token_limit:'1000',fallback_deepseek:'false'});h.respond=input=>input;h.usage={total_tokens:10};
-  h.netError=(url,n)=>n<=3;   // three attempts all drop
-  assert.equal(h.run('translate.js','Một.','vi','qaa','chapterContent').code,1);
-  h.status=500;h.netError=null;h.usage=undefined;
-  assert.equal(h.run('translate.js','Hai.','vi','qaa','chapterContent').code,1);
-  h.status=200;h.usage={total_tokens:10};
-  assert.equal(h.run('translate.js','Ba.','vi','qaa','chapterContent').code,0);
-  assert.equal(h.calls.length,7);
-  const stats=h.run('usage.js').data;assert.match(stats,/Tổng: \d+ lượt, \d+ xong, 6 lỗi, \d+ token/);
-  const ok=host({daily_token_limit:'100'});ok.run('translate.js','One.','vi','qaa','chapterContent');   // success without usage still blocks
-  assert.equal(ok.run('translate.js','Two.','vi','qaa','chapterContent').code,1);
-});
 
-test('a chapter clearly over the output budget is split before sending and the second half gets read-only context',()=>{
-  const h=host({translate_model:'cloudflare-free',cloudflare_account_id:'acc',cloudflare_api_key:'cf'});h.respond=input=>input;
-  const para='Câu chuyện tiếp diễn với nhiều chi tiết. '.repeat(120);
-  const text=[para+'A',para+'B',para+'C',para+'D'].join('\n\n');
-  assert.ok(text.length/2.5>8192*0.8);
-  const result=h.run('translate.js',text,'vi','qaa','chapterContent');
-  assert.equal(result.code,0);assert.equal(result.data,text);
-  assert.ok(h.calls.length>=2 && h.calls.every(c=>(c.body.messages[1].content.length/2.5+200)<=8192*0.8));
-  assert.ok(!h.calls[0].body.messages[0].content.includes('NGỮ CẢNH NGAY TRƯỚC'));
-  assert.ok(h.calls.slice(1).every(c=>c.body.messages[0].content.includes('NGỮ CẢNH NGAY TRƯỚC')));
-  const small=host({translate_model:'cloudflare-free',cloudflare_account_id:'acc',cloudflare_api_key:'cf'});small.respond=input=>input;
-  small.run('translate.js','Ngắn.','vi','qaa','chapterContent');assert.equal(small.calls.length,1);
-});
 
 test('memory learns how a convert name was rendered and still accepts old two-item replies',()=>{
   const h=host();h.terms=[['character','Lâm động','Lâm Động'],['place','Thanh Vân Sơn']];h.respond=()=>'Lâm Động lên Thanh Vân Sơn.';
@@ -698,14 +439,6 @@ test('chapter titles in Hán Việt, number words and Chinese stay out of the AI
   }
 });
 
-test('few-shot examples go to small models only and toggling them keeps the cache',()=>{
-  const groq=host({translate_model:'groq-free',groq_api_key:'g'});groq.respond=input=>input;
-  groq.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.match(groq.calls[0].body.messages[0].content,/VÍ DỤ CÁCH SỬA/);
-  groq.settings.few_shot='false';groq.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(groq.calls.length,1);
-  groq.run('translate.js','Khác.','vi','qaa','chapterContent');assert.ok(!groq.calls[1].body.messages[0].content.includes('VÍ DỤ CÁCH SỬA'));
-  const gem=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});gem.respond=input=>input;
-  gem.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.ok(!gem.calls[0].body.messages[0].content.includes('VÍ DỤ CÁCH SỬA'));
-});
 
 test('temperature is configurable, validated, and only a non-default value changes the cache signature',()=>{
   const h=host();h.respond=input=>input;
@@ -715,14 +448,6 @@ test('temperature is configurable, validated, and only a non-default value chang
   for(const bad of ['3','-1','abc']){const b=host({temperature:bad});b.respond=input=>input;b.run('translate.js','X.','vi','qaa','chapterContent');assert.equal(b.calls[0].body.temperature,0.2,bad);}
 });
 
-test('connection check sends one tiny request, respects the paid lock and is offered as an action',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});h.reply='ok';
-  const r=h.run('test-connection.js');assert.equal(r.code,0);assert.match(r.data,/Kết nối được Gemini Flash-Lite/);assert.equal(h.calls.length,1);
-  assert.ok(h.calls[0].body.messages[1].content.length<20);
-  const locked=host({allow_paid:'false'});const l=locked.run('test-connection.js');assert.equal(l.code,1);assert.equal(locked.calls.length,0);assert.match(l.data,/DeepSeek Flash/);
-  const bad=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});bad.status=401;assert.match(bad.run('test-connection.js').data,/không hợp lệ/);
-  assert.ok(h.run('action.js').data.test_connection);
-});
 
 test('shared helpers stay byte-identical with the Local extension',()=>{
   const read=p=>fs.readFileSync(p,'utf8');
@@ -733,9 +458,9 @@ test('shared helpers stay byte-identical with the Local extension',()=>{
     'ceStylePrompt','cePlainText','ceKey','ceCached','ceDefaultSystemPrompt','cePrompt','ceError','ceCheckOutput','ceFewShot','ceTemperature','ceSplitText',
     'ceAcquire','ceRowHash','ceCacheRow','ceCached','ceClearCache','ceChapterHeading','ceKeepHeading','ceNativeMenuSupported','ceRecordError','ceLastErrorSummary',
     'ceParsePlain','ceSendPrompt','ceSendTermsHint','ceTts','ceNormalizeNames','ceReplaceTerm','ceHeadingNumber','ceChapterContext','ceStoreTail','ceLoadAddress','ceAddressContext','ceRememberAddress',
-    'ceLoadPeople','ceNameInText','cePeopleContext','ceRememberPerson','ceParseNameList','ceMemoryHas','ceImportNameList','ceBookExtras','ceTitleHeading','ceTocNames','ceApplyNames'])
+    'ceLoadPeople','ceNameInText','cePeopleContext','ceRememberPerson','ceParseNameList','ceMemoryHas','ceImportNameList','ceBookExtras','ceTitleHeading','ceTocNames','ceApplyNames','cePinyinNames','ceFixPinyin','ceClearError','ceIsChinese','ceChineseSource','ceCheckOutput','ceAcquire','ceRelease'])
     assert.equal(fn(local,name),fn(cloud,name),'diverged: '+name+' — apply the same change to both extensions');
-  for(const name of ['CE_ADDRESS_TABLE','CE_ADDRESS_HINT','CE_PEOPLE_TABLE','CE_PEOPLE_HINT','CE_NAME_KINDS','CE_SAMPLE_MAX','CE_TERMS_MARK','CE_JSON_CONTRACT','CE_PLAIN_CONTRACT','CE_TAIL_SIZE','CE_MEMORY_TABLES','CE_STYLES','CE_STYLE_NAMES','CE_NUMBER_WORDS','CE_HEADING','CE_FEW_SHOT','CE_SMALL_MODEL_PROVIDERS'])
+  for(const name of ['CE_ADDRESS_TABLE','CE_ADDRESS_HINT','CE_PEOPLE_TABLE','CE_PEOPLE_HINT','CE_NAME_KINDS','CE_SAMPLE_MAX','CE_PINYIN','CE_HANVIET_RULE','CE_TERMS_MARK','CE_JSON_CONTRACT','CE_PLAIN_CONTRACT','CE_TAIL_SIZE','CE_MEMORY_TABLES','CE_STYLES','CE_STYLE_NAMES','CE_NUMBER_WORDS','CE_HEADING','CE_FEW_SHOT','CE_SMALL_MODEL_PROVIDERS'])
     assert.equal(v(local,name),v(cloud,name),'diverged: '+name);
 });
 
@@ -774,24 +499,6 @@ test('clear-cache removes only this book\'s saved edits and is offered as an act
   assert.ok(h.run('action.js').data.clear_cache);
 });
 
-test('DeepSeek cost is estimated from list prices with cache-hit tokens; reported cost still wins',()=>{
-  const h=host();h.respond=input=>input;h.usage={prompt_tokens:1000000,prompt_cache_hit_tokens:400000,prompt_cache_miss_tokens:600000,completion_tokens:500000,total_tokens:1500000};
-  h.run('translate.js','Một.','vi','qaa','chapterContent');
-  const row=[...h.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v))[0];
-  const peak=0.4*0.006+0.6*0.3+0.5*1.2;assert.ok([peak,peak/2].some(x=>Math.abs(row.estimate-x)<1e-9),String(row.estimate));
-  assert.equal(row.model,'deepseek-flash');assert.equal(row.cost,null);
-  assert.match(h.run('usage.js').data,/DeepSeek 1 lượt \(1 xong\), 1\.500\.000 token, ~\$0\.\d+\n/);
-  const pro=host({translate_model:'deepseek-v4-pro'});pro.respond=input=>input;pro.usage={prompt_tokens:100,completion_tokens:100,total_tokens:200};
-  pro.run('translate.js','Một.','vi','qaa','chapterContent');
-  const prow=[...pro.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v))[0];
-  assert.ok([(100*1.32+100*3.96)/1e6,(100*1.32+100*3.96)/2e6].some(x=>Math.abs(prow.estimate-x)<1e-12));
-  const reported=host();reported.respond=input=>input;reported.usage={prompt_tokens:1,completion_tokens:1,total_tokens:2,cost:0.5};
-  reported.run('translate.js','Một.','vi','qaa','chapterContent');
-  const rrow=[...reported.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v))[0];assert.equal(rrow.estimate,null);
-  const free=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});free.respond=input=>input;free.usage={prompt_tokens:5,completion_tokens:5,total_tokens:10};
-  free.run('translate.js','Một.','vi','qaa','chapterContent');
-  assert.equal([...free.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v))[0].estimate,null);
-});
 
 
 // ---- 1.10.0 upgrades ----
@@ -806,17 +513,6 @@ test('listening mode cleans text for TTS on display only and can be turned off',
   h.settings.tts_friendly='false';assert.match(run(h,'Nội dung gốc.').data,/！！！/);assert.equal(h.calls.length,1);
 });
 
-test('reasoning effort is lowered for thinking models only and dropped when a model rejects it',()=>{
-  const g=host({translate_model:'gemini-flash',gemini_api_key:'g',allow_paid:'false'});run(g,'Nội dung.');assert.equal(g.calls[0].body.reasoning_effort,'low');
-  const lite=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});run(lite,'Nội dung.');assert.equal(lite.calls[0].body.reasoning_effort,undefined);
-  const groq=host({translate_model:'groq-free',groq_api_key:'q'});run(groq,'Nội dung.');assert.equal(groq.calls[0].body.reasoning_effort,'low');
-  const qwen=host({translate_model:'groq-free',groq_api_key:'q',groq_model:'qwen/qwen3-32b'});run(qwen,'Nội dung.');assert.equal(qwen.calls[0].body.reasoning_effort,'none');
-  const ds=host();run(ds,'Nội dung.');assert.equal(ds.calls[0].body.reasoning_effort,undefined);
-  const off=host({translate_model:'gemini-flash',gemini_api_key:'g',reasoning_effort:'off'});run(off,'Nội dung.');assert.equal(off.calls[0].body.reasoning_effort,undefined);
-  const rej=host({translate_model:'gemini-flash',gemini_api_key:'g',fallback_deepseek:'false'});rej.errorBody='{"error":{"message":"Unknown field reasoning_effort"}}';
-  rej.statusFor=(url,n)=>n===1?400:200;
-  assert.equal(run(rej,'Nội dung.').code,0);assert.equal(rej.calls.length,2);assert.equal(rej.calls[1].body.reasoning_effort,undefined);
-});
 
 test('plain output: no JSON mode, plain contract sent, terms block parsed, cache shared with JSON mode',()=>{
   const h=host();h.rawContent='Lâm Động lên núi.\n@@TERMS@@\n[["character","Lâm động","Lâm Động"]]';
@@ -850,15 +546,6 @@ test('remembered names left in convert form are normalized, but never doubled up
   assert.equal(run(off,'Lâm động đi.').data,'Lâm động đi.');
 });
 
-test('remote catalog remaps fixed model ids, is validated and fetched at most once a day',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g'});
-  h.catalog={version:1,models:{'gemini-flash-lite':'gemini-new-lite','groq-free':'evil','deepseek-flash':'bad id!'},deepseek_peak_utc:[[0,24]]};
-  run(h,'Nội dung.');assert.equal(h.calls[0].body.model,'gemini-new-lite');
-  run(h,'Nội dung khác.');assert.equal(h.gets,1);
-  const stored=JSON.parse(h.rows.get('|ce_runtime|catalog'));assert.equal(stored.data.models['groq-free'],undefined);assert.equal(stored.data.models['deepseek-flash'],undefined);
-  const off=host({remote_catalog:'false'});run(off,'Nội dung.');assert.equal(off.gets,undefined);
-  const down=host();run(down,'Nội dung.');assert.equal(down.gets,1);assert.equal(down.calls[0].body.model,'deepseek-flash');
-});
 
 test('off-peak option blocks DeepSeek batch preparation during peak hours only',()=>{
   const weekend=[0,6].includes(new Date().getUTCDay());
@@ -902,42 +589,8 @@ test('usage report: one line per day, old DeepSeek rows priced as an upper bound
 });
 
 // ---- 1.11.0: error reasons, free chain, monthly budget, address memory ----
-test('usage records why calls failed and lists reasons; rejected replies are not counted as done',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',fallback_deepseek:'false',free_chain:'false'});
-  h.errorBody='{"error":{"details":[{"quotaId":"GenerateRequestsPerDayPerProject"}]}}';h.status=429;run(h,'Một.');
-  h.errorBody='{}';h.status=401;run(h,'Hai.');
-  h.errorBody=undefined;h.status=200;h.bad=false;h.payload=()=>({});run(h,'Ba.');
-  const rows=[...h.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v));
-  assert.deepEqual(rows.map(r=>r.reason),['quota_day','auth','bad']);
-  const report=h.run('usage.js').data;
-  assert.match(report,/Lý do lỗi 7 ngày: .*Gemini: hết hạn mức ngày \(429\) 1/);assert.match(report,/sai key\/không có quyền/);assert.match(report,/1 bị loại/);
-  assert.match(report,/Tổng: 3 lượt, 0 xong, 2 lỗi, 1 bị loại/);
-});
 
-test('free chain tries other configured free sources before paid DeepSeek',()=>{
-  const h=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',groq_api_key:'q',cloudflare_api_key:'c'});   // no Cloudflare account id
-  h.errorBody='{"error":"PerDay quota"}';h.statusFor=url=>url.includes('generativelanguage')?429:200;
-  assert.equal(run(h,'Nội dung.').code,0);
-  assert.deepEqual(h.calls.map(c=>c.url.includes('groq')?'groq':c.url.includes('generativelanguage')?'gemini':'other'),['gemini','groq']);
-  const off=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',groq_api_key:'q',free_chain:'false'});
-  off.errorBody='{"error":"PerDay quota"}';off.statusFor=url=>url.includes('generativelanguage')?429:200;run(off,'Nội dung.');
-  assert.ok(off.calls.some(c=>c.url.includes('deepseek')));assert.ok(!off.calls.some(c=>c.url.includes('groq')));
-  const auth=host({translate_model:'gemini-flash-lite',gemini_api_key:'g',groq_api_key:'q'});auth.errorBody='{}';auth.statusFor=url=>url.includes('generativelanguage')?401:200;
-  assert.equal(run(auth,'Nội dung.').code,1);assert.equal(auth.calls.length,1);   // bad key is surfaced, not chained
-});
 
-test('monthly DeepSeek budget stops calls once this month reaches it and shows in the report',()=>{
-  const h=host({monthly_budget_usd:'1'});const month=new Date().toISOString().slice(0,7);
-  const d=new Date(),day=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-  h.rows.set('|ce_usage|old',JSON.stringify({day:day,provider:'deepseek',model:'deepseek-flash',book:'x',input:1,output:1,tokens:2,cost:null,estimate:1.2}));
-  const r=run(h,'Nội dung.');assert.equal(r.code,1);assert.match(r.data,/ngân sách DeepSeek/);assert.equal(h.calls.length,0);
-  assert.match(h.run('usage.js').data,/Ngân sách DeepSeek tháng này: ~\$1\.20 \/ \$1\.00/);
-  const ok=host({monthly_budget_usd:'5'});ok.rows.set('|ce_usage|old',JSON.stringify({day:day,provider:'deepseek',book:'x',tokens:2,input:1,output:1,estimate:1.2}));
-  assert.equal(run(ok,'Nội dung.').code,0);
-  const gem=host({monthly_budget_usd:'1',translate_model:'gemini-flash-lite',gemini_api_key:'g'});gem.rows.set('|ce_usage|old',JSON.stringify({day:day,provider:'deepseek',book:'x',tokens:2,input:1,output:1,estimate:1.2}));
-  assert.equal(run(gem,'Nội dung.').code,0);   // free sources are not limited by the DeepSeek budget
-  assert.ok(month);
-});
 
 test('address memory is learned from the reply and sent only when both characters appear',()=>{
   const h=host();h.rawContent='Lâm Động nói với Tiêu Viêm.\n@@TERMS@@\n[["address","Lâm Động","Tiêu Viêm","ta – ngươi"],["address","Lâm Động","Lâm Động","x"],["address","A","B","quá: dài"]]';
@@ -1005,8 +658,161 @@ test('edit_titles sends the title and keeps the AI title only when the chapter n
 });
 
 test('table of contents gets remembered names without an AI call',()=>{
-  const h=host();h.rows.set('book-1|ce_characters|Lâm động','Lâm Động');h.rows.set('book-1|ce_terms|đấu khí','Đấu Khí');
+  const h=host({toc_translate:'false'});h.rows.set('book-1|ce_characters|Lâm động','Lâm Động');h.rows.set('book-1|ce_terms|đấu khí','Đấu Khí');
   assert.equal(h.run('translate.js','Chương 1: Lâm động xuất quan, luyện đấu khí','vi','qaa','tableOfContent').data,'Chương 1: Lâm Động xuất quan, luyện đấu khí');
   assert.equal(h.calls.length,0);
   h.settings.toc_names='false';assert.equal(h.run('translate.js','Chương 1: Lâm động','vi','qaa','tableOfContent').data,'Chương 1: Lâm động');
+});
+
+// ---- 1.15.0: AI-translated table of contents ----
+test('TOC titles are translated in one batch with the next TOC titles, cached per title, and keep chapter numbers',()=>{
+  const h=host();h.toc=[{id:'1',position:0,title:{raw:'第1章 出关'}},{id:'2',position:1,title:{raw:'第2章 炼气'}},{id:'3',position:2,title:{raw:'第3章 回家'}}];
+  h.respond=input=>input.split('\n').map(l=>l.replace(/^第(\d+)章 (.*)$/,(_,n,t)=>'Chương '+n+': '+({'出关':'Xuất quan','炼气':'Luyện khí','回家':'Về nhà'})[t])).join('\n');
+  assert.equal(h.run('translate.js','第1章 出关','zh','qaa','tableOfContent').data,'Chương 1: Xuất quan');
+  assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.messages[1].content,'第1章 出关\n第2章 炼气\n第3章 回家');
+  assert.equal(h.calls[0].body.response_format.type,'json_object');assert.equal(h.calls[0].body.max_tokens,4096);
+  assert.equal(h.run('translate.js','第2章 炼气','zh','qaa','tableOfContent').data,'Chương 2: Luyện khí');
+  assert.equal(h.run('translate.js','第3章 回家\n第1章 出关','zh','qaa','tableOfContent').data,'Chương 3: Về nhà\nChương 1: Xuất quan');
+  assert.equal(h.calls.length,1);
+});
+test('TOC translation never fails the list: wrong number, wrong line count or HTTP error keep the source title',()=>{
+  const wrong=host();wrong.toc=[];wrong.respond=()=>'Chương 9: Sai';
+  assert.equal(wrong.run('translate.js','第1章 出关','zh','qaa','tableOfContent').data,'第1章 出关');
+  const count=host();count.toc=[];count.respond=()=>'Chương 1: A\nChương 2: B';
+  assert.equal(count.run('translate.js','第1章 甲','zh','qaa','tableOfContent').data,'第1章 甲');
+  const http=host();http.toc=[];http.status=500;http.errorBody='{}';
+  assert.equal(http.run('translate.js','第1章 甲','zh','qaa','tableOfContent').code,0);
+  const nokey=host({api_key:''});assert.equal(nokey.run('translate.js','第1章 甲','zh','qaa','tableOfContent').data,'第1章 甲');assert.equal(nokey.calls.length,0);
+  const vi=host();vi.toc=[];assert.equal(vi.run('translate.js','Chương 1: Lâm động xuất quan','vi','qaa','tableOfContent').data,'Chương 1: Lâm động xuất quan');assert.equal(vi.calls.length,0);
+  const ok=host();ok.toc=[];ok.rows.set('book-1|ce_characters|Lâm động','Lâm Động');ok.respond=()=>'Chương 1: Lâm động rời ải';
+  assert.equal(ok.run('translate.js','第1章 林动出关','zh','qaa','tableOfContent').data,'Chương 1: Lâm Động rời ải');
+});
+
+test('a TOC title another call is translating is waited for, not paid twice',()=>{
+  const h=host();h.toc=[];h.sleeps=[];h.respond=()=>'Chương 1: A';
+  h.run('translate.js','第1章 甲','zh','qaa','tableOfContent');
+  const pending=[...h.rows.keys()].find(k=>k.includes('|ce_toc_wait|'));assert.ok(pending);
+  const other=host();other.toc=[];other.sleeps=[];other.rows.set(pending.replace('ce_toc_wait','ce_toc_wait'),String(Date.now()));
+  let n=0;const orig=other.rows.get.bind(other.rows);other.rows.get=k=>{if(k.includes('|ce_toc|')&&++n>1)return 'Chương 1: A';return orig(k);};
+  assert.equal(other.run('translate.js','第1章 甲','zh','qaa','tableOfContent').data,'Chương 1: A');assert.equal(other.calls.length,0);assert.equal(other.sleeps.length,1);
+});
+
+// ---- 1.16.1: stability ----
+test('DeepSeek retries once on 5xx (not billed) and succeeds; bad output is never retried',()=>{
+  const h=host();h.statusFor=(u,n)=>n===1?503:200;h.errorBody='{}';h.respond=x=>x;
+  const r=h.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(r.code,0);assert.equal(h.calls.length,2);
+  const bad=host();bad.rawContent='';assert.equal(bad.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,1);assert.equal(bad.calls.length,1);
+});
+test('a finished chapter is shown even when the device cannot store it',()=>{
+  const h=host();h.respond=x=>'Đã sửa '+x;const up=h.rows.set.bind(h.rows);
+  h.rows.set=(k,v)=>{if(k.includes('|edited_chapters|'))throw new Error('disk full');return up(k,v);};
+  const r=h.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(r.code,0);assert.equal(r.data,'Đã sửa Nội dung.');
+});
+test('without the APK lock a chapter already in flight is waited for instead of billed twice',()=>{
+  const h=host();h.sleeps=[];h.respond=x=>'Đã sửa '+x;
+  // First reader: edits and clears its in-flight mark.
+  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').data,'Đã sửa Nội dung.');
+  const flight=[...h.rows.keys()].find(k=>k.includes('|ce_runtime|flight_'));assert.ok(flight);assert.equal(h.rows.get(flight),'');
+  // Second reader arrives while a mark is fresh: it waits and gets the stored result without a call.
+  const row=[...h.rows.entries()].find(([k])=>k.includes('|edited_chapters|'));h.rows.delete(row[0]);h.rows.set(flight,String(Date.now()));
+  let n=0;const get=h.rows.get.bind(h.rows);h.rows.get=k=>{if(k===row[0]&&++n>2)return row[1];return get(k);};
+  const calls=h.calls.length;assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').data,'Đã sửa Nội dung.');
+  assert.equal(h.calls.length,calls);assert.ok(h.sleeps.length>=1);
+});
+
+// ---- 1.16.0: Chinese detail page ----
+test('Chinese detail text is translated once and cached; Vietnamese text, no key and errors return it unchanged',()=>{
+  const h=host();h.respond=input=>({'开局镇压长公主':'Khai cục trấn áp trưởng công chúa','陈不语':'Trần Bất Ngữ'})[input];
+  assert.equal(h.run('translate.js','开局镇压长公主','zh','qaa','detail').data,'Khai cục trấn áp trưởng công chúa');
+  assert.equal(h.run('translate.js','陈不语','zh','qaa','detail').data,'Trần Bất Ngữ');
+  assert.equal(h.run('translate.js','开局镇压长公主','zh','qaa','detail').data,'Khai cục trấn áp trưởng công chúa');
+  assert.equal(h.calls.length,2);assert.equal(h.calls[0].body.response_format.type,'json_object');assert.match(h.calls[0].body.messages[0].content,/Hán Việt/);
+  assert.equal(h.run('translate.js','Lâm động','vi','qaa','detail').data,'Lâm động');assert.equal(h.calls.length,2);
+  const nokey=host({api_key:''});assert.equal(nokey.run('translate.js','陈不语','zh','qaa','detail').data,'陈不语');assert.equal(nokey.calls.length,0);
+  const off=host({detail_translate:'false'});assert.equal(off.run('translate.js','陈不语','zh','qaa','detail').data,'陈不语');assert.equal(off.calls.length,0);
+  const http=host();http.status=500;http.errorBody='{}';const r=http.run('translate.js','陈不语','zh','qaa','detail');assert.equal(r.code,0);assert.equal(r.data,'陈不语');
+});
+
+// ---- 1.17.0: Chinese discovery lists ----
+test('Chinese discovery lines are translated in one call, cached app-wide; Vietnamese and failures stay as is',()=>{
+  const h=host();h.book='';const map={'开局镇压长公主':'Khai cục trấn áp trưởng công chúa','玄幻':'Huyền huyễn'};
+  h.respond=input=>input.split('\n').map(l=>map[l]).join('\n');
+  assert.equal(h.run('translate.js','开局镇压长公主\n玄幻\nĐô thị','zh','qaa','discovery').data,'Khai cục trấn áp trưởng công chúa\nHuyền huyễn\nĐô thị');
+  assert.equal(h.calls.length,1);assert.equal(h.calls[0].body.messages[1].content,'开局镇压长公主\n玄幻');
+  assert.ok([...h.rows.keys()].some(k=>k.startsWith('|ce_discovery|')));
+  assert.equal(h.run('translate.js','玄幻','zh','qaa','discovery').data,'Huyền huyễn');assert.equal(h.calls.length,1);
+  assert.equal(h.run('translate.js','Truyện hay','vi','qaa','discovery').data,'Truyện hay');assert.equal(h.calls.length,1);
+  const count=host();count.respond=()=>'A\nB\nC';assert.equal(count.run('translate.js','甲\n乙','zh','qaa','discovery').data,'甲\n乙');
+  const off=host({discovery_translate:'false'});assert.equal(off.run('translate.js','甲','zh','qaa','discovery').data,'甲');assert.equal(off.calls.length,0);
+});
+
+// ---- 1.12.1: pinyin names, sticky last error ----
+test('pinyin names absent from the convert text get one fix-up call and are never learned',()=>{
+  const h=host();let n=0;
+  h.rawContent=undefined;h.respond=input=>{n++;return n===1?'“Shen đại ca, việc lớn là gì?” Sở Uyên hỏi.':'“Thẩm đại ca, việc lớn là gì?” Sở Uyên hỏi.';};
+  h.terms=[['character','Thẩm','Shen']];
+  const src='“Thẩm đại ca, việc lớn là cái gì?” Sở Uyên hỏi.';
+  assert.equal(run(h,src).data,'“Thẩm đại ca, việc lớn là gì?” Sở Uyên hỏi.');assert.equal(h.calls.length,2);
+  assert.match(h.calls[0].body.messages[0].content,/không đổi sang phiên âm pinyin/);
+  assert.match(h.calls[1].body.messages[0].content,/pinyin: Shen/);
+  assert.equal(h.rows.get('book-1|ce_characters|Thẩm'),undefined);
+  // no pinyin, or pinyin already in the source: no extra call
+  const ok=host();ok.respond=input=>input;run(ok,'Xuân Quân gặp Zhang Wei.');assert.equal(ok.calls.length,1);
+  // an old memory row mapping to pinyin is ignored
+  const old=host();old.rows.set('book-1|ce_characters|Thẩm','Shen');old.respond=input=>input;run(old,'Thẩm đi.');
+  assert.ok(!old.calls[0].body.messages[0].content.includes('Thẩm => Shen'));
+  const off=host({fix_pinyin:'false'});off.respond=()=>'Shen đi.';run(off,'Thẩm đi.');assert.equal(off.calls.length,1);
+});
+
+test('a successful chapter clears the last error shown in the AI menu',()=>{
+  const h=host();h.status=500;h.errorBody='{}';h.settings.fallback_deepseek='false';h.settings.free_chain='false';
+  assert.equal(run(h,'Một.').code,1);assert.ok(h.rows.get('book-1|ce_runtime|last_error'));
+  h.status=200;h.errorBody=undefined;h.respond=input=>input;assert.equal(run(h,'Hai.').code,0);
+  assert.equal(h.rows.get('book-1|ce_runtime|last_error'),'');
+});
+
+test('common Vietnamese words starting with x are not mistaken for pinyin',()=>{
+  const h=host();h.respond=()=>'Xin lỗi. Xem kìa! Xa quá. Xong rồi. Xe đến.';run(h,'xin lỗi. xem kìa! xa quá. xong rồi. xe đến.');assert.equal(h.calls.length,1);
+  const p=host();let n=0;p.respond=()=>++n===1?'Xiao Yan đi.':'Tiêu Viêm đi.';run(p,'Tiêu Viêm đi.');assert.equal(p.calls.length,2);
+});
+
+test('Chinese raw chapters are translated with the title, and long Vietnamese output is accepted',()=>{
+  const zh='第12章 萧炎\n'+'萧炎看着远方的山峰，心中充满了期待。'.repeat(40);
+  const vi='Chương 12: Tiêu Viêm\n\n'+'Tiêu Viêm nhìn về phía ngọn núi xa xa, trong lòng tràn đầy mong đợi. '.repeat(40);
+  const h=host();h.respond=()=>vi;
+  const r=h.run('translate.js',zh,'zh','qaa','chapterContent');assert.equal(r.code,0,r.data);assert.equal(r.data,vi.trim());
+  assert.equal(h.calls[0].body.messages[1].content,zh);assert.match(h.calls[0].body.messages[0].content,/NGUỒN LÀ TIẾNG TRUNG/);
+  // auto-detected without a from language; Vietnamese chapters keep the old prompt
+  const a=host();a.respond=()=>vi;assert.equal(a.run('translate.js',zh,'','qaa','chapterContent').code,0);
+  const v=host();v.respond=input=>input;run(v,'Một chương.');assert.ok(!v.calls[0].body.messages[0].content.includes('TIẾNG TRUNG'));
+  assert.ok(h.run('language.js').data.some(l=>l.id==='zh'));
+});
+
+// ---- 1.14.0: DeepSeek only ----
+test('DeepSeek-only: picker lists DeepSeek, old non-DeepSeek choices route to DeepSeek, no paid lock',()=>{
+  const h=host({allow_paid:'false',fallback_deepseek:'false'});h.respond=input=>input;
+  const models=h.run('model.js').data.map(m=>m.id);assert.equal(models.join(','),'deepseek-flash,deepseek-v4-pro');
+  assert.equal(run(h,'Một.').code,0);assert.match(h.calls[0].url,/api\.deepseek\.com/);
+  const old=host({translate_model:'gemini-flash-lite',__native_translate_model:'groq-free',gemini_api_key:'g'});old.respond=input=>input;
+  assert.equal(run(old,'Hai.').code,0);assert.match(old.calls[0].url,/api\.deepseek\.com/);
+  const cfg=h.run('config.js').data;for(const k of ['gemini_api_key','allow_paid','fallback_deepseek','free_chain','groq_model','lan_base_url'])assert.equal(cfg[k],undefined,k);
+  assert.ok(cfg.api_key);
+});
+test('DeepSeek-only: usage reasons, connection check and monthly budget still work',()=>{
+  const h=host();h.errorBody='{}';h.status=401;run(h,'Một.');
+  const rows=[...h.rows.entries()].filter(([k])=>k.includes('|ce_usage|')).map(([,v])=>JSON.parse(v));assert.equal(rows[0].reason,'auth');
+  const c=host();c.reply='ok';const r=c.run('test-connection.js');assert.equal(r.code,0);assert.match(r.data,/DeepSeek Flash/);
+  const d=new Date(),day=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  const b=host({monthly_budget_usd:'1'});b.rows.set('|ce_usage|old',JSON.stringify({day:day,provider:'deepseek',model:'deepseek-flash',book:'x',input:1,output:1,tokens:2,cost:null,estimate:1.2}));
+  assert.equal(run(b,'Nội dung.').code,1);assert.equal(b.calls.length,0);
+});
+
+test('a misbehaving APK lock bridge never fails a finished chapter',()=>{
+  for(const mode of ['unlock-false','unlock-throws','lock-throws','lock-bad']){
+    const h=host();h.respond=input=>'Đã sửa '+input;
+    h.bridge=a=>{if(a[0]==='HaoDH_AI_capabilities')return true;
+      if(a[0]==='HaoDH_AI_lock'){if(mode==='lock-throws')throw new Error('AI extension not permitted');return mode==='lock-bad'?42:'12345678-1234-1234-1234-123456789012';}
+      if(a[0]==='HaoDH_AI_unlock'){if(mode==='unlock-throws')throw new Error('x');return mode==='unlock-false'?false:true;}};
+    const r=run(h,'Một chương.');assert.equal(r.code,0,mode+': '+r.data);assert.equal(r.data,'Đã sửa Một chương.');
+  }
 });

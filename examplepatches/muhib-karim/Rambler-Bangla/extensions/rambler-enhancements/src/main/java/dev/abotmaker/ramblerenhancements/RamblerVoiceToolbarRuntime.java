@@ -43,8 +43,13 @@ public final class RamblerVoiceToolbarRuntime {
         Boolean pending = PENDING_RAMBLER_LAUNCH_EVENT.get();
         PENDING_RAMBLER_LAUNCH_EVENT.remove();
         if (!Boolean.TRUE.equals(pending) || event == null) return;
-        try { stampAccessPointSource(event); }
-        catch (Throwable f) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to stamp Rambler access-point source onto launch event", f); }
+        stampAccessPointSourceForMic(event);
+    }
+
+    static boolean stampAccessPointSourceForMic(Object event) {
+        if (event == null) return false;
+        try { return stampAccessPointSource(event); }
+        catch (Throwable f) { RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to stamp Rambler access-point source onto launch event", f); return false; }
     }
 
     public static void capturePreIdleWidgetState(Object preIdleState) {
@@ -97,9 +102,9 @@ public final class RamblerVoiceToolbarRuntime {
         } catch (Throwable ignored) { return null; }
     }
 
-    private static void stampAccessPointSource(Object event) throws Exception {
+    private static boolean stampAccessPointSource(Object event) throws Exception {
         String ef = RamblerDynamicConfig.VOICE_TOOLBAR_EVENT_SOURCE_FIELD, sc = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_CLASS, sf = RamblerDynamicConfig.VOICE_TOOLBAR_ACCESS_POINT_SOURCE_FIELD;
-        if (isEmpty(ef) || isEmpty(sc) || isEmpty(sf)) return;
+        if (isEmpty(ef) || isEmpty(sc) || isEmpty(sf)) return false;
         Class<?> ec = event.getClass();
         ClassLoader loader = ec.getClassLoader() != null ? ec.getClassLoader() : RamblerVoiceToolbarRuntime.class.getClassLoader();
         String key = ef + '\0' + sc + '\0' + sf;
@@ -107,10 +112,11 @@ public final class RamblerVoiceToolbarRuntime {
             Field esf = RamblerReflect.findField(ec, ef);
             Field mf = esf != null ? RamblerReflect.findField(Class.forName(sc, true, loader), sf) : null;
             Object mv = mf != null ? mf.get(null) : null;
-            if (esf == null || mv == null) return;
+            if (esf == null || mv == null) return false;
             cachedEventLoader = loader; cachedEventClass = ec; cachedEventKey = key; cachedEventSourceField = esf; cachedMarkerValue = mv;
         }
         cachedEventSourceField.set(event, cachedMarkerValue);
+        return true;
     }
 
     private static ModeHandles resolveModeHandles() {

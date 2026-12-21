@@ -14,11 +14,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.lang.ref.WeakReference;
 
-import app.southstar21.extension.instagram.settings.Icons;
+import app.southstar21.extension.shared.settings.Icons;
 
 /**
  * Covers a gated screen from the moment it starts to frost.
@@ -34,8 +37,8 @@ import app.southstar21.extension.instagram.settings.Icons;
  */
 @SuppressLint("ViewConstructor")
 final class GateView extends FrameLayout {
-    private static final int ACCENT = 0xFF0095F6;
-    private static final int ICON_COLOR = 0xFF30B0C7;
+    private static final int ACCENT = SystemColors.INSTAGRAM_BLUE;
+    private static final int ICON_COLOR = SystemColors.TEAL_LIGHT;
     private static final long FADE_MS = 350;
     /** How long the gate keeps swallowing touches as it fades out after opening. */
     private static final long LEAVE_MS = 400;
@@ -76,11 +79,15 @@ final class GateView extends FrameLayout {
     /** Set while passing events to the container, in case it ever routes them back here. */
     private boolean forwarding;
 
+    /** Whether the card was built with dark mode colors. */
+    final boolean dark;
+
     GateView(Context context, boolean dark) {
         super(context);
+        this.dark = dark;
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = android.view.ViewConfiguration.get(context).getScaledTouchSlop();
-        int text = dark ? 0xFFF5F5F5 : 0xFF111111;
+        int text = dark ? SystemColors.TEXT_ON_DARK : SystemColors.INK_ON_LIGHT;
         int secondary = dark ? 0xB3FFFFFF : 0x99000000;
         int surface = dark ? 0xE61C1C1E : 0xEBFFFFFF;
         int hairline = dark ? 0x26FFFFFF : 0x14000000;
@@ -149,6 +156,7 @@ final class GateView extends FrameLayout {
         extra.setTypeface(Typeface.DEFAULT_BOLD);
         extra.setGravity(Gravity.CENTER);
         extra.setPadding(dp(20), dp(12), dp(20), dp(12));
+        extra.setMinHeight(dp(48));
         extra.setBackground(rounded(ACCENT, dp(24), 0));
         extra.setOnClickListener(v -> {
             if (countdown <= 0) ConsciousGatePatch.takeExtra();
@@ -166,6 +174,7 @@ final class GateView extends FrameLayout {
         close.setTypeface(Typeface.DEFAULT_BOLD);
         close.setGravity(Gravity.CENTER);
         close.setPadding(dp(20), dp(12), dp(20), dp(12));
+        close.setMinHeight(dp(48));
         close.setBackground(rounded(hairline, dp(24), 0));
         close.setVisibility(GONE);
         close.setOnClickListener(v -> {
@@ -177,7 +186,15 @@ final class GateView extends FrameLayout {
         card.addView(close, closeParams);
 
         this.card = card;
-        addView(card, new LayoutParams(dp(300), LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        // Scrolls when the screen is too short for it, as in split screen or with large text.
+        // The padding leaves room for its shadow.
+        ScrollView scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(OVER_SCROLL_NEVER);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(0, dp(24), 0, dp(24));
+        scroll.addView(card, new LayoutParams(dp(300), LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
     }
 
     /**
@@ -341,7 +358,7 @@ final class GateView extends FrameLayout {
             if (v == found) found = null;
         }
         swipeContainer = new WeakReference<>(found);
-        if (found == null) android.util.Log.w("ConsciousGate", "Swipe navigation container not found");
+        if (found == null) android.util.Log.w(ConsciousGatePatch.TAG, "Swipe navigation container not found");
         return found;
     }
 
@@ -360,7 +377,7 @@ final class GateView extends FrameLayout {
         return null;
     }
 
-        /** Dispatches {@code event} (in this view's coordinates) to the swipe container. */
+    /** Dispatches {@code event} (in this view's coordinates) to the swipe container. */
     private void toSwipeContainer(MotionEvent event) {
         View container = swipeContainer.get();
         if (container == null || !container.isAttachedToWindow()) return;
@@ -450,6 +467,6 @@ final class GateView extends FrameLayout {
     }
 
     private int dp(float value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 }

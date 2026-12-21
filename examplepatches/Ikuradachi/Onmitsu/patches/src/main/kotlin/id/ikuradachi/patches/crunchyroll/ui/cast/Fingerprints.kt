@@ -24,7 +24,7 @@ object CastDependenciesCtorGateFingerprint : Fingerprint(
         ),
         opcode(Opcode.MOVE_RESULT, InstructionLocation.MatchAfterImmediately()),
         opcode(Opcode.IPUT_BOOLEAN, InstructionLocation.MatchAfterImmediately()),
-        string("getLocale()Ljava/util/Locale;"),
+        string("getHasPremiumBenefit()Z"),
     ),
 )
 

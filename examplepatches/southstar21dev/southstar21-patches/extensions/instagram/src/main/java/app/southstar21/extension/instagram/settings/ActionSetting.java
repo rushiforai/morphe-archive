@@ -10,7 +10,8 @@ public final class ActionSetting extends Setting {
     public final Action action;
 
     public ActionSetting(String title, String summary, Action action) {
-        super("", title, summary, false);
+        // Nothing is stored under it, but search needs a key of its own.
+        super("action:" + title, title, summary, false);
         this.action = action;
     }
 

@@ -36,7 +36,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -225,12 +224,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     private final Spec spec;
     private final Runnable onValueSaved;
 
-    public LocketOptionPickerDialog(
-            Activity activity,
-            LocketTheme theme,
-            Spec spec,
-            Runnable onValueSaved
-    ) {
+    public LocketOptionPickerDialog(Activity activity, LocketTheme theme, Spec spec, Runnable onValueSaved) {
         super(activity, theme);
         this.spec = spec;
         this.onValueSaved = onValueSaved;
@@ -263,11 +257,9 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
      */
     public static List<Double> parseZoomStops(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
+            throw new IllegalArgumentException("Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
         }
-        String cleaned = raw
-                .replace('\u00D7', ' ')
+        String cleaned = raw.replace('\u00D7', ' ')
                 .replace('x', ' ')
                 .replace('X', ' ')
                 .replace('\u00B7', ' ')
@@ -278,8 +270,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 .replace(']', ' ')
                 .trim();
         if (cleaned.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
+            throw new IllegalArgumentException("Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
         }
         String[] tokens = cleaned.split("\\s+");
         List<Double> parsed = new ArrayList<>(tokens.length);
@@ -291,13 +282,11 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             try {
                 v = Double.parseDouble(tok);
             } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException(
-                        "Invalid zoom value '" + tok + "'. Use numbers like 0.5, 1, 3.");
+                throw new IllegalArgumentException("Invalid zoom value '" + tok + "'. Use numbers like 0.5, 1, 3.");
             }
             if (Double.isNaN(v) || Double.isInfinite(v) || v < MIN_ZOOM || v > MAX_ZOOM) {
-                throw new IllegalArgumentException(
-                        "Zoom values must be between " + formatZoomNumber(MIN_ZOOM)
-                                + "\u00D7 and " + formatZoomNumber(MAX_ZOOM) + "\u00D7.");
+                throw new IllegalArgumentException("Zoom values must be between " + formatZoomNumber(MIN_ZOOM)
+                        + "\u00D7 and " + formatZoomNumber(MAX_ZOOM) + "\u00D7.");
             }
             double rounded = Math.round(v * 10.0d) / 10.0d;
             if (!containsApprox(parsed, rounded)) {
@@ -380,8 +369,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                     "Enter between " + effMin + " and " + effMax + " emojis (got " + result.size() + ").");
         }
         if (effMax == 1 && result.get(0).length() > MAX_SINGLE_EMOJI_CHARS) {
-            throw new IllegalArgumentException(
-                    "Emoji must be at most " + MAX_SINGLE_EMOJI_CHARS + " characters.");
+            throw new IllegalArgumentException("Emoji must be at most " + MAX_SINGLE_EMOJI_CHARS + " characters.");
         }
         return result;
     }
@@ -448,8 +436,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                         "Folder names must be at most " + MAX_FOLDER_SEGMENT_LEN + " characters.");
             }
             if (hasIllegalFolderChar(trimmed)) {
-                throw new IllegalArgumentException(
-                        "Folder names cannot contain : * ? \" < > | or control characters.");
+                throw new IllegalArgumentException("Folder names cannot contain : * ? \" < > | or control characters.");
             }
             segments.add(trimmed);
         }
@@ -497,7 +484,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     private static boolean hasIllegalFolderChar(String segment) {
         for (int i = 0; i < segment.length(); i++) {
             char c = segment.charAt(i);
-            if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') {
+            if (c < 0x20 || c == 0x7F || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>'
+                    || c == '|') {
                 return true;
             }
         }
@@ -539,8 +527,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         for (String cluster : rawClusters) {
             int firstCp = Character.codePointAt(cluster, 0);
             boolean prevEndsZwj = !merged.isEmpty()
-                    && Character.codePointBefore(merged.get(merged.size() - 1),
-                    merged.get(merged.size() - 1).length()) == 0x200D;
+                    && Character.codePointBefore(merged.get(merged.size() - 1), merged.get(merged.size() - 1).length())
+                            == 0x200D;
             boolean isContinuation = firstCp == 0x200D
                     || (firstCp >= 0xFE0E && firstCp <= 0xFE0F)
                     || firstCp == 0x20E3
@@ -571,8 +559,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
     private void buildUi(Activity host) {
         FrameLayout backdrop = new FrameLayout(host);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setOnClickListener(v -> dismiss());
         this.backdropView = backdrop;
 
@@ -580,8 +568,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setClickable(true);
         sheet.setBackground(theme.buildSheetBackground());
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        FrameLayout.LayoutParams sheetLp =
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         sheetLp.gravity = Gravity.BOTTOM;
         sheetLp.topMargin = theme.dp(72);
         sheet.setLayoutParams(sheetLp);
@@ -595,8 +583,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         sheet.addView(dragHandle);
 
         ScrollView scroll = new ScrollView(host);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         scroll.setVerticalScrollBarEnabled(false);
 
         LinearLayout body = new LinearLayout(host);
@@ -627,8 +615,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                             body,
                             "CUSTOM (" + spec.minValue + "\u2013" + spec.maxValue
                                     + (spec.unit.isEmpty() ? "" : " " + spec.unit) + ")" + activeSuffix,
-                            customCard
-                    );
+                            customCard);
                     break;
                 case ZOOM_STOPS:
                     buildCustomZoomStopsSection(host, customCard);
@@ -638,8 +625,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                     buildCustomEmojiSection(host, customCard);
                     String emojiTitle = spec.maxValue == 1
                             ? "CUSTOM EMOJI"
-                            : ("CUSTOM EMOJIS (" + Math.max(MIN_EMOJIS, spec.minValue)
-                                    + "\u2013" + Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)) + ")");
+                            : ("CUSTOM EMOJIS (" + Math.max(MIN_EMOJIS, spec.minValue) + "\u2013"
+                                    + Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)) + ")");
                     ui.addSection(body, emojiTitle + activeSuffix, customCard);
                     break;
                 case FOLDER_PATH:
@@ -665,8 +652,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         LinearLayout titles = new LinearLayout(host);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        titles.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         titles.setPadding(0, 0, theme.dp(10), 0);
 
         TextView title = new TextView(host);
@@ -699,8 +685,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             resetBtn.setTypeface(theme.fontBold);
             resetBtn.setPadding(theme.dp(12), theme.dp(8), theme.dp(12), theme.dp(8));
             resetBtn.setBackground(theme.buildValueChipBackground());
-            LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             resetLp.rightMargin = theme.dp(4);
             resetBtn.setLayoutParams(resetLp);
             resetBtn.setOnClickListener(v -> {
@@ -742,8 +728,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         LinearLayout textCol = new LinearLayout(host);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         textCol.setPadding(0, 0, theme.dp(10), 0);
 
         TextView label = new TextView(host);
@@ -786,8 +771,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         }
         View divider = new View(host);
         divider.setBackgroundColor(LocketTheme.COLOR_WHITE_08);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
         divLp.leftMargin = theme.dp(16);
         divLp.rightMargin = theme.dp(16);
         divider.setLayoutParams(divLp);
@@ -798,56 +782,32 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         int numberInputType = spec.minValue < 0
                 ? (InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED)
                 : InputType.TYPE_CLASS_NUMBER;
-        String defaultHint = spec.minValue + "\u2013" + spec.maxValue
-                + (spec.unit.isEmpty() ? "" : " " + spec.unit);
-        buildValidatedInputSection(
-                host,
-                container,
-                spec.currentValue,
-                spec.hint != null ? spec.hint : defaultHint,
-                numberInputType,
-                raw -> validateNumeric(raw, spec.minValue, spec.maxValue),
-                raw -> raw.trim()
-        );
+        String defaultHint = spec.minValue + "\u2013" + spec.maxValue + (spec.unit.isEmpty() ? "" : " " + spec.unit);
+        buildValidatedInputSection(host, container, spec.currentValue, spec.hint != null ? spec.hint : defaultHint,
+                numberInputType, raw -> validateNumeric(raw, spec.minValue, spec.maxValue), raw -> raw.trim());
     }
 
     private void buildCustomEmojiSection(Activity host, LinearLayout container) {
         String defaultHint = spec.maxValue == 1 ? "e.g. \u2764\uFE0F" : "e.g. \u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80";
         final int minC = Math.max(MIN_EMOJIS, spec.minValue);
         final int maxC = spec.maxValue > 0 ? Math.min(MAX_EMOJIS, spec.maxValue) : MAX_EMOJIS;
-        buildValidatedInputSection(
-                host,
-                container,
-                spec.currentValue,
-                spec.hint != null ? spec.hint : defaultHint,
+        buildValidatedInputSection(host, container, spec.currentValue, spec.hint != null ? spec.hint : defaultHint,
                 InputType.TYPE_CLASS_TEXT,
-                raw -> validateEmojis(raw, minC, maxC),
-                raw -> formatEmojisDisplay(raw, minC, maxC)
-        );
+                raw -> validateEmojis(raw, minC, maxC), raw -> formatEmojisDisplay(raw, minC, maxC));
     }
 
     private void buildCustomZoomStopsSection(Activity host, LinearLayout container) {
-        buildValidatedInputSection(
-                host,
-                container,
-                spec.currentValue,
+        buildValidatedInputSection(host, container, spec.currentValue,
                 spec.hint != null ? spec.hint : "e.g. 0.5, 1, 3 or 0.5, 1, 2, 3",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                LocketOptionPickerDialog::validateZoomStops,
-                LocketOptionPickerDialog::formatZoomStopsEditable
-        );
+                LocketOptionPickerDialog::validateZoomStops, LocketOptionPickerDialog::formatZoomStopsEditable);
     }
 
     private void buildCustomFolderSection(Activity host, LinearLayout container) {
-        buildValidatedInputSection(
-                host,
-                container,
-                spec.currentValue,
+        buildValidatedInputSection(host, container, spec.currentValue,
                 spec.hint != null ? spec.hint : "e.g. Pictures/image, DCIM/Locket, or Movies/Locket",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                LocketOptionPickerDialog::validateFolderPath,
-                LocketOptionPickerDialog::normalizeFolderPath
-        );
+                LocketOptionPickerDialog::validateFolderPath, LocketOptionPickerDialog::normalizeFolderPath);
     }
 
     private interface Validator {
@@ -889,22 +849,14 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         return spec.validator != null ? spec.validator.validate(raw) : null;
     }
 
-    private void buildValidatedInputSection(
-            Activity host,
-            LinearLayout container,
-            String initialText,
-            String hint,
-            int inputType,
-            Validator validator,
-            Normalizer normalizer
-    ) {
+    private void buildValidatedInputSection(Activity host, LinearLayout container, String initialText, String hint,
+            int inputType, Validator validator, Normalizer normalizer) {
         LinearLayout inputRow = new LinearLayout(host);
         inputRow.setOrientation(LinearLayout.HORIZONTAL);
         inputRow.setGravity(Gravity.CENTER_VERTICAL);
 
         EditText input = buildStyledInput(host, initialText, hint, inputType);
-        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         inputLp.rightMargin = theme.dp(10);
         input.setLayoutParams(inputLp);
         inputRow.addView(input);
@@ -982,8 +934,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         btn.setPadding(theme.dp(18), theme.dp(12), theme.dp(18), theme.dp(12));
         GradientDrawable bg = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{LocketTheme.COLOR_GOLD_LIGHT, LocketTheme.COLOR_GOLD}
-        );
+                new int[] {LocketTheme.COLOR_GOLD_LIGHT, LocketTheme.COLOR_GOLD});
         bg.setCornerRadius(theme.dp(12));
         btn.setBackground(bg);
         return btn;
@@ -1028,12 +979,10 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         }
 
         @Override
-        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-        }
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
         @Override
-        public void onTextChanged(CharSequence s, int start, int before, int count) {
-        }
+        public void onTextChanged(CharSequence s, int start, int before, int count) {}
 
         @Override
         public void afterTextChanged(Editable s) {

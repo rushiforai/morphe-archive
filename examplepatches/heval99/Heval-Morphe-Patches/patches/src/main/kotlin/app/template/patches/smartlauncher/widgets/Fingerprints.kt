@@ -20,10 +20,14 @@ internal object WidgetConfigurationFingerprint : Fingerprint(
     ),
 )
 
+// The other caller (widget reconfiguration). Up to 6.6 build 030 it was a lambda's invoke()Object;
+// build 031 moves the call into a plain R8-named method (Ly0d;->a(La1d;Lg0d;)V), so it is now found as
+// the one app caller outside AppWidgetEncapsulationActivity (our extension's own call is skipped).
 internal object WidgetReconfigurationFingerprint : Fingerprint(
-    name = "invoke",
-    parameters = listOf(),
-    returnType = "Ljava/lang/Object;",
+    custom = { _, classDef ->
+        classDef.type != "Lginlemon/flower/appWidget/AppWidgetEncapsulationActivity;" &&
+            !classDef.type.startsWith("Lapp/template/extension/")
+    },
     filters = listOf(
         methodCall(
             definingClass = "Landroid/appwidget/AppWidgetHost;",

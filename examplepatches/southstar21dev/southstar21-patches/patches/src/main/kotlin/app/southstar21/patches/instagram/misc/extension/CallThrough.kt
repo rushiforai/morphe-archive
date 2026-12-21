@@ -1,8 +1,8 @@
 package app.southstar21.patches.instagram.misc.extension
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.southstar21.util.extensionMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -10,12 +10,7 @@ import com.android.tools.smali.dexlib2.iface.Method
  * An extension stub `public static Object name(Object)`, which a patch overwrites with
  * [callThrough] so the extension can call one of Instagram's obfuscated methods.
  */
-internal fun extensionStub(extensionClass: String, name: String) = Fingerprint(
-    definingClass = extensionClass,
-    name = name,
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;"),
-)
+internal fun extensionStub(extensionClass: String, name: String) = extensionMethod(extensionClass, name, "Ljava/lang/Object;", listOf("Ljava/lang/Object;"))
 
 /**
  * Overwrites an extension stub `(Object)Object` to call [target] on its argument: as the
@@ -32,6 +27,6 @@ internal fun MutableMethod.callThrough(target: Method) {
             $invoke { p0 }, $target
             move-result-object v0
             return-object v0
-        """
+        """,
     )
 }

@@ -53,7 +53,10 @@ public final class RamblerMicWheelRuntime {
     private static final int[] TMP_OFFSET = new int[2], TMP_WIN_LOC = new int[2], TMP_DECOR_LOC = new int[2];
 
     private static final Runnable HOLD_RUNNABLE = RamblerMicWheelRuntime::openWheelOnHold;
-    private static final Runnable SYNC_TINT_RUNNABLE = () -> syncMicTranslateTint(resolveService());
+    private static final Runnable SYNC_TINT_RUNNABLE = () -> {
+        RamblerOfflineVoiceSelectorRuntime.refreshVoiceMicIcon();
+        syncMicTranslateTint(resolveService());
+    };
 
     private RamblerMicWheelRuntime() {}
 
@@ -112,9 +115,16 @@ public final class RamblerMicWheelRuntime {
         serviceRef = new WeakReference<>(null);
     }
 
+    private static boolean isAnyVoiceSessionActive() {
+        return RamblerOfflineVoiceController.isSessionActive()
+                || RamblerStandardWaveformHost.isSessionActive()
+                || RamblerSpacebarTrigger.isActiveRamblerSessionFast();
+    }
+
     public static boolean onKeyboardTouchEvent(View keyboardView, MotionEvent event) {
         if (keyboardView == null || event == null || syntheticallyCancelling) return false;
         if (RamblerVoiceOrbRuntime.isFloatingModeActive() || RamblerOfflineVoiceController.isSessionActive()
+                || RamblerStandardWaveformHost.isSessionActive()
                 || HexInlineMenuView.isShowing() || RamblerVoiceTranslateSheet.isShowing()
                 || RamblerBanglaAiSheet.isShowing()) {
             if (tracking || wheelOpen) dismiss();
@@ -127,6 +137,7 @@ public final class RamblerMicWheelRuntime {
             if (event.getPointerCount() != 1 || keyboardView.getVisibility() != View.VISIBLE) return false;
             View micKey = findMicKey(keyboardView);
             if (micKey == null || !isPointInView(keyboardView, micKey, event.getX(), event.getY())) return false;
+            if (RamblerSpacebarTrigger.isActiveRamblerSessionFast()) return false;
             tracking = true;
             activePointerId = event.getPointerId(0);
             downX = lastEventX = event.getX();
@@ -189,7 +200,7 @@ public final class RamblerMicWheelRuntime {
         InputMethodService svc = resolveService();
         FrameLayout decor = HexInlineMenuView.resolveDecorFrame(svc);
         if (svc == null || decor == null) { cancelHoldTracking(); return; }
-        if (RamblerVoiceOrbRuntime.isFloatingModeActive() || RamblerOfflineVoiceController.isSessionActive()
+        if (RamblerVoiceOrbRuntime.isFloatingModeActive() || isAnyVoiceSessionActive()
                 || HexInlineMenuView.isShowing() || RamblerVoiceTranslateSheet.isShowing()
                 || RamblerBanglaAiSheet.isShowing()) {
             cancelHoldTracking(); return;
@@ -347,6 +358,9 @@ public final class RamblerMicWheelRuntime {
         if (!RamblerEnhancementsSettings.VOICE_MODE_OFFLINE.equals(mode)
                 && RamblerOfflineVoiceController.isSessionActive()) {
             RamblerOfflineVoiceController.cancelActive();
+        }
+        if (!RamblerEnhancementsSettings.VOICE_MODE_STANDARD.equals(mode)) {
+            RamblerStandardWaveformHost.onStandardVoiceStop();
         }
         RamblerEnhancementsSettings.writeVoiceTypingMode(ctx, mode);
         RamblerVoiceTranslateRuntime.notifySettingsChanged();

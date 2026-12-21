@@ -67,10 +67,11 @@ final class ViewPass {
 
     private void search(long now) {
         searchedAt = now;
-        int popup = Tweaks.hideChatModePopup ? Tweaks.id(activity, "chat_mode_snackbar") : 0;
-        int label = Tweaks.hideContentWarnings ? Tweaks.id(activity, "mature_disclosure") : 0;
-        int start = Tweaks.hideContentWarnings ? Tweaks.id(activity, "stop_sign_button_affirmative") : 0;
-        int startWide = Tweaks.hideContentWarnings ? Tweaks.id(activity, "stop_sign_button_affirmative_horizontal") : 0;
+        int popup = Tweaks.hideChatModePopup && Settings.on(Settings.CHAT_POPUP) ? Tweaks.id(activity, "chat_mode_snackbar") : 0;
+        boolean warnings = Tweaks.hideContentWarnings && Settings.on(Settings.WARNINGS);
+        int label = warnings ? Tweaks.id(activity, "mature_disclosure") : 0;
+        int start = warnings ? Tweaks.id(activity, "stop_sign_button_affirmative") : 0;
+        int startWide = warnings ? Tweaks.id(activity, "stop_sign_button_affirmative_horizontal") : 0;
         if (popup == 0 && label == 0 && start == 0 && startWide == 0) return;
         stack.clear();
         stack.push(decor);

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.11](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.5.10...v1.5.11) (2026-12-20)
+
+### Bug Fixes
+
+* document conventional commit release trigger ([e3871a0](https://github.com/assc0d3r/GLYPHCHEMY/commit/e3871a0a2b36307a957b4f8e5b70847984e81a57))
+
 ## [1.5.6](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.5.5...v1.5.6) (2026-12-16)
 
 ### Bug Fixes

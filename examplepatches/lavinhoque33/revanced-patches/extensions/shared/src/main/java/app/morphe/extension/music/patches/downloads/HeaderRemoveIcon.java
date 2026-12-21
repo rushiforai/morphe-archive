@@ -1,29 +1,24 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-28.
  */
 package app.morphe.extension.music.patches.downloads;
 
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
-import android.view.Gravity;
 import android.view.View;
 
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
-import app.morphe.extension.shared.utils.ResourceUtils;
 
 /**
- * The remove icon of a header whose Download button removes the list without the list being saved whole: Music's
- * own trash can, centred on a disc that has the fill of the button, the size of the button. It is the background of
- * the tap view that is laid over the button, so it covers the stock arrow and moves with the button.
+ * Samples the stock disc to mask its arrow beneath a progress ring.
  *
  * <p>The fill is looked at on the button itself: the header is a server-driven view, so its colors are not ours
  * to read. The button is drawn into a small bitmap and a pixel beside its icon is taken, so the disc matches the
@@ -31,9 +26,6 @@ import app.morphe.extension.shared.utils.ResourceUtils;
  * background to hide the arrow.
  */
 final class HeaderRemoveIcon {
-    /** Music's own trash can, present on every supported version; it is the icon of its Remove download items. */
-    private static final String ICON = "yt_outline_trash_can_vd_theme_24";
-    private static final int ICON_DP = 24;
     /** Where the fill is taken, from the left edge, as a fraction of the width: beside the arrow, inside the disc. */
     private static final float SAMPLE_AT = 0.1f;
     /** The tonal fill of Music's round header buttons when the button shows none that can be read, of 255. */
@@ -66,29 +58,13 @@ final class HeaderRemoveIcon {
      * @return the drawable that covers a button of the size, or null when this version has no such icon
      */
     @Nullable
-    static Drawable cover(Context context, int width, int height, int fill) {
-        int icon = ResourceUtils.getDrawableIdentifier(ICON);
-        if (icon == 0 || width <= 0 || height <= 0) return null;
-
-        try {
-            Drawable glyph = context.getDrawable(icon).mutate();
-            int foreground = BaseThemeUtils.getAppForegroundColor();
-            glyph.setTint(foreground);
-
-            int tonal = (TONAL_ALPHA << 24) | (foreground & 0xFFFFFF);
-            GradientDrawable disc = new GradientDrawable();
-            disc.setColor(opaque(BaseThemeUtils.getAppBackgroundColor(), (fill >>> 24) == 0 ? tonal : fill));
-            disc.setCornerRadius(Math.min(width, height) / 2f);
-
-            LayerDrawable layers = new LayerDrawable(new Drawable[]{disc, glyph});
-            int size = DownloadedCheck.dp(ICON_DP);
-            layers.setLayerSize(1, size, size);
-            layers.setLayerGravity(1, Gravity.CENTER);
-            return layers;
-        } catch (RuntimeException unavailable) {
-            Logger.printDebug(() -> "HeaderRemoveIcon: no remove icon on this version: " + unavailable);
-            return null;
-        }
+    static Drawable cover(int width, int height, int fill) {
+        if (width <= 0 || height <= 0) return null;
+        int tonal = (TONAL_ALPHA << 24) | (BaseThemeUtils.getAppForegroundColor() & 0xFFFFFF);
+        GradientDrawable disc = new GradientDrawable();
+        disc.setColor(opaque(BaseThemeUtils.getAppBackgroundColor(), (fill >>> 24) == 0 ? tonal : fill));
+        disc.setCornerRadius(Math.min(width, height) / 2f);
+        return disc;
     }
 
     /** The opaque color a fill (ARGB) shows as over an opaque base: nothing of the base shows through. */

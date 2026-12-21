@@ -2,21 +2,30 @@ package app.tweakbox.patches.reddit.dock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.findFreeRegister
 import app.tweakbox.patches.reddit.chat.replaceBridge
 import app.tweakbox.patches.reddit.settings.COMPOSE
+import app.tweakbox.patches.reddit.settings.kotlinUnitField
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
 import app.tweakbox.patches.shared.Constants.COMPATIBILITY_REDDIT
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val DOCK = "Lapp/tweakbox/extension/reddit/Dock;"
+private const val SHORTCUTS = "Lapp/tweakbox/extension/reddit/DockShortcuts;"
 private const val ICONS = "Lcom/reddit/ui/compose/icons/IconEnum;"
+private const val BOTTOM_NAV_SCREEN = "Lcom/reddit/launch/bottomnav/BottomNavScreen;"
+private const val BASE_SCREEN = "Lcom/reddit/screen/BaseScreen;"
+private const val SEARCH_CORRELATION = "Lcom/reddit/domain/model/search/SearchCorrelation;"
 
 private object DockResources
 
@@ -39,6 +48,8 @@ val dockPatch = patch(
             }
         }
         hookTabList()
+        hookTabClick()
+        wireGlobalSearch()
         wireIcon()
     }
 }
@@ -64,6 +75,135 @@ private fun hookTabList() {
     method.addInstruction(0, "invoke-static {p0}, $DOCK->begin(Ljava/lang/Object;)V")
     method.replaceInstruction(finish + 1, "invoke-static {v$list}, $DOCK->arrange(Ljava/util/List;)V")
     method.addInstruction(finish + 2, "invoke-static {v$list}, $reddit")
+}
+
+/** Intercept shortcut tab taps before Reddit selects a tab, and wire activity + screen-push bridges from the same method. */
+private fun hookTabClick() {
+    val method = BottomNavClickFingerprint.match().method
+    val instructions = method.implementation!!.instructions.toList()
+    val sheetInit = instructions.indexOfFirst {
+        it.opcode == Opcode.INVOKE_DIRECT && ((it as ReferenceInstruction).reference as MethodReference).let { call ->
+            call.definingClass == "Lcom/reddit/screens/loggedoutbottomsheet/LoggedOutBottomSheetScreen;" &&
+                call.name == "<init>"
+        }
+    }
+    check(sheetInit >= 0) { "Missing LoggedOutBottomSheetScreen.<init> in $method" }
+    val activityCall = (sheetInit - 1 downTo 0).asSequence()
+        .map { instructions[it] }
+        .filter { it.opcode == Opcode.INVOKE_VIRTUAL }
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .firstOrNull { it.parameterTypes.isEmpty() && it.returnType == "Landroid/app/Activity;" }
+        ?: error("Missing getActivity() call in $method")
+    val pushCall = (sheetInit + 1 until instructions.size).asSequence()
+        .map { instructions[it] }
+        .filter { it.opcode == Opcode.INVOKE_STATIC }
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .firstOrNull {
+            it.returnType == "V" && it.parameterTypes.size == 3 &&
+                it.parameterTypes[0].toString() == "Landroid/content/Context;" &&
+                it.parameterTypes[1].toString() == BASE_SCREEN
+        }
+        ?: error("Missing screen push call in $method")
+
+    val unit = kotlinUnitField()
+    val scratch = method.findFreeRegister(0)
+    method.addInstructions(
+        0,
+        """
+            invoke-static/range {p0 .. p0}, $DOCK->handleTap(Ljava/lang/Object;)Z
+            move-result v$scratch
+            if-eqz v$scratch, :tweakbox_dock_continue
+            sget-object v$scratch, $unit
+            return-object v$scratch
+            :tweakbox_dock_continue
+            nop
+        """,
+    )
+
+    replaceBridge(SHORTCUTS, "activityOf", 1) {
+        """
+            check-cast p0, ${activityCall.definingClass}
+            invoke-virtual {p0}, $activityCall
+            move-result-object v0
+            return-object v0
+        """
+    }
+    replaceBridge(SHORTCUTS, "pushScreen", 1) {
+        """
+            check-cast p1, $BASE_SCREEN
+            const/4 v0, 0
+            invoke-static {p0, p1, v0}, $pushCall
+            return-void
+        """
+    }
+}
+
+/** Wire native global Search launch using the same `typeaheadNavigator` path Reddit's app shortcut uses. */
+private fun wireGlobalSearch() {
+    val method = BottomNavAppShortcutFingerprint.match().method
+    val instructions = method.implementation!!.instructions.toList()
+    val labelIndex = instructions.indexOfFirst {
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((it as ReferenceInstruction).reference as StringReference).string == "typeaheadNavigator"
+    }
+    check(labelIndex >= 0) { "Missing typeaheadNavigator string in $method" }
+    val navigatorField = (labelIndex - 1 downTo 0).asSequence()
+        .map { instructions[it] }
+        .filter { it.opcode == Opcode.IGET_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }
+        .firstOrNull { it.definingClass == BOTTOM_NAV_SCREEN }
+        ?: error("Missing typeaheadNavigator field read in $method")
+    val correlationInit = (labelIndex + 1 until instructions.size).asSequence()
+        .map { instructions[it] }
+        .filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+        .map { (it as ReferenceInstruction).reference as MethodReference }
+        .firstOrNull {
+            it.definingClass == SEARCH_CORRELATION && it.name == "<init>" && it.parameterTypes.size == 9
+        }
+        ?: error("Missing SearchCorrelation.<init> in $method")
+    val openSearchIndex = (labelIndex + 1 until instructions.size).firstOrNull { idx ->
+        val insn = instructions[idx]
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE &&
+            insn.opcode != Opcode.INVOKE_INTERFACE && insn.opcode != Opcode.INVOKE_INTERFACE_RANGE
+        ) {
+            return@firstOrNull false
+        }
+        val call = (insn as ReferenceInstruction).reference as MethodReference
+        call.returnType == "V" && call.parameterTypes.size == 2 &&
+            call.parameterTypes[0].toString() == "Landroid/content/Context;" &&
+            call.parameterTypes[1].toString() == SEARCH_CORRELATION
+    } ?: error("Missing openSearch call in $method")
+    val openSearchOpcode = if (instructions[openSearchIndex].opcode == Opcode.INVOKE_INTERFACE ||
+        instructions[openSearchIndex].opcode == Opcode.INVOKE_INTERFACE_RANGE
+    ) {
+        "invoke-interface"
+    } else {
+        "invoke-virtual"
+    }
+    val openSearch = (instructions[openSearchIndex] as ReferenceInstruction).reference as MethodReference
+
+    replaceBridge(SHORTCUTS, "openGlobalSearch", 11) {
+        """
+            move-object v0, p0
+            check-cast v0, $BOTTOM_NAV_SCREEN
+            iget-object v0, v0, $navigatorField
+            if-eqz v0, :tweakbox_dock_search_done
+            new-instance v1, $SEARCH_CORRELATION
+            sget-object v2, Lcom/reddit/domain/model/search/OriginElement;->SEARCH_BAR:Lcom/reddit/domain/model/search/OriginElement;
+            sget-object v3, Lcom/reddit/domain/model/search/OriginPageType;->HOME:Lcom/reddit/domain/model/search/OriginPageType;
+            sget-object v4, Lcom/reddit/domain/model/search/SearchSource;->DEFAULT:Lcom/reddit/domain/model/search/SearchSource;
+            const/4 v5, 0
+            const/4 v6, 0
+            const/4 v7, 0
+            const/4 v8, 0
+            const/16 v9, 0x58
+            const/4 v10, 0
+            invoke-direct/range {v1 .. v10}, $correlationInit
+            $openSearchOpcode {v0, p1, v1}, $openSearch
+            :tweakbox_dock_search_done
+            return-void
+        """
+    }
 }
 
 /** Reddit's Icon composable, found by the icon vector type Reddit's icon enum hands out. */

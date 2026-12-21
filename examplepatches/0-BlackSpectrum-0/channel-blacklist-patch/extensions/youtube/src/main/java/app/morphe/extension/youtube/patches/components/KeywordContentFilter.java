@@ -43,12 +43,14 @@ import java.util.Map;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.patches.components.BufferHideStatsTracker;
 import app.morphe.extension.shared.patches.components.BufferPhraseFilter;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.LongSetting;
+import app.morphe.extension.youtube.innertube.ElementTexts.BrowseEndpoint;
 import app.morphe.extension.youtube.innertube.ElementTexts.CommentData;
 import app.morphe.extension.youtube.innertube.ElementTexts.CompactChannelData;
 import app.morphe.extension.youtube.innertube.ElementTexts.Element;
@@ -100,9 +102,11 @@ import app.morphe.extension.youtube.shared.PlayerType;
  * Keywords that start with @ also match the channel handle of the videos.
  * Collaboration videos match the names and the handles of all their channels.
  * A shelf of the search results is hidden if all its videos and Shorts match, such as the latest videos
- * of a channel. The Shorts of these shelves have only the id of the channel, and the videos of
- * a channel that is live have no handle, so the name and the handle of the channel are found
- * with the channel card that is above the shelf.
+ * of a channel.
+ * Some videos and Shorts have only the id of their channel and no handle, such as the Shorts of these
+ * shelves and of the Home feed, the videos of a channel that is live and the videos of an official
+ * artist channel. The name and the handle of these channels are found with the channel cards of the
+ * search results and with the other videos of the channel that were shown before.
  *
  * The replies of a comment that is hidden are hidden too.
  *
@@ -143,7 +147,13 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     private static final String CHANNEL_ID_PREFIX = "UC";
     private static final int CHANNEL_ID_LENGTH = 24;
 
-    private static final int MAX_CHANNELS = 100;
+    private static final int MAX_CHANNELS = 500;
+
+    /**
+     * Start of the canonical base url of a channel that is its handle, such as "/@handle".
+     * Other channels use their id, such as "/channel/UC...".
+     */
+    private static final String HANDLE_URL_PREFIX = "/" + HANDLE_PREFIX;
 
     private static final int MAX_HIDDEN_COMMENTS = 200;
 
@@ -157,15 +167,28 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
     private static final String CHANNEL_CARD_TEMPLATE = "compact_channel.e";
 
+    static final String SHORTS_CELL_TEMPLATE = "shorts_video_cell.e";
+
+    static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
+
+    @Nullable
+    private static volatile KeywordContentFilter instance;
+
     /**
-     * Channels of the channel cards of the search results, by channel id. Oldest channels are removed first.
+     * Channels of the channel cards of the search results and handles of the channels of the videos,
+     * by channel id. The channels that were not used for the longest time are removed first.
      */
     private static final Map<String, Channel> channels = Collections.synchronizedMap(
-            Utils.createSizeRestrictedMap(MAX_CHANNELS));
+            Utils.createSizeRestrictedMap(MAX_CHANNELS, true));
 
-    /** Shared static reference so the UI can query without holding a filter instance. */
-    private static final BufferHideStatsTracker sharedTracker =
-            new BufferHideStatsTracker(Settings.KEYWORD_HIDES_24H);
+    /**
+     * Shared static reference so the UI can query without holding a filter instance.
+     * Created lazily so loading this class does not initialize the settings classes.
+     */
+    private static final class SharedTrackerHolder {
+        static final BufferHideStatsTracker INSTANCE =
+                new BufferHideStatsTracker(Settings.KEYWORD_HIDES_24H);
+    }
 
     /**
      * Keywords that matched the comments that are hidden, by comment id. The replies of a comment
@@ -344,6 +367,7 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
     public KeywordContentFilter() {
         super(); // The groups are registered below because instance fields initialize after super().
+        instance = this;
         addPathCallbacks(commentsFilter, postsFilter, shelvesFilter);
         // Keywords are parsed on first call to isFiltered().
     }
@@ -359,16 +383,17 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     }
 
     @Override
-    protected boolean isActiveForFeedContext(ContextInterface contextInterface) {
+    protected boolean isActiveForFeedContext(@Nullable ContextInterface contextInterface) {
         return isActiveForFeedContext(contextInterface, Settings.HIDE_KEYWORD_CONTENT_HOME,
                 Settings.HIDE_KEYWORD_CONTENT_SEARCH, Settings.HIDE_KEYWORD_CONTENT_SUBSCRIPTIONS);
     }
 
     /**
+     * @param contextInterface Context of the Litho element, or null if not filtering an element.
      * @return If the setting of the feed that is shown is on: the home feed, the search results or
      *         the Subscriptions feed. The videos below the player are treated as the home feed.
      */
-    static boolean isActiveForFeedContext(ContextInterface contextInterface, BooleanSetting home,
+    static boolean isActiveForFeedContext(@Nullable ContextInterface contextInterface, BooleanSetting home,
                                           BooleanSetting search, BooleanSetting subscriptions) {
         // Must check player type first, as search bar can be active behind the player.
         if (PlayerType.getCurrent().isMaximizedOrFullscreen()) {
@@ -388,8 +413,9 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
             return false;
         }
 
-        NavigationBar.NavigationButton selectedNavButton =
-                NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);
+        NavigationBar.NavigationButton selectedNavButton = contextInterface == null
+                ? NavigationBar.NavigationButton.getSelectedNavigationButton()
+                : NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);
         if (selectedNavButton == null) {
             return hideHome; // Unknown tab, treat the same as home.
         }
@@ -408,16 +434,21 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     }
 
     @Override
-    protected boolean isSearchedPath(CharSequence path, StringFilterGroup matchedGroup) {
+    protected boolean isSearchedPath(ContextInterface contextInterface, CharSequence path,
+                                     StringFilterGroup matchedGroup) {
+        // RenderNext only has the root, whose buffer is the whole element. The element is then
+        // drawn with Litho, and hidden there.
+        final boolean renderNext = ElementHostsPatch.isRenderNextContext(contextInterface);
+
         if (matchedGroup == postsFilter) {
-            return Utils.endsWith(path, ROOT_ELEMENT_PATH_END) && !isPostsPage();
+            return (renderNext || Utils.endsWith(path, ROOT_ELEMENT_PATH_END)) && !isPostsPage();
         }
 
         if (matchedGroup == shelvesFilter) {
             // Elements inside the root element have the same start of the path.
-            return Utils.endsWith(path, ROOT_ELEMENT_PATH_END)
+            return (renderNext || (Utils.endsWith(path, ROOT_ELEMENT_PATH_END)
                     && TextUtils.indexOf(path, ROOT_ELEMENT_PATH_END)
-                    == path.length() - ROOT_ELEMENT_PATH_END.length()
+                    == path.length() - ROOT_ELEMENT_PATH_END.length()))
                     && NavigationBar.isSearchBarActive();
         }
 
@@ -427,7 +458,7 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     @Override
     @Nullable
     protected String matchBuffer(byte[] buffer, CharSequence path, StringFilterGroup matchedGroup,
-                                 ContextInterface contextInterface) {
+                                 @Nullable ContextInterface contextInterface) {
         StringTrieSearch search = keywordSearch;
         if (search == null || search.numberOfPatterns() == 0) {
             return null;
@@ -490,6 +521,7 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         if (model.hasVideoWithContextModel()
                 || viewModel.hasLockupViewModel()
                 || viewModel.hasShortsLockupViewModel()
+                || model.hasShortsVideoCellModel()
                 || viewModel.hasViewRepliesButtonViewModel()
                 || model.hasCommentModel()
                 || model.hasCompactVideoMetadataModel()
@@ -568,10 +600,21 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
      * <p>
      * The template of the channel card is JavaScript, and the Litho filter sees only the components
      * the template makes, which do not have the model.
+     * <p>
+     * The Shorts of the search results grid (shorts_video_cell.e) are hidden here, so their list items
+     * are removed when they are created. By the time the Litho filter would hide a Short, RenderNext
+     * has already laid out the grid, and the other Shorts of that grid are not drawn.
      */
     public static byte[] onElementLoaded(byte[] bytes) {
         try {
-            if (Settings.HIDE_KEYWORD_CONTENT_SEARCH.get()
+            KeywordContentFilter filter = instance;
+            if (filter != null && filter.isHiddenSearchShort(bytes)) {
+                return EMPTY_BYTE_ARRAY;
+            }
+
+            if ((Settings.HIDE_KEYWORD_CONTENT_HOME.get()
+                    || Settings.HIDE_KEYWORD_CONTENT_SEARCH.get()
+                    || Settings.HIDE_KEYWORD_CONTENT_SUBSCRIPTIONS.get())
                     && FeedVideoCardsPatch.getElementText(bytes).contains(CHANNEL_CARD_TEMPLATE)) {
                 CompactChannelData channel = Element.parseFrom(bytes).getType().getComponentType().getModel()
                         .getCompactChannelModel().getData();
@@ -588,6 +631,20 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     }
 
     /**
+     * @return If the element is a Short of the search results grid that a keyword matches.
+     */
+    private boolean isHiddenSearchShort(byte[] bytes) {
+        if (!Settings.HIDE_KEYWORD_CONTENT_SEARCH.get()
+                || PlayerType.getCurrent().isMaximizedOrFullscreen()
+                || !NavigationBar.isSearchBarActive()
+                || !FeedVideoCardsPatch.getElementText(bytes).contains(SHORTS_CELL_TEMPLATE)) {
+            return false;
+        }
+
+        return isElementFiltered(bytes, SHORTS_CELL_TEMPLATE, startsWithFilter);
+    }
+
+    /**
      * @return If a keyword matches the channel of a Shorts shelf, or the keywords match
      *         all items of a shelf of videos and Shorts.
      */
@@ -596,9 +653,7 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         ElementModel model = element.getType().getComponentType().getModel();
         if (model.hasShortsShelfModel()) {
             InnertubeCommandHolder endpoint = model.getShortsShelfModel().getHeader().getEndpoint();
-            // Some shelves do not have the handle.
-            return matchesChannel(search, endpoint, match) || matchesChannelId(search,
-                    endpoint.getInnertubeCommand().getBrowseEndpoint().getBrowseId(), match);
+            return matchesChannel(search, endpoint, match);
         }
 
         List<HorizontalShelfItem> items = model.getHorizontalShelfModel().getData().getItemsList();
@@ -675,7 +730,9 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
             return matchesSharedPost(search, viewModel.getSharedPostViewModel(), match);
         }
 
-        ShortsLockupViewModel shorts = viewModel.getShortsLockupViewModel();
+        ShortsLockupViewModel shorts = model.hasShortsVideoCellModel()
+                ? model.getShortsVideoCellModel().getData()
+                : viewModel.getShortsLockupViewModel();
         ShortsLockupMetadata metadata = shorts.getMetadata();
         if (matches(search, shorts.getTitle().getText().getContent(), match)
                 || matches(search, metadata.getChannelName().getContent(), match)) {
@@ -789,12 +846,26 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     /**
      * @param endpoint Command that opens a channel, or the sheet with the channels of a collaboration video.
      * @return If a keyword that is a handle matches the handle of a channel,
-     *         or a keyword matches the name of a channel of the sheet.
+     *         or a keyword matches the name of a channel of the sheet,
+     *         or a keyword matches a channel that is known by its id (see {@link #matchesChannelId}).
      */
     private static boolean matchesChannel(StringTrieSearch search, InnertubeCommandHolder endpoint,
                                           KeywordMatch match) {
         InnertubeCommand command = endpoint.getInnertubeCommand();
-        if (matchesHandle(search, command.getBrowseEndpoint().getCanonicalBaseUrl(), match)) {
+        BrowseEndpoint browseEndpoint = command.getBrowseEndpoint();
+        String channelId = browseEndpoint.getBrowseId();
+        String canonicalBaseUrl = browseEndpoint.getCanonicalBaseUrl();
+        if (canonicalBaseUrl.startsWith(HANDLE_URL_PREFIX)) {
+            if (matchesHandle(search, canonicalBaseUrl, match)) {
+                return true;
+            }
+            // Other videos of the channel can have only the channel id, such as the Shorts of the Home feed.
+            if (!channelId.isEmpty()) {
+                channels.putIfAbsent(channelId, new Channel("", canonicalBaseUrl));
+            }
+        }
+        // The url of some channels is their id and not their handle, such as an official artist channel.
+        if (matchesChannelId(search, channelId, match)) {
             return true;
         }
 
@@ -811,7 +882,8 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
     }
 
     /**
-     * @return If a keyword matches the name or the handle of a channel of the channel cards.
+     * @return If a keyword matches the name or the handle of a channel of the channel cards,
+     *         or the handle of a channel of the videos that were shown before.
      */
     private static boolean matchesChannelId(StringTrieSearch search, String channelId, KeywordMatch match) {
         Channel channel = channels.get(channelId);
@@ -835,7 +907,8 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         Utils.showSnackbarLong(str("morphe_hide_keyword_toast_invalid_broad", matched));
     }
 
-    private void recordHide(StringFilterGroup matchedGroup, byte[] buffer, ContextInterface contextInterface) {
+    private void recordHide(StringFilterGroup matchedGroup, byte[] buffer,
+                            @Nullable ContextInterface contextInterface) {
         // Posts have no video id, and the hide statistics have no source for posts.
         if (matchedGroup == postsFilter) return;
 
@@ -845,18 +918,20 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
         // to avoid double-counting the same card as it re-enters the viewport.
         if (videoId == null) return;
 
-        if (sharedTracker.recordHide(videoId, source, System.currentTimeMillis())) {
+        if (SharedTrackerHolder.INSTANCE.recordHide(videoId, source, System.currentTimeMillis())) {
             LongSetting counter = allTimeCounterFor(source);
             if (counter != null) counter.save(counter.get() + 1);
         }
     }
 
-    private Source detectSource(StringFilterGroup matchedGroup, ContextInterface contextInterface) {
+    private Source detectSource(StringFilterGroup matchedGroup, @Nullable ContextInterface contextInterface) {
         if (matchedGroup == commentsFilter) return Source.COMMENTS;
         // Player fullscreen: treat under-video results as home (mirrors isActiveForFeedContext).
         if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return Source.HOME;
         if (NavigationBar.isSearchBarActive()) return Source.SEARCH;
-        NavigationBar.NavigationButton nav = NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);
+        NavigationBar.NavigationButton nav = contextInterface == null
+                ? NavigationBar.NavigationButton.getSelectedNavigationButton()
+                : NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);
         return nav == NavigationBar.NavigationButton.SUBSCRIPTIONS ? Source.SUBSCRIPTIONS : Source.HOME;
     }
 
@@ -882,16 +957,16 @@ public final class KeywordContentFilter extends BufferPhraseFilter {
 
     /** Returns the total 24h hide count across all sources. */
     public static int hidesInLast24Hours() {
-        return sharedTracker.totalSize(System.currentTimeMillis());
+        return SharedTrackerHolder.INSTANCE.totalSize(System.currentTimeMillis());
     }
 
     /** Returns the 24h hide count for a given source. */
     public static int hidesInLast24Hours(Source source) {
-        return sharedTracker.sourceSize(source, System.currentTimeMillis());
+        return SharedTrackerHolder.INSTANCE.sourceSize(source, System.currentTimeMillis());
     }
 
     /** Clears the 24h tracker. Called from the reset dialogs. */
     public static void resetHidesTracker() {
-        sharedTracker.reset();
+        SharedTrackerHolder.INSTANCE.reset();
     }
 }

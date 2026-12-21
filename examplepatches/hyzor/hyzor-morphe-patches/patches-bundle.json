@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T01:15:24",
-  "description": "## [1.22.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.3...v1.22.4) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* address follow-up review findings ([75182ec](https://github.com/hyzor/hyzor-morphe-patches/commit/75182ecf8c695de406d694e577d1635b329dfa06))\n* harden update tools ([331de4c](https://github.com/hyzor/hyzor-morphe-patches/commit/331de4c6402c31ed04bd0022847e2c9b3be908e0))\n* rank prerelease qualifiers and document download default ([14441ba](https://github.com/hyzor/hyzor-morphe-patches/commit/14441ba4df153220dd74a05462d35b33ad52de1a))",
-  "download_url": "https://github.com/hyzor/hyzor-morphe-patches/releases/download/v1.22.4/patches-1.22.4.mpp",
+  "created_at": "2026-12-20T19:17:48",
+  "description": "## [1.22.6](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.5...v1.22.6) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **tools:** accept Nova versionName alias and APKMirror R2 redirects ([c65919a](https://github.com/hyzor/hyzor-morphe-patches/commit/c65919a7447e81fbb2f19614174b6de893df5b4a))\n* **tools:** pin APKMirror's R2 delivery host ([932ba5c](https://github.com/hyzor/hyzor-morphe-patches/commit/932ba5c29c426587b63e137548145637e3df1277))\n* **tools:** scope Nova alias and restrict R2 to downloads ([80cf6f5](https://github.com/hyzor/hyzor-morphe-patches/commit/80cf6f5b644bc1a0720e5146004f2f8b35b2e1f2))\n\n### 🚀 Updated App Support\n\n* **nova:** support 9.0.8 ([c5f83c8](https://github.com/hyzor/hyzor-morphe-patches/commit/c5f83c8ebf877ce4f69cf0dcff0a2bbd2a5c9367))",
+  "download_url": "https://github.com/hyzor/hyzor-morphe-patches/releases/download/v1.22.6/patches-1.22.6.mpp",
   "signature_download_url": "",
-  "version": "1.22.4"
+  "version": "1.22.6"
 }

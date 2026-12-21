@@ -3,7 +3,7 @@ group = "app.v4n1x"
 patches {
     about {
         name = "V4n1X Patches"
-        description = "Patches for SoundCloud, Parcello, Native Camera and ABRP"
+        description = "Patches for SoundCloud, Parcello, Native Camera, ABRP and Chargeprice"
         source = "https://github.com/V4n1X/morphe-patches.git"
         author = "V4n1X"
         contact = "na"
@@ -66,6 +66,18 @@ tasks {
         providers.gradleProperty("rawcamApk").orNull?.let { args(it) }
     }
 
+    val testChargeprice = register<JavaExec>("testChargeprice") {
+        group = "verification"
+        description = "Checks the Chargeprice premium and privacy patches; optionally applies them to -PchargepriceXapk=<XAPK path>."
+        dependsOn(testClasses, buildAndroid)
+        classpath = sourceSets["test"].runtimeClasspath
+        mainClass.set("app.v4n1x.patches.chargeprice.ChargepricePatchTestKt")
+        workingDir = rootProject.projectDir
+        maxHeapSize = "2g"
+        systemProperty("chargepricePatchBundle", jar.get().archiveFile.get().asFile.absolutePath)
+        providers.gradleProperty("chargepriceXapk").orNull?.let { args(it) }
+    }
+
     val testSoundCloudCompatibility = register<JavaExec>("testSoundCloudCompatibility") {
         group = "verification"
         description = "Verifies all SoundCloud patches against -PsoundcloudApk=<APK/APKM path>."
@@ -94,12 +106,12 @@ tasks {
 
     test {
         // Run our standalone checks even when no JUnit framework is configured.
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility, testChargeprice)
         failOnNoDiscoveredTests = false
     }
 
     check {
-        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility)
+        dependsOn(testParcelloAds, testSoundCloudPremium, testSoundCloudCompatibility, testRawCameraPremium, testAbrpCompatibility, testChargeprice)
     }
 
     register<JavaExec>("generatePatchesList") {

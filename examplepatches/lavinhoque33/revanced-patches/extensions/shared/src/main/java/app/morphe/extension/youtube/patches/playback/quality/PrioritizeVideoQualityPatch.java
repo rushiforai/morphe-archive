@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.playback.quality;
@@ -14,12 +15,15 @@ import androidx.annotation.Nullable;
 import com.google.protobuf.MessageLite;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.youtube.innertube.FormatOuterClass.Format;
 import app.morphe.extension.youtube.patches.FullscreenVideoScalePatch;
+import app.morphe.extension.youtube.patches.video.AvailableVideoResolutions;
 import app.morphe.extension.youtube.patches.video.VideoQualityPatch;
+import app.morphe.extension.youtube.patches.videocodec.VideoCodecPatch;
 import app.morphe.extension.youtube.settings.Settings;
 
 @SuppressWarnings("unused")
@@ -55,11 +59,21 @@ public final class PrioritizeVideoQualityPatch {
      * Although VP9 is a more advanced codec than AVC, using 1080p AVC is better than using 360p VP9.
      * <p>
      * This function removes all VP9 codecs if the highest resolution video codec is AVC.
+     * <p>
+     * It also keeps the qualities the video offers, which the default quality is fitted to
+     * before the player lists the qualities of the video.
      */
     public static List<MessageLite> prioritizeVideoQuality(@Nullable String videoId, List<MessageLite> adaptiveFormats) {
         // Stretch maps non-16:9 sources using encoded width/height from the first video format.
         captureVideoAspect(adaptiveFormats);
 
+        List<MessageLite> formats = removeVp9WhenAvcIsHigher(videoId, adaptiveFormats);
+        rememberOfferedResolutions(videoId, formats);
+        return formats;
+    }
+
+    private static List<MessageLite> removeVp9WhenAvcIsHigher(@Nullable String videoId,
+                                                              List<MessageLite> adaptiveFormats) {
         if (PRIORITIZE_VIDEO_QUALITY && isNotEmpty(videoId) && !"zzzzzzzzzzz".equals(videoId)) {
             try {
                 int maxHeightAVC = -1;
@@ -118,6 +132,26 @@ public final class PrioritizeVideoQualityPatch {
         }
 
         return adaptiveFormats;
+    }
+
+    private static void rememberOfferedResolutions(@Nullable String videoId, List<MessageLite> formats) {
+        if (!isNotEmpty(videoId) || "zzzzzzzzzzz".equals(videoId)) {
+            return;
+        }
+
+        try {
+            List<Format> parsedFormats = new ArrayList<>(formats.size());
+            for (MessageLite messageLite : formats) {
+                parsedFormats.add(Format.parseFrom(messageLite.toByteArray()));
+            }
+
+            int[] resolutions = AvailableVideoResolutions.collect(parsedFormats, Format::getMimeType,
+                    Format::getQualityLabel, Format::getWidth, Format::getHeight, VideoCodecPatch::isSelectable);
+            AvailableVideoResolutions.remember(videoId, resolutions);
+            Logger.printDebug(() -> "Video " + videoId + " offers: " + Arrays.toString(resolutions));
+        } catch (Exception ex) {
+            Logger.printException(() -> "rememberOfferedResolutions failure", ex);
+        }
     }
 
     private static void captureVideoAspect(List<MessageLite> adaptiveFormats) {

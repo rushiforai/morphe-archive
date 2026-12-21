@@ -73,6 +73,8 @@ final class Archive {
     /** Forgets everything, as on an account switch. */
     static synchronized void clear() {
         current = new Archive();
+        SearchStreams.clear();
+        NativeSearchReplay.clear();
         ArchiveStore kept = ArchiveStore.app("");
         if (kept != null) kept.clear();
         store = null;
@@ -435,7 +437,8 @@ final class Archive {
     private final Map<HttpUrl, java.util.concurrent.FutureTask<JSONArray>> inFlight = new HashMap<>();
 
     private static final long KEEP_MS = 10 * 60_000L;
-    private static final int KEEP = 200;
+    // Parsed responses retain entire JSON trees. Disk still serves evicted pages.
+    private static final int KEEP = 24;
 
     /** Recent answers by URL, so revisiting a page or thread doesn't ask the archive again. */
     private final Map<HttpUrl, Object[]> answers = new java.util.LinkedHashMap<HttpUrl, Object[]>(64, 0.75f, true) {
@@ -484,6 +487,11 @@ final class Archive {
         synchronized (inFlight) {
             job = inFlight.get(url);
             if (job == null) {
+                // A previous task may have completed between the fast cache check and joining this flight.
+                synchronized (answers) {
+                    Object[] kept = answers.get(url);
+                    if (kept != null && System.currentTimeMillis() - (Long) kept[0] < KEEP_MS) return (JSONArray) kept[1];
+                }
                 job = new java.util.concurrent.FutureTask<>(() -> load(url, retries));
                 inFlight.put(url, job);
             }

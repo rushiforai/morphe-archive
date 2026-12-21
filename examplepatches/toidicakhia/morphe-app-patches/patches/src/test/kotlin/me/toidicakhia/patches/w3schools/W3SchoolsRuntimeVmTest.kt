@@ -1,11 +1,11 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsRuntimeVmTest.kt
 package me.toidicakhia.patches.w3schools
 
+import kotlin.test.Test
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.quoteJs
 import me.toidicakhia.patches.w3schools.W3SchoolsRuntimeVmHarness.runNodeVmTest
 import me.toidicakhia.patches.w3schools.shared.AkiraRuntime
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
-import kotlin.test.Test
 
 class W3SchoolsRuntimeVmTest {
     @Test
@@ -45,8 +45,9 @@ class W3SchoolsRuntimeVmTest {
 
             rt.r();
             assert.strictEqual(rt.g('unlimitedEnergy', true), true);
-            assert.strictEqual(classes.has('akira-amoled'), true);
-            assert.strictEqual(classes.has('akira-ui-sans'), true);
+            assert.strictEqual(classes.has('akira-amoled'), false);
+            assert.strictEqual(classes.has('akira-ui-sans'), false);
+            assert.strictEqual(classes.has('akira-code-dracula'), false);
             assert.strictEqual(classes.has('akira-reduce-motion'), false);
             assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
             unsub();
@@ -93,7 +94,9 @@ class W3SchoolsRuntimeVmTest {
         val startTabChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}starttab.js")
         val energyChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}energy.js")
         val topBarFn =
-            Regex("""function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""").find(energyChunk)?.value
+            Regex(
+                """function TopBar\(\{orientation:m="row"\}\)\{.*?return"column"===m\?.*?:T\}""",
+            ).find(energyChunk)?.value
                 ?: error("Missing patched TopBar function in energy.js")
 
         runNodeVmTest(
@@ -102,13 +105,22 @@ class W3SchoolsRuntimeVmTest {
             vm.runInNewContext(${quoteJs(bootOn)}, b1);
             const rt = b1.__w3sAkira;
 
+            assert.strictEqual(classes.has('akira-amoled'), false);
+            assert.strictEqual(themeColorMeta.content, '#2c2c2c');
+            assert.strictEqual(themeColorMeta.dataset.akiraOrig, undefined);
+            assert.strictEqual(classes.has('akira-ui-sans'), false);
+            assert.strictEqual(classes.has('akira-code-dracula'), false);
+            assert.strictEqual(classes.has('akira-codesz-13'), false);
+            assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
+
+            // Enable subjective UI/theme toggles for live-sync assertions
+            rt.s({ amoledDarkTheme: true, customFont: true, codeTheme: true });
             assert.strictEqual(classes.has('akira-amoled'), true);
             assert.strictEqual(themeColorMeta.content, '#000000');
             assert.strictEqual(themeColorMeta.dataset.akiraOrig, '#2c2c2c');
             assert.strictEqual(classes.has('akira-ui-sans'), true);
             assert.strictEqual(classes.has('akira-code-dracula'), true);
             assert.strictEqual(classes.has('akira-codesz-13'), true);
-            assert.strictEqual(meta.content.includes('maximum-scale=5'), true);
 
             // AmoledDarkTheme documentElement .dark MutationObserver live-syncs theme-color without overwriting app light-mode color
             classes.delete('dark');
@@ -147,25 +159,30 @@ class W3SchoolsRuntimeVmTest {
             // Live multi-palette StatusBar & theme-color meta sync check
             let sbCalls = 0;
             b1.d = () => { sbCalls++; };
-            vm.runInNewContext('var a;' + ${quoteJs(statusBarFn)} + '; globalThis.__callU = u; globalThis.__getA = () => a;', b1);
+            vm.runInNewContext('var a;' + ${quoteJs(
+                statusBarFn,
+            )} + '; globalThis.__callU = u; globalThis.__getA = () => a;', b1);
             b1.__callU(true);
+            assert.strictEqual(b1.__getA().color, '#2c2c2c');
+            assert.strictEqual(themeColorMeta.content, '#2c2c2c');
+            rt.s({ amoledDarkTheme: true });
             assert.strictEqual(b1.__getA().color, '#000000');
             assert.strictEqual(themeColorMeta.content, '#000000');
-            rt.s({ 'amoledDarkTheme.palette': 'midnight' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'midnight' });
             assert.strictEqual(classes.has('akira-theme-midnight'), true);
             assert.strictEqual(classes.has('akira-amoled'), false);
             assert.strictEqual(b1.__getA().color, '#0b1120');
             assert.strictEqual(themeColorMeta.content, '#0b1120');
-            rt.s({ 'amoledDarkTheme.palette': 'nord' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'nord' });
             assert.strictEqual(classes.has('akira-theme-nord'), true);
             assert.strictEqual(b1.__getA().color, '#2e3440');
-            rt.s({ 'amoledDarkTheme.palette': 'catppuccin' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'catppuccin' });
             assert.strictEqual(classes.has('akira-theme-catppuccin'), true);
             assert.strictEqual(b1.__getA().color, '#1e1e2e');
-            rt.s({ 'amoledDarkTheme.palette': 'gruvbox' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'gruvbox' });
             assert.strictEqual(classes.has('akira-theme-gruvbox'), true);
             assert.strictEqual(b1.__getA().color, '#1d2021');
-            rt.s({ 'amoledDarkTheme.palette': 'toString' });
+            rt.s({ amoledDarkTheme: true, 'amoledDarkTheme.palette': 'toString' });
             assert.strictEqual(classes.has('akira-amoled'), true);
             assert.strictEqual(b1.__getA().color, '#000000');
             rt.s({ amoledDarkTheme: false });
@@ -178,11 +195,11 @@ class W3SchoolsRuntimeVmTest {
             rt.r();
 
             // Live CustomFont class switching
-            rt.s({ 'customFont.ui': 'mono', 'customFont.code': 'sysmono' });
+            rt.s({ customFont: true, 'customFont.ui': 'mono', 'customFont.code': 'sysmono' });
             assert.strictEqual(classes.has('akira-ui-mono'), true);
             assert.strictEqual(classes.has('akira-ui-sans'), false);
             assert.strictEqual(classes.has('akira-code-sysmono'), true);
-            rt.s({ 'customFont.ui': 'pixel', 'customFont.code': 'sans' });
+            rt.s({ customFont: true, 'customFont.ui': 'pixel', 'customFont.code': 'sans' });
             assert.strictEqual(classes.has('akira-ui-mono'), false);
             assert.strictEqual(classes.has('akira-code-sans'), true);
             rt.s({ customFont: false });
@@ -190,11 +207,11 @@ class W3SchoolsRuntimeVmTest {
             rt.r();
 
             // Live CodeTheme class switching + corrupt fallback + disable cleanup
-            rt.s({ 'codeTheme.palette': 'tokyo-night', 'codeTheme.fontSize': '15' });
+            rt.s({ codeTheme: true, 'codeTheme.palette': 'tokyo-night', 'codeTheme.fontSize': '15' });
             assert.strictEqual(classes.has('akira-code-tokyo-night'), true);
             assert.strictEqual(classes.has('akira-code-dracula'), false);
             assert.strictEqual(classes.has('akira-codesz-15'), true);
-            rt.s({ 'codeTheme.palette': 'bogus', 'codeTheme.fontSize': '99' });
+            rt.s({ codeTheme: true, 'codeTheme.palette': 'bogus', 'codeTheme.fontSize': '99' });
             assert.strictEqual(classes.has('akira-code-dracula'), true);
             assert.strictEqual(classes.has('akira-codesz-13'), true);
             rt.s({ codeTheme: false });
@@ -217,9 +234,11 @@ class W3SchoolsRuntimeVmTest {
             b1.X = () => 'X'; b1.I = { EnergyTopBarBatteryIcon: 'EB', BatteryIcon: 'B', InfinityIcon: 'INF' };
             b1.j = { jsx: (t, p) => ({ t, p }) };
             vm.runInNewContext(${quoteJs(topBarFn)} + '; globalThis.__topBar = TopBar;', b1);
-            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'energy']);
+            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'streak', 'energy']);
             assert.strictEqual(topSubCalls, 1);
-            rt.s({ 'cleanTopBar.hideXp': true, 'cleanTopBar.hideStreak': false, 'cleanTopBar.hideEnergy': true });
+            rt.s({ cleanTopBar: true });
+            assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'energy']);
+            rt.s({ cleanTopBar: true, 'cleanTopBar.hideXp': true, 'cleanTopBar.hideStreak': false, 'cleanTopBar.hideEnergy': true });
             assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['streak']);
             rt.s({ cleanTopBar: false });
             assert.deepStrictEqual(Array.from(b1.__topBar({ orientation: 'row' }).map(x => x.key)), ['xp', 'streak', 'energy']);
@@ -244,8 +263,10 @@ class W3SchoolsRuntimeVmTest {
               return dest;
             };
             rt.s({ 'defaultStartTab.route': '/duel' });
+            assert.strictEqual(await runStartTab(), '/home');
+            rt.s({ defaultStartTab: true, 'defaultStartTab.route': '/duel' });
             assert.strictEqual(await runStartTab(), '/duel');
-            rt.s({ 'defaultStartTab.route': '/evil' });
+            rt.s({ defaultStartTab: true, 'defaultStartTab.route': '/evil' });
             assert.strictEqual(await runStartTab(), '/home');
             rt.s({ defaultStartTab: false, 'defaultStartTab.route': '/duel' });
             assert.strictEqual(await runStartTab(), '/home');
@@ -532,10 +553,8 @@ class W3SchoolsRuntimeVmTest {
         val report = JsChunkEngineTest.applyAllProductionRules()
         val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
         val codeblockChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}codeblock.js")
-        val codePanelFn = codeblockChunk.substring(
-            codeblockChunk.indexOf("function d("),
-            codeblockChunk.indexOf("function g("),
-        )
+        val codePanelFn = codeblockChunk.substring(codeblockChunk.indexOf("function d("),
+            codeblockChunk.indexOf("function g("))
 
         runNodeVmTest(
             """
@@ -695,6 +714,7 @@ class W3SchoolsRuntimeVmTest {
             """
             const settingsHooks = [];
             let sIdx = 0;
+            let memoComputes = 0;
             const seenSettingsSub = [], seenSettingsSnap = [];
             const sBox = {
               a: { useRouter: () => ({ push: () => {} }) },
@@ -703,6 +723,7 @@ class W3SchoolsRuntimeVmTest {
               d: { isDebugToolsEnv: () => false },
               R: {
                 useRef: v => { if (!(sIdx in settingsHooks)) settingsHooks[sIdx] = { current: v }; return settingsHooks[sIdx++]; },
+                useMemo: fn => { const idx = sIdx++; if (!(idx in settingsHooks)) { memoComputes++; settingsHooks[idx] = fn(); } return settingsHooks[idx]; },
                 useState: init => {
                   const idx = sIdx++;
                   if (!(idx in settingsHooks)) settingsHooks[idx] = [init, next => {
@@ -819,6 +840,41 @@ class W3SchoolsRuntimeVmTest {
             tree = renderSettings();
             textarea = findNodes(tree, n => n.t === 'textarea')[0];
             assert.strictEqual(textarea.p.value, '', 'Toggling Import closed must clear draft text');
+            textarea.p.onChange({ target: { value: '{}' } });
+            tree = renderSettings();
+            savedImport = 'UNCHANGED';
+            findNodes(tree, n => n.t === 'button' && n.p?.children === 'Apply JSON')[0].p.onClick();
+            tree = renderSettings();
+            assert.strictEqual(savedImport, 'UNCHANGED', 'Importing empty {} must not wipe saved overrides');
+            assert.strictEqual(findNodes(tree, n => n.t === 'p' && n.p?.children === 'No settings found in JSON.').length, 1);
+
+            textarea = findNodes(tree, n => n.t === 'textarea')[0];
+            textarea.p.onChange({ target: { value: '{"unknownKey":true}' } });
+            tree = renderSettings();
+            savedImport = 'UNCHANGED';
+            findNodes(tree, n => n.t === 'button' && n.p?.children === 'Apply JSON')[0].p.onClick();
+            tree = renderSettings();
+            assert.strictEqual(savedImport, 'UNCHANGED', 'Importing only unknown keys must not wipe saved overrides');
+            assert.strictEqual(findNodes(tree, n => n.t === 'p' && n.p?.children === 'No valid settings found in JSON (1 ignored).').length, 1);
+
+            // Toggle parent Developer tools switch (live) vs mapDebug sub-option switch (requires reload)
+            sBox.__w3sAkira.snap = () => ({ enableDevTools: true });
+            tree = renderSettings();
+            const devSwitch = findNodes(tree, n => n.p?.ariaLabel === 'Developer tools')[0];
+            assert.ok(devSwitch, 'Expected Developer tools switch');
+            devSwitch.p.onCheckedChange(true);
+            tree = renderSettings();
+            assert.strictEqual(findNodes(tree, n => n.t === 'p' && n.p?.children === 'Applied live.').length, 1);
+            assert.strictEqual(findNodes(tree, n => n.t === 'p' && n.p?.children === 'Changes saved. Tap Apply & reload so cached screens update.').length, 0);
+
+            const mapDebugSwitch = findNodes(tree, n => n.p?.ariaLabel === 'Phaser map debug overlay (reload)')[0];
+            assert.ok(mapDebugSwitch, 'Expected mapDebug sub-option switch');
+            mapDebugSwitch.p.onCheckedChange(true);
+            tree = renderSettings();
+            assert.strictEqual(findNodes(tree, n => n.t === 'p' && n.p?.children === 'Changes saved. Tap Apply & reload so cached screens update.').length, 1);
+            assert.strictEqual(memoComputes, 1, 'Constant settings metadata must be memoized once across re-renders');
+
+            textarea = findNodes(tree, n => n.t === 'textarea')[0];
             textarea.p.onChange({ target: { value: '{"__proto__":{"polluted":true},"constructor":"bad","prototype":"bad","unlimitedEnergy":false,"unknownKey":true}' } });
             tree = renderSettings();
             const applyJsonBtn = findNodes(tree, n => n.t === 'button' && n.p?.children === 'Apply JSON')[0];
@@ -826,6 +882,104 @@ class W3SchoolsRuntimeVmTest {
             assert.deepStrictEqual(Array.from(Object.keys(savedImport)), ['unlimitedEnergy']);
             assert.strictEqual(savedImport.unlimitedEnergy, false);
             assert.strictEqual(({}).polluted, undefined);
+            """.trimIndent(),
+        )
+    }
+
+    @Test
+    fun `SkipCompletionScreens auto-collects once via __akiraAuto ref guard and skips animations when enabled`() {
+        val report = JsChunkEngineTest.applyAllProductionRules()
+        val completedChunk = report.modifiedChunks.getValue("${CHUNKS_PREFIX}completed.js")
+        val bootOn = JsChunkEngineTest.fullBootstrapScript(startEnabled = true)
+
+        runNodeVmTest(
+            """
+            const { box } = mkBox();
+            vm.runInNewContext(${quoteJs(bootOn)}, box);
+            const rt = box.__w3sAkira;
+
+            const calls = [];
+            const hooks = [];
+            let hIdx = 0;
+            let effects = [];
+            let rafCount = 0;
+
+            box.r = { push: p => calls.push(['push', p]) };
+            box.I = '/home';
+            box.o = { storage: { setItem: async (k, v) => calls.push(['setItem', k, v]) } };
+            box.w = { STORAGE_KEYS: { returningFromCurriculumAutoWalk: 'returningFromCurriculumAutoWalk' } };
+            box.A = async () => true;
+            box.P = v => calls.push(['P', v]);
+            box.${'$'} = v => calls.push(['barDone', v]);
+            box.X = v => calls.push(['X', v]);
+            box.z = v => calls.push(['xpDone', v]);
+            box.E = { heavyHaptic: () => calls.push(['haptic']) };
+            box.Q = { current: false };
+            box.V = { current: 0 };
+            box.Y = true;
+            box.Z = 42;
+            box.e = { jsx: (t, p) => ({ t, p }) };
+            box.h = {
+              useRef: v => { if (!(hIdx in hooks)) hooks[hIdx] = { current: v }; return hooks[hIdx++]; },
+              useEffect: (fn) => { effects.push(fn); },
+            };
+            box.requestAnimationFrame = () => { rafCount++; return rafCount; };
+            box.cancelAnimationFrame = () => {};
+
+            vm.runInNewContext(${quoteJs(completedChunk)} + '; globalThis.__D = D;', box);
+
+            const runRenderAndEffects = async () => {
+              hIdx = 0;
+              effects = [];
+              box.__D();
+              for (const fn of effects) fn();
+              await new Promise(r => setImmediate(r));
+            };
+
+            // 1. Toggle OFF: no auto-collect, runs requestAnimationFrame animations
+            box.G = { id: 1 }; box.S = false; box.W = false;
+            rt.s({ skipCompletionScreens: false });
+            await runRenderAndEffects();
+            assert.strictEqual(calls.filter(c => c[0] === 'setItem').length, 0);
+            assert.ok(rafCount > 0, 'Animations should use requestAnimationFrame when disabled');
+
+            // 2. Toggle ON while loading/busy/null lesson: must NOT auto-collect or trip __akiraAuto
+            calls.length = 0; rafCount = 0;
+            box.Q.current = false;
+            rt.s({ skipCompletionScreens: true });
+            box.G = null; box.S = false; box.W = false;
+            await runRenderAndEffects();
+            box.G = { id: 1 }; box.S = true; box.W = false;
+            await runRenderAndEffects();
+            box.G = { id: 1 }; box.S = false; box.W = true;
+            await runRenderAndEffects();
+            assert.strictEqual(calls.filter(c => c[0] === 'setItem').length, 0);
+            assert.strictEqual(rafCount, 0, 'Animations must be skipped when enabled');
+            assert.strictEqual(hooks[0].current, false, '__akiraAuto must stay false until lesson is ready');
+            assert.ok(calls.some(c => c[0] === 'P' && c[1] === 100));
+            assert.ok(calls.some(c => c[0] === 'barDone' && c[1] === true));
+            assert.ok(calls.some(c => c[0] === 'X' && c[1] === 42));
+            assert.ok(calls.some(c => c[0] === 'xpDone' && c[1] === true));
+
+            // 3. Ready state: auto-collects once and jumps bar + XP immediately on fresh Q ref
+            calls.length = 0; rafCount = 0;
+            box.Q.current = false;
+            box.G = { id: 1 }; box.S = false; box.W = false;
+            await runRenderAndEffects();
+            assert.strictEqual(hooks[0].current, true, '__akiraAuto must latch true on auto-collect');
+            assert.deepStrictEqual(calls.filter(c => c[0] === 'setItem'), [['setItem', 'returningFromCurriculumAutoWalk', 'true']]);
+            assert.deepStrictEqual(calls.filter(c => c[0] === 'push'), [['push', '/home']]);
+            assert.ok(calls.some(c => c[0] === 'P' && c[1] === 100));
+            assert.ok(calls.some(c => c[0] === 'barDone' && c[1] === true));
+            assert.ok(calls.some(c => c[0] === 'X' && c[1] === 42));
+            assert.ok(calls.some(c => c[0] === 'xpDone' && c[1] === true));
+            assert.strictEqual(rafCount, 0);
+
+            // 4. Subsequent re-renders must NOT auto-collect a second time
+            calls.length = 0;
+            await runRenderAndEffects();
+            assert.strictEqual(calls.filter(c => c[0] === 'setItem').length, 0, '__akiraAuto one-shot guard must prevent duplicate Collect XP');
+            assert.strictEqual(calls.filter(c => c[0] === 'push').length, 0);
             """.trimIndent(),
         )
     }

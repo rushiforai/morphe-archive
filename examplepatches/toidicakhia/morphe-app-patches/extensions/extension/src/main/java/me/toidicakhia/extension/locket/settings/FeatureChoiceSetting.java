@@ -19,7 +19,6 @@
 package me.toidicakhia.extension.locket.settings;
 
 import java.util.Collection;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.shared.settings.ChoiceSetting;
 import me.toidicakhia.extension.shared.settings.PrefsProvider;
@@ -33,14 +32,13 @@ public final class FeatureChoiceSetting<T> extends ChoiceSetting<T> {
     private final String featureId;
 
     public FeatureChoiceSetting(String key, T defaultValue, PrefsProvider provider,
-                                String featureId, Collection<T> choices) {
+            String featureId, Collection<T> choices) {
         super(key, defaultValue, provider, choices);
         this.featureId = featureId;
     }
 
     @SafeVarargs
-    public FeatureChoiceSetting(String key, T defaultValue, PrefsProvider provider,
-                                String featureId, T... choices) {
+    public FeatureChoiceSetting(String key, T defaultValue, PrefsProvider provider, String featureId, T... choices) {
         super(key, defaultValue, provider, choices);
         this.featureId = featureId;
     }

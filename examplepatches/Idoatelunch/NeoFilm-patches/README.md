@@ -4,6 +4,14 @@
 
 Originally created for NeoFilm, Craft brings FilmCraft and SongCraft together in a single Morphe patch source, with more apps planned.
 
+
+> [!IMPORTANT]
+> Unlike other repos, **EVERY** patch and app is tested both in an Android emulator and A Samsung Galaxy A35.
+
+
+> [!NOTE]
+> SongCraft's patches (Spotify) is intended to be patched with other sources (like spicetify) but wasn't tested with any. things might break if patched with other sources.
+
 **Craft v1.5.0** introduces SongCraft for Spotify and retains the eight existing FilmCraft photography patches. No unfinished NeoFilm feature changes are included. **New NeoFilm patch update coming soon!**
 
 ## FilmCraft vs. SongCraft

@@ -1,0 +1,34 @@
+{
+  "version": "4.26.0",
+  "previous_version": "4.25.0",
+  "gboard_version": "18.8.3.1022711984-release-arm64-v8a",
+  "date": "2026-12-20",
+  "summary": {
+    "en": "Short one-line summary of the release in first-person singular.",
+    "ru": "Короткое описание релиза в одну строчку от первого лица."
+  },
+  "features": {
+    "en": [
+      "Reopen What's New button at the bottom of patches settings with current version badge."
+    ],
+    "ru": [
+      "Кнопка повторного открытия окна «Что нового» внизу настроек патчей с бейджем текущей версии."
+    ]
+  },
+  "fixes": {
+    "en": [
+      "Small stability improvement for everyday typing."
+    ],
+    "ru": [
+      "Небольшое улучшение стабильности при повседневном наборе."
+    ]
+  },
+  "closed_issues": [
+    {
+      "id": 72,
+      "en": "Renamed and inverted default state for Hide Top Row Number Hints.",
+      "ru": "Переименовал и выключил по умолчанию настройку Hide Top Row Number Hints."
+    }
+  ],
+  "author_note_ru": "Проект разрабатывается и поддерживается полностью бесплатно, своими силами и в свободное время. Буду очень благодарен за понимание и терпение, если на исправления или новые идеи уходит чуть больше времени.\n\nЕсли вы нашли ошибку или хотите предложить новую функцию, лучше всего писать в Issues на GitHub: в соцсетях и чатах приходит слишком много уведомлений, поэтому там легко что-то упустить. Спасибо, что пользуетесь GboardSamsung и помогаете делать его лучше! 😊"
+}

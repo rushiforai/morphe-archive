@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
@@ -102,8 +103,8 @@ final class FlyoutDownloadEntry {
 
     /** The text of the item: Remove download when the song has a stream copy, else Download. */
     private static String labelOf(String songId) {
-        return LocalDownloadManager.offersRemove(songId)
-                ? str("morphe_music_remove_download") : str("morphe_music_download_item");
+        String action = LocalDownloadManager.actionLabel(songId);
+        return action == null ? str("morphe_music_download_item") : action;
     }
 
     /** A menu service item: the Download text and icon, and the offline upsell command of the song. */

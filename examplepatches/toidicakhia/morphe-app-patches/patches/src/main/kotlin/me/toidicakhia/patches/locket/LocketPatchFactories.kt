@@ -38,11 +38,7 @@ internal fun locketMarkerPatch(
     default: Boolean = true,
     includeExtraMenu: Boolean = true,
     extraDependencies: List<Patch<*>> = emptyList(),
-): BytecodePatch = bytecodePatch(
-    name = name,
-    description = description,
-    default = default,
-) {
+): BytecodePatch = bytecodePatch(name = name, description = description, default = default) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(category)
     val dependencies = buildList<Patch<*>> {
@@ -69,15 +65,9 @@ internal fun locketConfigTogglePatch(
     markMethod: String,
     default: Boolean = true,
     extraDependencies: List<Patch<*>> = emptyList(),
-): BytecodePatch = locketMarkerPatch(
-    name = name,
-    description = description,
-    category = category,
-    markMethod = markMethod,
-    default = default,
-    includeExtraMenu = true,
-    extraDependencies = listOf(locketConfigConstantsPatch) + extraDependencies,
-)
+): BytecodePatch = locketMarkerPatch(name = name, description = description, category = category,
+    markMethod = markMethod, default = default,
+    includeExtraMenu = true, extraDependencies = listOf(locketConfigConstantsPatch) + extraDependencies)
 
 internal fun locketActivityHookPatch(
     name: String,
@@ -87,11 +77,7 @@ internal fun locketActivityHookPatch(
     helperClass: String,
     default: Boolean = true,
     extraDependencies: List<Patch<*>> = emptyList(),
-): BytecodePatch = bytecodePatch(
-    name = name,
-    description = description,
-    default = default,
-) {
+): BytecodePatch = bytecodePatch(name = name, description = description, default = default) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(category)
     dependsOn(

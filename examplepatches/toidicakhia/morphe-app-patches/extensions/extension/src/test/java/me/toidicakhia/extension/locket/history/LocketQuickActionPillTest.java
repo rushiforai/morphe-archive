@@ -332,8 +332,7 @@ class LocketQuickActionPillTest {
                     // Touch target fits cleanly inside capsule width
                     float halfCap = capsuleW * 0.5f;
                     assertTrue(Math.abs(dx) + touchSize * 0.5f <= halfCap + 0.0001f,
-                            "Button " + i + " overflows capsule for isHistory=" + isHistory
-                                    + " count=" + count);
+                            "Button " + i + " overflows capsule for isHistory=" + isHistory + " count=" + count);
 
                     // Zero overlap with next button (strict positive clearance between touch targets)
                     if (i + 1 < count) {
@@ -883,12 +882,12 @@ class LocketQuickActionPillTest {
 
         Constructor<?> targetCtor = null;
         for (Constructor<?> ctor : handlesClass.getDeclaredConstructors()) {
-            if (ctor.getParameterCount() == 41) {
+            if (ctor.getParameterCount() == 42) {
                 targetCtor = ctor;
                 break;
             }
         }
-        assertNotNull(targetCtor, "Expected 41-arg Handles constructor with graphicsLayer handles");
+        assertNotNull(targetCtor, "Expected 42-arg Handles constructor with graphicsLayer handles");
         targetCtor.setAccessible(true);
 
         Object handles = targetCtor.newInstance(
@@ -910,6 +909,7 @@ class LocketQuickActionPillTest {
                 np1MaxW,
                 "TopCenter",
                 "Center",
+                "BottomStart",
                 "BottomEnd",
                 padding,
                 sizeWh,

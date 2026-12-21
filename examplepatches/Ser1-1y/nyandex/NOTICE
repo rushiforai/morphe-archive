@@ -51,3 +51,59 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Discord status (Morphe, Kizzy, Metrolist)
+-----------------------------------------
+
+Parts of the Discord status extension (extensions/discord-rpc) are adapted from the
+Discord Rich Presence code of Morphe patches (https://github.com/MorpheApp/morphe-patches,
+extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/discordrpc,
+commit 38d767448dfaec76a5d4d8ef1a007f958bdcb8d9, GNU General Public License v3.0):
+
+- DiscordAuth.java (OAuth2 authorization with PKCE, token refresh and revocation),
+- DiscordAppIpc.java and DiscordAppClient.java (status through the Discord app's
+  Social SDK RPC service),
+- parts of DiscordCore.java (the authorization address, token forms, identify
+  properties and the SET_ACTIVITY frame).
+
+These files keep Morphe's copyright notice and are modified for Nyandex: they are
+not the original Morphe code, and the Morphe project has not reviewed or endorsed
+them. The changes are described at the top of each file. Morphe's NOTICE, which
+applies to these portions, follows unchanged:
+
+    Morphe NOTICE
+
+    https://github.com/MorpheApp/morphe-patches
+
+    =============
+
+    GPLv3 Section 7b: Preservation of User Notices
+
+    All derivative works (source code and binaries) must include this
+    NOTICE text and provide it to the software user.
+
+    Portions of this software are provided "AS IS" by the Morphe software project.
+    Any express or implied warranties, including the implied warranties of
+    merchantability and fitness for a particular purpose, are disclaimed.
+
+
+    GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+    You are prohibited from misrepresenting the origin of the Program,
+    and modified versions of the Program must be identified and marked in
+    reasonable ways as different from the original version so as not to cause
+    confusion regarding their origin.
+
+
+    GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+    This License does not grant any rights or permission under trademark law
+    to use the name "Morphe" or any of the Program's trade names, trademarks,
+    service marks, or logos.
+
+The rest of the extension (the gateway and WebSocket client, the media session hooks)
+was written for Nyandex from Discord's gateway protocol. Its reconnect rules and its
+presence rate limit follow what these GPL-3.0 projects do; no code was copied from them:
+
+- Kizzy, https://github.com/dead8309/Kizzy (GNU General Public License v3.0)
+- Metrolist, https://github.com/mostafaalagamy/Metrolist (GNU General Public License v3.0)

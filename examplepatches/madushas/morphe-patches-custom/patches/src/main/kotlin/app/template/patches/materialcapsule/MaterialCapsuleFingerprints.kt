@@ -4,7 +4,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.string
 
 // ════════════════════════════════════════════════════════════════════════════════
-// Material Capsule (com.pryshedko.mtisland) 17.3 (versionCode 173) — fingerprint anchors.
+// Material Capsule (com.pryshedko.mtisland) 17.3 (versionCode 173) / 20.5 (205) —
+// fingerprint anchors.
 //
 // Material Capsule is a single-dex Kotlin/Compose build, fully R8-obfuscated: every
 // app class is a short name (`u40`, `uu1`, `pu1`, …) that reshuffles on every release.
@@ -49,3 +50,7 @@ val BillingProductsFingerprint = Fingerprint(
         string("sku_one_dollar_with_trial"),
     ),
 )
+
+// 20.5 re-verification (2026-12-18, docs/materialcapsule.md): the R8 names
+// reshuffled (uu1→e42, u40→p30, qu1→a42) but both anchors below are string
+// literals and both matched on the fixture, so the patch sources are unchanged.

@@ -14,7 +14,6 @@ import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -36,6 +35,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Icons;
+import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.SystemColors;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
 /**
@@ -45,11 +50,13 @@ import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
  * lightweight, with full Liquid Glass a switch away in the settings.
  */
 public final class WelcomeBanner {
-    private static final int ACCENT = 0xFF0095F6;
-    private static final int PURPLE = 0xFF5E5CE6;
-    private static final int CARD = 0xFF1C1C1E;
-    private static final int TEXT_PRIMARY = 0xFFF5F5F5;
-    private static final int TEXT_SECONDARY = 0xFF98989F;
+    /** The menu's own dark colors, so the welcome looks like the menu it opens. */
+    private static final Fluid.Palette PAL = new Fluid.Palette(true);
+    private static final int ACCENT = PAL.accent;
+    private static final int PURPLE = SystemColors.INDIGO;
+    private static final int CARD = PAL.card;
+    private static final int TEXT_PRIMARY = PAL.text;
+    private static final int TEXT_SECONDARY = PAL.sub;
     /** How long after the app opens the welcome waits, so YouTube Music's first screen has settled. */
     private static final long DELAY_MS = 1500;
 
@@ -88,9 +95,9 @@ public final class WelcomeBanner {
     }
 
     private void show() {
-        Settings.setWelcomeShown();
         dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
         Spotlight root = new Spotlight(activity);
+        Fluid.mirrorText(root);
         dialog.setContentView(root);
         Window window = dialog.getWindow();
         if (window != null) {
@@ -102,7 +109,10 @@ public final class WelcomeBanner {
             window.setWindowAnimations(0);
         }
         dialog.setCancelable(true);
+        // Gone with the activity when it's rebuilt, and marked as shown only once it really is up.
+        BottomSheet.dismissWithActivity(activity, dialog);
         dialog.show();
+        Settings.setWelcomeShown();
     }
 
     private void dismiss(boolean openSettings) {
@@ -114,13 +124,13 @@ public final class WelcomeBanner {
             } catch (Throwable ignored) {
                 // The activity went away.
             }
-            if (openSettings) SettingsMenu.show(activity);
+            if (openSettings && !activity.isDestroyed()) SettingsMenu.show(activity, button);
         };
         if (root == null) {
             close.run();
             return;
         }
-        root.animate().alpha(0f).setDuration(180).withEndAction(close).start();
+        root.animate().alpha(0f).setDuration(Motion.SHORT).withEndAction(close).start();
     }
 
     /** The dimmed screen with a hole and a pulsing ring around the button, and the card. */
@@ -155,7 +165,7 @@ public final class WelcomeBanner {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            ValueAnimator in = ValueAnimator.ofFloat(0f, 1f).setDuration(260);
+            ValueAnimator in = ValueAnimator.ofFloat(0f, 1f).setDuration(Motion.STANDARD);
             in.setInterpolator(new DecelerateInterpolator());
             in.addUpdateListener(a -> {
                 shown = (float) a.getAnimatedValue();
@@ -261,25 +271,30 @@ public final class WelcomeBanner {
         card.setClickable(true);
 
         ImageView logo = new ImageView(activity);
-        logo.setImageDrawable(new Logo(true));
+        logo.setImageDrawable(new GlassLogo(true));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         logo.setContentDescription("southstar21.dev");
-        card.addView(logo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(22)));
+        // Taller than the 22dp lettering, to leave room for the glass logo's shadow.
+        float logoUnit = dp(22) / GlassLogo.HEIGHT;
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                Math.round((GlassLogo.HEIGHT + GlassLogo.PAD_TOP + GlassLogo.PAD_BOTTOM) * logoUnit));
+        logoLp.topMargin = -Math.round(GlassLogo.PAD_TOP * logoUnit / 2f);
+        card.addView(logo, logoLp);
 
-        TextView title = text("Thanks for installing my patches!", 21, TEXT_PRIMARY, true);
+        TextView title = text("Thanks for installing my patches!", 17, TEXT_PRIMARY, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(16), 0, 0);
         card.addView(title);
-        TextView subtitle = text("Here's two things you should know:", 14, TEXT_SECONDARY, false);
+        TextView subtitle = text("Here are two things you should know:", 14, TEXT_SECONDARY, false);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, dp(6), 0, dp(6));
         card.addView(subtitle);
 
         card.addView(feature(new SlidersTile(ACCENT, density), "Your settings live up here",
                 "Tap the sliders button in the top bar any time to change how the patches look."));
-        card.addView(feature(Icons.tile(Icons.Glyph.GLASS, PURPLE, density), "Lightweight glass is on",
-                "Lightweight glass mode is for older or slower devices to ensure better experience for "
-                        + "all users. If you want real liquid glass, switch it on in the settings. Enjoy!"));
+        card.addView(feature(PatchIcons.tile(Icons.Glyph.GLASS, PURPLE, density, 36), "Lightweight glass is on",
+                "Lightweight glass is for older or slower devices, to ensure a better experience for "
+                        + "all users. For Full Liquid Glass, choose it as the Glass style in the settings. Enjoy!"));
 
         TextView open = text("Open settings", 16, Color.WHITE, true);
         open.setGravity(Gravity.CENTER);
@@ -294,7 +309,7 @@ public final class WelcomeBanner {
         openLp.topMargin = dp(18);
         card.addView(open, openLp);
 
-        TextView later = text("Got it", 16, ACCENT, false);
+        TextView later = text("Got it", 16, PAL.accentInk, false);
         later.setGravity(Gravity.CENTER);
         later.setMinHeight(dp(44));
         GradientDrawable mask = new GradientDrawable();
@@ -328,7 +343,7 @@ public final class WelcomeBanner {
         text.setPadding(0, dp(2), 0, 0);
         labels.addView(text);
         LinearLayout.LayoutParams labelsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelsLp.leftMargin = dp(14);
+        labelsLp.setMarginStart(dp(14));
         row.addView(labels, labelsLp);
         return row;
     }
@@ -338,12 +353,12 @@ public final class WelcomeBanner {
         view.setText(value);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        if (bold) view.setTypeface(Fluid.BOLD);
         return view;
     }
 
     private int dp(int value) {
-        return Math.round(value * density);
+        return Dims.dp(density, value);
     }
 
     /** The settings button's sliders on a rounded tile, like the menu's icon tiles. */

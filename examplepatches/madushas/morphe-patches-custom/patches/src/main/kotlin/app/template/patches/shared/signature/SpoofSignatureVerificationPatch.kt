@@ -1,5 +1,7 @@
 package app.template.patches.shared.signature
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -19,7 +21,11 @@ private const val EXTENSION_CLASS = "Lapp/template/extension/extension/Signature
 // Shared state populated by sub-patches ────────────────────────────────────
 
 internal var extractedPackageName: String = ""
-    private set
+
+/** Reset per-run globals (see test isolation contract). */
+internal fun resetSignatureRunState() {
+    extractedPackageName = ""
+}
 
 // Fingerprint ───────────────────────────────────────────────────────────────
 
@@ -49,6 +55,7 @@ internal val SignatureHookAppStaticInitFingerprint = Fingerprint(
  */
 internal val extractPackageNamePatch = resourcePatch {
     execute {
+        resetSignatureRunState()
         document("AndroidManifest.xml").use { doc ->
             extractedPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
                 .getAttribute("package")
@@ -173,6 +180,6 @@ val packageNameOption by stringOption(
             }
         }
 
-        println("Spoof signature: package=$packageName, cert=${signature.take(20)}...")
+        patchLog("Spoof signature: package=$packageName, cert=${signature.take(20)}...")
     }
 }

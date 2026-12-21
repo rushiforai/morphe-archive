@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -64,5 +66,5 @@ internal fun BytecodePatchContext.applyStravaModularUpsellGates() {
         converter.addNullReturnPrefGate("morphe.hide.$convKey")
     }
 
-    println("Morphe settings: modular upsell gates wired (4 converters)")
+    patchLog("Morphe settings: modular upsell gates wired (4 converters)")
 }

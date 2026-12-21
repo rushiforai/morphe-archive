@@ -22,7 +22,8 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     mainActivityOnCreateFingerprint = TruecallerInitOnCreateFingerprint,
     compatibility = COMPATIBILITY_TRUECALLER,
     default = true,
-    dependencies = setOf(spoofSignaturePatch),
+    // Drive backup keeps the renewable GoogleSignIn token path (#268).
+    dependencies = setOf(spoofSignaturePatch, driveBackupAuthPatch),
     // No clone (#50): the main provider's authority is exactly "com.truecaller", the dex hard-codes
     // content://com.truecaller, and the com.truecaller.account type would clash with stock.
     allowClone = false,

@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -48,11 +49,64 @@ internal object AutoWatchUpdateCheckFingerprint : Fingerprint(
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
+internal fun clearBooleanParamAndReturn(method: MutableMethod, smaliParamIndex: Int = 1) {
+    val impl = method.implementation
+        ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
+    val totalParamWords = (if (isStatic) 0 else 1) + method.parameterTypes.sumOf {
+        val t = it.toString()
+        if (t == "J" || t == "D") 2 else 1
+    }
+    if (smaliParamIndex < 0 || smaliParamIndex >= totalParamWords) {
+        throw PatchException(
+            "Parameter register p$smaliParamIndex out of range in ${method.definingClass}->${method.name} (totalParamWords=$totalParamWords)",
+        )
+    }
+    val reg = impl.registerCount - totalParamWords + smaliParamIndex
+    if (reg < 0 || reg >= 256) {
+        throw PatchException(
+            "Parameter register p$smaliParamIndex maps to unsupported v$reg in ${method.definingClass}->${method.name}",
+        )
+    }
+    val constInsn = if (reg < 16) "const/4 v$reg, 0x0" else "const/16 v$reg, 0x0"
+    method.addInstruction(0, constInsn)
+}
+
+internal fun skipAutoWatchUpdateCheck(method: MutableMethod) {
+    val impl = method.implementation
+        ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
+    val totalParamWords = (if (isStatic) 0 else 1) + method.parameterTypes.sumOf {
+        val t = it.toString()
+        if (t == "J" || t == "D") 2 else 1
+    }
+    if (totalParamWords < 2) {
+        throw PatchException(
+            "Expected p1 parameter in ${method.definingClass}->${method.name} (totalParamWords=$totalParamWords)",
+        )
+    }
+    val p1Reg = impl.registerCount - totalParamWords + 1
+    if (p1Reg < 0 || p1Reg >= 256) {
+        throw PatchException(
+            "Parameter register p1 maps to unsupported v$p1Reg in ${method.definingClass}->${method.name}",
+        )
+    }
+    method.addInstructions(
+        0,
+        """
+            if-nez v$p1Reg, :allow_manual
+            return-void
+            :allow_manual
+            nop
+        """.trimIndent(),
+    )
+}
+
 @Suppress("unused")
 val gnavDisableUpdatePromptsPatch = bytecodePatch(
     name = "Disable app & watch update prompts",
     description = "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(GNAV_COMPATIBILITY)
 
@@ -82,7 +136,7 @@ val gnavDisableUpdatePromptsPatch = bytecodePatch(
         } ?: throw PatchException(
             "Missing app update dialog setter ${setAppUpdateDialogRef.name}($updateInfoType)V on $MAIN_ACTIVITY_TYPE",
         )
-        setAppUpdateDialogMethod.addInstruction(0, "const/4 p1, 0x0")
+        clearBooleanParamAndReturn(setAppUpdateDialogMethod)
 
         // 2. Suppress the outdated watch prompt StateFlow setter resolved right after "update_prompt_muted_version".
         val watchMuteMethod = OutdatedWatchPromptMuteFingerprint.method
@@ -114,16 +168,9 @@ val gnavDisableUpdatePromptsPatch = bytecodePatch(
         } ?: throw PatchException(
             "Missing outdated watch prompt setter ${setWatchPromptRef.name}(Z)V on $MAIN_ACTIVITY_TYPE",
         )
-        setWatchPromptMethod.addInstruction(0, "const/4 p1, 0x0")
+        clearBooleanParamAndReturn(setWatchPromptMethod)
 
         // 3. Skip silent automatic watch update checks (p1 == false) while preserving manual checks (p1 == true).
-        AutoWatchUpdateCheckFingerprint.method.addInstructions(
-            0,
-            """
-                if-nez p1, :allow_manual
-                return-void
-                :allow_manual
-            """,
-        )
+        skipAutoWatchUpdateCheck(AutoWatchUpdateCheckFingerprint.method)
     }
 }

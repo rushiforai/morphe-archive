@@ -17,7 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -34,7 +33,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -64,18 +62,16 @@ public final class LocketPreviewWarp {
     private static final int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
 
     private static final WeakHashMap<Object, WeakReference<Object>> WRAPPED = new WeakHashMap<>();
-    private static final ExecutorService CALLBACK_EXECUTOR =
-            Executors.newSingleThreadExecutor(runnable -> {
-                Thread thread = new Thread(runnable, "LocketPreviewWarpCb");
-                thread.setDaemon(true);
-                return thread;
-            });
+    private static final ExecutorService CALLBACK_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "LocketPreviewWarpCb");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static final AtomicBoolean GL_UNAVAILABLE = new AtomicBoolean(false);
 
     private static Renderer renderer;
 
-    private LocketPreviewWarp() {
-    }
+    private LocketPreviewWarp() {}
 
     /**
      * Entry point called from the patched provider-fetch site with
@@ -122,8 +118,7 @@ public final class LocketPreviewWarp {
                     if ("equals".equals(name)) {
                         return proxy == args[0];
                     }
-                    if (args.length == 1
-                            && isSurfaceRequestMethod(providerInterface, method)) {
+                    if (args.length == 1 && isSurfaceRequestMethod(providerInterface, method)) {
                         if (currentProvider == null) {
                             return null;
                         }
@@ -143,8 +138,7 @@ public final class LocketPreviewWarp {
                     }
                 };
                 Object proxy = Proxy.newProxyInstance(
-                        providerInterface.getClassLoader(),
-                        new Class<?>[]{providerInterface}, handler);
+                        providerInterface.getClassLoader(), new Class<?>[] {providerInterface}, handler);
                 WRAPPED.put(provider, new WeakReference<>(proxy));
                 return proxy;
             }
@@ -202,14 +196,14 @@ public final class LocketPreviewWarp {
         return false;
     }
 
-    private static Object handleRequest(Object previewView, Object provider,
-                                        Method method, Object request) {
+    private static Object handleRequest(Object previewView, Object provider, Method method, Object request) {
         try {
             // On API 33+ the live Fisheye preview is handled by a
             // RenderEffect RuntimeShader on the stock TextureView (see
             // LocketFilmStyle); engaging the surface warp there would
             // double-warp and churn sessions, so delegate to stock.
             if (android.os.Build.VERSION.SDK_INT >= 33
+                    || !LocketSettings.isCameraFilmStyleActive()
                     || !"fisheye".equals(LocketSettings.getCameraFilmStyle())
                     || GL_UNAVAILABLE.get()
                     || !(previewView instanceof ViewGroup)) {
@@ -291,12 +285,10 @@ public final class LocketPreviewWarp {
                 textureView.setTag(OVERLAY_TAG);
                 textureView.setClickable(false);
                 textureView.setFocusable(false);
-                textureView.setImportantForAccessibility(
-                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                textureView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
                 textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
                     @Override
-                    public void onSurfaceTextureAvailable(SurfaceTexture surfaceTexture,
-                                                          int width, int height) {
+                    public void onSurfaceTextureAvailable(SurfaceTexture surfaceTexture, int width, int height) {
                         Renderer current = renderer;
                         if (current != null) {
                             current.attachDisplay(textureView, surfaceTexture, width, height);
@@ -304,8 +296,7 @@ public final class LocketPreviewWarp {
                     }
 
                     @Override
-                    public void onSurfaceTextureSizeChanged(SurfaceTexture surfaceTexture,
-                                                            int width, int height) {
+                    public void onSurfaceTextureSizeChanged(SurfaceTexture surfaceTexture, int width, int height) {
                         Renderer current = renderer;
                         if (current != null) {
                             current.resizeDisplay(textureView, surfaceTexture, width, height);
@@ -322,12 +313,12 @@ public final class LocketPreviewWarp {
                     }
 
                     @Override
-                    public void onSurfaceTextureUpdated(SurfaceTexture surfaceTexture) {
-                    }
+                    public void onSurfaceTextureUpdated(SurfaceTexture surfaceTexture) {}
                 });
-                previewView.addView(textureView, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
+                previewView.addView(
+                        textureView,
+                        new FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 overlay = textureView;
             }
             session.overlayReady(overlay);
@@ -525,8 +516,7 @@ public final class LocketPreviewWarp {
             handler.post(() -> updateDisplayOnThread(view, surfaceTexture, width, height));
         }
 
-        private void updateDisplayOnThread(View view, SurfaceTexture surfaceTexture,
-                                           int width, int height) {
+        private void updateDisplayOnThread(View view, SurfaceTexture surfaceTexture, int width, int height) {
             boolean textureChanged = (displayTexture != surfaceTexture);
             displayViewRef = new WeakReference<>(view);
             displayTexture = surfaceTexture;
@@ -539,21 +529,17 @@ public final class LocketPreviewWarp {
                 Object preview = active.previewView();
                 if (preview instanceof View && isDescendant(view, (View) preview)) {
                     try {
-                        if ((textureChanged || eglSurface == EGL14.EGL_NO_SURFACE)
-                                && ensureGlReady()) {
+                        if ((textureChanged || eglSurface == EGL14.EGL_NO_SURFACE) && ensureGlReady()) {
                             createDisplaySurface(active);
                         }
                         if (width > 0 && height > 0) {
                             active.displayWidth = width;
                             active.displayHeight = height;
-                        } else if (eglSurface != EGL14.EGL_NO_SURFACE
-                                && eglDisplay != EGL14.EGL_NO_DISPLAY) {
+                        } else if (eglSurface != EGL14.EGL_NO_SURFACE && eglDisplay != EGL14.EGL_NO_DISPLAY) {
                             int[] queriedWidth = new int[1];
                             int[] queriedHeight = new int[1];
-                            EGL14.eglQuerySurface(eglDisplay, eglSurface,
-                                    EGL14.EGL_WIDTH, queriedWidth, 0);
-                            EGL14.eglQuerySurface(eglDisplay, eglSurface,
-                                    EGL14.EGL_HEIGHT, queriedHeight, 0);
+                            EGL14.eglQuerySurface(eglDisplay, eglSurface, EGL14.EGL_WIDTH, queriedWidth, 0);
+                            EGL14.eglQuerySurface(eglDisplay, eglSurface, EGL14.EGL_HEIGHT, queriedHeight, 0);
                             if (queriedWidth[0] > 0 && queriedHeight[0] > 0) {
                                 active.displayWidth = queriedWidth[0];
                                 active.displayHeight = queriedHeight[0];
@@ -583,8 +569,7 @@ public final class LocketPreviewWarp {
                 }
                 if (current != null) {
                     Object preview = current.previewView();
-                    if (wasActiveTexture
-                            || (preview instanceof View && isDescendant(view, (View) preview))) {
+                    if (wasActiveTexture || (preview instanceof View && isDescendant(view, (View) preview))) {
                         cleanupSession(current);
                     }
                 }
@@ -592,8 +577,7 @@ public final class LocketPreviewWarp {
         }
 
         private static boolean isDescendant(View view, View ancestor) {
-            for (ViewParent parent = view.getParent(); parent instanceof View;
-                 parent = parent.getParent()) {
+            for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
                 if (parent == ancestor) {
                     return true;
                 }
@@ -633,14 +617,12 @@ public final class LocketPreviewWarp {
             if (session.isTerminated()) {
                 return;
             }
-            if (displayTexture == null || displayViewRef == null
-                    || displayViewRef.get() == null) {
+            if (displayTexture == null || displayViewRef == null || displayViewRef.get() == null) {
                 return;
             }
             Object preview = session.previewView();
             View displayView = displayViewRef.get();
-            if (preview == null || !(preview instanceof View)
-                    || !isDescendant(displayView, (View) preview)) {
+            if (preview == null || !(preview instanceof View) || !isDescendant(displayView, (View) preview)) {
                 return;
             }
             try {
@@ -663,8 +645,8 @@ public final class LocketPreviewWarp {
                 drawErrorCount = 0;
                 suppressedDrawErrors = 0;
                 lastDrawErrorLogMs = 0L;
-                LocketLogger.d(TAG, "Fisheye live preview engaged ("
-                        + session.streamWidth + "x" + session.streamHeight + ")");
+                LocketLogger.d(TAG,
+                        "Fisheye live preview engaged (" + session.streamWidth + "x" + session.streamHeight + ")");
             } catch (Throwable error) {
                 LocketLogger.e(TAG, "Preview warp start failed; stock preview", error);
                 cleanupSession(session);
@@ -706,27 +688,32 @@ public final class LocketPreviewWarp {
                 }
                 displayInitialized = true;
                 int[] configAttribs = {
-                        EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
-                        EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
-                        EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-                        EGL14.EGL_NONE};
+                    EGL14.EGL_RED_SIZE,
+                    8,
+                    EGL14.EGL_GREEN_SIZE,
+                    8,
+                    EGL14.EGL_BLUE_SIZE,
+                    8,
+                    EGL14.EGL_ALPHA_SIZE,
+                    8,
+                    EGL14.EGL_RENDERABLE_TYPE,
+                    EGL14.EGL_OPENGL_ES2_BIT,
+                    EGL14.EGL_NONE
+                };
                 EGLConfig[] configs = new EGLConfig[1];
                 int[] numConfigs = new int[1];
-                if (!EGL14.eglChooseConfig(display, configAttribs, 0, configs, 0, 1,
-                        numConfigs, 0) || numConfigs[0] == 0) {
+                if (!EGL14.eglChooseConfig(display, configAttribs, 0, configs, 0, 1, numConfigs, 0)
+                        || numConfigs[0] == 0) {
                     return false;
                 }
                 EGLConfig config = configs[0];
                 int[] contextAttribs = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
-                context = EGL14.eglCreateContext(
-                        display, config, EGL14.EGL_NO_CONTEXT, contextAttribs, 0);
+                context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, contextAttribs, 0);
                 if (context == EGL14.EGL_NO_CONTEXT) {
                     return false;
                 }
-                int[] pbufferAttribs = {
-                        EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE};
-                pbuffer = EGL14.eglCreatePbufferSurface(
-                        display, config, pbufferAttribs, 0);
+                int[] pbufferAttribs = {EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE};
+                pbuffer = EGL14.eglCreatePbufferSurface(display, config, pbufferAttribs, 0);
                 if (pbuffer == EGL14.EGL_NO_SURFACE) {
                     return false;
                 }
@@ -770,8 +757,7 @@ public final class LocketPreviewWarp {
                 }
                 if (display != EGL14.EGL_NO_DISPLAY) {
                     if (madeCurrent) {
-                        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE,
-                                EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+                        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
                     }
                     if (pbuffer != EGL14.EGL_NO_SURFACE) {
                         EGL14.eglDestroySurface(display, pbuffer);
@@ -791,18 +777,13 @@ public final class LocketPreviewWarp {
             GLES20.glGenTextures(1, textures, 0);
             session.inputTextureId = textures[0];
             GLES20.glBindTexture(GL_TEXTURE_EXTERNAL_OES, session.inputTextureId);
-            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES,
-                    GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
 
             session.inputTexture = new SurfaceTexture(session.inputTextureId);
-            session.inputTexture.setDefaultBufferSize(
-                    session.streamWidth, session.streamHeight);
+            session.inputTexture.setDefaultBufferSize(session.streamWidth, session.streamHeight);
             session.inputSurface = new Surface(session.inputTexture);
             SurfaceTexture.OnFrameAvailableListener listener = surfaceTexture -> {
                 final Session captured = session;
@@ -818,8 +799,8 @@ public final class LocketPreviewWarp {
         private void createDisplaySurface(Session session) {
             destroyDisplaySurface();
             Surface surfaceObj = new Surface(displayTexture);
-            EGLSurface surface = EGL14.eglCreateWindowSurface(
-                    eglDisplay, eglConfig, surfaceObj, new int[]{EGL14.EGL_NONE}, 0);
+            EGLSurface surface =
+                    EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, surfaceObj, new int[] {EGL14.EGL_NONE}, 0);
             if (surface == EGL14.EGL_NO_SURFACE) {
                 surfaceObj.release();
                 throw new IllegalStateException("EGL window surface creation failed");
@@ -832,10 +813,10 @@ public final class LocketPreviewWarp {
             EGL14.eglQuerySurface(eglDisplay, surface, EGL14.EGL_WIDTH, width, 0);
             EGL14.eglQuerySurface(eglDisplay, surface, EGL14.EGL_HEIGHT, height, 0);
             int[] viewSize = displayViewSize();
-            session.displayWidth = width[0] > 0 ? width[0]
-                    : (displayTextureWidth > 0 ? displayTextureWidth : viewSize[0]);
-            session.displayHeight = height[0] > 0 ? height[0]
-                    : (displayTextureHeight > 0 ? displayTextureHeight : viewSize[1]);
+            session.displayWidth =
+                    width[0] > 0 ? width[0] : (displayTextureWidth > 0 ? displayTextureWidth : viewSize[0]);
+            session.displayHeight =
+                    height[0] > 0 ? height[0] : (displayTextureHeight > 0 ? displayTextureHeight : viewSize[1]);
             if (session.displayWidth <= 0 || session.displayHeight <= 0) {
                 destroyDisplaySurface();
                 throw new IllegalStateException("Display surface has no size");
@@ -848,12 +829,10 @@ public final class LocketPreviewWarp {
 
         private void destroyDisplaySurface() {
             if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                if (pbufferSurface != EGL14.EGL_NO_SURFACE
-                        && eglContext != EGL14.EGL_NO_CONTEXT) {
+                if (pbufferSurface != EGL14.EGL_NO_SURFACE && eglContext != EGL14.EGL_NO_CONTEXT) {
                     EGL14.eglMakeCurrent(eglDisplay, pbufferSurface, pbufferSurface, eglContext);
                 } else {
-                    EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE,
-                            EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+                    EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
                 }
                 if (eglSurface != EGL14.EGL_NO_SURFACE) {
                     EGL14.eglDestroySurface(eglDisplay, eglSurface);
@@ -872,9 +851,9 @@ public final class LocketPreviewWarp {
         private int[] displayViewSize() {
             View view = displayViewRef != null ? displayViewRef.get() : null;
             if (view == null) {
-                return new int[]{0, 0};
+                return new int[] {0, 0};
             }
-            return new int[]{view.getWidth(), view.getHeight()};
+            return new int[] {view.getWidth(), view.getHeight()};
         }
 
         private void registerClosedCallback(Session session) {
@@ -885,6 +864,18 @@ public final class LocketPreviewWarp {
                 }
                 Class<?> callbackType = setter.getParameterTypes()[1];
                 InvocationHandler callbackHandler = (proxy, method, args) -> {
+                    String name = method.getName();
+                    if (method.getDeclaringClass() == Object.class) {
+                        if ("toString".equals(name)) {
+                            return "LocketPreviewWarpClosedCallback";
+                        }
+                        if ("hashCode".equals(name)) {
+                            return System.identityHashCode(proxy);
+                        }
+                        if ("equals".equals(name)) {
+                            return proxy == (args != null && args.length > 0 ? args[0] : null);
+                        }
+                    }
                     handler.post(() -> {
                         if (current == session) {
                             cleanupSession(session);
@@ -894,8 +885,7 @@ public final class LocketPreviewWarp {
                     return null;
                 };
                 Object callback = Proxy.newProxyInstance(
-                        callbackType.getClassLoader(),
-                        new Class<?>[]{callbackType}, callbackHandler);
+                        callbackType.getClassLoader(), new Class<?>[] {callbackType}, callbackHandler);
                 setter.invoke(session.request, CALLBACK_EXECUTOR, callback);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Could not register surface-closed callback", error);
@@ -908,13 +898,25 @@ public final class LocketPreviewWarp {
                 throw new IllegalStateException("provideSurface not found on request");
             }
             Class<?> consumerType = provide.getParameterTypes()[2];
-            InvocationHandler consumerHandler = (proxy, method, args) -> null;
+            InvocationHandler consumerHandler = (proxy, method, args) -> {
+                String name = method.getName();
+                if (method.getDeclaringClass() == Object.class) {
+                    if ("toString".equals(name)) {
+                        return "LocketPreviewWarpSurfaceConsumer";
+                    }
+                    if ("hashCode".equals(name)) {
+                        return System.identityHashCode(proxy);
+                    }
+                    if ("equals".equals(name)) {
+                        return proxy == (args != null && args.length > 0 ? args[0] : null);
+                    }
+                }
+                return null;
+            };
             Object consumer = Proxy.newProxyInstance(
-                    consumerType.getClassLoader(),
-                    new Class<?>[]{consumerType}, consumerHandler);
+                    consumerType.getClassLoader(), new Class<?>[] {consumerType}, consumerHandler);
             try {
-                provide.invoke(session.request, session.inputSurface,
-                        CALLBACK_EXECUTOR, consumer);
+                provide.invoke(session.request, session.inputSurface, CALLBACK_EXECUTOR, consumer);
             } catch (InvocationTargetException error) {
                 throw new RuntimeException(error.getCause() != null ? error.getCause() : error);
             } catch (IllegalAccessException error) {
@@ -930,19 +932,16 @@ public final class LocketPreviewWarp {
                 if (session.inputTexture != null
                         && eglSurface != EGL14.EGL_NO_SURFACE
                         && eglDisplay != EGL14.EGL_NO_DISPLAY
-                        && EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface,
-                        eglContext)) {
+                        && EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
                     try {
-                        GLES20.glBindTexture(GL_TEXTURE_EXTERNAL_OES,
-                                session.inputTextureId);
+                        GLES20.glBindTexture(GL_TEXTURE_EXTERNAL_OES, session.inputTextureId);
                         session.inputTexture.updateTexImage();
                     } catch (Throwable ignored) {
                     }
                 }
                 return;
             }
-            if (session.isFailed() || eglSurface == EGL14.EGL_NO_SURFACE
-                    || session.inputTexture == null) {
+            if (session.isFailed() || eglSurface == EGL14.EGL_NO_SURFACE || session.inputTexture == null) {
                 return;
             }
             try {
@@ -952,8 +951,7 @@ public final class LocketPreviewWarp {
                 session.inputTexture.updateTexImage();
                 float[] matrix = new float[16];
                 session.inputTexture.getTransformMatrix(matrix);
-                int[] oriented = orientedSize(matrix,
-                        session.streamWidth, session.streamHeight);
+                int[] oriented = orientedSize(matrix, session.streamWidth, session.streamHeight);
                 ensureFbo(oriented[0], oriented[1]);
 
                 // Pass 1: resolve camera texture (with stream transform)
@@ -963,11 +961,9 @@ public final class LocketPreviewWarp {
                 GLES20.glUseProgram(programOrient);
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                 GLES20.glBindTexture(GL_TEXTURE_EXTERNAL_OES, session.inputTextureId);
-                GLES20.glUniform1i(
-                        GLES20.glGetUniformLocation(programOrient, "uTex"), 0);
-                GLES20.glUniformMatrix3fv(
-                        GLES20.glGetUniformLocation(programOrient, "uTexMatrix"),
-                        1, false, toMat3(matrix), 0);
+                GLES20.glUniform1i(GLES20.glGetUniformLocation(programOrient, "uTex"), 0);
+                GLES20.glUniformMatrix3fv(GLES20.glGetUniformLocation(programOrient, "uTexMatrix"), 1, false,
+                        toMat3(matrix), 0);
                 drawQuad(GLES20.glGetAttribLocation(programOrient, "aPos"));
 
                 // Pass 2: fisheye warp + mode-12 grade to the display.
@@ -976,22 +972,15 @@ public final class LocketPreviewWarp {
                 GLES20.glUseProgram(programWarp);
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fboTextureId);
-                GLES20.glUniform1i(
-                        GLES20.glGetUniformLocation(programWarp, "uTex"), 0);
+                GLES20.glUniform1i(GLES20.glGetUniformLocation(programWarp, "uTex"), 0);
                 GLES20.glUniform2f(GLES20.glGetUniformLocation(programWarp, "uOutSize"),
                         session.displayWidth, session.displayHeight);
-                GLES20.glUniform2f(GLES20.glGetUniformLocation(programWarp, "uInSize"),
-                        fboWidth, fboHeight);
+                GLES20.glUniform2f(GLES20.glGetUniformLocation(programWarp, "uInSize"), fboWidth, fboHeight);
                 PresetValues values = currentPresetValues();
-                GLES20.glUniform1f(
-                        GLES20.glGetUniformLocation(programWarp, "uFisheyeK"), values.k);
-                GLES20.glUniform1f(
-                        GLES20.glGetUniformLocation(programWarp, "uCA"), values.ca);
-                GLES20.glUniform1f(
-                        GLES20.glGetUniformLocation(programWarp, "uSaturation"),
-                        values.saturation);
-                GLES20.glUniform1f(
-                        GLES20.glGetUniformLocation(programWarp, "uGrade"), values.grade);
+                GLES20.glUniform1f(GLES20.glGetUniformLocation(programWarp, "uFisheyeK"), values.k);
+                GLES20.glUniform1f(GLES20.glGetUniformLocation(programWarp, "uCA"), values.ca);
+                GLES20.glUniform1f(GLES20.glGetUniformLocation(programWarp, "uSaturation"), values.saturation);
+                GLES20.glUniform1f(GLES20.glGetUniformLocation(programWarp, "uGrade"), values.grade);
                 drawQuad(GLES20.glGetAttribLocation(programWarp, "aPos"));
                 EGL14.eglSwapBuffers(eglDisplay, eglSurface);
             } catch (Throwable error) {
@@ -1034,22 +1023,18 @@ public final class LocketPreviewWarp {
             GLES20.glGenTextures(1, texture, 0);
             fboTextureId = texture[0];
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, fboTextureId);
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,
-                    GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,
-                    GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,
-                    GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D,
-                    GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA,
-                    width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA,
+                    GLES20.GL_UNSIGNED_BYTE, null);
             int[] framebuffer = new int[1];
             GLES20.glGenFramebuffers(1, framebuffer, 0);
             fboId = framebuffer[0];
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fboId);
-            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER,
-                    GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, fboTextureId, 0);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D,
+                    fboTextureId, 0);
             int status = GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
             if (status != GLES20.GL_FRAMEBUFFER_COMPLETE) {
@@ -1061,8 +1046,7 @@ public final class LocketPreviewWarp {
 
         private void drawQuad(int posLoc) {
             GLES20.glEnableVertexAttribArray(posLoc);
-            GLES20.glVertexAttribPointer(posLoc, 2, GLES20.GL_FLOAT,
-                    false, 0, quadBuffer);
+            GLES20.glVertexAttribPointer(posLoc, 2, GLES20.GL_FLOAT, false, 0, quadBuffer);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             GLES20.glDisableVertexAttribArray(posLoc);
         }
@@ -1072,9 +1056,10 @@ public final class LocketPreviewWarp {
                 return;
             }
             Object preview = session.previewView();
-            LocketLogger.d(TAG, "Ending preview warp session (stream "
-                    + session.streamWidth + "x" + session.streamHeight
-                    + ", provided=" + session.isProvided() + ")");
+            LocketLogger.d(
+                    TAG,
+                    "Ending preview warp session (stream " + session.streamWidth + "x" + session.streamHeight
+                            + ", provided=" + session.isProvided() + ")");
             if (displaySurfaceOwner == session || current == session) {
                 destroyDisplaySurface();
             }
@@ -1094,8 +1079,7 @@ public final class LocketPreviewWarp {
         }
 
         private void retireInput(Session session) {
-            if (session.inputTexture == null && session.inputSurface == null
-                    && session.inputTextureId == 0) {
+            if (session.inputTexture == null && session.inputSurface == null && session.inputTextureId == 0) {
                 return;
             }
             if (!retired.contains(session)) {
@@ -1121,20 +1105,27 @@ public final class LocketPreviewWarp {
                 session.inputTexture = null;
             }
             if (session.inputTextureId != 0) {
-                int[] delete = {session.inputTextureId};
-                GLES20.glDeleteTextures(1, delete, 0);
+                if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglContext != EGL14.EGL_NO_CONTEXT) {
+                    EGLSurface targetSurface = pbufferSurface != EGL14.EGL_NO_SURFACE ? pbufferSurface : eglSurface;
+                    if (targetSurface != EGL14.EGL_NO_SURFACE) {
+                        EGL14.eglMakeCurrent(eglDisplay, targetSurface, targetSurface, eglContext);
+                    }
+                    int[] delete = {session.inputTextureId};
+                    GLES20.glDeleteTextures(1, delete, 0);
+                    if (eglSurface != EGL14.EGL_NO_SURFACE && targetSurface != eglSurface) {
+                        EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext);
+                    }
+                }
                 session.inputTextureId = 0;
             }
         }
 
         private PresetValues currentPresetValues() {
             PresetValues values = new PresetValues();
-            String id = LocketSettings.getCameraFilmStyle();
-            if ("fisheye".equals(id)) {
+            if (LocketSettings.isCameraFilmStyleActive() && "fisheye".equals(LocketSettings.getCameraFilmStyle())) {
                 LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor("fisheye");
                 values.k = (float) preset.fisheyeK;
-                values.ca = preset.previewChromaticAberration
-                        ? (float) preset.ca : 0f;
+                values.ca = preset.previewChromaticAberration ? (float) preset.ca : 0f;
                 values.saturation = (float) preset.saturation;
                 values.grade = 1f;
             }
@@ -1187,8 +1178,7 @@ public final class LocketPreviewWarp {
         GLES20.glDeleteShader(vertex);
         GLES20.glDeleteShader(fragment);
         if (linked[0] == 0) {
-            LocketLogger.e(TAG, "Shader link failed: "
-                    + GLES20.glGetProgramInfoLog(program));
+            LocketLogger.e(TAG, "Shader link failed: " + GLES20.glGetProgramInfoLog(program));
             GLES20.glDeleteProgram(program);
             return 0;
         }
@@ -1202,8 +1192,7 @@ public final class LocketPreviewWarp {
         int[] compiled = new int[1];
         GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, compiled, 0);
         if (compiled[0] == 0) {
-            LocketLogger.e(TAG, "Shader compile failed: "
-                    + GLES20.glGetShaderInfoLog(shader));
+            LocketLogger.e(TAG, "Shader compile failed: " + GLES20.glGetShaderInfoLog(shader));
             GLES20.glDeleteShader(shader);
             return 0;
         }
@@ -1223,10 +1212,11 @@ public final class LocketPreviewWarp {
      * Converts a column-major mat4 to the 3x3 texture matrix (column-major).
      */
     static float[] toMat3(float[] m) {
-        return new float[]{
-                m[0], m[1], 0f,
-                m[4], m[5], 0f,
-                m[12], m[13], 1f};
+        return new float[] {
+            m[0], m[1], 0f,
+            m[4], m[5], 0f,
+            m[12], m[13], 1f
+        };
     }
 
     /**
@@ -1236,7 +1226,7 @@ public final class LocketPreviewWarp {
         boolean rotated90 = Math.abs(m[1]) > Math.abs(m[0]);
         int orientedWidth = Math.max(2, rotated90 ? height : width);
         int orientedHeight = Math.max(2, rotated90 ? width : height);
-        return new int[]{orientedWidth, orientedHeight};
+        return new int[] {orientedWidth, orientedHeight};
     }
 
     // ------------------------------------------------------------------
@@ -1265,7 +1255,8 @@ public final class LocketPreviewWarp {
         List<Method> candidates = new ArrayList<>();
         for (Method method : request.getClass().getMethods()) {
             Class<?>[] params = method.getParameterTypes();
-            if (params.length == 3 && params[0] == Surface.class
+            if (params.length == 3
+                    && params[0] == Surface.class
                     && Executor.class.isAssignableFrom(params[1])
                     && params[2].isInterface()) {
                 candidates.add(method);
@@ -1278,9 +1269,7 @@ public final class LocketPreviewWarp {
         List<Method> candidates = new ArrayList<>();
         for (Method method : request.getClass().getMethods()) {
             Class<?>[] params = method.getParameterTypes();
-            if (params.length == 2
-                    && Executor.class.isAssignableFrom(params[0])
-                    && params[1].isInterface()) {
+            if (params.length == 2 && Executor.class.isAssignableFrom(params[0]) && params[1].isInterface()) {
                 candidates.add(method);
             }
         }
@@ -1293,60 +1282,57 @@ public final class LocketPreviewWarp {
     // warp in output-frame space plus the Fisheye mode-12 grade.
     // ------------------------------------------------------------------
 
-    private static final String QUAD_VERTEX =
-            "attribute vec4 aPos;\n"
-                    + "varying vec2 vUv;\n"
-                    + "void main() {\n"
-                    + "  vUv = aPos.xy * 0.5 + 0.5;\n"
-                    + "  gl_Position = vec4(aPos.xy, 0.0, 1.0);\n"
-                    + "}\n";
+    private static final String QUAD_VERTEX = "attribute vec4 aPos;\n"
+            + "varying vec2 vUv;\n"
+            + "void main() {\n"
+            + "  vUv = aPos.xy * 0.5 + 0.5;\n"
+            + "  gl_Position = vec4(aPos.xy, 0.0, 1.0);\n"
+            + "}\n";
 
-    private static final String ORIENT_FRAGMENT =
-            "#extension GL_OES_EGL_image_external : require\n"
-                    + "precision mediump float;\n"
-                    + "varying vec2 vUv;\n"
-                    + "uniform samplerExternalOES uTex;\n"
-                    + "uniform mat3 uTexMatrix;\n"
-                    + "void main() {\n"
-                    + "  vec3 uv = uTexMatrix * vec3(vUv, 1.0);\n"
-                    + "  gl_FragColor = texture2D(uTex, uv.xy);\n"
-                    + "}\n";
+    private static final String ORIENT_FRAGMENT = "#extension GL_OES_EGL_image_external : require\n"
+            + "precision mediump float;\n"
+            + "varying vec2 vUv;\n"
+            + "uniform samplerExternalOES uTex;\n"
+            + "uniform mat3 uTexMatrix;\n"
+            + "void main() {\n"
+            + "  vec3 uv = uTexMatrix * vec3(vUv, 1.0);\n"
+            + "  gl_FragColor = texture2D(uTex, uv.xy);\n"
+            + "}\n";
 
-    private static final String WARP_FRAGMENT =
-            "precision highp float;\n"
-                    + "uniform sampler2D uTex;\n"
-                    + "uniform vec2 uOutSize;\n"
-                    + "uniform vec2 uInSize;\n"
-                    + "uniform float uFisheyeK;\n"
-                    + "uniform float uCA;\n"
-                    + "uniform float uSaturation;\n"
-                    + "uniform float uGrade;\n"
-                    + "float toneCurve(float v) {\n"
-                    + "  if (v <= 0.25) return mix(0.0, 0.23, v / 0.25);\n"
-                    + "  if (v <= 0.50) return mix(0.23, 0.50, (v - 0.25) / 0.25);\n"
-                    + "  if (v <= 0.75) return mix(0.50, 0.78, (v - 0.50) / 0.25);\n"
-                    + "  return mix(0.78, 1.0, clamp((v - 0.75) / 0.25, 0.0, 1.0));\n"
-                    + "}\n"
-                    + "void main() {\n"
-                    + "  vec2 delta = gl_FragCoord.xy - 0.5 * uOutSize;\n"
-                    + "  vec2 centered = delta / min(uOutSize.x, uOutSize.y);\n"
-                    + "  float r2 = 4.0 * dot(centered, centered);\n"
-                    + "  float k = max(uFisheyeK, -0.45);\n"
-                    + "  float scale = (1.0 + k * r2) / (1.0 + 2.0 * k);\n"
-                    + "  float cover = max(uOutSize.x / uInSize.x, uOutSize.y / uInSize.y);\n"
-                    + "  vec2 denom = cover * uInSize;\n"
-                    + "  vec2 baseUv = 0.5 + (delta * scale) / denom;\n"
-                    + "  vec2 shiftUv = uCA * (delta / cover) / uInSize;\n"
-                    + "  vec3 col = vec3(texture2D(uTex, baseUv + shiftUv).r,\n"
-                    + "                  texture2D(uTex, baseUv).g,\n"
-                    + "                  texture2D(uTex, baseUv - shiftUv).b);\n"
-                    + "  if (uGrade > 0.5) {\n"
-                    + "    float y = dot(col, vec3(0.2126, 0.7152, 0.0722));\n"
-                    + "    vec3 c = mix(vec3(y), col, uSaturation);\n"
-                    + "    float blue = max(0.0, c.b - max(c.r, c.g));\n"
-                    + "    col = (c - 0.5) * 1.06 + 0.5 + blue * vec3(-0.01, 0.0, 0.02);\n"
-                    + "    col = vec3(toneCurve(col.r), toneCurve(col.g), toneCurve(col.b));\n"
-                    + "  }\n"
-                    + "  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);\n"
-                    + "}\n";
+    private static final String WARP_FRAGMENT = "precision highp float;\n"
+            + "uniform sampler2D uTex;\n"
+            + "uniform vec2 uOutSize;\n"
+            + "uniform vec2 uInSize;\n"
+            + "uniform float uFisheyeK;\n"
+            + "uniform float uCA;\n"
+            + "uniform float uSaturation;\n"
+            + "uniform float uGrade;\n"
+            + "float toneCurve(float v) {\n"
+            + "  if (v <= 0.25) return mix(0.0, 0.23, v / 0.25);\n"
+            + "  if (v <= 0.50) return mix(0.23, 0.50, (v - 0.25) / 0.25);\n"
+            + "  if (v <= 0.75) return mix(0.50, 0.78, (v - 0.50) / 0.25);\n"
+            + "  return mix(0.78, 1.0, clamp((v - 0.75) / 0.25, 0.0, 1.0));\n"
+            + "}\n"
+            + "void main() {\n"
+            + "  vec2 delta = gl_FragCoord.xy - 0.5 * uOutSize;\n"
+            + "  vec2 centered = delta / min(uOutSize.x, uOutSize.y);\n"
+            + "  float r2 = 4.0 * dot(centered, centered);\n"
+            + "  float k = max(uFisheyeK, -0.45);\n"
+            + "  float scale = (1.0 + k * r2) / (1.0 + 2.0 * k);\n"
+            + "  float cover = max(uOutSize.x / uInSize.x, uOutSize.y / uInSize.y);\n"
+            + "  vec2 denom = cover * uInSize;\n"
+            + "  vec2 baseUv = 0.5 + (delta * scale) / denom;\n"
+            + "  vec2 shiftUv = uCA * (delta / cover) / uInSize;\n"
+            + "  vec3 col = vec3(texture2D(uTex, baseUv + shiftUv).r,\n"
+            + "                  texture2D(uTex, baseUv).g,\n"
+            + "                  texture2D(uTex, baseUv - shiftUv).b);\n"
+            + "  if (uGrade > 0.5) {\n"
+            + "    float y = dot(col, vec3(0.2126, 0.7152, 0.0722));\n"
+            + "    vec3 c = mix(vec3(y), col, uSaturation);\n"
+            + "    float blue = max(0.0, c.b - max(c.r, c.g));\n"
+            + "    col = (c - 0.5) * 1.06 + 0.5 + blue * vec3(-0.01, 0.0, 0.02);\n"
+            + "    col = vec3(toneCurve(col.r), toneCurve(col.g), toneCurve(col.b));\n"
+            + "  }\n"
+            + "  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);\n"
+            + "}\n";
 }

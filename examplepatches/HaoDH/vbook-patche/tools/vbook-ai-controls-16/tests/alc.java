@@ -1,0 +1,1 @@
+public interface alc { Object getValue(); void setValue(Object value); }

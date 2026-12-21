@@ -53,6 +53,7 @@ public final class PatchTests {
         queueRemoval();
         upcomingPick();
         upcomingPickWithEarlier();
+        promoteUpcomingThrough();
         queueSections();
         rewindQueue();
         listening();
@@ -64,6 +65,35 @@ public final class PatchTests {
         assertions += OnlineTrackTests.run();
         assertions += LyricsTests.run();
         System.out.println("PASS: " + assertions + " checks (queue, Last.fm, album tracklists, track sources, lyrics)");
+    }
+
+    private static void promoteUpcomingThrough() {
+        long current = SHUFFLE | 1, manual = MANUAL | 2;
+        long first = SHUFFLE | 3, selected = SHUFFLE | 4, remaining = SHUFFLE | 5;
+        List<Long> playing = List.of(current, manual, first, selected, remaining);
+        eq(2, QueueOrder.promotionTarget(playing, Long::longValue, 0, first));
+        eq(3, QueueOrder.promotionTarget(playing, Long::longValue, 0, selected));
+        eq(-1, QueueOrder.promotionTarget(playing, Long::longValue, 0, manual));
+        eq(-1, QueueOrder.promotionTarget(playing, Long::longValue, 0, current));
+        eq(-1, QueueOrder.promotionTarget(playing, Long::longValue, 0, SHUFFLE | 99));
+        eq(-1, QueueOrder.promotionTarget(playing, Long::longValue, -1, selected));
+
+        List<Long> promoted = new ArrayList<>(playing);
+        QueueOrder.promoteUpcoming(promoted, 2, 3, true, item -> item | MANUAL);
+        eq(List.of(current, manual, first | MANUAL, selected | MANUAL, remaining), promoted);
+        eq(3, QueueOrder.queueEnd(promoted, Long::longValue, 0));
+        eq(1, QueueOrder.next(promoted, Long::longValue, 0, "NONE", false));
+        eq(2, QueueOrder.next(promoted, Long::longValue, 1, "NONE", false));
+        eq(-1, QueueOrder.promotionTarget(promoted, Long::longValue, 0, selected));
+        eq(4, QueueOrder.promotionTarget(promoted, Long::longValue, 0, remaining));
+
+        List<Long> single = new ArrayList<>(playing);
+        QueueOrder.promoteUpcoming(single, 2, 3, false, item -> item | MANUAL);
+        eq(List.of(current, manual, selected | MANUAL, first, remaining), single);
+        eq(2, QueueOrder.queueEnd(single, Long::longValue, 0));
+        eq(2, QueueOrder.next(single, Long::longValue, 1, "NONE", false));
+        QueueOrder.promoteUpcoming(single, 3, 3, false, item -> item | MANUAL);
+        eq(List.of(current, manual, selected | MANUAL, first | MANUAL, remaining), single);
     }
 
     private static void trackSources() {

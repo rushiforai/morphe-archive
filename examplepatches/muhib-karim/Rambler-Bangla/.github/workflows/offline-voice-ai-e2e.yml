@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release tag (draft or published, e.g. v44.0.0, or 'latest')"
+        description: "GitHub Release tag (draft or published, e.g. v44.0.2, or 'latest')"
         required: false
         type: string
         default: "latest"

@@ -1,7 +1,7 @@
 # Reddit — Chat Search interaction contract
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-20`
 - **Verified:** `2026.50.0`
 - **Summary:** What each action on the search screens must do to the screen, its state and its timing. Written before code, walked on the phone in table order.
 
@@ -20,7 +20,7 @@ This contract follows the [interaction-contract skill](../../../.agents/skills/i
 | I07 | Work that takes longer than about 300 ms | A thin bar runs along the top edge of the search header. It does not move the layout and does not sit under the tab strip. It disappears when the work ends. | — | — | appears ≤ 300 ms | Phone: search an old word in a big chat |
 | I08 | Open search from Chats home or a chat | The search screen appears with the field focused and the keyboard up. | — | Last query in this session | enter 160 ms | Phone: open from both places |
 | I09 | Close search (back or cancel) | Search fades away and the screen below is as it was. | Search state for a new open, except recents | Chat scroll | exit 120 ms | Phone: close from home and from a chat |
-| I10 | Media section | Two columns match Reddit Search. Scale previews to fit without cropping, keep sticker transparency and a single half-width last tile. | — | — | — | `ChatMediaRowsTest`. Phone: tall and wide images side by side |
+| I10 | Media section | Two compact columns follow preview aspect ratios with two-line filename captions. Place the next preview in the shorter column within each six-item block. Scale previews to fit without cropping, keep sticker transparency and a single half-width last tile. | — | — | — | `ChatMediaRowsTest`. 2026.50.0 patch run `20261219-180738-76EiVU` passed. Device pending for tall and wide images side by side |
 | I11 | Tap a media item | The chat opens at that message, centred, like I04. | — | — | as I04 | Phone: an old image opens in the middle of the screen |
 | I12 | Turn **Search chat messages** off in Reddit's settings | The search buttons and the Chats home entry disappear. Reddit behaves as without the patch, with no history work. | — | Saved history | applies on the next screen | Phone: toggle, open a chat |
 | I13 | Sections that fit across the screen | They share the whole width, each title centred in its share. Sections that do not fit scroll at their own widths. | — | — | — | Phone: a direct chat, a group and global search |
@@ -32,6 +32,9 @@ This contract follows the [interaction-contract skill](../../../.agents/skills/i
 | I19 | Search Media by filename, type or dimensions | Match metadata and captions, preserve aspect and fit even small thumbnails. | scroll | media tab, jump | same as I01 | match and miss fixtures, visual check |
 | I20 | Hold the room magnifier, release, then tap | Hold shows the scoped tooltip only. A separate tap opens the scoped editor. Check both at the same coordinates. | Tooltip on timeout | Room and draft | System hold delay | Passed on API 35 x86_64, Reddit 2026.50.0, Tweakbox 1.2.0 alone and with official 2.6.0 and 2.7.0-dev.6. Phone pending. |
 | I21 | Enter a room before its state is ready | Keep the action measured but hidden and untappable until eligible. A visible magnifier must have nonzero bounds even on the first open. | Detach | Native overflow, draft | No second visit | 2026.50.0 API 35, combined build `20261219-141442-xb2sep`. Same room went from 0×0 before to 126×126 after restart. Hold showed a tooltip and tap opened the scoped editor |
+| I22 | Hold a message and mark unread | Use the message action sheet. Mark one point per conversation on this device. Show the native unread dot. On normal re-entry show Reddit’s NEW divider immediately above that message, preserving the group header. Explicit jumps win. | clear on reaching target or manual removal | real unread counts, other accounts | local only | reopen, replace, clear, restart, missing message, search jump, second bubble in a group without an extra timestamp |
+| I23 | Receive a confirmed public read position | Show a quiet Seen footer for a DM and reader count for groups. Keep the original sender and timestamp grouping. Keep thread positions separate. | older position | native message, private markers | no requests | self, sender echo, thread mismatch, two readers, older receipt and empty sync |
+| I24 | Browse and search Media | Two rounded columns follow image proportions with compact captions only for meaningful names or text. Omit generic media labels, URLs and their vertical space. Match filename or caption. Recycled cells clear stale images and actions. | new term | room, original image | bounded recycled views | ChatMediaRowsTest, ChatSearchRegressionTest, scroll both directions |
 
 ### Compatibility on upgrade
 

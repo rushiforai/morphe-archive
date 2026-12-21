@@ -506,8 +506,14 @@ public final class Haiagaru {
     }
 
     private static void scheduleStartupAfterDraw(Activity activity, Application application) {
+        if (!startupJobsStarted.get()) {
+            afterNextDraw(activity, () -> STARTUP_MAIN.postDelayed(() -> runStartupJobs(application), 250));
+        }
+    }
+
+    static void afterNextDraw(Activity activity, Runnable task) {
         View decor = activity.getWindow().peekDecorView();
-        if (startupJobsStarted.get() || decor == null || !decor.getViewTreeObserver().isAlive()) return;
+        if (decor == null || !decor.getViewTreeObserver().isAlive()) return;
         decor.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
             private boolean drawn;
 
@@ -518,7 +524,7 @@ public final class Haiagaru {
                 // before starting work that can contend with rendering.
                 STARTUP_MAIN.post(() -> {
                     decor.getViewTreeObserver().removeOnDrawListener(this);
-                    STARTUP_MAIN.postDelayed(() -> runStartupJobs(application), 250);
+                    task.run();
                 });
             }
         });
@@ -3682,6 +3688,41 @@ public final class Haiagaru {
                 "On: show '+ Add gesture' in ChMate's editor and save captured gestures in the additional list below. Draw up to nine directions in one continuous stroke. Added gestures are shown with '/' separators; tap one to remove it. Off: use ChMate's standard gesture registration. Off by default; on in the recommended preset."));
         multipleGesturesHelp.setTextSize(13);
         gestures.addView(multipleGesturesHelp);
+        Switch gestureGuideInput = addSwitch(gestures, activity,
+                text("ジェスチャーの入力方向を表示", "Show entered gesture directions"),
+                GestureGuide.enabled(preferences, GestureGuide.INPUT_KEY));
+        gestureGuideInput.setTag(SettingLinkEntry.KEY_TAG, GestureGuide.INPUT_KEY);
+        live.toggle(gestureGuideInput, GestureGuide.INPUT_KEY);
+        Switch gestureGuideCandidates = addSwitch(gestures, activity,
+                text("ジェスチャーの候補を表示", "Show gesture suggestions"),
+                GestureGuide.enabled(preferences, GestureGuide.CANDIDATES_KEY));
+        gestureGuideCandidates.setTag(SettingLinkEntry.KEY_TAG, GestureGuide.CANDIDATES_KEY);
+        live.toggle(gestureGuideCandidates, GestureGuide.CANDIDATES_KEY);
+        EditText gestureGuideMinDirections = addTextField(gestures, activity,
+                text("ジェスチャー候補を表示する方向数（1〜9）", "Directions before showing gesture suggestions (1–9)"),
+                Integer.toString(SettingsProfiles.rowValue(preferences, GestureGuide.MIN_DIRECTIONS_KEY,
+                        GestureGuide.DEFAULT_MIN_DIRECTIONS)));
+        gestureGuideMinDirections.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        live.number(gestureGuideMinDirections, GestureGuide.MIN_DIRECTIONS_KEY, 1, GestureGuide.MAX_DIRECTIONS);
+        EditText gestureGuideInputMinDirections = addTextField(gestures, activity,
+                text("入力方向を表示し始める方向数（1〜9）", "Directions before showing entered directions (1–9)"),
+                Integer.toString(SettingsProfiles.rowValue(preferences, GestureGuide.INPUT_MIN_DIRECTIONS_KEY,
+                        GestureGuide.DEFAULT_INPUT_MIN_DIRECTIONS)));
+        gestureGuideInputMinDirections.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        live.number(gestureGuideInputMinDirections, GestureGuide.INPUT_MIN_DIRECTIONS_KEY, 1,
+                GestureGuide.MAX_DIRECTIONS);
+        EditText gestureGuideHoldSeconds = addTextField(gestures, activity,
+                text("候補を残すまでの長押し時間（秒、1〜30）", "Hold time to keep gesture suggestions (seconds, 1–30)"),
+                Integer.toString(SettingsProfiles.rowValue(preferences, GestureGuide.HOLD_SECONDS_KEY,
+                        GestureGuide.DEFAULT_HOLD_SECONDS)));
+        gestureGuideHoldSeconds.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        live.number(gestureGuideHoldSeconds, GestureGuide.HOLD_SECONDS_KEY, 1, GestureGuide.MAX_HOLD_SECONDS);
+        TextView gesturePriorityHelp = new TextView(activity);
+        gesturePriorityHelp.setText(text(
+                "同じ方向列を複数の機能に登録したときは、長押し後の候補にある「短い操作の優先機能」で指定できます。1方向の候補を使う場合は、候補の表示を1方向からに設定してください。",
+                "When multiple actions share the same directions, hold and release, then choose Preferred action for quick gestures. To configure a one-direction gesture, show suggestions from one direction."));
+        gesturePriorityHelp.setTextSize(13);
+        gestures.addView(gesturePriorityHelp);
         Switch hideAd = addSwitch(
                 basics,
                 activity,
@@ -3724,13 +3765,14 @@ public final class Haiagaru {
     private static LinearLayout settingsNOTIFICATIONS(Activity activity) {
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
-        SharedPreferences preferences = preferences(activity);
-        LiveSettings live = new LiveSettings(preferences, () -> {});
         LinearLayout notifications = SettingsSection.add(layout, text("新着通知", "New reply notifications"),
                 text("監視するスレの管理", "Manage watched threads"), true);
         ThreadWatch.addSettingsButton(notifications, activity);
+        return layout;
+    }
+
+    private static void addAutoReloadSoundSettings(LinearLayout audio, Activity activity, SharedPreferences preferences, LiveSettings live) {
         if (LegacyAutoReload.supportsToggle(activity)) {
-            LinearLayout audio = SettingsSection.add(layout, "自動リロードの通知音", "", true);
             live.toggle(addSwitch(audio, activity,
                     text("自動リロードで新着があったら通知音を鳴らす",
                             "Play a notification sound for new replies on auto-reload"),
@@ -3741,7 +3783,6 @@ public final class Haiagaru {
             autoReloadSound.setOnClickListener(view -> LegacyAutoReload.chooseSound(activity));
             audio.addView(autoReloadSound);
         }
-        return layout;
     }
 
     private static LinearLayout settingsEXTERNAL(Activity activity) {
@@ -3898,7 +3939,9 @@ public final class Haiagaru {
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         LinearLayout appearance=SettingsSection.add(layout,text("画面・文字・テーマ", "Layout, text and themes"),text("画面モード、行間、テーマ、本文の装飾", "Display mode, spacing, themes and text styling"),true);
-        LinearLayout behavior=SettingsSection.add(layout,text("スレの操作・更新", "Thread controls and refresh"),text("コピー、読書位置、自動リロード", "Copying, reading position and auto-reload"),true);
+        LinearLayout behavior=SettingsSection.add(layout,text("スレの操作・更新", "Thread controls and refresh"),text("コピー、読書位置", "Copying and reading position"),true);
+        LinearLayout reload=LegacyAutoReload.supported(activity)
+                ? SettingsSection.add(layout,text("自動リロード", "Auto reload"),text("更新間隔、スクロール、通知音", "Refresh interval, scrolling and notification sound"),true) : null;
         LinearLayout filters=SettingsSection.add(layout,text("ツールバー・絞り込み", "Toolbar and filters"),text("ボタン、人気レス、フィルターの表示", "Buttons, popular replies and filter presentation"),true);
         LinearLayout lists=SettingsSection.add(layout,text("スレ一覧・HOME・履歴の表示", "Thread lists, HOME and history"),text("並び順、表示するスレ、履歴タブ", "Ordering, thread visibility and history tabs"),true);
         LinearLayout search=SettingsSection.add(layout,text("スレ内検索・記者ID", "Thread search and reporter IDs"),text("検索対象と記者IDの表示・検索", "Search targets and reporter ID display/search"),true);
@@ -3983,29 +4026,30 @@ public final class Haiagaru {
         }
         final Switch topAlignShortThreadsSwitch = topAlignShortThreads;
         EditText autoReloadIntervalField = null;
-        if (LegacyAutoReload.supported(activity)) {
+        if (reload != null) {
             if (LegacyAutoReload.supportsToggle(activity)) {
-                live.toggle(addSwitch(behavior, activity,
+                live.toggle(addSwitch(reload, activity,
                         text("自動スクロールの長押しを191／226と同じ動作にする",
                                 "Use 191/226-style long-press auto-scroll"),
                         legacyAutoReloadEnabled()), LegacyAutoReload.KEY);
                 TextView modeHelp = new TextView(activity);
                 modeHelp.setText(text("オンでは末尾までスクロールしてから間隔を空けて更新します。この設定・通知音・スクロールしない設定の3つをオフにすると、242標準の長押し動作に戻ります。",
                         "When on, scrolls to the bottom and waits before refreshing. Turn off this switch, the notification sound and keep-position switches to use 242's standard long-press behavior."));
-                behavior.addView(modeHelp);
-                live.toggle(addSwitch(behavior, activity,
+                reload.addView(modeHelp);
+                live.toggle(addSwitch(reload, activity,
                         text("自動リロードの新着時にスクロールしない",
                                 "Keep the current position when auto-reload finds new replies"),
                         SettingsProfiles.rowValue(preferences, LegacyAutoReload.NO_FOLLOW, false)), LegacyAutoReload.NO_FOLLOW);
             }
-            autoReloadIntervalField = addTextField(behavior, activity,
+            autoReloadIntervalField = addTextField(reload, activity,
                     text("自動リロードの最小間隔（秒、10〜1800）", "Minimum auto-reload interval (seconds, 10–1800)"),
                     Integer.toString(autoReloadIntervalSeconds()));
             autoReloadIntervalField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
             TextView autoReloadHelp = new TextView(activity);
             autoReloadHelp.setText(text("自動スクロールを長押しで開始／停止。現在位置からスクロールし、末尾で待って更新します。新着がない場合は間隔が延びます。板の更新制限を優先し、画面を離れると停止します。",
                     "Long-press auto-scroll to start/stop. Scrolls from the current position, then waits at the bottom before reloading. Empty updates increase the interval. Board limits are respected; leaving the screen stops it."));
-            behavior.addView(autoReloadHelp);
+            reload.addView(autoReloadHelp);
+            addAutoReloadSoundSettings(reload,activity,preferences,live);
         }
         final EditText autoReloadInterval = autoReloadIntervalField;
         String[] titleSpacingChoices = new String[21];
@@ -4313,6 +4357,11 @@ public final class Haiagaru {
 
 
         int ipWarningNetworks=SettingsProfiles.rowValue(preferences, PostingIpWarning.KEY, 0)&3;
+        Switch repeatPostNotice = addSwitch(layout, activity,
+                text("連投防止で投稿が中止されたときにダイアログを表示", "Show a dialog when a repeat post is blocked"),
+                SettingsProfiles.rowValue(preferences, RepeatPostNotice.KEY, true));
+        repeatPostNotice.setTag(SettingLinkEntry.KEY_TAG, RepeatPostNotice.KEY);
+        live.toggle(repeatPostNotice, RepeatPostNotice.KEY);
         final String wifiIpWarningKey="postingIpWarningWifi", mobileIpWarningKey="postingIpWarningMobile";
         Switch ipWifiWarning=addSwitch(layout,activity,
                 text("IP表示スレへの書き込み前に警告（Wi-Fi）", "Warn before posting in IP-visible threads (Wi-Fi)"),(ipWarningNetworks&1)!=0);
@@ -6117,7 +6166,7 @@ public final class Haiagaru {
         return Math.max(0, Math.min(fallback, MAX_NG_REGISTRATION_LIMIT));
     }
 
-    private static String text(String japanese, String english) {
+    static String text(String japanese, String english) {
         SharedPreferences prefs = preferencesOrNull();
         String language = prefs == null ? "ja" : prefs.getString("settingsLanguage", "ja");
         return SettingsLanguage.text(language, Locale.getDefault(), japanese, english);
@@ -6283,7 +6332,7 @@ public final class Haiagaru {
     static final String HIDE_DEVICE_INFO_ONLY_WARNING = "hideDeviceInfoOnlyWarning";
     static final String HIDE_DEVICE_INFO_ONLY_WARNING_LABEL = "「端末情報以外にも何か書いてください」を非表示";
     static final String HIDE_DEVICE_INFO_ONLY_WARNING_HELP =
-            "ChMate 242のみ。端末情報だけを入力した際の案内を隠します。送信の入力チェックは維持します。初期ONです。";
+            "ChMate 242のみ。端末情報だけを入力した際の案内を隠し、書き込みを続行できます。その他の入力チェックとサーバー側の判定は通常どおりです。初期ONです。";
 
     public static boolean hideDeviceInfoOnlyWarning() {
         return FeatureSwitches.enabled(HIDE_DEVICE_INFO_ONLY_WARNING, true);

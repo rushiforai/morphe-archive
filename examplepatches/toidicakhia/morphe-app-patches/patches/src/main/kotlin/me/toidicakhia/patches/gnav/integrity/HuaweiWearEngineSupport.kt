@@ -1,12 +1,11 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
 
 /**
  * Spoofs Huawei Wear Engine's `PackageUtil` SHA-256 package fingerprint helper
@@ -22,7 +21,9 @@ internal fun patchHuaweiWearEngineFingerprint(method: MutableMethod): Boolean {
         method.parameterTypes[1].toString() != "Ljava/lang/String;"
     ) {
         throw PatchException(
-            "Unexpected signature on Huawei Wear Engine fingerprint helper ${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}",
+            "Unexpected signature on Huawei Wear Engine fingerprint helper ${method.definingClass}->${method.name}(${method.parameterTypes.joinToString(
+                "",
+            )})${method.returnType}",
         )
     }
 

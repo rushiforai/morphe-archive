@@ -20,7 +20,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsTestHost;
 @Config(sdk = 33, manifest = Config.NONE)
 public final class GboardLiquidGlassContractTest {
     @Test
-    public void enablingLiquidGlassDisablesConflictingVisualEffectsButKeepsCustomSounds() {
+    public void enablingLiquidGlassKeepsKeyEffectsAndCustomSoundsButDisablesFrostedAndAmoled() {
         Context context = RuntimeEnvironment.getApplication();
         SharedPreferences prefs = GboardPatchesSettings.preferences(context);
         prefs.edit().clear().commit();
@@ -36,7 +36,7 @@ public final class GboardLiquidGlassContractTest {
 
         Assert.assertTrue(GboardLiquidGlassSettings.writeEnabled(context, true));
         Assert.assertTrue(GboardLiquidGlassSettings.isEnabled(context));
-        Assert.assertFalse(GboardKeyEffectsSettings.isEffectsMasterEnabled(context));
+        Assert.assertTrue(GboardKeyEffectsSettings.isEffectsMasterEnabled(context));
         Assert.assertFalse(GboardFrostedGlassSettings.readEnabled(prefs));
         Assert.assertFalse(GboardFrostedGlassSettings.readAmoledBlackEnabled(prefs));
         Assert.assertTrue(GboardKeyEffectsSettings.isCustomSoundEnabled(context));
@@ -48,7 +48,7 @@ public final class GboardLiquidGlassContractTest {
         Assert.assertTrue(GboardLiquidGlassSettings.writeEnabled(context, true));
         Assert.assertTrue(GboardKeyEffectsSettings.writeEffectsMasterEnabled(context, true));
         Assert.assertTrue(GboardKeyEffectsSettings.isEffectsMasterEnabled(context));
-        Assert.assertFalse(GboardLiquidGlassSettings.isEnabled(context));
+        Assert.assertTrue(GboardLiquidGlassSettings.isEnabled(context));
     }
 
     @Test

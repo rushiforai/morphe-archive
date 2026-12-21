@@ -1,8 +1,8 @@
 import app.morphe.patcher.patch.Patch
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.HevalPageFeature
-import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.controls.TRUECALLER_CONTROLS_ENTRY
 import app.template.patches.truecaller.misc.privacy.PRIVACY_FEATURES
 import app.template.patches.truecaller.layout.BRAND_MEDIA_HELPER
@@ -164,9 +164,9 @@ private val HEVAL_FEATURES = listOf(
     Triple("Restore classic call log", RESTORE_CLASSIC_CALL_LOG, "Call log & search" to true),
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
     Triple("Hide frequently called contacts", HIDE_FREQUENT_CONTACTS, "Call log & search" to false),
-    Triple("Hide important senders", HIDE_IMPORTANT_SENDERS, "Contacts & business" to false),
-    Triple("Hide inbox categories", HIDE_INBOX_CATEGORIES, "Contacts & business" to false),
-    Triple("Hide surveys", HIDE_SURVEYS, "Contacts & business" to false),
+    Triple("Hide important senders", HIDE_IMPORTANT_SENDERS, "Messages" to false),
+    Triple("Hide inbox categories", HIDE_INBOX_CATEGORIES, "Messages" to false),
+    Triple("Hide surveys", HIDE_SURVEYS, "Promotions & nags" to false),
     Triple("Disable call button haptics", DISABLE_CALL_HAPTICS, "Call screen" to false),
     Triple("Swap call answer and decline buttons", SWAP_CALL_BUTTONS, "Call screen" to false),
     Triple("Hide poor network warning", HIDE_POOR_NETWORK_WARNING, "Call screen" to false),
@@ -190,6 +190,11 @@ private val OPT_IN_FEATURES = listOf(
     Triple("Hide ad controls in Privacy Center", HIDE_AD_CONTROLS_ROW, "Privacy"),
     // #252 (2026-12-18): the Verify on LinkedIn promo card on the profile screen.
     Triple("Hide Verify on LinkedIn", HIDE_LINKEDIN_VERIFY, "Profile menu"),
+    // 2026-12-20: Announce caller ID's plain "Call from <name>" sentence (TruecallerAnnounceSmokeTest).
+    Triple("Plain caller announcement", "truecaller.plain_caller_announcement", "Call screen"),
+    // 2026-12-20: chat privacy (TruecallerChatPrivacySmokeTest).
+    Triple("Hide typing status", "truecaller.hide_typing_status", "Privacy"),
+    Triple("Private read receipts", "truecaller.private_read_receipts", "Privacy"),
 )
 
 // Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
@@ -353,7 +358,9 @@ class TruecallerSmokeTest {
             HevalFeature(id, name, patch.description!!, rest.first, default = id in SWITCHES_ON_BY_DEFAULT, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT)
+            // Sign-in is listed under Navigation and behaviour on the Patch settings home (2026-12-19).
+            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT,
+                group = if (id == USE_SMS_VERIFICATION) HevalGroup.NAVIGATION else "")
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
             "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
             "Tabs & buttons", default = false, restartRequired = true,
@@ -377,7 +384,7 @@ class TruecallerSmokeTest {
             "Registry.encoded() was not rewritten"
         }
         val encoded = registry[0].stringOrNull()!!.split('\n')
-        val wanted = HevalRegistryCodec.encode(expected).split('\n')
+        val wanted = encodeRegistry(expected).split('\n')
         check(encoded.first() == wanted.first() && encoded.size == wanted.size && encoded.toSet() == wanted.toSet()) {
             "Registry.encoded() is\n${encoded.joinToString("\n")}\nexpected (any record order)\n${wanted.joinToString("\n")}"
         }
@@ -477,6 +484,9 @@ class TruecallerSmokeTest {
                 "Hide Search in Truecaller",
                 "Hide ad controls in Privacy Center",
                 "Hide Verify on LinkedIn",
+                "Plain caller announcement",
+                "Hide typing status",
+                "Private read receipts",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
@@ -2154,6 +2164,8 @@ class TruecallerSmokeTest {
             // 2026-12-15 (#232): Return to call log after calls.
             "showDVPostInAppCall_53449" to 0,
             "showDVPostPSTNCallFromACS_56352" to 0,
+            // 2026-12-19 (#268): GmsCore support keeps Drive backup on the renewable GoogleSignIn token.
+            "backupGoogleLoginCredManager_61687" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
@@ -2198,7 +2210,7 @@ class TruecallerSmokeTest {
             "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
             "ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105", "featureFamilyPlan", "featureMessagingShortcutNudge",
             "EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401",
-            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352",
+            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352", "backupGoogleLoginCredManager_61687",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }

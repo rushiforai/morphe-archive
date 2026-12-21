@@ -22,6 +22,7 @@ function execute() {
         chapter_context:{title:'Giữ mạch giữa các chương',subtitle:'Gửi kèm khoảng 600 ký tự cuối chương trước (đã biên tập) để giữ tên, xưng hô và giọng kể. Chỉ dùng khi tiêu đề có số chương (Chương 12…) và chương trước đã biên tập. Không làm mất cache.',default:'true',mode:'toggle'},
         normalize_names:{title:'Chuẩn hóa tên sau biên tập',subtitle:'Nếu tên nhân vật/địa điểm trong bộ nhớ còn sót dạng convert trong kết quả, tự thay bằng dạng đã lưu. Không gọi model thêm.',default:'true',mode:'toggle'},
         edit_titles:{title:'Biên tập cả tiêu đề chương',subtitle:'Tắt mặc định. Bật: gửi tiêu đề cùng chương để AI sửa cho tự nhiên; chỉ nhận tiêu đề mới khi còn đúng số chương, không thì giữ tiêu đề gốc. Chương đã lưu sẽ được biên tập lại khi đọc (tốn token); tắt chế độ gộp chương ngắn.',default:'false',mode:'toggle'},
+        fix_pinyin:{title:'Sửa tên bị đổi sang pinyin',subtitle:'Bật mặc định. Nếu bản biên tập còn tên kiểu Shen, Zhang, Xiao mà bản convert không có, gọi thêm 1 lượt ngắn cùng nguồn để thay bằng tên Hán Việt trong bản convert. Chỉ tốn token khi gặp lỗi này.',default:'true',mode:'toggle'},
         toc_names:{title:'Chuẩn hóa tên trong mục lục',subtitle:'Thay tên nhân vật/địa điểm trong tiêu đề mục lục bằng dạng đã lưu trong bộ nhớ. Không gọi AI, không tốn token.',default:'true',mode:'toggle'},
         use_memory:{title:'Dùng bộ nhớ cục bộ',subtitle:'Áp dụng tên nhân vật, địa điểm, thuật ngữ đã lưu của từng truyện. Chỉ gửi các mục liên quan trong đoạn.',default:'true',mode:'toggle'},
         auto_memory:{title:'Tự ghi nhớ trong lúc biên tập',subtitle:'Lấy tối đa 8 tên/thuật ngữ từ chính lượt biên tập, không gọi thêm lượt riêng. Không tự sửa mục đã lưu.',default:'true',mode:'toggle'},
@@ -46,7 +47,7 @@ function execute() {
     }
     config.ce_advanced = {title:'Hiện cài đặt nâng cao',subtitle:'Hiện prompt và bộ nhớ tên dùng chung; cài đặt đã lưu vẫn áp dụng khi ẩn.',default:'false',mode:'toggle'};
     if (ceConfig('ce_advanced','false') !== 'true') {
-        var advanced = ['edit_titles','toc_names','tts_friendly','plain_output','chapter_context','normalize_names','temperature','few_shot','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
+        var advanced = ['fix_pinyin','edit_titles','toc_names','tts_friendly','plain_output','chapter_context','normalize_names','temperature','few_shot','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
         for (var i=0; i<advanced.length; i++) delete config[advanced[i]];
         if (id) {
             delete config.ce_characters; delete config.ce_places; delete config.ce_terms; delete config.ce_address; delete config.ce_people;

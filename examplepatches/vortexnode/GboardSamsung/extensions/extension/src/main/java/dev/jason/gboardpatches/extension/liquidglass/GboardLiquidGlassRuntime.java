@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -81,6 +82,9 @@ public final class GboardLiquidGlassRuntime {
     private GboardLiquidGlassRuntime() {
     }
 
+    private static final int[] TMP_BG_LOC = new int[2];
+    private static final int[] TMP_KEY_LOC = new int[2];
+    private static final RectF TMP_CAP_RECT = new RectF();
     private static final SparseArray<View> DOWN_KEYS = new SparseArray<>();
     private static final SparseArray<float[]> DOWN_META = new SparseArray<>();
     private static View activeTouchRoot;
@@ -275,6 +279,47 @@ public final class GboardLiquidGlassRuntime {
             }
         }
         return null;
+    }
+
+    public static boolean appendVisibleKeyCapsToPath(View bgTarget, Path outPath) {
+        if (bgTarget == null || outPath == null || TRACKED_SOFT_KEYS.isEmpty()) {
+            return false;
+        }
+        boolean added = false;
+        try {
+            bgTarget.getLocationInWindow(TMP_BG_LOC);
+            View targetRoot = bgTarget.getRootView();
+            for (View key : TRACKED_SOFT_KEYS.keySet()) {
+                if (key == null
+                        || !key.isShown()
+                        || !key.isAttachedToWindow()
+                        || key.getRootView() != targetRoot
+                        || key.getWidth() <= 0
+                        || key.getHeight() <= 0
+                        || isCandidateKey(key)
+                        || isInHeader(key)) {
+                    continue;
+                }
+                Drawable bg = key.getBackground();
+                if (!(bg instanceof GboardLiquidGlassKeyDrawable glass)) {
+                    continue;
+                }
+                RectF cap = glass.getCapRect();
+                if (cap == null || cap.isEmpty()) {
+                    continue;
+                }
+                key.getLocationInWindow(TMP_KEY_LOC);
+                float dx = TMP_KEY_LOC[0] - TMP_BG_LOC[0];
+                float dy = TMP_KEY_LOC[1] - TMP_BG_LOC[1];
+                TMP_CAP_RECT.set(cap.left + dx, cap.top + dy, cap.right + dx, cap.bottom + dy);
+                float r = glass.getCornerRadius();
+                outPath.addRoundRect(TMP_CAP_RECT, r, r, Path.Direction.CW);
+                added = true;
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+        return added;
     }
 
     public static void onPopupAttached(View popupView) {

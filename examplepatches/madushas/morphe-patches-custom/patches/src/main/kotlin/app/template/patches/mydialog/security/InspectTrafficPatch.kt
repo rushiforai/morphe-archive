@@ -1,5 +1,7 @@
 package app.template.patches.mydialog.security
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -51,7 +53,7 @@ val myDialogInspectTrafficPatch = bytecodePatch(
         // the coverage would be silent-partial. This patch is an expert opt-in;
         // on 18.7.0 use the mydmitm rig (DNAT + system CA) instead.
         if (isRebuiltNative()) {
-            println("[InspectTraffic] skipped: 18.7.0 rebuilt layout not supported — use tools/mydmitm (DNAT + CA overlay)")
+            patchLog("[InspectTraffic] skipped: 18.7.0 rebuilt layout not supported — use tools/mydmitm (DNAT + CA overlay)")
             return@execute
         }
 

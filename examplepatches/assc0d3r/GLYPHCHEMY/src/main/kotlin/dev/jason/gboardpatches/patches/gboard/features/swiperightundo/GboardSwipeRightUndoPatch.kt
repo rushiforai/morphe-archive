@@ -46,11 +46,11 @@ val gboardSwipeRightUndoPatch = bytecodePatch(
     }
 }
 
-private const val SCRUB_STATE = "Laelw;"
-private const val EVENT = "Ladan;"
-private const val KEY_DATA = "Lagmb;"
+private const val SCRUB_STATE = "Lpcm;"
+private const val EVENT = "Lojj;"
+private const val KEY_DATA = "Lqey;"
 private const val EVENT_FROM_KEY_DATA = "$EVENT->d($KEY_DATA)$EVENT"
-private const val KEY_DATA_CTOR = "$KEY_DATA-><init>(ILagma;Ljava/lang/Object;I)V"
+private const val KEY_DATA_CTOR = "$KEY_DATA-><init>(ILqex;Ljava/lang/Object;I)V"
 private const val UNDO_MULTI_DELETION = -10137
 private const val EVENT_PRIORITY = 0x7fffffff
 private const val NOT_RIGHTWARD = "jasondev_swipe_right_stock"
@@ -140,7 +140,7 @@ private fun BytecodePatchContext.requireStockFinish() {
         mutableClassDefBy(KEY_DATA).methods.any { method ->
             method.name == "<init>" &&
                 method.returnType == "V" &&
-                method.parameterTypes == listOf("I", "Lagma;", "Ljava/lang/Object;", "I")
+                method.parameterTypes == listOf("I", "Lqex;", "Ljava/lang/Object;", "I")
         },
     ) { "Gboard key-data constructor $KEY_DATA_CTOR not found" }
 }

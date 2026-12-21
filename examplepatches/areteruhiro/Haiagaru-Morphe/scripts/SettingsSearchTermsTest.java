@@ -29,6 +29,12 @@ public final class SettingsSearchTermsTest {
             check(SettingsSearchTerms.reset(Pattern.compile(Pattern.quote(pair[1]),2).matcher(""),pair[0]).find(),"native alias "+pair[1]);
         }
         check(!SettingsSearchTerms.matches("Cookieを削除","クッキー 動画"),"all search terms required");
+        check(!SettingsSearchTerms.reset(Pattern.compile(Pattern.quote("クッキー 動画")).matcher(""),
+                "Cookieを削除").find(),"native settings search requires all entered words");
+        check(SettingsSearchTerms.matches("ローカル自動バックアップを有効にする","ローカル自動バックアップ"),
+                "deep automatic backup setting matches its full label");
+        check(!SettingsSearchTerms.matches("MEGAバックアップ・同期","ローカル自動バックアップ"),
+                "other backup types do not match automatic local backup");
         check(!SettingsSearchTerms.matches("画像の自動保存","クッキー"),"unrelated option stays excluded");
         check(!SettingsSearchTerms.matches("動画の専用ビューアで再生", "サムネイル・画像"),
                 "related category wording does not match an unrelated option");

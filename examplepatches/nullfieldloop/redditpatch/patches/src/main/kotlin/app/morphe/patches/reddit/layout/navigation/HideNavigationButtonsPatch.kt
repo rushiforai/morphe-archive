@@ -17,6 +17,10 @@ import app.morphe.patches.reddit.shared.insns
 import app.morphe.patches.reddit.shared.methodRef
 import app.morphe.patches.reddit.shared.mutable
 import app.morphe.patches.reddit.shared.params
+import app.morphe.patches.reddit.shared.referencesType
+import app.morphe.patches.reddit.shared.setExtensionString
+import app.morphe.patches.reddit.shared.usesField
+import app.morphe.patches.reddit.shared.usesString
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -24,8 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal const val GAMES_ELIGIBILITY_REPO = "Lcom/reddit/devplatform/data/repository/d;"
-internal const val DEVVIT_GAMES_REPO = "Lcom/reddit/devplatform/data/repository/g;"
+internal const val DEVPLATFORM_REPOSITORY_PACKAGE = "Lcom/reddit/devplatform/data/repository/"
 internal const val ANSWERS_PREFS = "Lcom/reddit/answers/data/preferences/a;"
 internal const val BOTTOM_NAV_CLICK_HANDLER = "Lcom/reddit/launch/bottomnav/b;"
 internal const val RIF_BOTTOM_TOOLBAR_HELPER = "Lapp/morphe/extension/reddit/RifBottomToolbarHelper;"
@@ -81,25 +84,78 @@ internal data class HideNavigationTargets(
 internal fun resolveHideNavigationTargets(classes: Collection<ClassDef>): HideNavigationTargets {
     val byType = classes.associateBy { it.type }
 
-    val gamesRepo = byType[GAMES_ELIGIBILITY_REPO]
-        ?: throw PatchException("Missing games eligibility repo: $GAMES_ELIGIBILITY_REPO")
-    val gamesTabEligible = gamesRepo.methods.singleOrNull {
-        it.name == "c" && it.parameterTypes.map(CharSequence::toString) == listOf("J") && it.returnType == "Z"
-    } ?: throw PatchException("Expected unique games eligibility method in $GAMES_ELIGIBILITY_REPO")
+    // The Games tab eligibility repository (devplatform repository `d`), found by its preference keys. Its
+    // eligibility check is the one (J)Z method: c in 2026.49.0 and 2026.50.0, b in 2026.51.0.
+    val gamesRepos = classes.filter { cls ->
+        cls.type.startsWith(DEVPLATFORM_REPOSITORY_PACKAGE) &&
+            cls.methods.any { it.usesString("devvit_games_tab") } &&
+            cls.methods.any { it.usesString("is_eligible_") }
+    }
+    val gamesRepo = gamesRepos.singleOrNull()
+        ?: throw PatchException("Expected one games eligibility repo, found ${gamesRepos.map { it.type }}")
+    val gamesTabEligible = gamesRepo.methods.singleOrNull { it.params == listOf("J") && it.returnType == "Z" }
+        ?: throw PatchException("Expected unique games eligibility method in ${gamesRepo.type}")
 
-    val devvitRepo = byType[DEVVIT_GAMES_REPO]
-        ?: throw PatchException("Missing Devvit games repo: $DEVVIT_GAMES_REPO")
-    val gamesDrawerEligible = devvitRepo.methods.singleOrNull {
-        it.name == "f" && it.parameterTypes.isEmpty() && it.returnType == "Z"
-    } ?: throw PatchException("Expected unique Devvit games flag method in $DEVVIT_GAMES_REPO")
+    // The Devvit data repository (devplatform repository `g`), found by its log tag. Its one ()Z method is the
+    // games drawer flag.
+    val devvitRepos = classes.filter { cls ->
+        cls.type.startsWith(DEVPLATFORM_REPOSITORY_PACKAGE) &&
+            cls.methods.any { it.usesString("devplat-custompost-devvitdatarepository") }
+    }
+    val devvitRepo = devvitRepos.singleOrNull()
+        ?: throw PatchException("Expected one Devvit data repo, found ${devvitRepos.map { it.type }}")
+    val gamesDrawerEligible = devvitRepo.methods.singleOrNull { it.params.isEmpty() && it.returnType == "Z" }
+        ?: throw PatchException("Expected unique Devvit games flag method in ${devvitRepo.type}")
 
     val answersPrefs = byType[ANSWERS_PREFS]
         ?: throw PatchException("Missing Reddit Answers prefs: $ANSWERS_PREFS")
     val answersPrefWrite = answersPrefs.methods.singleOrNull {
-        it.name == "a" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && it.returnType == "V"
+        it.name == "a" && it.params == listOf("Ljava/lang/String;") && it.returnType == "V"
     } ?: throw PatchException("Expected unique Reddit Answers prefs method in $ANSWERS_PREFS")
 
     return HideNavigationTargets(gamesTabEligible, gamesDrawerEligible, answersPrefWrite)
+}
+
+internal const val HOME_FEED_SCREEN = "Lcom/reddit/feeds/home/impl/ui/HomeFeedScreen;"
+internal const val ON_FEED_REFRESH = "Lcom/reddit/feeds/ui/events/OnFeedRefresh;"
+internal const val HOME_PAGER_SCROLL_TO_TOP =
+    "Lcom/reddit/feedslegacy/switcher/impl/homepager/compose/HomePagerScreen\$HomePagerRevamped\$onScrollToTop\$1\$1\$1;"
+
+/**
+ * How the Refresh button reloads the feed the way Reddit's own "back to top and refresh" does:
+ * HomePagerScreen's current-feed getter (`L5` in 2649050), which Home's scroll-to-top coroutine uses, and the feed
+ * screens' scroll-to-top-and-refresh method (`u1` in 2649050), which sends a manual OnFeedRefresh. Home, Popular,
+ * Latest, News and Following all implement it through the same interface, so one name works for each.
+ */
+internal data class FeedRefreshTargets(
+    val homePagerOnAttach: Method,
+    val currentFeedGetter: String,
+    val feedRefresh: String,
+)
+
+internal fun resolveFeedRefreshTargets(classes: Collection<ClassDef>): FeedRefreshTargets {
+    val byType = classes.associateBy { it.type }
+
+    val scrollToTop = byType[HOME_PAGER_SCROLL_TO_TOP]
+        ?: throw PatchException("Missing Home scroll-to-top coroutine: $HOME_PAGER_SCROLL_TO_TOP")
+    val getter = scrollToTop.methods.asSequence().flatMap { it.insns.asSequence() }.mapNotNull { methodRef(it) }
+        .firstOrNull { it.definingClass == HOME_PAGER_SCREEN && it.parameterTypes.isEmpty() && it.returnType == BASE_SCREEN }
+        ?: throw PatchException("Missing HomePagerScreen current-feed getter in $HOME_PAGER_SCROLL_TO_TOP")
+
+    val homeFeed = byType[HOME_FEED_SCREEN] ?: throw PatchException("Missing HomeFeedScreen: $HOME_FEED_SCREEN")
+    val refreshes = homeFeed.methods.filter { m ->
+        m.params.isEmpty() && m.returnType == "V" && m.referencesType(ON_FEED_REFRESH) &&
+            m.usesField("Lcom/reddit/feeds/ui/events/FeedRefreshType;", "REFRESH_HOME_BACK_TO_TOP")
+    }
+    val refresh = refreshes.singleOrNull()
+        ?: throw PatchException("Expected one back-to-top refresh in $HOME_FEED_SCREEN, found ${refreshes.map { it.name }}")
+    // It must come from an interface the feed screens share, or other feeds wouldn't have it under this name.
+    val shared = homeFeed.interfaces.any { iface ->
+        byType[iface]?.methods?.any { it.name == refresh.name && it.params.isEmpty() && it.returnType == "V" } == true
+    }
+    if (!shared) throw PatchException("$HOME_FEED_SCREEN->${refresh.name}() is not an interface method")
+
+    return FeedRefreshTargets(resolveHomePagerOnAttach(classes), getter.name, refresh.name)
 }
 
 @Suppress("unused")
@@ -109,39 +165,28 @@ val hideNavigationButtonsPatch = patch(
         "bottom bar (the buttons can be switched off in redditpatch settings).",
     default = true,
 ) {
+    category("Layout")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch)
 
     execute {
-        val gamesRepo = mutableClassDefBy(GAMES_ELIGIBILITY_REPO)
-        val gamesMethod = gamesRepo.methods.firstOrNull {
-            it.name == "c" && it.parameterTypes.map(CharSequence::toString) == listOf("J") && it.returnType == "Z"
-        } ?: throw PatchException("Could not find games eligibility method in $GAMES_ELIGIBILITY_REPO")
-        gamesMethod.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent(),
-        )
+        val targets = resolveHideNavigationTargets(allClasses())
+        val returnFalse = """
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent()
+        mutable(targets.gamesTabEligible).addInstructions(0, returnFalse)
+        mutable(targets.gamesDrawerEligible).addInstructions(0, returnFalse)
+        mutable(targets.answersPrefWrite).addInstructions(0, "return-void")
 
-        val devvitRepo = mutableClassDefBy(DEVVIT_GAMES_REPO)
-        val devvitMethod = devvitRepo.methods.firstOrNull {
-            it.name == "f" && it.parameterTypes.isEmpty() && it.returnType == "Z"
-        } ?: throw PatchException("Could not find Devvit games flag method in $DEVVIT_GAMES_REPO")
-        devvitMethod.addInstructions(
+        // The Refresh button reloads the current Home feed through Reddit's own back-to-top refresh.
+        val refresh = resolveFeedRefreshTargets(allClasses())
+        setExtensionString(RIF_BOTTOM_TOOLBAR_HELPER, "currentFeedMethodName", refresh.currentFeedGetter)
+        setExtensionString(RIF_BOTTOM_TOOLBAR_HELPER, "feedRefreshMethodName", refresh.feedRefresh)
+        mutable(refresh.homePagerOnAttach).addInstructions(
             0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent(),
+            "invoke-static { p0 }, $RIF_BOTTOM_TOOLBAR_HELPER->onHomePagerAttached(Ljava/lang/Object;)V",
         )
-
-        val answersPrefs = mutableClassDefBy(ANSWERS_PREFS)
-        val answersMethod = answersPrefs.methods.firstOrNull {
-            it.name == "a" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") && it.returnType == "V"
-        } ?: throw PatchException("Could not find Reddit Answers prefs method in $ANSWERS_PREFS")
-        answersMethod.addInstructions(0, "return-void")
 
         val nav = resolveBottomNavTargets(allClasses())
 

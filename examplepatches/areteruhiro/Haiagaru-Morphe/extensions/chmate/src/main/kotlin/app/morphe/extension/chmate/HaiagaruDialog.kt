@@ -271,7 +271,11 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
                         }
                         }
                     }
-                    spec.view?.let { ModelContent(it, version, insideScroll = true) { refresh() } }
+                    spec.view?.let {
+                        CompositionLocalProvider(LocalSettingHighlight provides spec.settingHighlight) {
+                            ModelContent(it, version, insideScroll = true) { refresh() }
+                        }
+                    }
 
                 }
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -294,6 +298,7 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
         internal var singleChoiceMode = false
         internal var title = ""
         internal var message = ""
+        internal var settingHighlight = ""
         internal var view: View? = null
         internal var items: Array<out CharSequence>? = null
         internal var checked: BooleanArray? = null
@@ -314,6 +319,7 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
             items = labels; singleChoice = selection; singleChoiceMode = true; itemClick = callback
         }
         fun setTitle(value: CharSequence) = apply { title = value.toString() }
+        fun setSettingHighlight(value: String) = apply { settingHighlight = value }
         fun setMessage(value: CharSequence) = apply { message = value.toString() }
         fun setView(value: View) = apply {
             if (value is ViewGroup) prepareNativeSurfaces(value)

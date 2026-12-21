@@ -48,7 +48,14 @@ internal fun Method.composableParameter(index: Int): ComposableParameter {
 
     val checks = instructions.indices.filter { checkedValue(it) != null }
     val check = checks.firstOrNull { checkedValue(it) == setOf(Abstract.Parameter(index)) }
-        ?: throw PatchException("$where never asks the Composer whether parameter $index changed")
+    if (check == null) {
+        // A composable that doesn't skip (12.53's person row) passes its $changed bits on to the
+        // composable it calls. With one $changed int and no $default, they are in the standard place.
+        if (flags.count() != 1 || index >= 10) {
+            throw PatchException("$where never asks the Composer whether parameter $index changed")
+        }
+        return ComposableParameter(ParameterBits(flags.first, 0b11L shl (3 * index + 1)), null)
+    }
 
     // The tests for this parameter sit between the previous parameter's check and its own.
     val tests = mutableSetOf<ParameterBits>()

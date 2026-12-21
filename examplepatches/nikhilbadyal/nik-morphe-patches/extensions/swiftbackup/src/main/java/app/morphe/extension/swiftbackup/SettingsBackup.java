@@ -10,6 +10,7 @@ import android.widget.Toast;
 import org.json.JSONObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.List;
 
@@ -31,11 +32,10 @@ public final class SettingsBackup {
         return context.getSharedPreferences("morphe_settings_backup", Context.MODE_PRIVATE);
     }
 
-    /** Capture the same model and Gson configuration as the app's bt7 export coroutine, off the main thread. */
+    /** Capture the same model and Gson configuration as the app's native settings export, off the main thread. */
     private static String capture() throws Exception {
         Object model = Class.forName(MODEL).getConstructor().newInstance();
-        Object gson = Class.forName("w14").getMethod("d").invoke(null);
-        String json = (String) gson.getClass().getMethod("i", Object.class).invoke(gson, model);
+        String json = AppBridge.toJson(model);
         validateSettings(new JSONObject(json));
         return json;
     }
@@ -84,9 +84,8 @@ public final class SettingsBackup {
 
     /** Use the native importer, which restores settings/favorites/blacklist and then restarts Swift Backup. */
     private static void restore(String snapshot) throws Exception {
-        Object gson = Class.forName("w14").getMethod("c").invoke(null);
         Class<?> model = Class.forName(MODEL);
-        Object data = gson.getClass().getMethod("c", String.class, Class.class).invoke(gson, decode(snapshot).toString(), model);
+        Object data = AppBridge.fromJson(decode(snapshot).toString(), model);
         model.getMethod("restore").invoke(data);
     }
 
@@ -160,107 +159,91 @@ public final class SettingsBackup {
         } catch (Exception error) { message(context, error.getMessage()); }
     }
 
-    /** Reflect only members verified in the 5.1.0 APK; traverse class hierarchy so PreferenceGroup members are found. */
+    // Indexes into AppBridge.preferenceFields().
+    private static final int PREF_KEY = 0, PREF_TITLE = 1, PREF_SUMMARY = 2, PREF_ICON = 3, PREF_ICON_RES = 4,
+            PREF_MANAGER = 5, PREF_LISTENER = 6, PREF_PARENT = 7, PREF_HAS_ID = 8, GROUP_CHILDREN = 9;
+
+    /** Finds a member by name in the class hierarchy; androidx members are R8-renamed, so names come from AppBridge. */
     private static Field field(Object target, String name) throws Exception {
-        Class<?> current = target instanceof Class ? (Class<?>) target : target.getClass();
-        Field field = null;
-        while (current != null) {
+        for (Class<?> current = target.getClass(); current != null; current = current.getSuperclass()) {
             try {
-                field = current.getDeclaredField(name);
-                break;
+                Field field = current.getDeclaredField(name);
+                // R8 finalized constructor-only preference fields after removing setters; this new instance is not yet published.
+                field.setAccessible(true);
+                return field;
             } catch (NoSuchFieldException ignored) {
-                current = current.getSuperclass();
             }
         }
-        if (field == null) {
-            try {
-                field = Class.forName("androidx.preference.Preference").getDeclaredField(name);
-            } catch (NoSuchFieldException e) {
-                field = Class.forName("androidx.preference.Preference").getField(name);
-            }
+        throw new NoSuchFieldException(name + " in " + target.getClass().getName());
+    }
+
+    /**
+     * Gives the row export_settings' presentation: layout and widget resources, order, the segmented-card flags the
+     * settings fragment sets on every row, enabled/visible state. Only primitives are copied, so no list, listener or
+     * parent is shared; the id flag stays unset so attaching assigns the row its own stable id.
+     */
+    private static void copyPresentation(Class<?> preference, Object from, Object to, String idFlag) throws Exception {
+        for (Field field : preference.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers()) || field.getName().equals(idFlag)) continue;
+            Class<?> type = field.getType();
+            if (type != int.class && type != boolean.class) continue;
+            field.setAccessible(true);
+            field.set(to, field.get(from));
         }
-        // R8 finalized constructor-only preference fields after removing setters; this new instance is not yet published.
-        field.setAccessible(true);
-        return field;
     }
 
     /** Attach after native preference construction; retain original register allocation and all existing controls. */
     public static void attach(Object fragment) {
         MAIN.post(() -> {
             try {
-                Method jMethod = fragment.getClass().getMethod("j", String.class);
-                jMethod.setAccessible(true);
-                Object export = jMethod.invoke(fragment, "export_settings");
+                String[] names = AppBridge.preferenceFields();
+                Object export = AppBridge.findPreference(fragment, "export_settings");
                 if (export == null) return;
-                Object parent = field(export, "a0").get(export);
+                Object parent = field(export, names[PREF_PARENT]).get(export);
                 if (parent == null) return;
-                // Use field() helper so reflection handles obfuscated/package-private container hierarchies cleanly.
-                List children = (List) field(parent, "g0").get(parent);
-                for (Object child : children) if (KEY.equals(field(child, "t").get(child))) return;
+                List children = (List) field(parent, names[GROUP_CHILDREN]).get(parent);
+                for (Object child : children) if (KEY.equals(field(child, names[PREF_KEY]).get(child))) return;
                 Method actMethod = fragment.getClass().getMethod("getActivity");
                 actMethod.setAccessible(true);
                 Context context = (Context) actMethod.invoke(fragment);
                 if (context == null) return;
                 Class<?> preference = Class.forName("androidx.preference.Preference");
                 Object row = preference.getConstructor(Context.class).newInstance(context);
-                field(row, "t").set(row, KEY);
-                field(row, "n").set(row, "Cloud settings backup");
-                field(row, "k").setInt(row, field(export, "k").getInt(export));
-                field(row, "p").set(row, "Automatic backup, back up now, or restore saved settings");
 
-                // Swift Backup renders preference sections inside MaterialCardView cards via preference_segmented.
-                // Reusing export_settings' layout resource and segmented flags ensures this preference is part of the card
-                // container rather than an unstyled, transparent view that splits the surrounding section.
-                int layoutRes = field(export, "W").getInt(export);
-                if (layoutRes == 0) {
-                    layoutRes = context.getResources().getIdentifier("preference_segmented", "layout", context.getPackageName());
-                }
-                if (layoutRes == 0) {
-                    layoutRes = 0x7f0d0145; // Verified R.layout.preference_segmented in 5.1.0
-                }
-                field(row, "W").setInt(row, layoutRes);
-                field(row, "R").setBoolean(row, true);
-                field(row, "S").setBoolean(row, false);
+                // Swift Backup renders preference sections inside MaterialCardView cards via preference_segmented;
+                // matching export_settings keeps this row inside the card instead of splitting the section.
+                copyPresentation(preference, export, row, names[PREF_HAS_ID]);
+                field(row, names[PREF_KEY]).set(row, KEY);
+                field(row, names[PREF_TITLE]).set(row, "Cloud settings backup");
+                field(row, names[PREF_SUMMARY]).set(row, "Automatic backup, back up now, or restore saved settings");
 
-                // Assign the cloud upload icon. Swift Backup's preference adapter (lt7) checks for "cloud" in
-                // the preference key (KEY="cloud_settings_backup") to automatically style this icon with a circular
-                // blue badge background and matching blue tint.
+                // Swift Backup's preference adapter checks for "cloud" in the key to give this icon its circular
+                // blue badge background and matching tint.
                 int iconRes = context.getResources().getIdentifier("ic_cloud_upload", "drawable", context.getPackageName());
                 if (iconRes == 0) {
                     iconRes = context.getResources().getIdentifier("ic_cloud_filled", "drawable", context.getPackageName());
                 }
-                if (iconRes == 0) {
-                    iconRes = 0x7f08011b; // Verified R.drawable.ic_cloud_upload in 5.1.0
+                field(row, names[PREF_ICON_RES]).setInt(row, iconRes);
+                field(row, names[PREF_ICON]).set(row, null);
+                if (iconRes != 0) {
+                    try {
+                        field(row, names[PREF_ICON]).set(row, context.getDrawable(iconRes));
+                    } catch (Throwable ignored) {}
                 }
-                field(row, "q").setInt(row, iconRes);
-                try {
-                    field(row, "r").set(row, context.getDrawable(iconRes));
-                } catch (Throwable ignored) {}
 
-                Object manager = field(export, "b").get(export);
-                // Attach preference to hierarchy manager so lifecycle and preference keys are managed consistently.
-                for (Method m : preference.getMethods()) {
-                    if (m.getName().equals("k") && m.getParameterTypes().length == 1) {
-                        m.setAccessible(true);
-                        m.invoke(row, manager);
-                        break;
-                    }
-                }
-                field(row, "a0").set(row, parent);
-                Class<?> listener = Class.forName("t36");
-                field(row, "f").set(row, Proxy.newProxyInstance(listener.getClassLoader(), new Class<?>[]{listener}, (proxy, method, args) -> {
-                    if (method.getName().equals("d")) { show(context); return true; }
+                // Attach to the hierarchy manager so lifecycle and preference ids are managed consistently.
+                AppBridge.preferenceAttach(row, field(export, names[PREF_MANAGER]).get(export));
+                field(row, names[PREF_PARENT]).set(row, parent);
+                Class<?> listener = AppBridge.preferenceClickListener();
+                String callback = AppBridge.preferenceClickMethod();
+                field(row, names[PREF_LISTENER]).set(row, Proxy.newProxyInstance(listener.getClassLoader(), new Class<?>[]{listener}, (proxy, method, args) -> {
+                    if (method.getName().equals(callback)) { show(context); return true; }
                     if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);
                     if (method.getName().equals("equals")) return proxy == args[0];
                     return "Morphe cloud settings backup";
                 }));
                 children.add(row);
-                Object adapter = field(export, "Y").get(export);
-                if (adapter != null) {
-                    Method oMethod = adapter.getClass().getMethod("o");
-                    oMethod.setAccessible(true);
-                    oMethod.invoke(adapter);
-                }
+                AppBridge.preferenceHierarchyChanged(export);
             } catch (Exception error) { Log.e(TAG, "Cannot attach cloud settings backup control", error); }
         });
     }

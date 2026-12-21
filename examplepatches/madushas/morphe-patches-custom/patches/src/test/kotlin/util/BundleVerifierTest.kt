@@ -26,6 +26,47 @@ class BundleVerifierTest {
     }
 
     @Test
+    fun `bundle payload requires root classes dex even when extension dex exists`() {
+        val jar = temp.newFile("no-classes.mpp")
+        val dex = ByteArray(100)
+        byteArrayOf(100, 101, 120, 10).copyInto(dex)
+        dex[96] = 1
+        JarOutputStream(jar.outputStream()).use { out ->
+            out.putNextEntry(ZipEntry("extensions/extension.mpe"))
+            out.write(dex)
+            out.closeEntry()
+        }
+
+        JarFile(jar).use {
+            assertThrows(IllegalArgumentException::class.java) {
+                BundleVerifier.requireClassDexPayloads(it)
+            }
+        }
+    }
+
+    @Test
+    fun `bundle payload accepts root classes dex and multidex entries`() {
+        val jar = temp.newFile("classes-root.mpp")
+        val dex = ByteArray(100)
+        byteArrayOf(100, 101, 120, 10).copyInto(dex)
+        dex[96] = 1
+        JarOutputStream(jar.outputStream()).use { out ->
+            for (name in listOf("classes.dex", "classes2.dex")) {
+                out.putNextEntry(ZipEntry(name))
+                out.write(dex)
+                out.closeEntry()
+            }
+        }
+
+        JarFile(jar).use {
+            org.junit.Assert.assertEquals(
+                listOf("classes.dex", "classes2.dex"),
+                BundleVerifier.requireClassDexPayloads(it),
+            )
+        }
+    }
+
+    @Test
     fun `dex validation rejects a non dex payload`() {
         val jar = temp.newFile("invalid.mpp")
         JarOutputStream(jar.outputStream()).use { out ->

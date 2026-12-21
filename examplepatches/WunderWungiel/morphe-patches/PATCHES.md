@@ -1,12 +1,33 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.3** (`main`) · **3 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.9.0** (`main`) · **6 patches** across **5 apps** · back to [README](README.md)
+
+---
+
+## eduVULCAN (pl.edu.vulcan.hebe.ce)
+
+**Supported versions:** `26.09.01 (G)`
+
+| Patch | Details |
+|---|---|
+| **Load messages from the web portal** | Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app. |
+| **Unlock premium** | Unlocks premium features and removes purchase prompts. |
+
+---
+
+## Fruit Ninja Classic (com.halfbrick.fruitninja)
+
+**Supported versions:** `2.4.6`
+
+| Patch | Details |
+|---|---|
+| **Fix high refresh rate speed** | Keeps game speed correct on high-refresh-rate displays. |
 
 ---
 
 ## Habit Tracker - Flame (com.aura.streaktracker)
 
-**Supported versions:** `1.15.2`
+**Supported versions:** `1.16.2`
 
 | Patch | Details |
 |---|---|

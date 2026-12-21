@@ -278,7 +278,7 @@ final class SikiSyncSnapshot {
         }
     }
 
-    private static String identity(String url) {
+    static String identity(String url) {
         Parts parts = parts(url);
         return parts == null ? null : parts.boardKey + "/" + parts.threadKey;
     }

@@ -105,6 +105,12 @@ on:
       - '.github/release-notes/v2.1.2.md'
       - '.github/workflows/verify-main.yml'
       - '.github/workflows/verify-release-mpp.yml'
+      - '.github/scripts/prepare-v2.5.5-mpp.sh'
+      - '.github/scripts/prepare-v2.5.6-mpp.sh'
+      - '.github/release-notes/v2.5.5.md'
+      - '.github/release-notes/v2.5.6.md'
+      - 'porting/revisions/v2.5.5-release/**'
+      - 'porting/revisions/v2.5.6-release/**'
   push:
     branches: [main]
     paths:
@@ -209,6 +215,12 @@ on:
       - '.github/release-notes/v2.1.2.md'
       - '.github/workflows/verify-main.yml'
       - '.github/workflows/verify-release-mpp.yml'
+      - '.github/scripts/prepare-v2.5.5-mpp.sh'
+      - '.github/scripts/prepare-v2.5.6-mpp.sh'
+      - '.github/release-notes/v2.5.5.md'
+      - '.github/release-notes/v2.5.6.md'
+      - 'porting/revisions/v2.5.5-release/**'
+      - 'porting/revisions/v2.5.6-release/**'
 
 permissions:
   contents: read
@@ -256,7 +268,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]4[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]6[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.5.6-mpp.sh
+            python3 -m py_compile porting/revisions/v2.5.6-release/restore.py porting/revisions/v2.5.6-release/online-metadata.py
+            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.6-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]5[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.5.5-mpp.sh
+            python3 -m py_compile porting/revisions/v2.5.5-release/restore.py porting/revisions/v2.5.5-release/online-metadata.py
+            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.5-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]4[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.5.4-mpp.sh
             python3 -m py_compile porting/revisions/v2.5.4-release/build.py porting/revisions/v2.5.4-release/online-metadata.py
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then

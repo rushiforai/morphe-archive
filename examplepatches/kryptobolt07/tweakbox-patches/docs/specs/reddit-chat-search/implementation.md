@@ -1,7 +1,7 @@
 # Reddit — Chat Search implementation and verification
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-20`
 - **Verified:** `2026.50.0`
 - **Summary:** Redesign tasks, prototype evidence, offline checks and remaining device tests.
 
@@ -66,13 +66,15 @@ See [Kotlin fingerprints and hooks](hooks.md) and [verification & expectations](
 
 ## Dead ends
 
+- @v2026.50.0 Forcing the author header to label a reminder repeats the sender and timestamp on a grouped message. Use the native NEW divider in the message column, immediately after any date separator. Leave Reddit’s grouping predicate untouched.
+
 - `@v2026.49.0` The generic horizontal NavStack transition uses a different change handler. Following the AllChats navigator through the default BaseScreen push and the router shim selects fade plus centre scale. The chat scale moves by 0.1 with threshold 0.001. Opacity travels 1 with threshold 0.01. Both use stiffness 400 and damping ratio 1, so both reach threshold at about 332 ms.
 - `@v2026.49.0` Starting capture after building results, measuring the exiting image only after pre-draw and allocating another hardware layer added work right at the start of Back. Measure a sibling with the results, upload the bitmap early and start on the first ready pre-draw.
 
 - `@v2026.49.0` Covering Chats home only once its launcher row was attached again came too late on the way back: Reddit draws the screen below when the gesture starts. Hook the gesture and the removal ([hooks](hooks.md)).
 - `@v2026.49.0` A loading line under the section tabs competed with the underline of the active tab. A ring in the search field then read as a stray spinner. Loading is now a thin bar along the top edge of the search header, away from the tabs.
 - `@v2026.49.0` Comparing a page's results with the ones on screen to decide whether to reset its scroll missed a new filter whose results were already shown. Each page remembers the question it last answered, and a different question starts at the top.
-- `@v2026.49.0` Fixed square media cells cropped wide and tall images. Rows of up to four items now share one height and keep each item's aspect ratio (`ChatMediaRows`).
+- `@v2026.49.0` Fixed square media cells cropped wide and tall images. Use two columns with independent heights and short recyclable blocks. Prefer Matrix dimensions, then the loaded thumbnail’s dimensions. A real filename or descriptive caption gets up to two lines below the preview. The Matrix image model exposes body, URL and dimensions but does not guarantee a filename. Suppress generic labels and opaque media URLs (`ChatMediaRows`).
 - `@v2026.49.0` Activity dots marked every day that had a message in memory, which on a busy account is every day. They are gone.
 - `@v2026.49.0` Sending a jump once can leave an old message at the bottom. The likely cause is that Reddit loads the page around it before anything newer. `ChatJump` sends the jump once more when later messages arrive, within 1.5 seconds. Not confirmed on a phone.
 - `@v2026.49.0` Downloading every chat's history in the background while Chats home or search was visible wasted bandwidth, battery and disk on large accounts. Fetch only what the open search needs (`ChatDemand`), read whole chats only inside a room or `In chat`, and let the user cap storage size and age in settings ([ADR 0015](../../decisions/0015-reddit-chat-history-on-demand-and-limits.md)).

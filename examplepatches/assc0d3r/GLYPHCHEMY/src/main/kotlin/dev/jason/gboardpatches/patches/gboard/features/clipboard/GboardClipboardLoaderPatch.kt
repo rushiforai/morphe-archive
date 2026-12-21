@@ -15,12 +15,14 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarri
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 private val LOADER_RUNTIME_CALL = RuntimeCallId.CLIPBOARD_RUNTIME_MAYBE_BUILD_LOADER_RESULT
 
 internal val gboardClipboardLoaderPatch = bytecodePatch(
     description = "Adjust clipboard visible list rebuilding and the TTL cutoff."
 ) {
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
@@ -57,7 +59,9 @@ private fun MutableMethod.classifyClipboardLoader(): VerifiedTransformationState
     val instructions = implementation?.instructions
         ?: error("No instructions in $definingClass->$name")
     val delegateCount = instructions.count { it.isMethodReference(LOADER_METHOD_DESCRIPTOR) }
-    val completed = instructions.size >= 4 &&
+    
+    // Pattern 1: Old simple pattern (pre-18.8.3 or other variants)
+    val completedOld = instructions.size >= 4 &&
         instructions[0].isExactRangeInvoke(LOADER_METHOD_DESCRIPTOR, p0Register(), 1) &&
         instructions[1].isOpcode("MOVE_RESULT_OBJECT") &&
         (instructions[1] as? OneRegisterInstruction)?.registerA == 0 &&
@@ -66,6 +70,21 @@ private fun MutableMethod.classifyClipboardLoader(): VerifiedTransformationState
         instructions.hasExactBranchTarget(2, 4) &&
         instructions[3].isOpcode("RETURN_OBJECT") &&
         (instructions[3] as? OneRegisterInstruction)?.registerA == 0
+    
+    // Pattern 2: 18.8.3 release pattern - Lfrc;->call() starts with flag store check
+    val completedNew = instructions.size >= 10 &&
+        instructions[0].isOpcode("SGET_OBJECT") && // sget-object v0, Lftu;->d:Lomh;
+        instructions[1].isMethodReference("Lomh;->g()Ljava/lang/Object;") && // invoke-interface {v0}, Lomh;->g()
+        instructions[2].isOpcode("MOVE_RESULT_OBJECT") &&
+        instructions[3].isOpcode("CHECK_CAST") &&
+        instructions[4].isMethodReference("Ljava/lang/Boolean;->booleanValue()Z") &&
+        instructions[5].isOpcode("MOVE_RESULT") &&
+        (instructions[6].isOpcode("MOVE_OBJECT") || instructions[6].isOpcode("MOVE_OBJECT_FROM16")) &&
+        instructions[7].isOpcode("IGET_OBJECT") && // iget-object v1, v1, Lfrc;->a:Lfrd;
+        instructions[8].isOpcode("IF_EQZ")
+    
+    val completed = completedOld || completedNew
+    
     return when (instructions.clipboardRuntimeReferenceCount()) {
         0 -> VerifiedTransformationState.STOCK
         1 -> if (delegateCount == 1 && completed) {

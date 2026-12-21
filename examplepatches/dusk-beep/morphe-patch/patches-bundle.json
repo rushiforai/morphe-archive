@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T10:28:16",
-  "description": "## [0.2.2](https://github.com/dusk-beep/morphe-patch/compare/v0.2.1...v0.2.2) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* match the erased GeckoResult return type of the exception listener ([92d0b15](https://github.com/dusk-beep/morphe-patch/commit/92d0b157c2948ee352e094b2e7b4c3446bb76574))",
-  "download_url": "https://github.com/dusk-beep/morphe-patch/releases/download/v0.2.2/patches-0.2.2.mpp",
+  "created_at": "2026-12-20T14:48:41",
+  "description": "## [0.3.0](https://github.com/dusk-beep/morphe-patch/compare/v0.2.2...v0.3.0) (2026-12-20)\n\n### ✨ New Features\n\n* enable about:config ([9f2bedf](https://github.com/dusk-beep/morphe-patch/commit/9f2bedf2b3b2fd21da9a6fbf72752a5fcebf9ea6))\n* remove background bloat ([e3e3bc2](https://github.com/dusk-beep/morphe-patch/commit/e3e3bc234b16e3ff058c93bf95f864d4bf62cdaf))",
+  "download_url": "https://github.com/dusk-beep/morphe-patch/releases/download/v0.3.0/patches-0.3.0.mpp",
   "signature_download_url": "",
-  "version": "0.2.2"
+  "version": "0.3.0"
 }

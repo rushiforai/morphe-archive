@@ -1,5 +1,7 @@
 package app.template.patches.mydialog.trackers
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
@@ -37,7 +39,7 @@ val myDialogRemoveTelemetryPermissionsPatch = resourcePatch(
         document("AndroidManifest.xml").use { doc ->
             val removed = MyDialogTelemetryPermissions.remove(doc)
             MyDialogTelemetryPermissions.disableAnalyticsCollection(doc)
-            println("Remove unnecessary permissions: removed ${removed.size} — $removed")
+            patchLog("Remove unnecessary permissions: removed ${removed.size} — $removed")
         }
     }
 }

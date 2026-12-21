@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Задържане на обработката на галерията
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Спира обработката на галерията, която стои зад предложенията за споделяне (тя преглежда снимките и видеата ти и качва снимки и данни за тях), и спира отчета колко снимки и видеа имаш. Рестартирай Facebook, за да видиш промяната.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Спира сканирането и качването за настройката „Получавайте творчески идеи за вас, като разрешите обработка на снимките от камерата в облака“ във Facebook. Спира и изпращането на броя на снимките и видеоклиповете ви. Рестартирайте Facebook.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Задържане на сензорите за движение
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Скриване на публикациите от ИИ герои
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Скрива публикациите с ИИ героите на Meta, чатботовете, които хората правят с Meta AI Studio. По подразбиране е изключено, защото още не е изпробвано с истински новини.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Скрива и публикациите, които авторът им е отбелязал като създадени с ИИ, а не само тези, които Facebook разпознава сам. По подразбиране е изключено, защото още не е изпробвано с истински новини.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Скрива публикациите, които Facebook или авторът е отбелязал като създадени с ИИ. Скрива и публикациите от страници, които Facebook обозначава като създадени с ИИ, дори когато са споделени. По подразбиране е изключено.
 Return to regular Facebook	Връщане към обикновения Facebook
 Restore the normal tabs at the next restart. Your other settings stay saved.	Върни обичайните раздели при следващото рестартиране. Другите ти настройки остават запазени.
 Marketplace and Events only are off. Restart Facebook.	„Само…“ режимите са спрени. Рестартирай Facebook.
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Скриване на значката на „Меню�
 Hide the Groups tab badge	Скриване на значката на „Групи“
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Скриване на значките на другите раздели
+Hide tab sparkles	Скриване на искрите около разделите
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Скрива сините искри около Marketplace и другите раздели. Настройките за точките и броячите се запазват.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Скриване на брояча на иконата на приложението
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	Масово изтриване на твоите пу
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Пази списък с твоите публикации, които собственият ти профил показва, докато превърташ, за да избереш някои и да ги изтриеш. Нищо не се изтрива, докато не докоснеш „Изтрий“ под списъка.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Изтривания на ден
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	Най-много публикации, изтрити за един ден, от %1$s до %2$s. Остави празно за %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	До %1$s публикации на ден, по една на всеки 3 секунди.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Публикациите и прегледите на коментари имат общ дневен лимит от %1$s до %2$s. Оставете празно за %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s на ден през 3 секунди. След грешка най-много 25 на ден през 5 секунди.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Вашите коментари
+Review archived stories	Преглед на архивираните истории
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Отвори менюто на всяка архивирана история, за да я добавиш тук. Потвърди всяко изтриване във Facebook.
+Story archive	Архив с истории
+Review next	Прегледай следващия
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Натиснете и задръжте свой коментар. Ако Facebook предлага „Изтриване“, ще го видите тук. Потвърдете всяко изтриване във Facebook.
+Couldn't open the story archive.	Архивът с истории не се отвори.
+Daily limit reached.	Достигнахте дневния лимит.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Твоите публикации за изтриване
 # context: summary of the Your posts to delete row (#635)
@@ -3843,6 +3854,8 @@ Review sent requests	Преглед на изпратените покани
 On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	В „Изпратени покани“ избери кои покани за приятелство да отмениш. Facebook получава по една отмяна на всеки 3 секунди, до 50 на ден.
 Cancel selected	Отмяна на избраните
 Daily cancellation limit reached.	Достигнат е дневният лимит за отмяна.
-The list changed. Review sent requests again.	Списъкът се промени. Прегледай отново изпратените покани.
+The list changed. Review sent requests again.	Промяна в списъка. Провери поканите.
 Keep story order	Запази реда на историите
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новите истории се добавят накрая, докато не дръпнеш надолу за обновяване на началната страница или не рестартираш Facebook. Приоритетите ти за истории продължават да важат.
+Local profile badge	Локална значка в профила
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Следващия път, когато отвориш профила си, ще видиш синя отметка до името си. Само ти я виждаш на този телефон. Тя не потвърждава профила ти.

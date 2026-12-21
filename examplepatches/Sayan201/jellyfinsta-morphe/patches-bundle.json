@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T13:57:01",
-  "description": "## [3.15.2](https://github.com/Sayan201/jellyfinsta-morphe/releases/tag/v3.15.2) (2026-12-14)\n\n### \u2728 Features\n\n* **Force video seekbar:** New patch (toggleable under **Jellyfinsta settings -> Reels & Video**) that bypasses duration, carousel, and saved-audio scrubber gates while enabling scrubber MobileConfig flags so every Reel and video displays an interactive seekbar.\n* **Seekbar playhead glow dot:** Draws a subtle glowing white dot following playback progress on `VideoScrubberSeekBar` (toggleable under **Jellyfinsta settings -> Reels & Video**).\n* **Preview chats (Ghost preview & UI redesign):** Redesigned DM preview matching Instagram chat bubbles with clickable shared Reel/Post cards and an **Open chat** button that open threads in temporary Ghost Mode without read receipts, plus an **Exited Ghost preview \u2022 Read receipts resumed** confirmation when leaving the thread.\n\n### \ud83d\udc1b Bug Fixes\n\n* **Jellyfinsta settings:** Use the device system font (`Typeface.DEFAULT`) across all settings rows, sliders, toolbar, reset action, and Preview UI.\n* **Liquid glass navigation dock:** Position the Reels seekbar flush on the lower edge (`1dp` gap) with a `4dp` capsule top pass-through guard so seeking Reels never triggers the dock capsule slider.\n",
-  "download_url": "https://github.com/Sayan201/jellyfinsta-morphe/releases/download/v3.15.2/patches-3.15.2.mpp",
-  "signature_download_url": null,
-  "version": "3.15.2"
+  "created_at": "2026-12-20T21:17:08",
+  "description": "## [3.16.1](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.16.0...v3.16.1) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* **RefreshPullGuard:** default undo timer to 3s and widen slider to 1-10s ([92a28e3](https://github.com/Sayan201/jellyfinsta-morphe/commit/92a28e32ffc34dd21e934b30b46b4f37800fbccf))",
+  "download_url": "https://github.com/Sayan201/jellyfinsta-morphe/releases/download/v3.16.1/patches-3.16.1.mpp",
+  "signature_download_url": "https://github.com/Sayan201/jellyfinsta-morphe/releases/download/v3.16.1/patches-3.16.1.mpp.asc",
+  "version": "3.16.1"
 }

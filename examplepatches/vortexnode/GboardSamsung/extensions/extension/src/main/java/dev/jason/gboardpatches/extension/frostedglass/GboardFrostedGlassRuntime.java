@@ -1225,7 +1225,7 @@ public final class GboardFrostedGlassRuntime {
                 applyKeyOpacity(view, view.getBackground(), state);
             } else if ((target.kinds & TARGET_CHIP) != 0 && customOpacity >= 0) {
                 int chipAlpha = Math.min(180, Math.max(96, customOpacity));
-                applySurfaceOpacity(view, chipAlpha, state);
+                applyChipOpacity(view, chipAlpha, state);
             }
             // The action-key fill can be an image separate from its foreground icon.
             if ((target.kinds & TARGET_ACTION_KEY) != 0 && state.customKeyOpacity >= 0) {
@@ -1341,6 +1341,26 @@ public final class GboardFrostedGlassRuntime {
                 changed = true;
             }
             return changed;
+        }
+    }
+
+    private static void applyChipOpacity(View view, int chipAlpha, State state) {
+        Drawable background = opacityTarget(view.getBackground());
+        if (background == null) return;
+        SurfaceAlpha saved = state.originalSurfaceAlphas.get(background);
+        int current = background.getAlpha();
+        if (saved == null) {
+            if (current == 0) return;
+            background.mutate();
+            saved = new SurfaceAlpha(current);
+            state.originalSurfaceAlphas.put(background, saved);
+        }
+        int alpha = Math.min(saved.original, chipAlpha);
+        if (saved.requested != alpha || saved.observed != current) {
+            if (current != alpha) setSurfaceAlpha(background, alpha);
+            saved.requested = alpha;
+            saved.observed = background.getAlpha();
+            if (saved.observed != current) view.invalidate();
         }
     }
 
@@ -1570,7 +1590,7 @@ public final class GboardFrostedGlassRuntime {
             state.originalKeyAlphas.remove(target);
             return;
         }
-        int alpha = state.customKeyOpacity;
+        int alpha = Math.min(saved.original, state.customKeyOpacity);
         if (saved.requested != alpha || saved.observed != current) {
             if (current != alpha) setSurfaceAlpha(target, alpha);
             saved.requested = alpha;

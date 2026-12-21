@@ -22,18 +22,15 @@ package me.toidicakhia.extension.locket;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
 public final class LocketMirror {
 
-    private LocketMirror() {
-    }
+    private LocketMirror() {}
 
     public static void applyToConfig(Object configBuilder) {
-        if (configBuilder == null || !LocketSettings.MIRROR_FRONT.isApplied()
-                || LocketSettings.isPaused()) {
+        if (configBuilder == null || !LocketSettings.MIRROR_FRONT.isApplied() || LocketSettings.isPaused()) {
             return;
         }
         try {
@@ -52,7 +49,7 @@ public final class LocketMirror {
 
     private static Method findSetOption(Class<?> builderClass) throws Exception {
         // 2.6.2 MutableOptionsBundle setter is x(s41, Object).
-        for (String name : new String[]{"x"}) {
+        for (String name : new String[] {"x"}) {
             try {
                 return builderClass.getMethod(name, Class.forName("s41"), Object.class);
             } catch (NoSuchMethodException ignored) {
@@ -60,8 +57,7 @@ public final class LocketMirror {
             }
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
-                    Method method = type.getDeclaredMethod(
-                            name, Class.forName("s41"), Object.class);
+                    Method method = type.getDeclaredMethod(name, Class.forName("s41"), Object.class);
                     method.setAccessible(true);
                     return method;
                 } catch (NoSuchMethodException ignored2) {

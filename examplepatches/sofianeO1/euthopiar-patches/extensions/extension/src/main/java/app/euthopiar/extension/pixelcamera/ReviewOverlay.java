@@ -357,6 +357,14 @@ final class ReviewOverlay {
     // Fine dell'elaborazione
 
     /** La foto finale è pronta: la carica e la rivela con un'onda di scintille dal centro. */
+    /** Dopo la rivelazione apre da solo la foto nel visualizzatore (Google Foto). */
+    private boolean autoOpen;
+
+    void revealAndOpen(Uri ready) {
+        autoOpen = true;
+        reveal(ready);
+    }
+
     void reveal(Uri ready) {
         if (closed) return;
         if (!opened) { pendingReveal = ready; return; }
@@ -400,6 +408,14 @@ final class ReviewOverlay {
                         setBlur(finalImage, 0f);
                         finalImage.setAlpha(1f);
                         sparkles.fadeOut();
+                        if (autoOpen) {
+                            root.postDelayed(() -> {
+                                if (closed) return;
+                                Uri u = uri;
+                                dismiss(false);
+                                if (u != null) ProcessingWait.openInViewer(activity, u, null);
+                            }, 150);
+                        }
                     }
                 });
                 a.start();

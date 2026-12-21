@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketPresetCaptionsPatch = locketConfigTogglePatch(
     name = "Extra caption presets",
     description = "Adds decorative caption cards with emoji, gradient colours and text " +
-            "colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker.",
+        "colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker.",
     category = LocketCategories.CAPTIONS,
     markMethod = "markPresetCaptionsPatchApplied",
 )

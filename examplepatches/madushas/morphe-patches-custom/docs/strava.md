@@ -1,8 +1,8 @@
 # Strava patches
 
-**App:** Strava (`com.strava`) · targets **480.15 / 485.12 / 486.9 / 486.11 / 490.15** ·
-XAPK / APKS split bundle (arm64-v8a only; no x86_64 libs → cannot run on an x86_64
-emulator unless it also has an arm64-v8a image and the ABI split is included).
+**App:** Strava (`com.strava`) · targets **480.15 / 485.12 / 486.9 / 486.11 / 490.15 /
+494.14** · XAPK / APKS split bundle (arm64-v8a only; no x86_64 libs → cannot run on an
+x86_64 emulator unless it also has an arm64-v8a image and the ABI split is included).
 
 ## Patches
 
@@ -165,3 +165,182 @@ to treat as harmless just because the observed recording screen happened to work
   option. `ServerShareable.isSubscriberOnly()` also feeds remote item state through
   `ji2`, whose subscription argument comes from the existing subscription snapshot;
   do not force the content flag globally.
+
+## 494.14 re-anchor (2026-12-18)
+
+Store version 494.14 (versionCode 12401045, split XAPK, decoded at
+`~/dev/work/audit/strava-494.14/apktool`). Anchors were re-resolved against the
+decoded tree; the obfuscated names below are the 494.14 session's.
+
+### Re-anchored targets (all verified in the 494.14 decode)
+
+| Anchor | 486.x | 490.15 | 494.14 |
+|---|---|---|---|
+| Modular upsell dispatcher | `Lhts;` | `Lq0u;` | `Lduu;->a(GenericLayoutModule)Module` |
+| Modular ViewHolder `bindView` | `Ldss;` | `Lmzt;` | `Lzsu;->bindView(Module;Lbvg;)V` |
+| Subscription bottom-sheet upsell | `Lww4;` | `Lh95;` | `Lla5;->a(FragmentManager;SubscriptionsUpsellLocation)V` |
+| Feature-switch read | `Lcdh;` | `Lcdh;` | `Ljoh;->d(Lgoh;)Z` |
+| RaceBannerRepository | `Lahb;` | `Lnyb;` | `Lcom/strava/performancepredictions/data/RaceBannerRepositoryImpl;->getSuggestedRaces(Lz5c;)Obj` |
+| Snowplow emitter accept | `Lzwe;` | `Lwff;` | `Lbpf;->a(Lerv;)V` ("Emitter paused.") |
+| Analytics DAO insert | `Lwy0;` | `Lxa1;` | `Lhc1;->c(Lyc1;)V` |
+| Settings Subscriptions renderer | `Lpr5;` | `Lm46;` | `Lbu50;->e(Function0;c$b$a;Ldou;Composer;I)V` |
+| Settings Subscriptions header | `Le130;` | `Loi40;` | `Lbu50;->i(I;Ldou;Composer;String)V` |
+| Settings section caller | `Lb130;` | `Lki40;` | `Lgt50;->invoke(Object,Object,Object)Object` |
+| Predictions Rive card | `Lfg60;` | `Lw080;` | `Lse90;->c(Ldou;Composer;I)V` ("Performance Predictions") |
+| Module-data logger flag | `Lpss;` | `Lyzt;` | `Lltu;->a:Z` |
+| COROUTINE_SUSPENDED enum | `Lcmb;` | `Lc4c;` | `Lqbc;->a` |
+| `StravaApplication.onCreate` | — | — | unchanged |
+
+Class-path anchors re-verified unchanged in 494.14: the three dedicated upsell
+activities, both celebration activities + `Hilt_CelebrationBottomSheetDialogFragment`,
+`SuperUserToolsActivity`, `SubscriptionDetail` (same private ctor shape), the three
+`StravaProductAccess` gate statics, `SettingsFragment`, `SharingCarouselItem$Local`,
+all five telemetry manifest components and all 34 internal-tools activities.
+
+The four converter-level gates keep their non-obfuscated class paths, with
+`createModule(GenericLayoutModule, …, Lduu;)Module` (three parameters, the third is
+the dispatcher type).
+
+### Deliberately NOT re-anchored: the maps data-peek renderer
+
+490.15's `mapsRenderer` (`Lrl60;`/`Lh680;.d(I,node,Composer,Function0,Z)V`) was an
+inline Compose card. In 494.14 that card is gone — `maps_data_peek_title` /
+`maps_data_peek_subtitle` ship in `res/values/strings.xml` but no class references
+them — and the data peek moved into the view-based suggested-routes bottom sheet
+(`com/strava/mapstab/view/bottomSheets/u`, fed by
+`com/strava/subscriptions/ui/datapeek/`). There is no single-method renderer left to
+gate, and gating the presenter or the shared sheet behavior would hide legitimate
+route browsing, so the anchor stays 490.15-only. **Consequence: "Remove upsells &
+promos" fails closed on 494.14** with
+`Strava maps data-peek renderer resolved to 0 matches; expected exactly one.` — it
+does not silently mis-apply. The server-driven modular dispatcher gate (the main
+upsell protection, including the data-peek-upsell converter that now lives in
+`com/strava/subscriptionsdatapeek/modularui/.../DataPeekUpsellConverter`) runs before
+that failure, so with Morphe's "continue on error" the dispatcher gate and every
+other patch still apply.
+
+### Feature-switch overrides: types are now derived, not hardcoded
+
+The override wrapper was pinned to `Lcdh;`/`Ladh;` (486.x + 490.15). 494.14 renames
+both (`Ljoh;`/`Lgoh;`). The patch now derives the manager class, the switch interface
+and the manager's SharedPreferences field from the resolved read method
+(`FeatureSwitchOverridesPatch.resolveFeatureSwitchWrapperTypes`) and fails closed with
+a re-audit message if the shape changes (no prefs field, several prefs fields, no
+switch parameter). The generated smali is byte-identical for 486.x/490.15.
+
+### Regression fixed: duplicate Strava patches
+
+Merge `7ecad69` re-added the pre-refactor flat patch files on top of the modular
+set, so the bundle shipped 6 duplicated Strava patches (two "AMOLED dark theme", two
+"Unlock Premium", …). The second copy hard-failed the whole patch run on any version
+(the AMOLED patch throws when the colors are already remapped). The stale flat files
+are deleted; the bundle again carries one copy of each of the 12 Strava patches.
+
+### Verification (494.14)
+
+- `./gradlew :patches:test :patches:check` — 156 tests green, including the new
+  `StravaTargets49414Test` (anchor catalogue) and
+  `FeatureSwitchOverridesWrapperTest` (type derivation + wrapper smali compile for
+  both the 490.15 and the 494.14 type sets).
+- `generatePatchesList` — all 12 Strava patches list 494.14 / versionCode 12401045.
+- `buildAndroid` → `patches-1.1.0.mpp`.
+- morphe-desktop on the fixture (with `--continue-on-error`): applied AMOLED dark
+  theme, Feature switch overrides (`Ljoh;.d(Lgoh;)Z wrapped`), Feature switches
+  panel, Morphe Settings resources + screen (accent, share-overlay unlock,
+  SettingsFragment wrapper, 20 brand literals), Remove telemetry (5 manifest
+  components, 2 ad permissions) and Unlock Premium; Skipping-disabled: Custom app
+  name, Extract native libraries, internal tools (all default-off); failed-closed:
+  Remove upsells & promos (maps data-peek renderer, above).
+- Patched-APK decode confirms: `SubscriptionDetail.<init>` forces
+  `isPremium=true` + 2099 expiry + `SubscriptionState.PAID`; the Snowplow accept
+  (`Lbpf;->a`) and the analytics DAO insert (`Lhc1;->c`) are `return-void`; the
+  modular dispatcher (`Lduu;`) carries the full gate (33 string constants = type +
+  name rule sets); `Ljoh;` is renamed `d$morphe` with the wrapper in front; 59
+  `values-night` surface colors remapped to the black ladder.
+- No device install: 494.14 is paid and the user's phone is in active use.
+
+<!-- FINGERPRINT_HEALTH_GENERATED -->
+## Generated fingerprint health — Strava 490.15
+
+Fixture: `Strava 490.15` (`com.strava`) — matched against the 71 fingerprints registered by bundle class initialisation (fingerprints built lazily inside patch execute bodies are not enumerable without running each app's patches) on 2026-12-19. Generated by `tools/fingerprint-health --format markdown <fixture>`; rerun after re-anchoring. Historical re-anchor notes above remain version-specific prose.
+
+<details>
+<summary>Totals: 71 fingerprints — 0 matches: 66, 1 match: 4, 2+ matches: 1, renamed-name anchors: 19</summary>
+
+| Fingerprint | Matches | Renamed-name anchor | Anchor kind |
+|---|---:|---|---|
+| `Fingerprint(definingClass=LE4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LF4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LG4/a;, name=c, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LH4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LI4/c;, name=b, returnType=Ljava/util/Map;, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=LI4/c;, name=c, returnType=Z, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/ActivityLifecycleCallback;, name=b, returnType=V, parameters=[Landroid/app/Application;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/network/api/CtApi;, name=h, returnType=Ljava/lang/String;, parameters=[Z])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/clevertap/react/CleverTapRnAPI;, name=a, returnType=V, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/facebook/appevents/AppEventQueue;, name=h, returnType=V, parameters=[Lcom/facebook/appevents/AccessTokenAppIdPair;, Lcom/facebook` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/facebook/internal/FetchedAppSettingsManager;, name=i, returnType=V, parameters=[Landroid/content/Context;, Ljava/lang/String;, Lj` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/application/FirebaseUserUpdater;, name=a, returnType=V, parameters=[Lcom/skillshare/skillshareapi/api/model` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/util/analytics/mixpanel/MixpanelTracker;, name=a, returnType=V, parameters=[Lcom/skillshare/Skillshare/util` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lcom/toyberman/RNSslPinningModule$2;, name=c, returnType=V, parameters=[Lcom/facebook/react/bridge/WritableMap;, Ljava/lang/String;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lio/sentry/android/core/SentryAndroid;, name=b, returnType=V, parameters=[Landroid/content/Context;, Lio/sentry/android/core/AndroidLo` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=a2, returnType=V, parameters=[Z])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=c2, returnType=V, parameters=[])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/CustomCertificatePinner;, name=d, returnType=V, parameters=[[Ljava/security/cert/X509Certificate;])` | 0 | yes | renamed-name |
+| `Fingerprint(definingClass=Lpa1;, name=a, returnType=V, parameters=[Ljava/lang/String;, Ljava/util/Map;])` | 0 | yes | renamed-name |
+| `EntitlementInfosMapperFingerprint` | 0 | no | class-name |
+| `ExpoFetchTextResponseFingerprint` | 0 | no | behavioural/other |
+| `ExpoUpdatesEnabledFingerprint` | 0 | no | strings |
+| `Fingerprint(accessFlags=public static, returnType=V, parameters=[L, I], strings=[Google Play Services not available])` | 0 | no | strings |
+| `Fingerprint(accessFlags=static constructor, parameters=[], custom)` | 0 | no | behavioural/other |
+| `Fingerprint(custom)` | 0 | no | behavioural/other |
+| `Fingerprint(custom) (#2)` | 0 | no | behavioural/other |
+| `Fingerprint(custom) (#3)` | 0 | no | behavioural/other |
+| `Fingerprint(custom) (#4)` | 0 | no | behavioural/other |
+| `Fingerprint(definingClass=Lcom/adobe/marketing/mobile/MobileCore;, name=registerExtensions, returnType=V, parameters=[Ljava/util/List;, Lcom/adobe/marketing/mob` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/appsflyer/reactnative/RNAppsFlyerModule;, name=callSdkInternal, returnType=Ljava/lang/String;, parameters=[Lcom/facebook/react/br` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=initialize, returnType=V, parameters=[Lcom/blueshift/model/Configuration;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=trackAppOpen, returnType=V, parameters=[Z])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/CleverTapAPI;, name=H2, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDebuggedMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDevelopmentSettingsMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;, name=getFingerprintHashForPackage, accessFlags=private, ` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/google/firebase/perf/network/FirebasePerfUrlConnection;, name=instrument, returnType=Ljava/lang/Object;, parameters=[Ljava/lang/O` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/learnium/RNDeviceInfo/RNDeviceModule;, name=isEmulatorSync, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/nike/mpe/capability/design/implementation/internal/DefaultDesignManager;, name=useDarkMode, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/singular/sdk/Singular;, name=init, returnType=Z, parameters=[Landroid/content/Context;, Lcom/singular/sdk/SingularConfig;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/VideoMetadata;, name=isLocked, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/user/AppUser;, name=isMember, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lcom/sslpublickeypinning/SslPublicKeyPinningModule;, name=initializeCertificatePinner, returnType=V, parameters=[Lcom/facebook/react/b` | 0 | no | class-name |
+| `Fingerprint(definingClass=Ljd1;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=A1, returnType=V, parameters=[I])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=B1, returnType=V, parameters=[I, Z])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=Z1, returnType=V, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=isSSLPinningBypassed, returnType=Z, parameters=[])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=performComprehensiveSecurityCheck, returnType=Z, parameters=[Landroid/content/Con` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=verifyAppSignature, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityValidator;, name=isSecure, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lnet/omobio/dialogsc/utils/NativeUtilsModule;, name=verifyInstallerId, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/App;, name=attachBaseContext, returnType=V, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/HomeActivity;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
+| `Fingerprint(definingClass=Lpdb/app/tweak/TweaksActivity$a;, name=onSharedPreferenceChanged, returnType=V, parameters=[Landroid/content/SharedPreferences;, Ljava` | 0 | no | class-name |
+| `Fingerprint(filters=[StringFilter, StringFilter])` | 0 | no | filters |
+| `Fingerprint(filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(filters=[StringFilter]) (#2)` | 0 | no | filters |
+| `Fingerprint(name=invoke, returnType=Ljava/lang/Object;, parameters=[], strings=[visitPopupDate, visitPopupCount])` | 0 | no | strings |
+| `Fingerprint(returnType=Ljava/lang/String;, custom)` | 0 | no | behavioural/other |
+| `Fingerprint(returnType=Ljava/lang/String;, parameters=[Ljava/lang/String;, Ljavax/crypto/SecretKey;], filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=Ljava/lang/String;, strings=[securityLevel])` | 0 | no | strings |
+| `Fingerprint(returnType=V, filters=[StringFilter, StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=V, filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(returnType=Z, filters=[StringFilter])` | 0 | no | filters |
+| `Fingerprint(strings=[edef8ba9-79d6-4ace-a3c8-27dcd51d21ed])` | 0 | no | strings |
+| `Fingerprint(returnType=V, parameters=[Landroid/os/Bundle;], custom)` | 12 | no | behavioural/other |
+| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[This should never happen., MetadataValueReader, com.google.android.gms])` | 1 | no | strings |
+| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[com.google.android.gms.version, com.google.app.id])` | 1 | no | strings |
+| `Fingerprint(accessFlags=public, returnType=V, parameters=[], custom)` | 1 | no | behavioural/other |
+| `Fingerprint(returnType=Ljava/net/HttpURLConnection;, parameters=[Ljava/net/URL;, Ljava/lang/String;], strings=[X-Android-Cert, Firebase Installations Service is` | 1 | no | strings |
+
+Totals: 71 fingerprints — 0 matches: 66, 1 match: 4, 2+ matches: 1, renamed-name anchors: 19
+
+</details>

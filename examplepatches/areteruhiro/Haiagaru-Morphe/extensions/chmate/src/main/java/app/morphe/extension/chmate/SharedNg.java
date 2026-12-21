@@ -318,7 +318,7 @@ final class SharedNg {
         return new JSONObject(SharedNgHttp.request(verb,url,body==null?null:body.toString()));
     }
     static String read(InputStream in,int max)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>max)throw new IOException("応答が大きすぎます");out.write(buf,0,n);}return out.toString("UTF-8");}
-    static void settings(Activity a){LinearLayout box=new LinearLayout(a);box.setOrientation(1);int pad=(int)(16*a.getResources().getDisplayMetrics().density);box.setPadding(pad,0,pad,0);
+    static LinearLayout settingsForm(Activity a){LinearLayout box=new LinearLayout(a);box.setOrientation(1);int pad=(int)(16*a.getResources().getDisplayMetrics().density);box.setPadding(pad,0,pad,0);
         PersonalNgSubmissions.addSettings(box,a);
         Switch on=new Switch(a);on.setText("オンライン共有NGを使う");on.setChecked(enabled);box.addView(on);on.setOnCheckedChangeListener((v,b)->{prefs().edit().putBoolean("enabled",b).apply();reload();schedule();});
         Switch display=new Switch(a);display.setText("共有NGの一致レスを「あぼーん」で表示");display.setChecked(prefs().getBoolean("showAboon",true));box.addView(display);display.setOnCheckedChangeListener((v,b)->{prefs().edit().putBoolean("showAboon",b).apply();reload();});
@@ -351,7 +351,11 @@ final class SharedNg {
                         a.runOnUiThread(()->{if(a.isFinishing()||a.isDestroyed())return;clearing[0]=false;on.setChecked(false);on.setEnabled(true);state.setText(status);clear.setEnabled(true);update.setEnabled(true);Toast.makeText(a,message,Toast.LENGTH_LONG).show();});});
                 }).show());
         Button list=new Button(a);list.setText("受信した条件・端末内編集・個別解除");box.addView(list);list.setOnClickListener(v->SharedNgExceptions.show(a,rules));
-        ScrollView scroll=new ScrollView(a);scroll.addView(box);new HaiagaruDialog.Builder(a).setTitle("オンライン共有NG（開発中）").setView(scroll).setPositiveButton("閉じる",null).show();
+        return box;
+    }
+    static void settings(Activity a){settings(a,"");}
+    static void settings(Activity a,String highlight){
+        ScrollView scroll=new ScrollView(a);scroll.addView(settingsForm(a));new HaiagaruDialog.Builder(a).setTitle("オンライン共有NG（開発中）").setSettingHighlight(highlight).setView(scroll).setPositiveButton("閉じる",null).show();
     }
     static void report(Activity a){
         if(reportPreparing){Toast.makeText(a,"レスの準備中です",Toast.LENGTH_SHORT).show();return;}

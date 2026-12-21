@@ -194,7 +194,8 @@ public final class TwitchTurboProxy {
             lastCheckedServer = server;
             // Probe the fallback relay in the same pass so the status card reflects both paths.
             try {
-                if (TwitchSettings.isProxyEnabled() && TwitchSettings.isAutoFallbackEnabled()) {
+                if (TwitchSettings.isProxyEnabled()
+                        && (TwitchSettings.isAutoFallbackEnabled() || TwitchSettings.isAdSwitchEnabled())) {
                     TwitchTurboFallback.ProbeResult probe = TwitchTurboFallback.probeProxy();
                     reportFallbackProxy(probe.ok, probe.latencyMs, probe.host, probe.ok ? 200 : 0);
                 } else {
@@ -286,6 +287,29 @@ public final class TwitchTurboProxy {
         setRoute(ROUTE_PRIMARY, channel, "");
     }
 
+    /** True when the primary proxy is known to be unhealthy/unreachable for the current server URL. */
+    static boolean isPrimaryKnownDown() {
+        String server = TwitchSettings.getServerUrl();
+        int status = healthStatus;
+        return server.equals(lastCheckedServer)
+                && (status == STATUS_UNHEALTHY || status == STATUS_UNREACHABLE);
+    }
+
+    static void markGuardPrimary(String channel) {
+        setRoute(ROUTE_PRIMARY, channel, "");
+    }
+
+    /** Called when the guard relay detects ads in the primary playlist and switches to the local ad-swap path. */
+    static void markAdSwitchActivated(String channel) {
+        FALLBACK_COUNT.incrementAndGet();
+        setRoute(ROUTE_TTV_FALLBACK, channel, "ad detected");
+    }
+
+    static void markRelayFallback(String channel, String reason) {
+        FALLBACK_COUNT.incrementAndGet();
+        setRoute(ROUTE_TTV_FALLBACK, channel, reason);
+    }
+
     static String primaryServerUrl() {
         return TwitchSettings.getServerUrl();
     }
@@ -293,7 +317,8 @@ public final class TwitchTurboProxy {
     /** True while the fallback relay is permitted to fetch Twitch playlists. */
     public static boolean shouldAttemptFallbackProxy() {
         try {
-            return TwitchSettings.isProxyEnabled() && TwitchSettings.isAutoFallbackEnabled();
+            return TwitchSettings.isProxyEnabled()
+                    && (TwitchSettings.isAutoFallbackEnabled() || TwitchSettings.isAdSwitchEnabled());
         } catch (Throwable ignored) {
             return false;
         }
@@ -388,25 +413,34 @@ public final class TwitchTurboProxy {
 
             String channel = matcher.group(1).toLowerCase(Locale.ROOT);
 
+            // Ad guard: keep the player on the on-device relay so every playlist can be inspected.
+            // Normally it transparently passes through the primary proxy; when an ad is about to be
+            // served (or the primary fails), it switches to the alternate path and performs the
+            // on-device ad swap so the ad is never shown.
+            if (TwitchSettings.isAdSwitchEnabled()) {
+                String relay = TwitchTurboFallback.createGuardSession(channel, url);
+                if (relay != null) {
+                    REDIRECTED_COUNT.incrementAndGet();
+                    return relay;
+                }
+            }
+
             // Auto-fallback: if primary is known to be unhealthy/unreachable, relay through the fallback proxies
             // (on-device ad-swap relay), and only if that cannot start, play directly from Twitch.
-            if (TwitchSettings.isAutoFallbackEnabled()) {
+            if (TwitchSettings.isAutoFallbackEnabled() && isPrimaryKnownDown()) {
                 int status = healthStatus;
-                if (server.equals(lastCheckedServer)
-                        && (status == STATUS_UNHEALTHY || status == STATUS_UNREACHABLE)) {
-                    String reason = status == STATUS_UNHEALTHY
-                            ? ("HTTP " + lastHttpCode)
-                            : "unreachable";
-                    String relay = TwitchTurboFallback.createSession(channel, url);
-                    if (relay != null) {
-                        FALLBACK_COUNT.incrementAndGet();
-                        setRoute(ROUTE_TTV_FALLBACK, channel, reason);
-                        REDIRECTED_COUNT.incrementAndGet();
-                        return relay;
-                    }
-                    setRoute(ROUTE_DIRECT, channel, reason);
-                    return url;
+                String reason = status == STATUS_UNHEALTHY
+                        ? ("HTTP " + lastHttpCode)
+                        : "unreachable";
+                String relay = TwitchTurboFallback.createSession(channel, url);
+                if (relay != null) {
+                    FALLBACK_COUNT.incrementAndGet();
+                    setRoute(ROUTE_TTV_FALLBACK, channel, reason);
+                    REDIRECTED_COUNT.incrementAndGet();
+                    return relay;
                 }
+                setRoute(ROUTE_DIRECT, channel, reason);
+                return url;
             }
 
             setRoute(ROUTE_PRIMARY, channel, "");

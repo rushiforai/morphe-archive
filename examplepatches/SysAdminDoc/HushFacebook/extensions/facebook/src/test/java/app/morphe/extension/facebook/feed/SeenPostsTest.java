@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLMedia;
@@ -50,7 +51,7 @@ import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
- * Hide seen posts: a post Facebook counts as seen is remembered by its cache id, and the feed guard
+ * Hide seen posts: a post Facebook counts as seen is remembered by its story or cache id, and the feed guard
  * drops it on a later load for the days the setting names. The store is capped, expires on a lookup,
  * a read and a write, clears off the main thread, is forgotten when the switch goes off, survives a
  * restart through its file, and stays out of the way off, paused or before the settings are ready.
@@ -111,6 +112,73 @@ public class SeenPostsTest {
         attachment.with("media", video);
         story.with("attachments", List.of(attachment));
         return story;
+    }
+
+    /** #754: the row uses its own card models, never the GraphQLStory passed to the feed guard. */
+    @Test
+    public void watchedReelsLeaveOnlyTheirOwnCardsOutOfTheNextHomeShelf() throws IOException {
+        ResumePlaybackForTests.install();
+        RecentlyWatchedForTests.install();
+        Settings.RECENTLY_WATCHED.save(false);
+        try {
+            Params params = new Params("123456782", 30_000);
+            params.reel = true;
+            Player player = new Player(params);
+            ResumePlayback.started(player, Trigger.BY_USER);
+            player.position = 3_000;
+            RecentlyWatchedForTests.runChecks();
+            assertTrue(RecentlyWatchedForTests.entries().isEmpty());
+            SeenPosts.writeNow();
+            restart();
+            assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("standalone", "123456782")));
+            Object create = new Object();
+            Object unreadable = new Object();
+            List<Object> original = List.of(create, "123456782", "123456783", unreadable, "123456782", "123456784");
+            ArrayList<?> cards = new ArrayList<>(original);
+            ArrayList<?> shown = SeenPosts.reelCards(cards, card -> {
+                if (card == unreadable) throw new IllegalStateException("released");
+                return card instanceof String ? (String) card : null;
+            });
+            assertEquals(List.of(create, "123456783", unreadable, "123456784"), shown);
+            assertEquals("the source list stays intact", original, cards);
+            shown.clear();
+            assertEquals("the renderer can edit its own copy", original, cards);
+            SeenPosts.clear();
+            assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        } finally {
+            Settings.RECENTLY_WATCHED.resetToDefault();
+            RecentlyWatchedForTests.forget();
+            ResumePlaybackForTests.forget();
+        }
+    }
+
+    @Test
+    public void theShelfRespectsPauseSecondLookExpiryAndTheSwitch() {
+        String video = "123456782";
+        ArrayList<?> cards = new ArrayList<>(List.of(video));
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.ONE_DAY);
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        AtomicInteger reads = new AtomicInteger();
+        assertSame(cards, SeenPosts.reelCards(cards, card -> {
+            reads.incrementAndGet();
+            return video;
+        }));
+        assertEquals(0, reads.get());
+        PauseForTests.resume();
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        assertTrue(SeenPosts.reelCards(cards, Object::toString).isEmpty());
+        assertEquals(1, cards.size());
+        now.addAndGet(DAY);
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(false);
+        SeenPosts.watched(video, SeenPosts.videoGeneration());
+        Settings.HIDE_SEEN_POSTS.save(false);
+        assertSame(cards, SeenPosts.reelCards(cards, Object::toString));
+        assertEquals(0, SeenPosts.size());
     }
 
     /** #754: a video watched in the player can return to Home with another post id. */
@@ -199,6 +267,133 @@ public class SeenPostsTest {
         SeenPosts.seen(video("second", "123456789"));
         assertEquals(SeenPosts.REASON, SeenPosts.hideReason(video("third", "123456789")));
         assertNull(SeenPosts.hideReason(video("new", "999999999")));
+    }
+
+    @Test
+    public void aRankedPostCountsFromTheViewEvenWhenItsCacheIdChanges() {
+        long posted = (now.get() - 4 * DAY) / 1000;
+        Story first = new Story("initial");
+        first.with("id", "same-post").with("creation_time", posted);
+        assertFalse("an older post can still be new", FeedFilter.hideEdge(Category.ORGANIC, first));
+        SeenPosts.seen(first);
+        SeenPosts.writeNow();
+        restart();
+
+        Story repeat = new Story("refreshed");
+        repeat.with("id", "same-post").with("creation_time", posted);
+        Story other = new Story("other");
+        other.with("id", "different-post").with("creation_time", posted);
+        now.addAndGet(4 * DAY);
+        assertFalse("the post date doesn't identify it", FeedFilter.hideEdge(Category.ORGANIC, other));
+        assertTrue("the same story came back within seven days of the view", FeedFilter.hideEdge(Category.ORGANIC, repeat));
+        now.addAndGet(3 * DAY);
+        assertFalse("the view expired", FeedFilter.hideEdge(Category.ORGANIC, repeat));
+    }
+
+    @Test
+    public void aPostWithoutACacheIdCanStillReturnByItsStoryId() {
+        Story first = new Story(null);
+        first.with("id", "stable");
+        SeenPosts.seen(first);
+        Story repeat = new Story("new");
+        repeat.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(repeat));
+    }
+
+    @Test
+    public void aVideoStillMatchesTheCacheIdRememberedBeforeTheUpdate() {
+        Story post = video("earlier", "123456789");
+        post.with("id", "post-id");
+        SeenPosts.remember(SeenPosts.idOf(post), now.get());
+        SeenPosts.writeNow();
+        restart();
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        assertNull("a dwell isn't playback", SeenPosts.hideReason(video("other-post", "123456789")));
+    }
+
+    @Test
+    public void aSecondLookCarriesOverFromTheOldCacheEntryWithoutCountingTwice() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story post = new Story("earlier");
+        SeenPosts.remember(SeenPosts.idOf(post), now.get());
+        post.putToCache("id".hashCode(), "stable");
+        assertNull(SeenPosts.hideReason(post));
+        SeenPosts.seen(post);
+        assertEquals("one post, one entry", 1, SeenPosts.size());
+        SeenPosts.writeNow();
+        restart();
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        assertEquals("the second view was forgotten", SeenPosts.REASON, SeenPosts.hideReason(copy));
+    }
+
+    @Test
+    public void aFreshCacheEntryCannotOverrideAnEarlierSecondLook() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story old = new Story("earlier");
+        SeenPosts.seen(old);
+        assertNull(SeenPosts.hideReason(old));
+        SeenPosts.seen(old);
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        SeenPosts.seen(copy);
+        old.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(old));
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+    }
+
+    @Test
+    public void aDwellMergesBothStagesEvenBeforeTheNextFilterPass() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Story old = new Story("earlier");
+        SeenPosts.seen(old);
+        assertNull(SeenPosts.hideReason(old));
+        Story copy = new Story("refreshed");
+        copy.with("id", "stable");
+        SeenPosts.seen(copy);
+        old.with("id", "stable");
+        SeenPosts.seen(old);
+        assertEquals(1, SeenPosts.size());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+    }
+
+    @Test
+    public void theLaterCacheDwellSurvivesTheOlderStorysExpiry() {
+        Settings.SEEN_POSTS_COME_BACK_ONCE.save(true);
+        Settings.SEEN_POSTS_KEEP.save(SeenPosts.Keep.ONE_DAY);
+        Story post = new Story("first");
+        post.with("id", "stable");
+        SeenPosts.seen(post);
+        now.addAndGet(HOUR);
+        Story copy = new Story("other");
+        SeenPosts.seen(copy);
+        assertNull(SeenPosts.hideReason(copy));
+        SeenPosts.seen(copy);
+        copy.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(copy));
+        SeenPosts.writeNow();
+        restart();
+        now.addAndGet(23 * HOUR);
+        Story next = new Story("new");
+        next.with("id", "stable");
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(next));
+        now.addAndGet(HOUR);
+        assertNull(SeenPosts.hideReason(next));
+    }
+
+    @Test
+    public void aBuilderCopyCanKeepItsVideoIdInTheModelCache() {
+        Story post = new Story("copy");
+        GraphQLMedia video = new GraphQLMedia("Video");
+        video.putToCache("id".hashCode(), "123456789");
+        GraphQLStory attachment = new GraphQLStory();
+        attachment.putToCache("media".hashCode(), video);
+        post.putToCache("attachments".hashCode(), List.of(attachment));
+        assertNull(SeenPosts.hideReason(post));
+        SeenPosts.watched("123456789", SeenPosts.videoGeneration());
+        assertEquals(SeenPosts.REASON, SeenPosts.hideReason(post));
+        post.putToCache("attachments".hashCode(), List.of(attachment, new GraphQLStory()));
+        assertNull("watching one video shouldn't hide an album", SeenPosts.hideReason(post));
     }
 
     @Test

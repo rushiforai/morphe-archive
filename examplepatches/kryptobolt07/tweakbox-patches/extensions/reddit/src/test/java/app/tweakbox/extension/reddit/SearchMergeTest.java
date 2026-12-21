@@ -23,6 +23,19 @@ public class SearchMergeTest {
         return out;
     }
 
+    @Test public void countingDoesNotChangeOrderAndRestoringPreservesNativeOrder() {
+        for (SearchMerge.Order order : SearchMerge.Order.values()) {
+            SearchMerge merge = new SearchMerge(order);
+            merge.addLive(Arrays.asList(live("a", 100, 2), live("b", 80, 3)), false);
+            merge.addArchive(Arrays.asList(archived("c", 90, 6), archived("d", 70, 1)), 70, false);
+            int ready = merge.ready();
+            List<SearchMerge.Row> taken = merge.take(30);
+            assertEquals(ready, taken.size());
+            merge.restore(taken);
+            assertEquals(ids(taken), ids(merge.take(30)));
+        }
+    }
+
     @Test public void newestFirstWaitsUntilBothSourcesReadPastARow() {
         SearchMerge merge = new SearchMerge(SearchMerge.Order.NEW);
         merge.addLive(Arrays.asList(live("a", 100, 1), live("c", 80, 1), live("e", 60, 1)), false);

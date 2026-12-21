@@ -4,11 +4,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.southstar21.patches.youtubemusic.misc.extension.markYouTubeMusicPatchIncluded
-import app.southstar21.patches.youtubemusic.misc.extension.requireGmsCoreSupport
+import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicPatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
-import app.southstar21.patches.youtubemusic.shared.Constants.COMPATIBILITY_YOUTUBE_MUSIC
+import app.southstar21.util.markExtensionIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -58,16 +56,13 @@ internal object TabNavigationFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val youTubeMusicLibraryTweaksPatch = bytecodePatch(
+val youTubeMusicLibraryTweaksPatch = youTubeMusicPatch(
     name = "Library tweaks",
     description = "Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, " +
         "offline too, and makes the Library open with the filter you last picked. Both can be switched off " +
-        "in the southstar21 Patches menu in the top bar. " +
-        "Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+        "in the southstar21 Patches menu in the top bar.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
-
     dependsOn(youTubeMusicSharedExtensionPatch)
 
     execute {
@@ -155,11 +150,6 @@ val youTubeMusicLibraryTweaksPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onNavigate(Ljava/lang/Object;)V",
         )
 
-        markYouTubeMusicPatchIncluded(EXTENSION_CLASS)
-    }
-
-    // Stops the build without Morphe Patches' GmsCore support (see requireGmsCoreSupport).
-    finalize {
-        requireGmsCoreSupport()
+        markExtensionIncluded(EXTENSION_CLASS)
     }
 }

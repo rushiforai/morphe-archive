@@ -65,6 +65,7 @@ General rules that hold for almost any app. Sweep each category while writing a 
 - When gestures compete (vertical scroll inside horizontal paging, swipe-to-go-back inside a pager), decide who wins, by direction and distance, and write it down.
 - Rapid repeated taps are harmless: the action runs once, or each run is idempotent.
 - The keyboard opens and closes on purpose, never as a side effect of navigation.
+- **Keyboard and soft actions match.** Submitting from a text field works identically for both the soft action key and hardware Enter, and allows an empty query whenever the active destination supports queryless browsing.
 
 ## 8. Settings and control
 
@@ -89,6 +90,13 @@ General rules that hold for almost any app. Sweep each category while writing a 
 
 ## 11. Functional coverage
 
+- Keep a reachable path to undo customization, including after restoring older layouts or losing a host destination.
+- Decide emptiness across the entire result stream. A limited scan with a cursor is unfinished, and an empty last page cannot erase earlier hits.
+
+
+- When changing one destination, verify its siblings remain reachable after selection, paging and restoration. Check the actual displayed values against a known source. Distinguish client-generated bookkeeping from evidence of another user’s action. An item decoration must preserve the host’s grouping and avoid duplicating group metadata.
+
+- Preserve native destination order and selection across submit and edit. Verify cache hits produce the same user-visible state as fresh loads, and distinguish navigation-only content from results.
 - **Inventory every reachable action.** Include every tappable name, icon and thumbnail on items you build, nested menus, alternative launch paths, defaults, restored settings and conditionally shown variants. Record what owns each transition and which output proves that the action worked.
 - **Exercise the host contract before interaction.** Check required fields, resource availability, callback types, identity, equality and hashing on the actual host models. Validate complete collections including unopened branches. Keep the host fallback intact if construction fails.
 - **Verify the effect.** Drive the production decision path with inputs that produce distinguishable results for each choice. Include a counterexample, a second page, empty and partial replies, delayed or failed sources, reset, cancellation and a cold restart. Check output identity, ordering, scope, presentation and the number of external calls. Do not equate an HTTP success with a working control.
@@ -96,3 +104,5 @@ General rules that hold for almost any app. Sweep each category while writing a 
 - **Check the complete loop on device.** Open, apply, verify changed content, reopen, switch, reset and return. Check a second surface showing the same entity and a disabled control. Record device/build, observed outcomes, test names and any untested paths in the feature spec. Keep open failures in the backlog.
 
 - For multiple producers of one view, test both completion orders and a late empty, stale or failed reply. Resolve ordering metadata before displaying the first sorted list. A placeholder must never evict a known result for the same identity and scope.
+
+- Reorder by stable destination identity across surfaces. Keep each action paired with its label, skip absent destinations and never grant access through a layout preference. Suppress generic metadata placeholders when no real caption exists.

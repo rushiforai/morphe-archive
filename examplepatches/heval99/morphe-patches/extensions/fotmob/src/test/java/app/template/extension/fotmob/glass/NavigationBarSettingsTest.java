@@ -75,6 +75,9 @@ public class NavigationBarSettingsTest {
         assertEquals(GlassConfig.HAPTIC_FEEDBACK, SelectionSetting.HAPTICS.isEnabled(null));
         assertEquals(GlassConfig.SWITCH_WHILE_DRAGGING, SelectionSetting.SWITCH_WHILE_DRAGGING.isEnabled(null));
         assertEquals(GlassConfig.GLASS_LENS, SelectionSetting.LENS.isEnabled(null));
+        assertEquals(GlassConfig.SHOW_SELECTION, SelectionSetting.SHOW.isEnabled(null));
+        assertTrue(SelectionSetting.SHOW.isEnabledByDefault());
+        assertTrue(SelectionSetting.SHOW.key().endsWith("show_selection"));
         assertTrue(this.preferences.values.isEmpty());
     }
 
@@ -397,6 +400,15 @@ public class NavigationBarSettingsTest {
     }
 
     @Test
+    public void materialPresetIsFlatOpaqueAndRound() {
+        GlassPreset.MATERIAL.apply(null);
+        assertFalse(GlassChoice.isFrosted(null));
+        assertEquals(0, GlassSetting.blurStrengthDp(null));
+        assertEquals(255, GlassSetting.tintAlpha(null));
+        assertEquals("Material", GlassPreset.summary(null));
+    }
+
+    @Test
     public void tintedStyleTurnsTheBlurOffAndKeepsItsValue() {
         GlassSetting.BLUR_RADIUS.write(null, 12);
         GlassChoice.STYLE.write(null, GlassChoice.TINTED);
@@ -640,6 +652,25 @@ public class NavigationBarSettingsTest {
 
         @Override
         public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {
+        }
+    }
+    @Test
+    public void widthGoesBelowZeroAndPositionsAreStoredValues() {
+        assertEquals(-GlassConfig.WIDTH_NARROW_STEPS, FloatingBarSetting.WIDTH.min());
+        assertEquals(GlassConfig.WIDTH_STEPS, FloatingBarSetting.WIDTH.max());
+        FloatingBarSetting.WIDTH.write(null, -10);
+        assertEquals(-10, FloatingBarSetting.WIDTH.read(null));
+        assertEquals(-10, FloatingBarSetting.WIDTH.value(null));
+        assertEquals(-10, this.preferences.getInt(FloatingBarSetting.WIDTH.key(), 0));
+        FloatingBarSetting.WIDTH.write(null, -99);
+        assertEquals(-GlassConfig.WIDTH_NARROW_STEPS, FloatingBarSetting.WIDTH.read(null));
+        assertEquals("-100%", FloatingBarSetting.WIDTH.label(-GlassConfig.WIDTH_NARROW_STEPS));
+        assertEquals("0%", FloatingBarSetting.WIDTH.label(0));
+        assertEquals("50%", FloatingBarSetting.WIDTH.label(25));
+        for (FloatingBarSetting setting : FloatingBarSetting.values()) {
+            if (setting != FloatingBarSetting.WIDTH) {
+                assertEquals(setting + " min", 0, setting.min());
+            }
         }
     }
 }

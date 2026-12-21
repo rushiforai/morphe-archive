@@ -27,7 +27,6 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -42,7 +41,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -54,7 +52,7 @@ public final class LocketVideoUpload {
     private static final long MAX_BYTES = 512L * 1024L * 1024L;
 
     private static final long MAX_UPLOAD_BYTES = 5_600_000L;
-    private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
+    private static final long TRANSCODE_TIMEOUT_MS = 120_000L;
 
     private static final byte PICK_RESULT_MODE = 6;
 
@@ -64,8 +62,13 @@ public final class LocketVideoUpload {
         return t;
     });
 
-    private LocketVideoUpload() {
-    }
+    private static final ExecutorService MOTION_PHOTO_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "locket-motion-photo");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private LocketVideoUpload() {}
 
     public static boolean onPickResult(Object dispatcher, Object uriObject) {
         try {
@@ -122,8 +125,8 @@ public final class LocketVideoUpload {
                 return false;
             }
             long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);
-            LocketLogger.d(TAG, "Motion photo probe type=" + type
-                    + " declaredLength=" + declaredLength + " uri=" + uri);
+            LocketLogger.d(TAG,
+                    "Motion photo probe type=" + type + " declaredLength=" + declaredLength + " uri=" + uri);
             if (declaredLength == -2) {
                 return false;
             }
@@ -132,7 +135,7 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
                 return false;
             }
-            UPLOAD_EXECUTOR.execute(
+            MOTION_PHOTO_EXECUTOR.execute(
                     () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength));
             return true;
         } catch (Throwable error) {
@@ -145,8 +148,7 @@ public final class LocketVideoUpload {
         File draftDir = null;
         try {
             Object draftStore = LocketDraftReflect.readField(captureVm, "b");
-            Object root = LocketDraftReflect.invokeFunction0(
-                    LocketDraftReflect.readField(draftStore, "a"));
+            Object root = LocketDraftReflect.invokeFunction0(LocketDraftReflect.readField(draftStore, "a"));
             if (!(root instanceof File)) {
                 throw new IllegalStateException("Draft root unavailable");
             }
@@ -168,8 +170,7 @@ public final class LocketVideoUpload {
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
             boolean transcoded = false;
             try {
-                transcoded = transcodeForDraft(
-                        context, captureVm, rawVideo, pendingVideo, pendingPoster,
+                transcoded = transcodeForDraft(context, captureVm, rawVideo, pendingVideo, pendingPoster,
                         durationMs, targetSize);
             } catch (Throwable error) {
                 LocketLogger.w(TAG, "Stock video transcode failed", error);
@@ -178,13 +179,11 @@ public final class LocketVideoUpload {
 
                 deleteQuietly(pendingVideo);
                 deleteQuietly(pendingPoster);
-                if (!rawVideo.isFile() || rawVideo.length() <= 0L
-                        || rawVideo.length() > MAX_UPLOAD_BYTES) {
+                if (!rawVideo.isFile() || rawVideo.length() <= 0L || rawVideo.length() > MAX_UPLOAD_BYTES) {
                     throw new IllegalStateException("Video could not be prepared for upload");
                 }
                 moveFile(rawVideo, pendingVideo);
-                if (!LocketVideoCrop.writePoster(
-                        pendingVideo, pendingPoster, 720, -1, durationMs)) {
+                if (!LocketVideoCrop.writePoster(pendingVideo, pendingPoster, 720, -1, durationMs)) {
                     throw new IllegalStateException("Could not extract a poster frame");
                 }
             }
@@ -192,19 +191,15 @@ public final class LocketVideoUpload {
                 throw new IllegalStateException("Video transcode produced no output");
             }
             deleteQuietly(rawVideo);
-            Object draft = LocketDraftReflect.finalizeDraft(
-                    draftStore, draftId, session, pendingPoster, pendingVideo);
+            Object draft = LocketDraftReflect.finalizeDraft(draftStore, draftId, session, pendingPoster, pendingVideo);
             if (draft == null) {
                 throw new IllegalStateException("Draft finalization returned null");
             }
-            draft = LocketDraftReflect.ensureDraftMetadata(
-                    draft, durationMs, "gallery_import", TAG);
+            draft = LocketDraftReflect.ensureDraftMetadata(draft, durationMs, "gallery_import", TAG);
             Object finalizedImageObj = LocketDraftReflect.readField(draft, "c");
-            File finalizedImage = finalizedImageObj instanceof File
-                    ? (File) finalizedImageObj
-                    : null;
-            Bitmap preview = LocketDraftController.decodePreviewBitmap(
-                    finalizedImage, LocketDraftController.MAX_PREVIEW_EDGE_PX);
+            File finalizedImage = finalizedImageObj instanceof File ? (File) finalizedImageObj : null;
+            Bitmap preview = LocketDraftController.decodePreviewBitmap(finalizedImage,
+                    LocketDraftController.MAX_PREVIEW_EDGE_PX);
             try {
                 LocketDraftReflect.installDraft(captureVm, draft, preview, durationMs);
             } catch (Throwable installError) {
@@ -217,19 +212,15 @@ public final class LocketVideoUpload {
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Gallery video draft failed", error);
             LocketDraftReflect.deleteTreeQuietly(draftDir);
-            new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(
-                    context, "Couldn't use that video", Toast.LENGTH_SHORT).show());
+            new Handler(Looper.getMainLooper())
+                    .post(() -> Toast.makeText(context, "Couldn't use that video", Toast.LENGTH_SHORT)
+                            .show());
         }
     }
 
-    private static boolean transcodeForDraft(
-            Context context,
-            Object captureVm,
-            File source,
-            File output,
-            File poster,
-            long durationMs,
-            int targetSize) throws Exception {
+    private static boolean transcodeForDraft(Context context, Object captureVm, File source, File output, File poster,
+            long durationMs, int targetSize)
+            throws Exception {
         Object dispatchers = LocketDraftReflect.readField(captureVm, "c");
 
         Object coroutineContext = Class.forName("io9").getField("a").get(null);
@@ -237,10 +228,8 @@ public final class LocketVideoUpload {
         Class<?> continuationClass = Class.forName("em3");
         final CountDownLatch latch = new CountDownLatch(1);
         final Object[] resumed = new Object[1];
-        Object completion = Proxy.newProxyInstance(
-                loader,
-                new Class<?>[]{continuationClass},
-                (proxy, method, args) -> {
+        Object completion =
+                Proxy.newProxyInstance(loader, new Class<?>[] {continuationClass}, (proxy, method, args) -> {
                     switch (method.getName()) {
                         case "getContext":
                             return coroutineContext;
@@ -259,30 +248,24 @@ public final class LocketVideoUpload {
                     }
                 });
         Object adapter = Class.forName("nf8")
-                .getConstructor(continuationClass,
-                        Class.forName("kotlin.coroutines.CoroutineContext"))
+                .getConstructor(continuationClass, Class.forName("kotlin.coroutines.CoroutineContext"))
                 .newInstance(completion, coroutineContext);
         Object suspended = Class.forName("fp3").getField("a").get(null);
         final Throwable[] failure = new Throwable[1];
-        LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
-                + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
+        LocketLogger.i(
+                TAG,
+                "Preparing gallery video: " + source.length() + " bytes, " + durationMs + " ms, target " + targetSize
+                        + "x" + targetSize);
 
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 Object transformer = Class.forName("t9d")
                         .getConstructor(Context.class, Class.forName("pp0"))
                         .newInstance(context, dispatchers);
-                Method transcode = Class.forName("t9d").getMethod(
-                        "g",
-                        File.class,
-                        File.class,
-                        File.class,
-                        int.class,
-                        boolean.class,
-                        Class.forName("fm3"));
-                Object result = transcode.invoke(
-                        transformer, source, output, poster,
-                        targetSize, true, adapter);
+                Method transcode = Class.forName("t9d")
+                        .getMethod("g", File.class, File.class, File.class, int.class,
+                                boolean.class, Class.forName("fm3"));
+                Object result = transcode.invoke(transformer, source, output, poster, targetSize, true, adapter);
                 if (result != suspended) {
                     resumed[0] = result;
                     latch.countDown();
@@ -299,8 +282,7 @@ public final class LocketVideoUpload {
         }
         if (failure[0] != null) {
             Throwable cause = failure[0];
-            if (cause instanceof java.lang.reflect.InvocationTargetException
-                    && cause.getCause() != null) {
+            if (cause instanceof java.lang.reflect.InvocationTargetException && cause.getCause() != null) {
                 cause = cause.getCause();
             }
             LocketLogger.w(TAG, "Gallery video transcode failed", cause);
@@ -311,35 +293,29 @@ public final class LocketVideoUpload {
             LocketLogger.w(TAG, "Gallery video transcode failed: " + value);
             return isUsableOutput(output, poster, durationMs, targetSize);
         }
-        boolean ok = output.isFile() && output.length() > 0L
-                && poster.isFile() && poster.length() > 0L;
+        boolean ok = output.isFile() && output.length() > 0L && poster.isFile() && poster.length() > 0L;
         if (ok) {
             LocketLogger.i(TAG, "Transcode finished: " + output.length() + " bytes");
         }
         return ok;
     }
 
-    private static boolean isUsableOutput(
-            File output, File poster, long durationMs, int targetSize) {
-        if (!output.isFile() || output.length() <= 0L
-                || !poster.isFile() || poster.length() <= 0L) {
+    private static boolean isUsableOutput(File output, File poster, long durationMs, int targetSize) {
+        if (!output.isFile() || output.length() <= 0L || !poster.isFile() || poster.length() <= 0L) {
             return false;
         }
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         try {
             metadata.setDataSource(output.getAbsolutePath());
-            int width = parseInt(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
-            int height = parseInt(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
-            long resultMs = parseLong(metadata.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION));
+            int width = parseInt(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int height = parseInt(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            long resultMs = parseLong(metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             boolean square = width == targetSize && height == targetSize;
-            boolean durationMatches = durationMs <= 0L
-                    || Math.abs(resultMs - durationMs) <= 1_500L;
-            LocketLogger.w(TAG, "Transcode output: " + output.length() + " bytes, "
-                    + width + "x" + height + ", " + resultMs + " ms, poster="
-                    + poster.length() + " bytes");
+            boolean durationMatches = durationMs <= 0L || Math.abs(resultMs - durationMs) <= 1_500L;
+            LocketLogger.w(
+                    TAG,
+                    "Transcode output: " + output.length() + " bytes, "
+                            + width + "x" + height + ", " + resultMs + " ms, poster=" + poster.length() + " bytes");
             if (square && durationMatches) {
                 LocketLogger.w(TAG, "Using completed transcode despite teardown error");
                 return true;
@@ -377,7 +353,7 @@ public final class LocketVideoUpload {
             return;
         }
         try (InputStream input = new FileInputStream(source);
-             OutputStream output = new FileOutputStream(target)) {
+                OutputStream output = new FileOutputStream(target)) {
             byte[] buffer = new byte[64 * 1024];
             int read;
             while ((read = input.read(buffer)) != -1) {
@@ -405,7 +381,7 @@ public final class LocketVideoUpload {
 
     private static void copyUri(Context context, Uri uri, File target) throws Exception {
         try (InputStream input = context.getContentResolver().openInputStream(uri);
-             OutputStream output = new FileOutputStream(target)) {
+                OutputStream output = new FileOutputStream(target)) {
             if (input == null) {
                 throw new IllegalStateException("Video stream unavailable");
             }
@@ -447,9 +423,8 @@ public final class LocketVideoUpload {
 
     private static Object findCaptureViewModelStructural(Object root) {
         java.util.ArrayDeque<Object[]> queue = new java.util.ArrayDeque<>();
-        java.util.Set<Object> visited =
-                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        queue.add(new Object[]{root, 0});
+        java.util.Set<Object> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        queue.add(new Object[] {root, 0});
         int budget = 600;
         while (!queue.isEmpty() && budget-- > 0) {
             Object[] entry = queue.poll();
@@ -459,8 +434,9 @@ public final class LocketVideoUpload {
                 continue;
             }
             if (isCaptureViewModel(node)) {
-                LocketLogger.d(TAG, "Capture view-model located structurally: "
-                        + node.getClass().getSimpleName());
+                LocketLogger.d(
+                        TAG,
+                        "Capture view-model located structurally: " + node.getClass().getSimpleName());
                 return node;
             }
             if (depth == 5) {
@@ -479,13 +455,15 @@ public final class LocketVideoUpload {
                     } catch (Throwable ignored) {
                         continue;
                     }
-                    if (value == null || value instanceof CharSequence
-                            || value instanceof Number || value instanceof Boolean
+                    if (value == null
+                            || value instanceof CharSequence
+                            || value instanceof Number
+                            || value instanceof Boolean
                             || value instanceof java.util.Collection
                             || value.getClass().isArray()) {
                         continue;
                     }
-                    queue.add(new Object[]{value, depth + 1});
+                    queue.add(new Object[] {value, depth + 1});
                 }
                 type = type.getSuperclass();
             }
@@ -499,23 +477,44 @@ public final class LocketVideoUpload {
             if (store == null) {
                 return false;
             }
-            Object root = LocketDraftReflect.invokeFunction0(
-                    LocketDraftReflect.readField(store, "a"));
-            return root instanceof File;
+            Object rootProvider = LocketDraftReflect.readField(store, "a");
+            if (rootProvider == null) {
+                return false;
+            }
+            boolean hasZeroArgInvoke = false;
+            for (Method method : rootProvider.getClass().getMethods()) {
+                if ("invoke".equals(method.getName()) && method.getParameterCount() == 0) {
+                    hasZeroArgInvoke = true;
+                    break;
+                }
+            }
+            if (!hasZeroArgInvoke) {
+                return false;
+            }
+            for (Method method : store.getClass().getMethods()) {
+                if ("c".equals(method.getName()) && method.getParameterCount() == 2) {
+                    Class<?>[] params = method.getParameterTypes();
+                    if (!params[0].isPrimitive() && params[1].isInterface()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
+    private static final int FIND_TYPED_BUDGET = 600;
+
     private static Object findTyped(Object root, String simpleName, int depth) {
-        java.util.Set<Object> visited =
-                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        return findTyped(root, simpleName, depth, visited);
+        java.util.Set<Object> visited = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        return findTyped(root, simpleName, depth, visited, new int[] {FIND_TYPED_BUDGET});
     }
 
-    private static Object findTyped(
-            Object root, String simpleName, int depth, java.util.Set<Object> visited) {
-        if (root == null || depth < 0 || !visited.add(root)) {
+    private static Object findTyped(Object root, String simpleName, int depth,
+            java.util.Set<Object> visited, int[] budget) {
+        if (root == null || depth < 0 || budget[0]-- <= 0 || !visited.add(root)) {
             return null;
         }
         if (simpleName.equals(root.getClass().getSimpleName())) {
@@ -525,8 +524,11 @@ public final class LocketVideoUpload {
             return null;
         }
         Class<?> type = root.getClass();
-        while (type != null && type != Object.class) {
+        while (type != null && type != Object.class && budget[0] > 0) {
             for (Field field : type.getDeclaredFields()) {
+                if (budget[0] <= 0) {
+                    return null;
+                }
                 if (Modifier.isStatic(field.getModifiers())) {
                     continue;
                 }
@@ -537,11 +539,18 @@ public final class LocketVideoUpload {
                 } catch (Throwable ignored) {
                     continue;
                 }
-                if (value == null || value instanceof CharSequence
-                        || value instanceof Number || value instanceof Boolean) {
+                if (value == null
+                        || value instanceof CharSequence
+                        || value instanceof Number
+                        || value instanceof Boolean
+                        || value instanceof Enum
+                        || value instanceof Class
+                        || value instanceof java.util.Collection
+                        || value instanceof java.util.Map
+                        || value.getClass().isArray()) {
                     continue;
                 }
-                Object found = findTyped(value, simpleName, depth - 1, visited);
+                Object found = findTyped(value, simpleName, depth - 1, visited, budget);
                 if (found != null) {
                     return found;
                 }

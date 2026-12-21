@@ -1,6 +1,6 @@
 {
   "NOTE": "Automatically updated by semantic-release (release.yml).",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "patches": [
     {
       "name": "Selectable install backends & Material 3 UI",

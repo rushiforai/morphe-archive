@@ -196,6 +196,7 @@ public final class RamblerAtMentionStripRuntime {
             RamblerVoiceOrbRuntime.onInputViewStarted(receiver, info);
             if (receiver instanceof InputMethodService ims) {
                 RamblerOfflineVoiceController.onInputViewStarted(ims);
+                RamblerStandardWaveformHost.onInputViewStarted(ims);
                 RamblerVoiceTranslateStripOverlay.onInputViewStarted(ims);
             }
             activeTranslationUndo = null; activeAiRewriteUndo = null; undoArmedBeforeTail = null;
@@ -211,12 +212,16 @@ public final class RamblerAtMentionStripRuntime {
                 resetSessionStateLocked(noLearn, noSuggest, phoneField, emailField, false, true);
             }
             resetStripCaseOnSessionBoundary();
+            if (!noSuggest && !phoneField && RamblerBanglaAiSettings.readSmartRepliesEnabled(service)) {
+                scheduleCoalescedRefresh(service);
+            }
         } catch (Throwable ignored) {}
     }
 
     public static void onInputViewFinished(Object receiver) {
         try {
             RamblerLearnedFixesTracker.finishTracking(); RamblerOfflineVoiceController.onInputViewFinished();
+            RamblerStandardWaveformHost.onInputViewFinished();
             RamblerVoiceTranslateStripOverlay.onInputViewFinished();
             RamblerVoiceTranslateSheet.dismiss(); RamblerBanglaAiSheet.dismiss();
             activeTranslationUndo = null; activeAiRewriteUndo = null; undoArmedBeforeTail = null;
@@ -314,10 +319,10 @@ public final class RamblerAtMentionStripRuntime {
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS || delegate == null) return false;
             int caseMode = RamblerSwiftKeyStripCase.currentShiftCaseMode();
             InputMethodService cachedSvc = getActiveService();
-            boolean prioritizeBnAi = cachedSvc != null && RamblerBanglaAiSettings.readPrioritizeContextChips(cachedSvc)
+            boolean bnAiEnabled = cachedSvc != null
                     && (RamblerBanglaAiSettings.readContextSuggestionsEnabled(cachedSvc) || RamblerBanglaAiSettings.readSmartRepliesEnabled(cachedSvc));
             if (!RamblerSwiftKeyStripCase.isFeatureEnabled() && caseMode == RamblerSwiftKeyStripCase.CASE_NONE
-                    && !isSwiftKeyStripOrQuickPredictSettingActive(cachedSvc) && !prioritizeBnAi) return false;
+                    && !isSwiftKeyStripOrQuickPredictSettingActive(cachedSvc) && !bnAiEnabled) return false;
             if (candidates == null || candidates.isEmpty()) {
                 clearStripCaseState(); RamblerSwiftKeyStripRecase.setHasMutations(false);
                 synchronized (LOCK) { clearCaseRenderKeyLocked(); }
@@ -336,12 +341,17 @@ public final class RamblerAtMentionStripRuntime {
             if (controller == null) return false;
 
             if (caseMode == RamblerSwiftKeyStripCase.CASE_NONE && activeTranslationUndo == null && activeAiRewriteUndo == null
-                    && RamblerBanglaAiSettings.readPrioritizeContextChips(service)) {
+                    && (RamblerBanglaAiSettings.readContextSuggestionsEnabled(service) || RamblerBanglaAiSettings.readSmartRepliesEnabled(service))) {
                 InputConnection liveIc = service.getCurrentInputConnection();
                 ResolvedCandidates bnAi = resolveBanglaAiStripCandidates(service, liveIc != null ? liveIc.getTextBeforeCursor(TEXT_LOOKBACK, 0) : null, 3, phoneField, false);
                 if (bnAi != null && !bnAi.specs.isEmpty()) {
-                    List<Object> merged = buildPrioritizedBanglaAiAppendList(handles, bnAi, candidates);
-                    if (!merged.isEmpty()) return appendStrip(handles, controller, merged, null, hasMore, bnAi.renderKey);
+                    if (RamblerBanglaAiSettings.readPrioritizeContextChips(service)) {
+                        List<Object> merged = buildPrioritizedBanglaAiAppendList(handles, bnAi, candidates);
+                        if (!merged.isEmpty()) return appendStrip(handles, controller, merged, null, hasMore, bnAi.renderKey);
+                    } else {
+                        List<Object> blended = buildBlendedBanglaAiAppendList(handles, bnAi, candidates);
+                        if (!blended.isEmpty()) return appendStrip(handles, controller, blended, bestCandidate, hasMore, "bnai-blend|" + bnAi.renderKey);
+                    }
                 }
             }
             if (handles.builderCopyMethod == null) return false;
@@ -1541,6 +1551,40 @@ public final class RamblerAtMentionStripRuntime {
             }
         }
         return (primary != null && !primary.specs.isEmpty()) ? primary : resolveBanglaAiStripCandidates(context, beforeCursor, limit, phoneField, false);
+    }
+
+    private static List<Object> buildBlendedBanglaAiAppendList(NativeBridgeHandles handles, ResolvedCandidates bnAi, List<?> stockCandidates) {
+        List<Object> merged = new ArrayList<>(bnAi.specs.size() + (stockCandidates == null ? 0 : stockCandidates.size()));
+        Set<String> seen = new LinkedHashSet<>();
+        BridgeCloneAdapter adapter = new BridgeCloneAdapter(handles);
+        int firstStockIdx = -1;
+        if (stockCandidates != null) {
+            for (int i = 0; i < stockCandidates.size(); i++) {
+                Object orig = stockCandidates.get(i);
+                if (orig == null) continue;
+                merged.add(orig);
+                CharSequence txt = adapter.getText(orig);
+                if (txt != null) seen.add(txt.toString());
+                firstStockIdx = i;
+                break;
+            }
+        }
+        int insertedBnAi = 0;
+        for (int i = 0; i < bnAi.specs.size() && insertedBnAi < 2; i++) {
+            CandidateSpec spec = bnAi.specs.get(i);
+            if (spec == null || spec.text == null || seen.contains(spec.text)) continue;
+            Object cand = buildCandidateViaBuilder(handles, spec.text, spec.deletable, merged.size(), spec.tag);
+            if (cand != null) { merged.add(cand); seen.add(spec.text); insertedBnAi++; }
+        }
+        if (stockCandidates != null && firstStockIdx >= 0) {
+            for (int i = firstStockIdx + 1; i < stockCandidates.size(); i++) {
+                Object orig = stockCandidates.get(i);
+                if (orig == null) continue;
+                CharSequence txt = adapter.getText(orig);
+                if (txt == null || !seen.contains(txt.toString())) { merged.add(orig); if (txt != null) seen.add(txt.toString()); }
+            }
+        }
+        return merged;
     }
 
     private static List<Object> buildPrioritizedBanglaAiAppendList(NativeBridgeHandles handles, ResolvedCandidates bnAi, List<?> stockCandidates) {

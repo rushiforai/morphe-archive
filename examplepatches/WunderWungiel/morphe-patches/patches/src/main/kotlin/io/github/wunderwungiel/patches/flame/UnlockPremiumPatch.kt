@@ -12,11 +12,11 @@ import java.security.MessageDigest
 
 internal object FlameBuild {
     private const val packageName = "com.aura.streaktracker"
-    private const val version = "1.16.0"
-    private const val versionCode = 99
+    private const val version = "1.16.2"
+    private const val versionCode = 100
     const val assetPath = "assets/index.android.bundle"
-    const val originalSha256 = "a12779232c4c52a6250b4e80004689227e524de757ab0de489612e4b047290e8"
-    const val patchedSha256 = "0c4bbc43a28af97a9cdca02c9e0d953b54576632d4b784332e43665a38cc0ba8"
+    const val originalSha256 = "a477459c889e0f62cf4e671b4d64d576b17004679275dfdfd880e927a9d55cfa"
+    const val patchedSha256 = "bc8537d36447e30a0523d32a771cfbb0afb50a19c377db3293d73253e9541651"
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Habit Tracker - Flame",
@@ -42,19 +42,19 @@ internal object PremiumEdits {
     // Hermes v99: LoadConstTrue = 0x95, Ret = 0x76, Unreachable = 0x00.
     // The first selector body is intentionally shared by 13 function headers.
     val edits = listOf(
-        Edit(0x49df95, hex("450000001e92"), hex("950095009500")),
-        Edit(0x4aa009, hex("450101001e92"), hex("950195019501")),
+        Edit(0x49df99, hex("450000001e92"), hex("950095009500")),
+        Edit(0x4aa012, hex("450101001e92"), hex("950195019501")),
         // Inverse strict selector and lifetime-offer gating used by non-premium upsell.
-        Edit(0x4b56a6, hex("450101001e92"), hex("950195019501")),
-        Edit(0x49fb64, hex("450203001e92"), hex("950295029502")),
+        Edit(0x4b56af, hex("450101001e92"), hex("950195019501")),
+        Edit(0x49fb6d, hex("450203001e92"), hex("950295029502")),
         // Lifetime-offer selectors reading the store directly.
-        Edit(0x3ba8dc, hex("450504001e92"), hex("950595059505")),
-        Edit(0x3ba9c2, hex("450706021e92"), hex("950795079507")),
-        Edit(0x3ba9d1, hex("450806021e92"), hex("950895089508")),
+        Edit(0x3ba8e0, hex("450504001e92"), hex("950595059505")),
+        Edit(0x3ba9c6, hex("450706021e92"), hex("950795079507")),
+        Edit(0x3ba9d5, hex("450806021e92"), hex("950895089508")),
         // Only force the status value; retain React hooks and async refresh completion.
         Edit(0x3abddc, hex("9309"), hex("9509")),
         Edit(0x3abde1, hex("10090a"), hex("100909")),
-        Edit(0x3ba837, hex(
+        Edit(0x3ba83b, hex(
             "890301450403002398440404012b97001c010400b12c0145030302857a45030303b352450403040f699402160204029303b10902450304054a561302031301027601",
         ), hex("95007600") + ByteArray(62)),
     )

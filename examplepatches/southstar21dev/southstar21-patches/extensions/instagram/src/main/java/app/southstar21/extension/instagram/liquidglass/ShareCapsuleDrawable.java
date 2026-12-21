@@ -42,7 +42,7 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         this.insets = new Rect(insets);
         this.dark = dark;
         this.look = look;
-        stroke = Math.max(1f, 0.7f * density);
+        stroke = Math.max(1f, 0.8f * density);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(stroke);
     }
@@ -55,7 +55,11 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
 
     void setOriginal(Drawable original) {
         this.original = original;
-        if (original != null) original.setCallback(this);
+        if (original != null) {
+            original.setCallback(this);
+            original.setState(getState());
+            original.setAlpha(alpha);
+        }
     }
 
     Drawable original() {
@@ -90,11 +94,16 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
 
     @Override
     protected boolean onStateChange(int[] state) {
+        // Instagram's colored disc shows its own press while it's drawn instead.
+        boolean changed = original != null && original.isStateful() && original.setState(state);
         boolean now = false;
         for (int s : state) {
             if (s == android.R.attr.state_pressed) now = true;
         }
-        if (now == pressed) return false;
+        if (now == pressed) {
+            if (changed) invalidateSelf();
+            return changed;
+        }
         pressed = now;
         invalidateSelf();
         return true;
@@ -116,6 +125,7 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
                 ? Color.argb(GlassLook.alpha((pressed ? 0x40 : 0x26) * milk), 0xFF, 0xFF, 0xFF)
                 : Color.argb(GlassLook.alpha((pressed ? 0x30 : 0x18) * milk), 0x00, 0x00, 0x00);
         fill.setColor(fillColor);
+        fill.setAlpha(fill.getAlpha() * alpha / 255);
         float left = b.left + insets.left, right = b.right - insets.right;
         float top = b.top + insets.top, bottom = b.bottom - insets.bottom;
         if (right <= left || bottom <= top) return;
@@ -137,13 +147,26 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         matrix.setScale(1f, bottom - top);
         matrix.postTranslate(0f, top);
         rimShader.setLocalMatrix(matrix);
+        rim.setAlpha(alpha);
         float half = stroke / 2f;
         rect.set(left + half, top + half, right - half, bottom - half);
         canvas.drawRoundRect(rect, r - half, r - half, rim);
     }
 
+    /** The alpha the view gives its background (0 to 255), on the glass and on the original alike. */
+    private int alpha = 0xFF;
+
     @Override
     public void setAlpha(int alpha) {
+        if (this.alpha == alpha) return;
+        this.alpha = alpha;
+        if (original != null) original.setAlpha(alpha);
+        invalidateSelf();
+    }
+
+    @Override
+    public int getAlpha() {
+        return alpha;
     }
 
     /** Instagram colored the disc (with a tint or a color filter): the original shows instead. */

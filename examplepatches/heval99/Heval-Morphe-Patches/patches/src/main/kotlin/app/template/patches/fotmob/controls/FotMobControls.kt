@@ -29,6 +29,12 @@ internal object FotMobControlsCategory {
     const val SPOILER_FREE = "Spoiler-free"
     const val LEAGUES = "Leagues"
     const val TABS = "Bottom bar"
+
+    // Heval Controls 2.0 (2026-12-19): sections the home screen files under Performance and Navigation and
+    // behaviour. Only titles move; feature ids, and so saved choices, stay.
+    const val PERFORMANCE = "Performance"
+    const val BEHAVIOUR = "Behaviour"
+    const val NOTIFICATIONS = "Notifications"
 }
 
 /** The index right after the only `invoke-super` of [name] in [this] method. */

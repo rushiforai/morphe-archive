@@ -11,7 +11,7 @@ Get the Morphe patch bundle from the [latest stable release](https://github.com/
 Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe Manager, then select the patches you want for your app.
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
+> **[v1.10.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;11 patches total
 <details open>
 <summary>📦 Smart Launcher&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -20,15 +20,15 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 6.6 build 031 |
+| 6.6 build 032 |
 | :---: |
-| Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses. |
+| Universal APK, version code 660320. |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Auto-lock home screen editing](#auto-lock-home-screen-editing) | Re-locks editing after 15 minutes or when the screen turns off by default. Change these options in Smart Launcher under Settings → Home screen. | • Re-lock after (minutes)<br>• Re-lock when the screen turns off |
 | [Enable Pro](#enable-pro) | Enables app features locked behind the subscription paywall. |  |
-| [Fix Galaxy Buds3 Pro widget](#fix-galaxy-buds3-pro-widget) | Fixes widget configuration on Samsung One UI 8.5 and keeps the widget layout in sync with its size. |  |
+| [Fix Galaxy Buds3 Pro widget](#fix-galaxy-buds3-pro-widget) | Fixes widget configuration on Samsung One UI 8.5, keeps the layout in sync, and fits the Disconnected status on one line. |  |
 | [True app hiding](#true-app-hiding) | Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on the All apps title opens Hidden apps. |  |
 
 </details>
@@ -79,7 +79,7 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 **🎯 Supported versions:**
 
-| 1.0 build 012 |
+| 1.0 build 013 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -94,20 +94,28 @@ Add `https://github.com/MrCool-888/mrcool-patches` as a patch source in Morphe M
 
 ### Auto-lock home screen editing
 
-For Smart Launcher 6.6 build 031, select the optional patch in Morphe to enable auto-lock by default.
+Select the optional patch in Morphe to enable auto-lock by default.
 Editing re-locks 15 minutes after you manually unlock it or when the screen turns off, whichever comes first.
 Open **Settings → Home screen → Auto-lock home screen editing** to change the timeout (0 disables the timer),
 toggle screen-off locking, or turn off auto-lock. Tap **Save** to apply changes immediately.
 
+### Fix Galaxy Buds3 Pro widget
+
+When the Buds widget is in a stack, the patch uses the stack's current dimensions when
+the launcher reports a size or refreshes the widget. This keeps a narrow page measurement
+from switching a 4×1 stack to the compact layout. Resizing the stack to 1×1 still works.
+
 ### Smart Launcher version support
 
-Smart Launcher 6.6 build 031 (universal APK, version code 660310) is the only supported version.
+Smart Launcher 6.6 build 032 (universal APK, version code 660320) is the only supported version.
 **Auto-lock home screen editing**, **Enable Pro**, **Fix Galaxy Buds3 Pro widget**, and
-**True app hiding** each appear once in Morphe and apply with strict validation. They include the
-shared signature-check bypass, so a re-signed patched build starts; first launch was verified on an
-Android 15 emulator. A patched build installs over a stock copy only after uninstalling it, or when
-signed with the certificate that copy already uses. Build 030 support remains in the last stable
-release, [v1.7.0](https://github.com/MrCool-888/mrcool-patches/releases/tag/v1.7.0).
+**True app hiding** are supported.
+
+**Re-signed copies.** The patches remove the stock signature-check exit, so a Morphe
+re-signed copy starts instead of exiting at startup. On an Android 15 emulator the
+re-signed patched copy reached HomeScreen, stayed open, answered the Home intent, and
+opened Settings → Global appearance → Launcher Theme without the premium-restore screen.
+In-app behavior beyond these checks, and Android 17, remain unverified.
 
 ### Icon Pack Studio
 
@@ -148,10 +156,10 @@ The bridge serves each image in a photo collection on demand. OpenBubbles Wear 3
 
 ### Wallpaper Studio
 
-The Wallpaper Studio patch unlocks Pro on **1.0 build 012** (version code 100120),
+The Wallpaper Studio patch unlocks Pro on **1.0 build 013** (version code 100130),
 closes the paywall, and disables Firebase Analytics collection. Play Billing and
 stored purchase data are untouched; see
-[build 012 validation](docs/VALIDATION-WALLPAPER-STUDIO-1.0.012.md).
+[build 013 validation](docs/VALIDATION-WALLPAPER-STUDIO-1.0.013.md).
 
 
 ## Build

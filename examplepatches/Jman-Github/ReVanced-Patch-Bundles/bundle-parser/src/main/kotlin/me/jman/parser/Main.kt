@@ -317,8 +317,9 @@ private fun readExistingPatches(
     } catch (_: NoSuchFileException) {
         return null
     }
-    val list = if (seedCache) ExtractionCache.readAndSeed(bundle.family, record, bytes) else decodePatchList(bytes)
-    return list?.let { ExistingPatches(it.version, record?.inventoryBinding(bundle, it, bytes)) }
+    val checkpoint = CheckpointBytes(bytes)
+    val list = if (seedCache) ExtractionCache.readAndSeed(bundle.family, record, checkpoint) else checkpoint.decode()
+    return list?.let { ExistingPatches(it.version, record?.inventoryBinding(bundle, it, checkpoint)) }
 }
 
 private fun ExtractionRecord.matchesAsset(bundle: ParsedBundle): Boolean =
@@ -648,7 +649,7 @@ internal fun processBundle(
             val force = previous?.force_pending == true || System.getenv("CATALOG_FORCE") == "true"
             val paused = previous?.takeIf {
                 !retireOnly && !force && pausedFailure(it, parsedBundle.version, parsedBundle.downloadUrl, family,
-                              parsedBundle.providerDigest, runtimeFingerprint())
+                              parsedBundle.providerDigest, ::runtimeFingerprint)
             }
             val binding = existingContent?.binding
             val budget = ExtractionBudget()

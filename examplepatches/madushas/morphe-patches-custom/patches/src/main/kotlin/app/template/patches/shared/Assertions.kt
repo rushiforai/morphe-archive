@@ -23,7 +23,11 @@
  */
 package app.template.patches.shared
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.Match
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
 /**
  * Fail-closed guard for scan-then-mutate patches.
@@ -41,9 +45,69 @@ fun requireProgress(found: Int, mutated: Int, what: String) {
     if (found == 0) {
         // Visible, but not fatal: the target can legitimately be absent from a given
         // build (variant / ABI / R8 shape). Silence is what we are trying to avoid.
-        println("[morphe] $what: no candidates found — target may be absent in this build")
+        patchLog("$what: no candidates found — target may be absent in this build")
     }
 }
+
+/**
+ * Pure core of [Fingerprint.requireMethod] / [Fingerprint.requireUnique] so the
+ * fail-closed contract is unit-testable without a full patcher run.
+ *
+ * `null` and an empty list both count as zero candidates. A missing or ambiguous
+ * required anchor is always a [PatchException] naming the anchor and the count.
+ */
+internal fun <T> requireExactlyOneMatch(matches: List<T>?, what: String): T {
+    val candidates = matches.orEmpty()
+    if (candidates.size != 1) {
+        throw PatchException(
+            "Required anchor '$what' matched ${candidates.size} candidate(s); " +
+                "expected exactly 1. Re-audit the fingerprint.",
+        )
+    }
+    return candidates.single()
+}
+
+/**
+ * Pure core of [Fingerprint.optionalMethod] so optional-anchor logging can be tested.
+ * `matches == null` / empty means the optional target is absent; log once via the
+ * shared patch logger and continue with null.
+ */
+internal fun <T> optionalSingleMatch(matches: List<T>?, what: String): T? {
+    val candidates = matches.orEmpty()
+    if (candidates.isEmpty()) {
+        patchLog("$what: optional anchor not found — skipped")
+        return null
+    }
+    if (candidates.size != 1) {
+        throw PatchException(
+            "Optional anchor '$what' matched ${candidates.size} candidates — ambiguous; " +
+                "re-audit the fingerprint.",
+        )
+    }
+    return candidates.single()
+}
+
+/**
+ * Require exactly one method match for a fingerprint. Fails with the anchor name
+ * and candidate count instead of silently patching the first match or nothing.
+ */
+context(patchContext: BytecodePatchContext)
+fun Fingerprint.requireUnique(what: String = toString()): Match =
+    requireExactlyOneMatch(matchAllOrNull(), what)
+
+/** [requireUnique] returning the mutable method directly. */
+context(patchContext: BytecodePatchContext)
+fun Fingerprint.requireMethod(what: String = toString()): MutableMethod =
+    requireUnique(what).method
+
+/**
+ * Explicit opt-in for an anchor that may legitimately be absent in some target
+ * builds (variant / SDK version), e.g. an older GMS helper class. Logs through
+ * [patchLog] when absent; never silently returns without a diagnostic.
+ */
+context(patchContext: BytecodePatchContext)
+fun Fingerprint.optionalMethod(what: String = toString()): MutableMethod? =
+    optionalSingleMatch(matchAllOrNull(), what)?.method
 
 /** Fail-closed guard for a required anchor that must exist. */
 fun requireAnchor(value: Any?, what: String): Nothing? {

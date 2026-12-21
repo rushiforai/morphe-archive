@@ -36,11 +36,14 @@ jobs:
       - name: Block critical dependency advisories
         run: npm audit --audit-level=critical
 
+      - name: Validate release notes and bundle metadata
+        run: python3 scripts/release_notes.py --check
+
       - name: Test and check Android API compatibility
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:test :patches:check --no-daemon
+        run: ./gradlew :patches:test :patches:check :extensions:extension:testDebugUnitTest --no-daemon
 
       - name: Check generated catalogue and documentation freshness
         env:
@@ -58,6 +61,21 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew :patches:buildAndroid --no-daemon
+          ./gradlew :patches:buildAndroid --rerun --no-daemon
           artifact=$(find patches/build/libs -maxdepth 1 -name 'patches-*.mpp' ! -name '*sources*' ! -name '*javadoc*' | head -1)
           unzip -l "$artifact" | grep -E 'classes[0-9]*\.dex|extensions/.+\.mpe'
+
+      - name: Synthetic patch apply and verify
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ci-synthetic-apply
+
+      - name: MicroG-RE contract (when fixture supplied)
+        run: |
+          apk="${MICROG_APK:-}"
+          if [[ -n "$apk" && -f "$apk" ]]; then
+            bash scripts/check-microg-contract "$apk"
+          else
+            echo "MICROG_APK fixture not supplied on this runner; skipping contract check (see docs/MICROG-CONTRACT.md)."
+          fi

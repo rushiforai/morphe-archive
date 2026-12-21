@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -52,5 +54,5 @@ internal fun BytecodePatchContext.applyStravaSettingsSubscriptionsGate() {
         )
     }
 
-    println("Morphe settings: Settings Subscriptions section disabled")
+    patchLog("Morphe settings: Settings Subscriptions section disabled")
 }

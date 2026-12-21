@@ -12,10 +12,55 @@ on:
         default: dev
   push:
 
+# Serialize push runs per branch so overlapping pushes cannot race a release.
+concurrency:
+  group: ${{ github.event_name == 'push' && format('release-{0}', github.ref) || format('manual-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
+  scope:
+    name: Detect scope
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.detect.outputs.mode }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect push scope
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          mode=verify
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && ( "$REF_NAME" == "main" || "$REF_NAME" == "dev" ) ]]; then
+            mode=release
+          elif [[ "$EVENT_NAME" == "push" && "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ && ! "$BEFORE_SHA" =~ ^0+$ ]] \
+            && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null \
+            && git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
+            files="$(git diff --name-only --no-renames "$BEFORE_SHA" "$HEAD_SHA")"
+            if [[ -n "$files" ]] && ! grep -vE '^(docs/|.*\.md$)' <<< "$files" | grep -q .; then
+              mode=skip
+            elif [[ "$REF_NAME" == "main" || "$REF_NAME" == "dev" ]] \
+              && grep -qE '^(patches/|extensions/|gradle/|buildSrc/|build\.gradle\.kts$|settings\.gradle\.kts$|gradle\.properties$)' <<< "$files"; then
+              mode=release
+            fi
+          elif [[ "$EVENT_NAME" == "push" && ( "$REF_NAME" == "main" || "$REF_NAME" == "dev" ) ]]; then
+            # Commits unavailable (force push or new branch): stay conservative.
+            mode=release
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "scope mode=$mode (ref=$REF_NAME)"
+
   release:
     name: Release
-    if: ${{ !inputs.attest_tag }}
+    needs: scope
+    if: ${{ !inputs.attest_tag && needs.scope.outputs.mode == 'release' }}
     permissions:
       contents: write
       packages: write
@@ -33,6 +78,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+          cache: 'gradle'
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -77,10 +123,33 @@ jobs:
           echo "::error::patches-bundle.json on ${BRANCH} is '${published}', not '${VERSION}'; run the Repair release workflow for v${VERSION}"
           exit 1
 
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
+      # Fallback when semantic-release found nothing to publish despite a patch-shaped push.
       - name: Verify project compiles
         if: steps.release.outputs.new_release_published != 'true'
+        run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  # Compile-only pushes stay out of the write/OIDC-attestation Job.
+  verify:
+    name: Verify project compiles
+    needs: scope
+    if: ${{ !inputs.attest_tag && needs.scope.outputs.mode == 'verify' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Verify project compiles
         run: ./gradlew :patches:buildAndroid clean --no-daemon
 
   # Finishes a release that was published but not completed: attests the asset when the run
@@ -201,9 +270,10 @@ jobs:
   # This must run after the release job, because release commits do not trigger workflows.
   backmerge:
     name: Back merge main to dev
-    needs: release
-    # Runs even if the release failed, so the branches stay in sync.
-    if: ${{ !cancelled() && !inputs.attest_tag && github.ref == 'refs/heads/main' }}
+    needs: [scope, release]
+    # Runs even if the release job failed or was skipped (docs-only/verify push on main),
+    # so the branches stay in sync.
+    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.release.result == 'success' || needs.release.result == 'failure' || needs.release.result == 'skipped') && !inputs.attest_tag && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

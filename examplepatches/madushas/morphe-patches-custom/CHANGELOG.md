@@ -1,35 +1,60 @@
 # Changelog
 
-## 0.5.6 - Strava joins the bundle
+All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Runna and other supported apps). The Manager reads this file to show per-app update hints and the in-app changelog.
 
-**New app: Strava (com.strava) 480.15 / 485.12 / 486.9 / 486.11**
+## [1.2.0](https://github.com/madushas/morphe-patches-custom/compare/v1.1.0...v1.2.0) (2026-12-20)
 
-- Unlock Premium: forces the SubscriptionDetail constructor (premium, expiry
-  2099, PAID, full product-access bitfield) so every client premium gate opens.
-- Remove upsells: renderer gates for the Data Peek carousel, Maps "Explore
-  anywhere" card, "Time to flex" replay card, "Your predictions are ready",
-  "See how far you've come" and subscriber preview banners - each with a
-  runtime toggle in Extra Settings (module dispatcher + 4 converters +
-  performance-predictions composable, per-type defaults baked in smali).
-- Remove telemetry: Sentry, Embrace, Facebook AppEvents, GA4
-  (logEventInternal), first-party Room analytics DAO, Mapbox telemetry;
-  GAID hard-emptied at AdvertisingIdClient; push (FCM) untouched.
-- Extra Settings screen: native-looking screen in Settings with upsell
-  hide-switches (live, no restart), accent display, recording touch-lock and
-  patch info.
-- AMOLED dark theme: dark surfaces remapped to a true-black ladder
-  (48 entries).
-- Custom app name: optional launcher-label rewrite (stravaAppName option).
-- Recording touch lock: full-screen shield over the recording screen with a
-  "tap to unlock" pill - stray taps no longer flip map/stat views or open
-  sheets (on by default, toggle in Extra Settings).
-- Signature spoof + original certificate re-enabled for Strava.
-- Recording touch lock (persistent pill toggle, DecorView-level shield).
-- SuperUser debug console export is now opt-in (suConsoleExport option,
-  default off) - a security surface no stable build should expose.
+### ✨ New Features
+* **Runna:** Add the opt-in `OpenStreetMap base map (no API key)` patch with Roads, Satellite, Terrain and Dark styles, a heading arrow, accuracy ring, route mirroring, pan, pinch, double-tap zoom and a recenter button.
+* **Runna:** Add the opt-in `Custom Google Maps API key` patch with an `apiKey` option that replaces `google_maps_api_key_android`, validates the manifest and never logs the key.
+* **Runna:** Open Morphe settings from the bottom-right "M" FAB and a launcher long-press shortcut, which stays published while Runna is active.
+* **Hutch:** Add `Disable App Check` to skip the re-signed startup verification warning and App Check request headers.
+* **Pdb:** Add the Telegram updates and discussions link to Pdb Extras and publish the launcher long-press Morphe settings shortcut alongside the native entry.
+* **Strava:** Publish the launcher long-press Morphe settings shortcut alongside the native Extra Settings entry.
+* **MyDialog:** Open Morphe settings from the bottom-right "M" FAB and a launcher long-press shortcut.
+* **Glassdoor:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Hutch:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Jooble:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Material Capsule:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Nike Run Club:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Pluralsight:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Shima+ Dynamic Island:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **Skillshare:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
+* **We Love Deals:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
 
-All notable changes to the Pdb & MyDialog Morphe patch bundle. The Manager reads
-this file to show per-app update hints and the in-app changelog.
+### 🚀 Updated App Support
+* **Pdb:** Support 2.143.0 (versionCode 2785) with re-anchored patches.
+* **Strava:** Support 494.14 (versionCode 12401045) with re-anchored targets and duplicate flat patches removed.
+* **Runna:** Support 9.1.0 with re-verified anchors and device-tested customisation patches.
+* **Hutch:** Support 5.0.0 with a split bundle, R8 re-shrift and updated SSL pinning handling.
+* **Material Capsule:** Support 20.5 with re-verified anchors and fail-closed tests.
+* **Nike Run Club:** Accept all 4.80.1 repack version codes (1717921625, 1717921628 and 1717921629) so APKMirror and APKCube builds patch and show the Morphe menu.
+
+### 🔧 Improvements
+* **Shared:** Morphe settings screens now draw a native-style app bar from the host palette with correct system-bar insets; Pdb Extras and Strava Extra Settings use the same chrome.
+* **Shared:** Generic Morphe menu detection covers Compose, Flutter and React Native hosts, falls back to the always-visible "M" FAB where no native settings row exists, and reads broader settings titles and accessibility text.
+* **Shared:** `Provide Original app certificate` manual options now override automatic extraction, rotated signing keys prefer V3.1 over V3 over V2 and Base64 DER input validates SHA-1 and SHA-256.
+* **Shared:** Required patch anchors fail closed, string rewrites handle `const-string` and `const-string/jumbo`, Hermes edits validate header, version and footer and refuse ambiguous edits, and `SignatureHookApp` fails open with one logged error.
+* **Shared:** The GmsCore manifest rewrite is shared by both patch paths, derives `EXTENDED_ACCESS` from the chosen vendor, requests `android.permission.FAKE_PACKAGE_SIGNATURE` with the legacy name and keeps manifest text edits.
+* **Shared:** Certificate, signature and Strava settings globals reset per patch run.
+* **Runna:** Customisation patches use declared Morphe string options instead of environment variables, default off, fail loudly when enabled empty and log hashed inputs.
+
+### 🐛 Bug Fixes
+* **MyDialog:** Fix Dark/AMOLED resetting to Light after selection and the settings screen not following the chosen palette.
+* **MyDialog:** Fix the Hermes colour rewrite corrupting neighbouring strings by preserving shared prefix and suffix bytes and handling 3-digit colour tokens; version the cache so old bundles cannot hide changes.
+* **MyDialog:** Recolour native React Native backgrounds, neutral labels and system bars in Dark/AMOLED so headers, tab bars, tiles and sheets stay readable while brand purple and white-on-accent text stay intact.
+* **MyDialog:** Fix patch-time aborts when GmsCore support is combined with default patches by also stripping the vendor-rewritten `app.revanced.android.gms.permission.AD_ID`.
+* **Pdb:** Fix `Show profile IDs on names` never showing IDs on fresh installs; names stay visible and IDs are appended as extra UI.
+* **Pdb:** Fix `Chat button on profiles` patch-time failures on 2.143.0 by skipping framework `new-instance` types, formatting descriptors with parameter parentheses and emitting valid constructor smali.
+* **Runna:** Fix the Morphe settings shortcut being removed by Runna's quick-actions module; it is now exported and re-published while Runna is active without disturbing Runna's own shortcuts.
+* **Shared:** Fix `SignatureHookApp` throwing during static init or parcel hooks; it now fails open with a single logged error.
+
+### 🧹 Changes
+* **Tooling:** Added `scripts/verify-app`, `scripts/fingerprint-health`, `scripts/check-microg-contract`, `scripts/ci-synthetic-apply`, Gradle `verifyBundle`, `fingerprintHealth` and `syntheticApply`, and a CI synthetic-apply job; extension unit tests now run in verification.
+* **Tooling:** `verifyBundle` rejects bundles missing DEX payloads, and the patch catalogue and README are regenerated for 1.2.0.
+* **Tooling:** `Debug: log premium hooks (alpha)` is excluded from default builds and the catalogue unless explicitly enabled; local build scripts enforce app-version compatibility by default with `--force` or `MORPHE_FORCE=1` opt-in.
+* **Tooling:** Removed unused `BuildSecrets` generation and added a Google API key check to public hygiene; shared `PatchLog` replaces `println` diagnostics.
+* **Tooling:** The code namespace remains `app.template`; the rename inventory is in `docs/NAMESPACE-RENAME-INVENTORY.md`.
 
 ## [1.1.0](https://github.com/madushas/morphe-patches-custom/compare/v1.0.3-dev.5...v1.1.0) (2026-12-18)
 

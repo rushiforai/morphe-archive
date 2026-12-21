@@ -427,6 +427,15 @@
           "values": null
         },
         {
+          "key": "download_watermark_buttons",
+          "title": "Default: download watermark buttons",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "download_original_photos",
           "title": "Default: download original photos",
           "description": null,
@@ -7617,7 +7626,7 @@
     },
     {
       "name": "Hide sound page buttons",
-      "description": "Adds a switch that hides Jam Sound and Use sound at the bottom of a sound's page, the one the spinning record on a video opens. Off until you turn it on in Hushfeed settings > Feed screen.",
+      "description": "Hide Jam Sound and Use sound on sound pages or Join this hashtag on hashtag pages. Both switches start off in Hushfeed settings > Feed screen.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -7656,6 +7665,15 @@
         {
           "key": "hide_sound_page_buttons",
           "title": "Default: hide sound page buttons",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_hashtag_button",
+          "title": "Default: hide hashtag button",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -10268,6 +10286,15 @@
           "values": null
         },
         {
+          "key": "mix_audio",
+          "title": "Default: mix audio",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "video_button_size",
           "title": "Default: video button size",
           "description": null,
@@ -12710,6 +12737,60 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "share_action_layout",
+          "title": "Default: share action layout",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "long_press_action_layout",
+          "title": "Default: long press action layout",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "share_full_height",
+          "title": "Default: share full height",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "long_press_full_height",
+          "title": "Default: long press full height",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "share_visible_actions",
+          "title": "Default: share visible actions",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "long_press_visible_actions",
+          "title": "Default: long press visible actions",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
           "values": null
         },
         {

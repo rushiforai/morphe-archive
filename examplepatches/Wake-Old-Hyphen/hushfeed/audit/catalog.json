@@ -408,6 +408,12 @@
     "row": "Ask for the quality on each save"
    },
    {
+    "key": "download_watermark_buttons",
+    "default": false,
+    "type": "bool",
+    "row": "Separate download buttons"
+   },
+   {
     "key": "download_original_photos",
     "default": false,
     "type": "bool",
@@ -9446,6 +9452,12 @@
     "default": false,
     "type": "bool",
     "row": "Hide sound page buttons"
+   },
+   {
+    "key": "hide_hashtag_button",
+    "default": false,
+    "type": "bool",
+    "row": "Hide Join this hashtag"
    }
   ],
   "surface": "other",
@@ -12601,6 +12613,12 @@
     "default": false,
     "type": "bool",
     "row": "Show the mute button on videos"
+   },
+   {
+    "key": "mix_audio",
+    "default": false,
+    "type": "bool",
+    "row": "Keep music playing alongside TikTok"
    }
   ],
   "surface": "feed",
@@ -15654,6 +15672,42 @@
     "default": false,
     "type": "bool",
     "row": "Hide video actions"
+   },
+   {
+    "key": "share_action_layout",
+    "default": "",
+    "type": "string",
+    "row": "Actions on Share"
+   },
+   {
+    "key": "long_press_action_layout",
+    "default": "",
+    "type": "string",
+    "row": "Long-press menu actions"
+   },
+   {
+    "key": "share_full_height",
+    "default": false,
+    "type": "bool",
+    "row": "Open Share at full height"
+   },
+   {
+    "key": "long_press_full_height",
+    "default": false,
+    "type": "bool",
+    "row": "Open the long-press menu at full height"
+   },
+   {
+    "key": "share_visible_actions",
+    "default": 0,
+    "type": "int",
+    "row": "Share actions in view"
+   },
+   {
+    "key": "long_press_visible_actions",
+    "default": 0,
+    "type": "int",
+    "row": "Long-press actions in view"
    },
    {
     "key": "share_added_apps",

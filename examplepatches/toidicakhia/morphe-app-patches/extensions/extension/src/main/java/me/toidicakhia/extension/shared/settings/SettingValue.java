@@ -20,7 +20,6 @@ package me.toidicakhia.extension.shared.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import java.util.function.Function;
 
 /**

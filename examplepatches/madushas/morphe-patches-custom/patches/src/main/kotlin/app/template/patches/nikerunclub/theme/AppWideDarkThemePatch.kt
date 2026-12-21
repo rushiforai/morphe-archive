@@ -1,5 +1,7 @@
 package app.template.patches.nikerunclub.theme
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
@@ -104,7 +106,7 @@ val nikeAppWideDarkThemePatch = resourcePatch(
                 ?: throw PatchException("OneNikeDarkTheme has no parent attribute")
             light.setAttribute("parent", darkParent)
 
-            println(
+            patchLog(
                 "NRC app-wide dark theme: OneNikeLightTheme now renders OneNikeDarkTheme " +
                     "($removed light item(s) replaced by $copied dark item(s); themeName kept " +
                     "as OneNikeLightTheme)."

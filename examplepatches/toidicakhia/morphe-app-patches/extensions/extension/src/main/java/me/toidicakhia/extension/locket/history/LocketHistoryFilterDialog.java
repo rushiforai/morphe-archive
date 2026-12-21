@@ -35,9 +35,7 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.lang.ref.WeakReference;
-
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -118,19 +116,17 @@ public final class LocketHistoryFilterDialog extends Dialog {
     }
 
     public static boolean isSearchModeActive() {
-        return !activeQuery.isEmpty()
-                || !MEDIA_ALL.equals(activeMedia)
-                || !RANGE_ANY.equals(activeDateRange);
+        return !activeQuery.isEmpty() || !MEDIA_ALL.equals(activeMedia) || !RANGE_ANY.equals(activeDateRange);
     }
 
-    public static void setBookmarksFeedMode(Context context, boolean enabled) {
+    public static void setBookmarksFeedMode(boolean enabled) {
         activeBookmarkedOnly = enabled;
         syncToBridge();
     }
 
-    public static boolean toggleBookmarksFeedMode(Context context) {
+    public static boolean toggleBookmarksFeedMode() {
         boolean next = !activeBookmarkedOnly;
-        setBookmarksFeedMode(context, next);
+        setBookmarksFeedMode(next);
         return next;
     }
 
@@ -153,13 +149,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         clearAllFilters();
     }
 
-    public static void applyFilter(
-            Context context,
-            String query,
-            String media,
-            String dateRange,
-            boolean bookmarkedOnly
-    ) {
+    public static void applyFilter(String query, String media, String dateRange, boolean bookmarkedOnly) {
         activeQuery = query != null ? query.trim() : "";
         activeMedia = normalizeMedia(media);
         activeDateRange = normalizeRange(dateRange);
@@ -210,13 +200,11 @@ public final class LocketHistoryFilterDialog extends Dialog {
     private static void syncToBridge() {
         int bridgeMedia = MEDIA_PHOTO.equals(activeMedia)
                 ? LocketHistoryBridge.MEDIA_PHOTOS
-                : (MEDIA_VIDEO.equals(activeMedia)
-                ? LocketHistoryBridge.MEDIA_VIDEOS
-                : LocketHistoryBridge.MEDIA_ALL);
+                : (MEDIA_VIDEO.equals(activeMedia) ? LocketHistoryBridge.MEDIA_VIDEOS : LocketHistoryBridge.MEDIA_ALL);
         long nowSec = System.currentTimeMillis() / 1000L;
         long fromSec = resolveFromSeconds(activeDateRange, nowSec);
-        LocketHistoryBridge.setFilter(new LocketHistoryBridge.FilterState(
-                activeQuery, bridgeMedia, fromSec, activeBookmarkedOnly));
+        LocketHistoryBridge.setFilter(
+                new LocketHistoryBridge.FilterState(activeQuery, bridgeMedia, fromSec, activeBookmarkedOnly));
     }
 
     private static String normalizeMedia(String raw) {
@@ -260,8 +248,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private void buildUi(Activity activity) {
         FrameLayout backdrop = new FrameLayout(activity);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setBackgroundColor(0x99000000);
         backdrop.setOnClickListener(v -> dismiss());
 
@@ -269,8 +257,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setClickable(true);
         sheet.setBackground(LocketBottomSheetChrome.buildSheetBackground(d, COLOR_SHEET_BG, COLOR_STROKE));
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         sheetLp.topMargin = dp(d, 64);
         sheet.setLayoutParams(sheetLp);
         sheet.setPadding(0, dp(d, 10), 0, dp(d, 20));
@@ -310,8 +298,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         mediaChips = new TextView[mediaLabels.length];
         for (int i = 0; i < mediaLabels.length; i++) {
             final int idx = i;
-            TextView chip = buildChip(activity, mediaLabels[i], mediaValues[i].equals(draftMedia),
-                    i < mediaLabels.length - 1);
+            TextView chip =
+                    buildChip(activity, mediaLabels[i], mediaValues[i].equals(draftMedia), i < mediaLabels.length - 1);
             chip.setOnClickListener(v -> {
                 draftMedia = mediaValues[idx];
                 refreshChips(mediaChips, mediaValues, draftMedia);
@@ -329,8 +317,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         rangeChips = new TextView[rangeLabels.length];
         for (int i = 0; i < rangeLabels.length; i++) {
             final int idx = i;
-            TextView chip = buildChip(activity, rangeLabels[i], rangeValues[i].equals(draftRange),
-                    i < rangeLabels.length - 1);
+            TextView chip =
+                    buildChip(activity, rangeLabels[i], rangeValues[i].equals(draftRange), i < rangeLabels.length - 1);
             chip.setOnClickListener(v -> {
                 draftRange = rangeValues[idx];
                 refreshChips(rangeChips, rangeValues, draftRange);
@@ -342,8 +330,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
         // 4. Bookmarked-only toggle & Vault shortcut
         LinearLayout bmCard = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
-        LinearLayout.LayoutParams bmLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams bmLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bmLp.topMargin = dp(d, 14);
         bmCard.setLayoutParams(bmLp);
 
@@ -378,8 +366,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
         View div = new View(activity);
         div.setBackgroundColor(COLOR_WHITE_08);
-        bmCard.addView(div, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
+        bmCard.addView(div, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
 
         LinearLayout vaultRow = new LinearLayout(activity);
         vaultRow.setOrientation(LinearLayout.VERTICAL);
@@ -403,8 +390,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         // 5. Clear & Apply Row
         LinearLayout btnRow = new LinearLayout(activity);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams brLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         brLp.topMargin = dp(d, 16);
         btnRow.setLayoutParams(brLp);
 
@@ -419,10 +406,10 @@ public final class LocketHistoryFilterDialog extends Dialog {
         applyBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 46), 1.4f));
         applyBtn.setOnClickListener(v -> {
             String q = queryInput.getText() != null ? queryInput.getText().toString().trim() : "";
-            boolean empty = q.isEmpty() && MEDIA_ALL.equals(draftMedia)
-                    && RANGE_ANY.equals(draftRange) && !draftBookmarkedOnly;
-            applyAndDismiss(q, draftMedia, draftRange, draftBookmarkedOnly,
-                    empty ? "Showing all History" : "History filter applied");
+            boolean empty =
+                    q.isEmpty() && MEDIA_ALL.equals(draftMedia) && RANGE_ANY.equals(draftRange) && !draftBookmarkedOnly;
+            applyAndDismiss(q, draftMedia, draftRange,
+                    draftBookmarkedOnly, empty ? "Showing all History" : "History filter applied");
         });
         btnRow.addView(applyBtn);
         content.addView(btnRow);
@@ -439,7 +426,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private void applyAndDismiss(String q, String media, String range, boolean bmOnly, String msg) {
         Activity a = hostRef.get();
-        applyFilter(a, q, media, range, bmOnly);
+        applyFilter(q, media, range, bmOnly);
         if (isAlive(a)) {
             try {
                 Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();
@@ -480,8 +467,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         col.addView(sub);
 
         header.addView(col);
-        header.addView(LocketBottomSheetChrome.buildCloseButton(
-                activity, d, COLOR_WHITE_88, COLOR_WHITE_08, "Close", this::dismiss));
+        header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
+                "Close", this::dismiss));
         return header;
     }
 
@@ -492,8 +479,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         tv.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         tv.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(d, 14);
         lp.bottomMargin = dp(d, 6);
         lp.leftMargin = dp(d, 4);
@@ -514,8 +501,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         tv.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         tv.setPadding(dp(d, 8), dp(d, 9), dp(d, 8), dp(d, 9));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         if (trailingGap) {
             lp.rightMargin = dp(d, 6);
         }

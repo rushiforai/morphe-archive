@@ -25,6 +25,7 @@ from retry import strip  # noqa: E402
 # Pages the code only opens (an Intent to view them), with where: no ViolaTV request goes to them.
 LINKS = {
     "github.com": "the bug form and the release page, opened in the browser (core/Report, core/Update)",
+    "status.cdn-perfprod.com": "PerfProd's public uptime page, opened in the browser from the proxy health card (ads/PlaylistProxy, ui/SettingsActivity)",
     "www.twitch.tv": "a channel's link, opened in this app (the icon's shortcuts, the notifications, the digest's card)",
     "clips.twitch.tv": "a clip's link, opened in this app (the digest's card)",
 }

@@ -1567,6 +1567,14 @@ object Constants {
     // without -f applied all 10 (output
     // 650554549AF1F79F996F53EA98FB6AE64651C8F772DD8F9B056B84134041458B); independent apply
     // byte-identical. Runtime NOT_RUN.
+        // 2026-12-20 (15.0.4, no target change): new Disable nags (the static popup gate called by the decision method
+        // with MIN_DAYS_RATE_US_MSG / WIZARD_POPUP_ACTIVATION / EncourageMe answers false for RateUs, TournamentPromotion
+        // and EncourageOnboarding; the my_scores_sorting_switch_popup_shown read is forced true; the Play in-app update
+        // branch stays) and Hide main tabs (Patch settings switches for News, Following, Picks, Betting and Promotion:
+        // the getMenuItems builder's returns are filtered, a hidden selected or deep-linked tab takes the stock Scores
+        // path). MainTabsTest passes. Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
+        // stock-vs-patched comparison pass. Emulator: all five switches leave only Scores (after rotation, theme and recreation
+        // too), no crash; the rate-us, promotion and wizard pop-ups were not triggered (session-gated).
         targets = listOf(
             AppTarget(version = "15.0.4", versionCode = 1504)
         )
@@ -1627,6 +1635,13 @@ object Constants {
         // 2026-12-10: updated to 10.6 (versionCode 2304, Play, same signer); smoke test passed; CLI 2.1.1
         // without -f applied all 3 patches (output 561806DA99B98CC99166EA2EDC548AB54EC6B9F34E80701CF897D95150CAB060);
         // independent apply byte-identical, only the intended 55 methods changed. Runtime NOT_RUN.
+        // 2026-12-20 (10.6, no target change): new Disable nags (FeedbackPopupUseCase, LoginPromptPopupUseCase and
+        // EducateUserPopupUseCase handlePopup, WhatsNewDialogExtKt.showWhatsNewMEVDialog and the sportsbook
+        // SystemReviewFlowProvider.requestSystemReview return at once; tooltips, Language, Settings What's new, sync-app
+        // and ecosystem dialogs stay) and Disable update prompts (ConfigSessionUseCase.isAppUpdateRequired: the
+        // isTimeToShowUpdateDialog result is forced false, forced updates stay). Smoke test, real matcher (new fingerprints
+        // OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches without a crash; the
+        // gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "10.6", versionCode = 2304))
     )
 
@@ -1792,7 +1807,11 @@ object Constants {
             // the known double PlainTextShareFingerprint match (both sites patched), the CLI without -f applies all 20
             // Brave patches, and the stock-vs-patched comparison changes the same 49 methods as on 1.101.63 (same
             // stock bodies after R8 renames). Runtime NOT_RUN.
-            AppTarget(version = "1.101.66"),
+            // 2026-12-19: updated to version 1.101.67 (versionCode 430106704, GitHub release Bravearm64Universal.apk,
+            // same signer). No code changes: all eight Brave smoke tests pass, FingerprintProbe OK-unique except the
+            // known double PlainTextShareFingerprint match (both sites patched), and the CLI without -f applied all
+            // 21 Brave patches together. Runtime NOT_RUN.
+            AppTarget(version = "1.101.67"),
         )
     )
 
@@ -1891,6 +1910,25 @@ object Constants {
     // J.N.VIIOOZ JNI call) maps BOTH (hide on scroll) to SHOWN before its return; HIDDEN (HTML5 video fullscreen) passes
     // through. Smoke test, FingerprintProbe OK-unique, CLI 2.7.0 without -f, full comparison (the only changed method) and
     // semantic review PASS; runtime NOT_RUN.
+    // 2026-12-20: four patches added on 1.101.67 (430106704), all smoke test + FingerprintProbe OK-unique + CLI 2.7.0
+    // without -f + full comparison (exactly the 10 intended methods changed; manifest and resource values unchanged;
+    // after the last incognito/wallpaper hardening the final bundle was re-applied and each target method re-compared):
+    //   - "Auto-hide toolbar with accessibility services" (default on): the LockedByTabState method (pyj.t()I) now calls
+    //     AccessibilityState's touch-exploration check instead of touch-or-gesture-service, so screen readers keep the
+    //     pinned toolbar and other services no longer pin it. Runtime NOT_RUN (no gesture-capable service on the emulator).
+    //   - "Allow incognito screenshots" (opt-in): the three window controllers that read Chromium's kept
+    //     IncognitoScreenshot feature clear FLAG_SECURE instead of adding it; every Activity.setRecentsScreenshotEnabled
+    //     wrapper (one in the arm64 build, two in the x86_64 build) is forced on. Sync code, wallet and password screens
+    //     keep FLAG_SECURE. Applies together with the universal "Remove screenshot restriction" (smoke test, bundle
+    //     order); the other order holds by code reading (the universal patch never redirects Window.clearFlags).
+    //     Runtime PASS on morphe-test x86_64 (430106708): Private tab window has no SECURE flag, screencap shows the
+    //     page (stock: black), recents shows its preview.
+    //   - "Four-column new tab tiles" (opt-in): the show_background_image gate before MostVisitedTilesLayout's grid flag
+    //     write is a nop. Runtime PASS on morphe-test x86_64: 4-column grid vs stock single row, also with Bookmark speed dial.
+    //   - "Custom new tab wallpaper" (opt-in, build-time image as assets/heval_ntp_wallpaper): the bundled catalog image's
+    //     BitmapFactory.decodeResource goes to the extension, the native image callbacks fall back to the catalog, the
+    //     photo credit is cleared. Runtime PASS on x86_64: test image shown (pixel-sampled), no credit, cold start and
+    //     rotation, Brave's "Show background images" switch still hides and restores it, no OOM in logcat.
     val COMPATIBILITY_BRAVE_EXPERIMENTAL = Compatibility(
         name = "Brave Browser",
         packageName = "com.brave.browser",
@@ -1947,7 +1985,8 @@ object Constants {
                 // failure did not reproduce here. All Brave smoke tests now take MORPHE_BRAVE_APK and pass on both
                 // builds; runtime NOT_RUN.
                 // 2026-12-18: updated to 1.101.66 together with the stable entry (see there).
-                version = "1.101.66",
+                // 2026-12-19: updated to 1.101.67 together with the stable entry (see there).
+                version = "1.101.67",
                 isExperimental = true,
             ),
         )
@@ -2088,6 +2127,13 @@ object Constants {
         appIconColor = 0x00B0FF,
         signatures = setOf("da3a93962f82949130f2869637f7abbd0d8f4fff3527a089b06a1078acb7d684"), // CN=Kostya Vasilyev, O="Hypnotica, Inc."
         // 2026-12-17 updated to 2.8.3 (200803038): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 20 intended premium, telemetry and ad hooks only. Runtime NOT_RUN.
+        // 2026-12-20 (2.8.3, no target change): new Clean tracking links (extension aquamail.mpe, LinkCleaner with unit
+        // tests): the static (String, Activity, MailAccount, Uri)V link dispatcher (strings
+        // com.android.browser.application_id / create_new_tab / "Activity for %s not found: %s" + a chrometabs call)
+        // cleans its Uri first; it serves message taps and the long-press Open item. utm_* and click ids go, Outlook
+        // Safe Links and Google redirects are unwrapped. Copy/share link items stay raw. Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; link cleaning NOT_RUN (needs a mail account).
         targets = listOf(AppTarget(version = "2.8.3", versionCode = 200803038))
     )
 
@@ -2114,6 +2160,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1565C0,
         signatures = setOf("baea216abcdbf01625d10a858453c1c879e451ba5c4dda3eca77c08c6e20c8cd"), // CN=John Celenza, O=Weather Underground
+        // 2026-12-20 (6.20.1, no target change): new Disable rating prompts (SmartRatingsDialog.showInitialDialog, the
+        // only entry to the smart-ratings dialogs, returns at once; the launch counter stays stock). Smoke test, real matcher
+        // (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: two cold
+        // launches without a crash; first-run screen only, so the pop-ups were not reached.
         targets = listOf(AppTarget(version = "6.20.1", versionCode = 2019070035))
     )
 
@@ -2491,6 +2541,17 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x00C853,
         signatures = setOf("5099231f83f0f6d011f15287f37fe37b6392f97b9908f6f44ea6cb86d44356ab"), // CN=Appsolute, OU=SD
+        // 2026-12-20 (15.155.0, no target change): new Disable rating prompts (ShowReviewReminder.onStart returns at once),
+        // Hide main tabs (build-time options; gotos over the chosen tab blocks in
+        // BottomNavigationConfiguratorImpl.showDefaultBottomNavigation, a saved hidden tab falls back to HOME in
+        // OnefootballActivity.getBottomNavigationActiveTab), Default match tab (a null or OVERVIEW page type in
+        // Activities$MatchOverview.newIntent becomes the chosen one, so notifications and links that name Overview
+        // also open it) and Clean shared links (utm_* parameters dropped from match, video and deep-link shares).
+        // Hide main tabs only acts on the native bar: with the server flag flutter_bottom_navigation on, the Flutter
+        // container is used instead. Start tab not built: the launcher, not getBottomNavigationActiveTab, picks the
+        // first screen. Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched
+        // comparison pass (Clean shared links fixed to clean both match-link builds, bundle 1c9660e5). Emulator: native bar
+        // live, TV tab gone, matches open on Line-up, no crash.
         targets = listOf(
             // 2026-10-23: updated to version 15.147.0 (versionCode 1045019512; APKMirror bundle,
             // every ABI; signer CN=Appsolute OU=SD, cert SHA-256
@@ -2799,6 +2860,10 @@ object Constants {
     // shows only A.isPro changed (no isProVersion reader touched). Runtime NOT_RUN.
     // 2026-12-15: the fixture is now the Google Play arm64-v8a build of 10.8 (sha256 a738dbf4...6596, same signer;
     // the old APKPure XAPK was armeabi-v7a only); MoonReaderSmokeTest and the real matcher (2/2 OK-unique) pass on it.
+    // 2026-12-20 (10.8): Disable ads step 2: MobileAdsInitProvider.attachInfo only calls super and returns, so the ad
+    // SDK no longer starts at launch. MoonReaderSmokeTest PASS; FingerprintProbe 3/3 OK-unique; CLI without -f + full
+    // comparison (2 methods). Runtime stock vs patched: launch, rotation, background, no crash. Telemetry: still no
+    // analytics or crash SDK.
     val COMPATIBILITY_MOONREADER = Compatibility(
         name = "Moon+ Reader",
         packageName = "com.flyersoft.moonreader",
@@ -2906,6 +2971,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x009688,
         signatures = setOf("53d3dc3f50ea8256ea27768bc0c6c24d44c1dcf8b478fa08496a721658a21a8f"), // CN=Michael Kopplin, O=Mikado Software
+        // 2026-12-20 (2.56.0, no target change): new Disable rating prompts: StoreUtil.showRateUsDialog()Z (constant
+        // true in the Play build; only caller RateUsDialogFragment.showDialog from MainActivity.onCreate) returns
+        // false. Unlock Pro does not cover it. Smoke test, real matcher (new fingerprints OK-unique) and CLI apply
+        // without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; the prompt is date-gated.
         targets = listOf(AppTarget(version = "2.56.0", versionCode = 256001))
     )
 
@@ -3227,6 +3297,12 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF5722,
         signatures = setOf("5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"), // CN=Yoga Monkey, O=Guru
+        // 2026-12-20 (9.17.0, no target change): new Disable rating prompts (the shared Castbox rater fingerprints plus
+        // the automatic share dialog and pop-up of AudioSubPlayerActivity / FeedItemDetailSlidingDrawer) and Skip launch
+        // splash screen (MainPresenter.checkLaunchSplashScreen, found by splash_display_interval / MainActivityPrefs /
+        // prefSplashLastLaunchTime, answers false, so the ad-only FirstScreenAdsActivity is not started). Smoke test, real
+        // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Emulator: launches
+        // without a crash; the gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "9.17.0-260909124", versionCode = 260909124))
     )
 
@@ -3272,6 +3348,11 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xF44336,
         signatures = setOf("5efb79c6024b970c74f30a2012aa63cb018140966a397e709bcb11f74fd7de01"), // CN=Yoga Monkey, O=Guru
+        // 2026-12-20 (11.27.0, no target change): new Disable rating prompts (the app rater's gate, the one Z method
+        // holding rater_show_time / rater_last_rate / rater_remind_times, answers false and its dialog returns at once;
+        // Play in-app review is only reached from that dialog). Fingerprints shared with Podcast Republic. Smoke test, real
+        // matcher (new fingerprints OK-unique), CLI apply without -f and a stock-vs-patched comparison pass. Runtime NOT_RUN:
+        // the 11.27.0 fixture is an armeabi-v7a-only merge the emulator cannot install.
         targets = listOf(AppTarget(version = "11.27.0-261014339", versionCode = 261014339))
     )
 
@@ -4319,7 +4400,7 @@ object Constants {
     //   comparison (only q8x.a changed vs the v3.4.0-dev.11 defaults), emulator en-US / SIM us: "Get started"
     //   reaches the phone-number page with Spoof signature only, with the defaults, and with defaults + the bar.
     // 2026-12-14 (#249, 26.48.7 same fixture; bytecode only, runtime NOT_RUN): "Hide inbox categories"
-    //   (truecaller.hide_inbox_categories, Contacts & business, patch off by default, switch on once patched).
+    //   (truecaller.hide_inbox_categories, Messages, patch off by default, switch on once patched).
     //   Business Home only (the Messages tab's Compose list, s77.invoke, found by its item key
     //   "available-filters"); the classic inbox's filter chips are not touched. Before the stock
     //   filters.isEmpty() if-nez the builder also asks BusinessHomeScreenState.morpheHideInboxCategories
@@ -4385,6 +4466,11 @@ object Constants {
     //   toString prefix "LinkedInStickyPromoViewState(" (field via toStringFields), and its single (Z)V
     //   constructor passes p1 through LinkedInPromo.linkedInPromoVisible(Z)Z first. No R8 names are used, so
     //   the anchor should carry to newer builds (not yet checked on one). "Get verified" (a separate action row) is untouched.
+    // 2026-12-20 (26.49.9): added Plain caller announcement (Patch settings switch, off by default): Announce caller
+    // ID speaks the app's own "Call from %s" (string/VisiblePushCallerIdTitle, every locale) instead of the Truecaller
+    // sentence. TruecallerAnnounceSmokeTest + TruecallerSmokeTest PASS; AnnounceCallerIdSpeak fingerprint OK-unique;
+    // CLI without -f + full comparison (1 changed + 1 added method). Runtime NOT_RUN (needs a signed-in Truecaller and
+    // an incoming call).
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
@@ -4411,6 +4497,20 @@ object Constants {
         //   invoke-interface/range (list above v15), which "Hide important senders" now accepts.
         //   "Hide Verify on LinkedIn" carried over unchanged. All 3 Truecaller smoke tests pass; CLI
         //   2.7.0 without -f (--validate) applied all 46 patches; runtime NOT_RUN.
+        // 2026-12-19 (#268): GmsCore support also forces the Firebase toggle "backupGoogleLoginCredManager_61687"
+        // off, so Drive backup keeps the GoogleSignIn token path, which asks MicroG RE for a fresh token per
+        // request. The Credential Manager path builds the Drive client from a one-hour access token it never
+        // renews, then marks backup "sign-in required" and keeps the stale client after a new sign-in.
+        // TruecallerSmokeTest asserts the resolver override and the key read; CLI without -f applied the defaults.
+        // Runtime NOT_RUN (needs a real Google sign-in).
+        // 2026-12-20: two Privacy switches (both off until turned on), from a Morphe request-board request for read
+        // receipts and typing. Hide typing status: the chat typing sender (kvn.d, the only builder of SendUserTyping)
+        // returns null, its no-stub answer. Private read receipts: the report sender (psn.t, the only caller of
+        // SendReport) answers SUCCESS without sending for every type except RECEIVED, so delivery ticks still go out;
+        // incoming read reports keep being stored while the stock "Read receipts" setting is on. Smoke tests, the real
+        // probe (both OK-unique), CLI without -f (48 default patches) and the method comparisons pass. Runtime on
+        // morphe-test: both switches show under Patch settings > Privacy and toggle; the chat behaviour itself is
+        // NOT_RUN (needs two signed-in Truecaller accounts).
         targets = listOf(AppTarget(version = "26.49.9", versionCode = 2649009))
     )
 
@@ -4504,7 +4604,11 @@ object Constants {
         // renamed four long react-navigation drawable names (the header back icon React Native finds by name).
         // HevySmokeTest, CLI without -f and the full stock-vs-patched comparison (17 methods changed: the 15 earlier
         // telemetry hooks and the two Sentry onCreate; manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.5.0", versionCode = 3507000))
+        // 2026-12-19: updated to version 3.6.0 (versionCode 3507525, Play, same signer). The Branch SDK is gone
+        // from the app (no io.branch classes or bnc_ strings), so Block telemetry & trackers drops its Branch
+        // tracking-state step; HevySmokeTest fails if Branch comes back. Smoke test and FingerprintProbe pass,
+        // CLI without -f applied the default patches. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "3.6.0", versionCode = 3507525))
     )
 
     // Verified 2026-10-13 against easy.launcher 1.10.28 (versionCode 11028, the owner's APKMirror
@@ -4741,6 +4845,11 @@ object Constants {
     // on Home, Markets and a quote page; patched shows none and no gaps; the Media vertical video
     // feed (10 videos) had no ad page or pre-roll in either build; no crash. Articles and live
     // coverage were not reached (paywall without an account), so steps 2 and 9 are bytecode-only.
+    // 2026-12-20 (15.15.0): added Hide prediction markets, Disable rating prompts (Airship rate-app action), Disable
+    // nags (Braze pop-ups, campaign bar, welcome tour) and Incognito reading (opt-in, experimental: the related-articles
+    // request drops the Cxense id; Piano requests are unchanged). WsjSmokeTest PASS; FingerprintProbe 23/23 OK-unique;
+    // CLI without -f + full comparison (10 methods). Runtime stock vs patched: launch, rotation, background, no crash
+    // (nags and prediction markets not reached without an account).
     val COMPATIBILITY_WSJ = Compatibility(
         name = "The Wall Street Journal",
         packageName = "wsj.reader_sp",
@@ -5010,6 +5119,19 @@ object Constants {
         // stripped). HyperionSmokeTest, FingerprintProbe (2 OK-unique), CLI without -f and the full comparison (5 methods changed,
         // manifest and resources unchanged) verified; runtime NOT_RUN.
         // 2026-12-17 updated to 2.2.22 (20222): smoke test PASS; CLI 2.7.0 without -f; full comparison shows the 8 intended premium and telemetry hooks only. Runtime NOT_RUN.
+        // 2026-12-20 (2.2.22, no target change): new Extend grid and icon size ranges. The Grid page factory (literals
+        // 70/130 + the "grid" key) and the four page factories that load string/iconography_drawer_icon_size_title get
+        // new bounds in the Kotlin IntProgression(III) calls' own registers ("Step must be non-zero." anchors the
+        // class), with the stock values restored after each call because R8 shares the registers: desktop/drawer
+        // columns and rows 4..12 -> 3..16 (not 2: Launcher3 drops items that no longer fit), dock icons 4..8 -> 2..10,
+        // icon size 60..140 -> 40..200; row height, dock pages and label size stay. integer/iconography_size_min/max
+        // 60/140 -> 40/200 widens the runtime coerceIn. No clamp on the grid prefs. Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // aapt2 dump resources, stock vs patched: only integer/iconography_size_min/max change; the duplicate
+        // xml/accessibility_service_config names come back as xml/xml_0x7f160000 / _0x7f16001b (same ids and file, no
+        // lookup by name in the dex).
+        // Emulator: sliders reach 3-16 / dock 2-10 (stock 4-12 / 4-8), a 3x3 grid with a 2-icon dock relays the home
+        // screen, icons resize at 40% and 200%.
         targets = listOf(AppTarget(version = "2.2.22", versionCode = 20222))
     )
 
@@ -5077,7 +5199,23 @@ object Constants {
         // holding the drawer title for 2 s opens the list through DrawerPanel's own opener, so the PIN/biometric
         // gate still applies. Drawer fingerprints OK-unique in the real probe; SmartLauncherSmokeTest and the
         // HoldGesture unit test pass; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "6.6 build 030", versionCode = 660300))
+        // 2026-12-19: updated to version 6.6 build 031 (versionCode 660310, Play, same signer). The widget
+        // reconfiguration launch moved from a lambda invoke() into a plain R8-named method, so
+        // WidgetReconfigurationFingerprint now takes the one app caller outside AppWidgetEncapsulationActivity;
+        // the Drawer constructor has 19 registers (p0 = v16), so Hide hidden apps entry copies this to v1 first.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        // 2026-12-20: three additions on 6.6 build 031, each changing one constant argument (set before the call,
+        // restored after it). Longer calendar look-ahead: the calendar widget's "Number of days to show" slider
+        // (7..21 in steps of 7, default 14) ends at 91; found by string/prefCalendarLookaheadDaysTitle, not an R8 name.
+        // (The registry's pref_calendar_look_ahead_hours default is read only by a change listener and was a no-op;
+        // not used.) Shorter random wallpaper interval: the refresh period row's minimum 3600 s becomes 900 s
+        // (WorkManager's shortest period). Hide promotions also starts the feed's Beaky News banner and tip dismissed.
+        // Smoke test, the real probe (new fingerprints OK-unique), CLI without -f and the method comparisons pass.
+        // Runtime on morphe-test: the slider stops at 91 and the widget at 56 days lists events 20 and 45 days out
+        // (stock 14 days: none); the period dialog accepts 15 minutes and rejects 10 ("between 15 minutes and 30
+        // days"). The Beaky banner did not show even with both flags false (feed conditions), so it is not observed.
+        // Experimental options are already unlocked in stock by long-pressing Version info: no patch.
+        targets = listOf(AppTarget(version = "6.6 build 031", versionCode = 660310))
     )
 
     // Written 2026-10-15/16 against com.guardian 6.238.23405 (versionCode 23405), the STABLE
@@ -5177,6 +5315,12 @@ object Constants {
         // without -f applied all four patches; full comparison: 89 methods changed, all intended (getPackageInfo routed through the spoof extension,
         // ad load + ShouldLoadAds, metering, Firebase/Crashlytics/Ophan/push beacon/SDK gate), manifest gains only the analytics-deactivated
         // switch; the aapt2 resource dump differs only by the Windows case-insensitive id renames (rule 12). Runtime NOT_RUN.
+        // 2026-12-20 (6.244.23717, no target change): new Disable nags (the active-messages lambda passes its result
+        // list through a new private static helper before the toSet return, which drops MessageIds of the chosen
+        // build-time categories: onboarding, tooltips, cards, promos and the review request on, notification prompts
+        // off; all 41 names mapped, LegacyPostContentOnboarding and MyGTabVisits stay stock, GuardianSmokeTest fails
+        // on an unmapped name). Smoke test, real matcher (new fingerprints OK-unique), CLI apply without -f and a
+        // stock-vs-patched comparison pass. Emulator: launches without a crash; the gated prompt itself was not reached.
         targets = listOf(AppTarget(version = "6.244.23717", versionCode = 23717))
     )
 
@@ -5239,7 +5383,12 @@ object Constants {
         // CLI without -f applied all patches (output 904A9B9C259AB04A59DDDF3D0A1D20945824723756AF17C4658A4B3677241FA1);
         // independent apply byte-identical, 6 intended methods; merged split set keeps the original
         // signer in provenance. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "12.30.0", versionCode = 11168768))
+        // 2026-12-19: updated to version 12.31.0 (versionCode 11168802, Play, same signer). R8 inlined the
+        // taboolaStreamAdEnabled getter into the Taboola stream ad view, so Disable ads now forces that inline
+        // read false (the view then takes its own hide path); the config manager keeps two getters (Taboola
+        // native pencil, useGamAds), both forced false. Smoke test, the matcher (CLI --validate), CLI without -f and the
+        // stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "12.31.0", versionCode = 11168802))
     )
 
     // Smoke-tested 2026-10-15 against com.pzolee.bluetoothscanner 1.9.3 (versionCode 93, APKPure
@@ -5379,7 +5528,9 @@ object Constants {
         // by its own shape (synchronized instance ()Z with the "FirebaseCrashlytics" tag and Log.isLoggable;
         // its class is R8-merged, so it is never the anchor). ProLauncherSmokeTest asserts both hooks;
         // FingerprintProbe (3 OK-unique), CLI without -f and the full stock-vs-patched comparison (2 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "v2.4.5", versionCode = 276))
+        // 2026-12-19: updated to version v2.4.6 (versionCode 279, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "v2.4.6", versionCode = 279))
     )
 
     // Verified 2026-10-26 against bitpit.launcher 1.16.33 (versionCode 1639, owner-supplied
@@ -5459,6 +5610,16 @@ object Constants {
     // The limit of 20 is a chosen value, not an app constant. NiagaraSmokeTest asserts both edits.
     // Runtime NOT run: whether more than 4 widgets survive restart, backup/restore and sync is
     // unverified, and the home-screen stack, adapter, restore and popup widget paths were not read.
+    // 2026-12-20 (1.16.41): added Custom weather provider (opt-in; Open-Meteo, no account or key; the extension runs
+    // Niagara's own store/cache write by name inside a try, so a network, Open-Meteo or parse error falls back to
+    // Niagara's own service; extension module niagara with unit tests) and Open Breezy Weather (opt-in:
+    // tapping the weather opens Breezy Weather when installed). NiagaraWeatherSmokeTest PASS; FingerprintProbe 8/8
+    // OK-unique; :extensions:niagara unit tests 5/5. CLI 2.7.0 without -f + full comparison on the final bundle: exactly
+    // the fetch method and the Breezy launch method change, the extension classes are added, resources identical.
+    // Runtime on morphe-test (with Enable Premium, fixed location Copenhagen): the home screen shows the temperature,
+    // the weather2 cache holds the Open-Meteo answer, the forecast sheet shows hourly and daily points; with no network
+    // the extension logged the failure and Niagara simply had no weather (no crash). Breezy not installed: the long
+    // press starts nothing, no crash. Open-Meteo is named in the patch description (CC BY 4.0 attribution).
     val COMPATIBILITY_NIAGARA = Compatibility(
         name = "Niagara Launcher",
         packageName = "bitpit.launcher",
@@ -6655,7 +6816,9 @@ object Constants {
         // CLI 2.1.1 without -f applied all four (output 0633C62939A37F99B41068AE068FDF517ECD94A4740B1ABAD9C7691DFCE997BB);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
         // 2026-12-13: updated to 1.3.51 (350103258). Autopilot: smoke test PASS, matcher (CLI --validate) PASS, CLI without -f PASS, stock-vs-patched comparison PASS, semantic review PASS (main-session); runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "1.3.51", versionCode = 350103258))
+        // 2026-12-19: updated to version 1.3.52 (versionCode 350103259, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "1.3.52", versionCode = 350103259))
     )
 
     // 2026-11-07 (#133): EX File Manager 1.6.2 (versionCode 51), Play arm64 via gplaydl. The Play
@@ -6731,7 +6894,9 @@ object Constants {
         // bundled and there is no ad SDK. TaskitoSmokeTest asserts each switch and the stock bodies;
         // no Fingerprint declarations in this patch (matcher N/A; the 2 OK-unique belong to the other patches), CLI without -f and the full stock-vs-patched comparison (4 methods
         // changed, manifest and resources unchanged) verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.12.2", versionCode = 261202))
+        // 2026-12-19: updated to version 26.12.3 (versionCode 261203, Play, same signer), no patch code changed.
+        // Smoke test, the matcher (CLI --validate), CLI without -f and the stock-vs-patched comparison pass. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "26.12.3", versionCode = 261203))
     )
 
     // Verified 2026-10-28 against com.gmail.jmartindev.timetune 5.6.3 (versionCode 584, APKPure
@@ -6754,6 +6919,12 @@ object Constants {
         // Crashlytics, Sessions, Performance or other analytics SDK). TimeTuneSmokeTest, FingerprintProbe
         // (1 OK-unique), CLI without -f and the full comparison (2 methods changed, manifest and resources unchanged)
         // verified; runtime NOT_RUN.
+        // 2026-12-20 (5.6.3, no target change): new Disable nags: the PREF_SHOW_SUPPORT_ANNOUNCEMENT writer (anchored
+        // on PREF_SUPPORT_ANNOUNCEMENT_SHOWN + PREF_RATE_APP + putBoolean) returns early, and the flag's reads in the
+        // schedule menu (heart overflow icon, "Settings" with a heart) and the settings screen (support dialog) are
+        // forced false, so an already-set flag is ignored too. Smoke test, real matcher (new fingerprints OK-unique)
+        // and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator, flag seeded true: stock shows the heart and "Settings" with a heart, patched shows neither.
         targets = listOf(AppTarget(version = "5.6.3", versionCode = 584))
     )
 
@@ -6800,6 +6971,9 @@ object Constants {
     // are untouched. BbcNewsSmokeTest asserts every step with stock-register checks; real matcher
     // OK-unique. CLI 2.7.0 without -f applied it; the full stock-vs-patched comparison shows 32 changed
     // methods, all of them targets, each Promise/Callback settled once. Runtime NOT_RUN.
+    // 2026-12-20 (2026.12.0): added Disable rating prompts (React Native AppRatingManager.requestInAppReview returns
+    // at once). BbcNewsSmokeTest PASS; FingerprintProbe 2/2 OK-unique; CLI without -f + full comparison (1 method).
+    // Runtime NOT_RUN: the fixture is the base split without lib/arm64, so even stock stops on libreactnative.so.
     val COMPATIBILITY_BBCNEWS = Compatibility(
         name = "BBC News",
         packageName = "bbc.mobile.news.ww",
@@ -6870,6 +7044,13 @@ object Constants {
         // 2026-12-14: updated to version 4.40.6 (versionCode 440600, Play merged, same signer); smoke test and real probe
         // pass, CLI 2.7.0 without -f applied all 3 default patches with --validate; comparison: 9 of 9 targeted methods
         // changed as intended, target bodies identical to 4.40.5, no other method changed.
+        // 2026-12-20 (4.40.6, no target change): new Keep autoplaying episodes (PlayerViewModel.chainplayTimedOut
+        // answers false and the inactivity if-gtz in shouldAutoPlayNextEpisode becomes nop; next item, countdown > 0
+        // and the kids-profile Autoplay setting stay) and Next episode countdown (opt-in, 1-60 s: the
+        // chainPlayCountdown store in PlayerViewModel.<init> gets the chosen value; it also moves the end board for
+        // episodes without an end-credits marker; Chromecast keeps its own countdown). Smoke test, real matcher (new
+        // fingerprints OK-unique) and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; playback NOT_RUN (needs a DR login).
         targets = listOf(AppTarget(version = "4.40.6", versionCode = 440600))
     )
 
@@ -6914,7 +7095,15 @@ object Constants {
         // 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent verification
         // PASS (byte-identical output); rc=0 without -f. The NPAW initializer moved to gfb.a(ViaplayApplication); it is re-anchored on the
         // AnalyticsOptions.setAppName + NpawPluginProvider calls (the app-name string is in d9k). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000))
+        // 2026-12-19: updated to version 26.50.0 (versionCode 2650000, Play, same signer), no patch code changed.
+        // Smoke test and FingerprintProbe pass; CLI without -f applied every default patch. 26.49.0 dropped. Runtime NOT_RUN.
+        // 2026-12-20 (26.50.0, no target change): new Allow free rotation (opt-in): phones get the tablet value -1
+        // instead of sensorLandscape 6 in VPPlayerActivity.onCreate and the player's TVE cell fragment onCreate
+        // ("bundle.pop.fragment"), the only two setRequestedOrientation(6) callers; the activity handles orientation
+        // changes itself (configChanges), so it is not recreated. Smoke test, real matcher (new fingerprints OK-unique)
+        // and CLI apply without -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Emulator: launches without a crash; the player NOT_RUN (needs a subscription).
+        targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000))
     )
 
     // Same app, used only by "Skip ads", so Morphe Manager flags it as experimental (2026-10-29,
@@ -6959,7 +7148,8 @@ object Constants {
         // CLI 2/2 (output 1140872105D85B69CC983EE282B9D8F40299939BDDB6F2F5A7DEAB4B7C9B8699); independent
         // verification PASS (byte-identical output); rc=0 without -f. The main telemetry object's NPAW
         // re-anchor is recorded there. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "26.49.0", versionCode = 2649000, isExperimental = true))
+        // 2026-12-19: updated to version 26.50.0 together with the main entry (see there).
+        targets = listOf(AppTarget(version = "26.50.0", versionCode = 2650000, isExperimental = true))
     )
 
     // Verified 2026-10-29 against dk.bold 6.5.2 (versionCode 261, owner-supplied APKCube .apks
@@ -6979,6 +7169,12 @@ object Constants {
         // (deactivated manifest read true, AppMeasurementSdk.logEvent returns early), the Crashlytics collection
         // arbiter answers false and Performance Monitoring is off; FCM and Remote Config untouched. No fingerprints
         // (class lookups and shared hooks), so no probe; BoldSmokeTest passes; runtime NOT_RUN.
+        // 2026-12-20 (6.5.2, no target change): new Hide betting content (the match page odds binder, found by
+        // Match.getOdds + OddsItem.getOdds1 + "binding", sees a null odds list and takes the stock GONE path; no other
+        // odds surface found) and Keep screen on (opt-in: MatchDetailsFragment.onViewCreated sets keepScreenOn on its
+        // view, so it ends with the view). Smoke test, real matcher (new fingerprints OK-unique) and CLI apply without
+        // -f (bundle a9be8723) and a stock-vs-patched comparison pass.
+        // Runtime NOT_RUN: both builds stop at the login onboarding sheet; patched launches without a crash.
         targets = listOf(AppTarget(version = "6.5.2", versionCode = 261))
     )
 
@@ -7257,6 +7453,13 @@ object Constants {
         // Same held 10191 APK and signer. Tv2NyhederSmokeTest PASS; real probe OK-unique for both new fingerprints (the
         // 2026-12-13 probe "FAIL" only meant the package had no Fingerprint declarations). CLI without -f and the full
         // stock-vs-patched comparison (20 methods changed, manifest and resources unchanged) verified; runtime NOT_RUN.
+        // 2026-12-20 (2026.12.1-10191, no target change): new Turn off video autoplay: the PlayerConfiguration
+        // constructor (toString "PlayerConfiguration(articleUrl=", (String, Z x5)) stores isAutoPlay AND isFullScreen,
+        // so inline players wait for a tap (a stock path for autoplayDisabled articles) and full-screen playback still
+        // starts. Smoke test, real matcher (new fingerprints OK-unique) and CLI apply without -f (bundle a9be8723)
+        // and a stock-vs-patched comparison pass.
+        // Runtime NOT_RUN: both builds stop at the TV 2 login wall (no test sign-ins); patched launches without a
+        // crash.
         targets = listOf(AppTarget(version = "2026.12.1-10191:RELEASE", versionCode = 10191))
     )
 
@@ -7492,6 +7695,44 @@ object Constants {
     // it off One UI (one feed per process). Smoke test asserts both calls. Translation (only English) comes from
     // com.samsung.android.intellivoiceservice, most likely refused to a re-signed app: not changed. Runtime NOT_RUN (no
     // One UI device).
+    // 2026-12-20: 17 patches added on 5.9.50.48 (595048400), each a Patch settings switch unless noted; smoke tests
+    // (SamsungKeyboardHide/Look/ExtrasSmokeTest) and FingerprintProbe (22/22 OK-unique) PASS:
+    //   - Hide group: Hide Galaxy AI (SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI reads, the "Galaxy Ai restriction is
+    //     null" policy check, AI settings rows and toolbar buttons), Hide Translate and Hide Samsung Pass (toolbar
+    //     registration "addBee : "), Hide store links ("getStoreName failed" sticker "+" test, CONTACT_US row), Hide
+    //     Bitmoji (CscFeature_Sip_DisableToolbarAppList reads; 5.9.50.48 has no mojitok list check), Hide predictive
+    //     text download prompt (NEED_TO_DOWNLOAD_SELECTED_LANGUAGES reads, non-Galaxy only), Hide tips (SmartTipLayout
+    //     pop-up), Hide new badges (build-time layouts) and No contacts access (build-time, READ_CONTACTS removed).
+    //     Settings rows go through the split row visibility checks (strings landscape_view_type/split_keyboard_land).
+    //   - Look group: Frosted glass (HoneyBoardService onCreate/onComputeInsets), Faster backspace ("getRepeatInterval
+    //     Time : "), Bigger size range (NORMAL/FLOATING/ONEHAND_HEIGHT tables, named tables only), Faster suggestion
+    //     animations (SEC_FLOATING_FEATURE_SIP_CONFIG_CANDIDATE_DURATION_TYPE), Voice input without navigation bar
+    //     button (honey_voice_guide_dialog_title guide check), and build-time Pure black theme (3 dark colours) and Key
+    //     vibration length (settings_key_tap_feedback slider, custom_vibrate_duration_setting).
+    //   - Keyboard Lab (off by default): the build-type flag reads in KeyboardDeveloperOptions.onCreate, its 7 test
+    //     pages and the About pages' tap listener answer true while the switch is on, and the listener's
+    //     use_developer_options read answers false so six taps reopen the Lab every time (stock ignores taps once
+    //     unlocked and the main settings row stayed hidden on the emulator); the Galaxy apps QA server item is hidden.
+    //     Not built: split keyboard on phones (device-class flag inside the mode logic), minimized SIP (flag
+    //     never read), direct writing (needs an S Pen), emoji shortcut (hardware keyboard only, parked).
+    //   CLI 2.7.0 without -f applied all 17 with Patch settings, non-One UI support and Change package name; the full
+    //   comparison changed exactly the intended methods and resources (re-applied after the Lab re-entry step: the
+    //   listener gains only the helper call). Runtime on morphe-test (x86_64, host GPU, renamed package): typing,
+    //   Patch settings, Key vibration length (value saved), READ_CONTACTS gone, Keyboard Lab unlock, re-entry and
+    //   switch-off, Pure black (0,0,0 vs 1,1,2 in a same-bundle control) and Hide Translate (button gone vs shown) PASS;
+    //   Hide Samsung Pass / Galaxy AI not demonstrable (no such buttons off One UI); Frosted glass not shown on a plain
+    //   background; Bigger size range NOT_RUN (the resize keyboard does not appear on the emulator). Not observed: Hide
+    //   Bitmoji, tips, store links and the predictive prompt (need One UI apps, tips or Galaxy Store state), Faster
+    //   backspace / suggestion animations (timing) and Voice input (no navigation bar keyboard button here).
+    //   On by default: Hide predictive text download prompt and Hide new badges; the rest are opt-in.
+    // 2026-12-20: Bigger emoji history (the recent emoji store's cap of 40 goes through a Patch settings choice of
+    //   80/120/200, default 120; 40 while none is chosen) and opt-in Hide space bar label (the space key's main label
+    //   answers INVISIBLE while the switch is on). Smoke tests, the real probe, CLI without -f and the method
+    //   comparisons pass. Runtime on morphe-test: with 40 seeded emojis, two new ones gave a saved list of 42 with the
+    //   default size and 40 (oldest dropped) with the choice off. Hide space bar label not observed: with one language
+    //   the stock space bar is already blank and language packs cannot be downloaded on the emulator; the label view's
+    //   binding (KeyLabelViewBindingImpl -> getBindableVisible) calls getVisible() virtually, so the gate is reached.
+    //   Known limit: choosing a smaller size later does not shrink a longer list (stock drops one entry per new emoji).
     val COMPATIBILITY_SAMSUNG_KEYBOARD = Compatibility(
         name = "Samsung Keyboard",
         packageName = "com.samsung.android.honeyboard",
@@ -7614,6 +7855,13 @@ object Constants {
     //     no traffic once AdShift is never initialised) and PromotionsEventWorker (first-party promotion
     //     view/click events posted to Listonic's own API; its Result type is obfuscated, so not hooked).
     // Smoke-tested and bytecode-verified; NOT run on a device.
+    // 2026-12-20 (9.27.1): added Disable rating prompts, Disable update prompts, Disable in-app messages, Hide partner
+    // offers, Hide Premium offers, Hide Premium buttons / Broccoli coins / Assistant suggestions (opt-in), Remove
+    // unneeded permissions, Remove location access (opt-in); Disable ads now also skips ConsentFlowManager.showIfNeeded
+    // (the ad-partner consent form). ListonicSmokeTest PASS; FingerprintProbe 32/34 OK-unique (the 2 others are
+    // intentional multi-matches read with matchAll). CLI 2.7.0 without -f + full comparison: exactly the target methods,
+    // 15 permission entries removed. Runtime on morphe-test (all opt-ins on): no ad-partner consent form, no Buy premium
+    // button or coin counter, the 13 permissions gone, list created, no crash through onboarding and the item picker.
     val COMPATIBILITY_LISTONIC = Compatibility(
         name = "Listonic",
         packageName = "com.l",
@@ -7801,6 +8049,10 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x68BC71, // AdGuard green
         signatures = setOf("bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"),
+        // 2026-12-19 (#221): Log filter update errors also logs FlmLogger.warn and a start line at the top of each
+        // FlmAdapterImpl update call (with the requested filter ids for the by-ids calls), so a log without it
+        // shows the patch is not in the app. AdGuardSmokeTest and AdGuardTvSmokeTest assert every hook; the new
+        // warn fingerprint is OK-unique on both builds; CLI without -f applied it on both. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.16.3", versionCode = 42423001)),
         formFactor = FormFactor.MOBILE,
     )
@@ -7929,7 +8181,29 @@ object Constants {
         appIconColor = 0xF48FB1, // Meitu pink
         signatures = setOf("5fff7312661f889266713284367684b0356f63ef52a7ed00200dbad5c6244652"),
         // 2026-12-07: updated to 3.22.5 (32205, Play arm64-v8a, same signer). WinkSmokeTest and CLI without -f verified; runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "3.22.5", versionCode = 32205))
+        // 2026-12-19: updated to version 3.24.5 (versionCode 32405, Play, same signer), no patch code changed.
+        // Smoke test and FingerprintProbe pass; CLI without -f applied the default patches. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "3.24.5", versionCode = 32405))
+    )
+
+    // Added 2026-12-20 (Morphe request board) on com.lemurbrowser.exts 2.7.6.049 (versionCode 276049, Play arm64-v8a
+    // split set merged; signer CN=Lemur Browser, O=CQ, C=CN). No PairIP, no ad SDK: the ads are Lemur's own,
+    // configured by its bootstrap server (placement banners and the app pop-up, sponsored home tiles, "ad" cards in
+    // the Discover feed). VIP is not patched: a purchase counts only after login, when Lemur's backend verifies the
+    // Play purchase token. Telemetry: Umeng, Firebase Analytics/Crashlytics/Sessions and two first-party beacons.
+    // Disable ads: the placement lookup returns an empty list (its VIP answer), "ad" Discover articles are not
+    // renderable, no server home tile is displayable. Disable telemetry: canCollectAnalytics false, Umeng preInit/init
+    // return, the Firebase switches are forced, the search and launch beacons return (the country lookup stays).
+    // Smoke test, the real probe (9/9 OK-unique), CLI without -f and the method comparisons pass. Runtime NOT_RUN: the
+    // arm64 Chromium code crashes under the emulator's ARM translation (stock control crashes identically, SIGSEGV
+    // in libchrome); Play serves no x86_64 split.
+    val COMPATIBILITY_LEMUR_BROWSER = Compatibility(
+        name = "Lemur Browser",
+        packageName = "com.lemurbrowser.exts",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xF0C050, // The lemur's amber (on a white background).
+        signatures = setOf("eb1e57d8d918e7a0b80cc57780b08e560d3e26e18e375910c2110fe2502b404a"),
+        targets = listOf(AppTarget(version = "2.7.6.049", versionCode = 276049))
     )
 
     // Verified 2026-11-29 against com.eyecon.global 4.2026.11.25.2040 (versionCode 809), an

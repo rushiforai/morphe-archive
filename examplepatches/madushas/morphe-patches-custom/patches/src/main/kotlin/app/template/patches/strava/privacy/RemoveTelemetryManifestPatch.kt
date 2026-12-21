@@ -1,5 +1,7 @@
 package app.template.patches.strava.privacy
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -136,7 +138,7 @@ internal val removeTelemetryManifestPatch = resourcePatch {
                         "manifest layout changed, re-audit before shipping.",
                 )
             }
-            println(
+            patchLog(
                 "Remove telemetry: removed $removedComponents components, " +
                     "$removedPermissions ad permissions + firebase_analytics_collection_enabled=false",
             )

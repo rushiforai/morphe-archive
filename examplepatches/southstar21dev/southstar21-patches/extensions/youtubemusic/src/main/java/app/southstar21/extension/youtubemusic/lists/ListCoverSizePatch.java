@@ -4,13 +4,14 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Resources;
-import android.util.Log;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
 
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
@@ -27,9 +28,8 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
 @SuppressWarnings("unused")
 public final class ListCoverSizePatch {
     /** The choices, by their size against YouTube Music's own (48 dp). */
-    public static final String[] SIZE_NAMES = {"Default", "Large", "Larger", "Largest"};
+    public static final String[] SIZE_NAMES = {"Off", "Large", "Larger", "Largest"};
     private static final float[] SCALES = {1f, 56f / 48f, 64f / 48f, 72f / 48f};
-    private static final String PACKAGE = "com.google.android.apps.youtube.music";
 
     private static boolean resolved;
     private static int coverId;
@@ -41,8 +41,13 @@ public final class ListCoverSizePatch {
     private static WeakReference<View> suggestions = new WeakReference<>(null);
     private static WeakReference<View> results = new WeakReference<>(null);
     private static long lastLook;
-    /** How often, at most, the window is looked through for search's lists. */
-    private static final long LOOK_MS = 300;
+    /** What the last look found, for the rows filled in right after it. */
+    private static boolean lastFound;
+    /**
+     * How long a look holds: about a frame, so the rows a list fills in together share one, while
+     * search opening right after a playlist scrolled is still seen.
+     */
+    private static final long LOOK_MS = 16;
 
     private ListCoverSizePatch() {
     }
@@ -101,19 +106,19 @@ public final class ListCoverSizePatch {
      */
     private static boolean inSearch(View row) {
         if (onScreen(suggestions.get()) || onScreen(results.get())) return true;
-        // Looked for again now and then: each look walks the window's views.
+        // Looked for again at most once a frame: each look walks the window's views.
         long now = SystemClock.uptimeMillis();
-        if (now - lastLook < LOOK_MS) return false;
+        if (now - lastLook < LOOK_MS) return lastFound;
         lastLook = now;
         Activity activity = activityOf(row.getContext());
-        if (activity == null) return false;
+        if (activity == null) return lastFound = false;
         View decor = activity.getWindow().getDecorView();
         View found = suggestionsId == 0 ? null : decor.findViewById(suggestionsId);
         if (found != null) suggestions = new WeakReference<>(found);
         boolean shown = onScreen(found);
         found = resultsId == 0 ? null : decor.findViewById(resultsId);
         if (found != null) results = new WeakReference<>(found);
-        return shown || onScreen(found);
+        return lastFound = shown || onScreen(found);
     }
 
     private static boolean onScreen(View view) {
@@ -139,20 +144,13 @@ public final class ListCoverSizePatch {
         if (resolved) return defaultSize > 0;
         resolved = true;
         Resources resources = context.getResources();
-        String renamed = context.getPackageName();
-        coverId = identifier(resources, renamed, "thumbnail_parent", "id");
-        overlayId = identifier(resources, renamed, "thumbnail_overlay_parent", "id");
-        suggestionsId = identifier(resources, renamed, "suggestions_container", "id");
-        resultsId = identifier(resources, renamed, "search_result_toolbar", "id");
-        int dimen = identifier(resources, renamed, "two_column_item_image_size", "dimen");
+        coverId = Res.id(context, "thumbnail_parent", "id");
+        overlayId = Res.id(context, "thumbnail_overlay_parent", "id");
+        suggestionsId = Res.id(context, "suggestions_container", "id");
+        resultsId = Res.id(context, "search_result_toolbar", "id");
+        int dimen = Res.id(context, "two_column_item_image_size", "dimen");
         if (coverId == 0 || overlayId == 0 || dimen == 0) return false;
         defaultSize = resources.getDimensionPixelSize(dimen);
         return defaultSize > 0;
-    }
-
-    /** Resources may keep the original package name when the app was renamed (GmsCore support). */
-    private static int identifier(Resources resources, String renamed, String name, String type) {
-        int id = resources.getIdentifier(name, type, PACKAGE);
-        return id != 0 ? id : resources.getIdentifier(name, type, renamed);
     }
 }

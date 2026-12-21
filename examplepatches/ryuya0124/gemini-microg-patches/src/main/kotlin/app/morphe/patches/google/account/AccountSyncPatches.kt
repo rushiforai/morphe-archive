@@ -1,5 +1,6 @@
 package app.morphe.patches.google.account
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
@@ -35,7 +36,7 @@ val accountSwitchLockBypassPatch = bytecodePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val lockMutexString = VersionHookRegistry.target(HookId.ACCOUNT_SWITCH_LOCK_BYPASS, packageMetadata).anchorStrings.single()
         val candidateClasses = classDefByStrings(lockMutexString)
-        println("[AccountSwitchLockBypass] Found ${candidateClasses.size} candidate classes with '$lockMutexString'")
+        patchLogger.info("[AccountSwitchLockBypass] Found ${candidateClasses.size} candidate classes with '$lockMutexString'")
 
         var patchedCount = 0
         for (classDef in candidateClasses) {
@@ -60,7 +61,7 @@ val accountSwitchLockBypassPatch = bytecodePatch(
                                         s.contains("FileChannel") || s.contains("tryLock") || s.contains("RandomAccessFile")
                                     }
                                     if (hasFileChannelOrLock) {
-                                        println("[AccountSwitchLockBypass] Found lock coroutine: ${helperClassDef.type}->invokeSuspend")
+                                        patchLogger.info("[AccountSwitchLockBypass] Found lock coroutine: ${helperClassDef.type}->invokeSuspend")
                                         hMethod.addInstructions(
                                             0,
                                             """
@@ -81,7 +82,7 @@ val accountSwitchLockBypassPatch = bytecodePatch(
         // 直接 "account_switch_lock.lock" を持つクラスの親クラスのコルーチンも念のため探索
         val lockFileCandidates = classDefByStrings("account_switch_lock.lock")
         for (classDef in lockFileCandidates) {
-            println("[AccountSwitchLockBypass] Lock file referencing class: ${classDef.type}")
+            patchLogger.info("[AccountSwitchLockBypass] Lock file referencing class: ${classDef.type}")
         }
 
         if (patchedCount > 0) {
@@ -92,7 +93,7 @@ val accountSwitchLockBypassPatch = bytecodePatch(
                 "Bypassed account switch lock wait in $patchedCount coroutines"
             )
         } else {
-            println("[AccountSwitchLockBypass] Warning: No lock coroutines matched")
+            patchLogger.warning("[AccountSwitchLockBypass] Warning: No lock coroutines matched")
         }
     }
 }
@@ -108,7 +109,7 @@ val accountSyncLoopFixPatch = bytecodePatch(
         VersionHookRegistry.requireProfile(packageMetadata)
         val targetString = VersionHookRegistry.target(HookId.ACCOUNT_SYNC_LOOP_FIX, packageMetadata).anchorStrings.single()
         val candidateClasses = classDefByStrings(targetString)
-        println("[AccountSyncLoopFix] Found ${candidateClasses.size} candidate classes with '$targetString'")
+        patchLogger.info("[AccountSyncLoopFix] Found ${candidateClasses.size} candidate classes with '$targetString'")
 
         var patchedCount = 0
         for (classDef in candidateClasses) {
@@ -128,7 +129,7 @@ val accountSyncLoopFixPatch = bytecodePatch(
                         val ins = insList[i]
                         if (ins.opcode == Opcode.IF_EQZ) {
                             val reg = (ins as OneRegisterInstruction).registerA
-                            println("[AccountSyncLoopFix] Found IF_EQZ at instruction $i with register v$reg in ${classDef.type}->${method.name}")
+                            patchLogger.info("[AccountSyncLoopFix] Found IF_EQZ at instruction $i with register v$reg in ${classDef.type}->${method.name}")
                             // IF_EQZ の直前で reg を 0x1 (true) に強制設定
                             method.addInstructions(
                                 i,
@@ -152,7 +153,7 @@ val accountSyncLoopFixPatch = bytecodePatch(
                 "Patched $patchedCount bindService failure branches"
             )
         } else {
-            println("[AccountSyncLoopFix] Warning: No bindService branches patched")
+            patchLogger.warning("[AccountSyncLoopFix] Warning: No bindService branches patched")
         }
     }
 }
@@ -170,13 +171,13 @@ val accountConvertFallbackPatch = bytecodePatch(
         // 1. ImmediateSuccessfulFuture クラス (Lfyca;) の検証
         val fallbackSpec = VersionHookRegistry.target(HookId.ACCOUNT_CONVERT_FALLBACK, packageMetadata)
         val immediateFutureClass = requireNotNull(fallbackSpec.className)
-        println("[AccountConvertFallback] Target ImmediateSuccessfulFuture class: $immediateFutureClass")
+        patchLogger.info("[AccountConvertFallback] Target ImmediateSuccessfulFuture class: $immediateFutureClass")
 
         // 2. flia クラス（アカウントリゾルバ）を特定
         // "Found google email address as the old primary email address" を持つ flhx から特定
         val anchorStr = fallbackSpec.anchorStrings[0]
         val flhxCandidates = classDefByStrings(anchorStr)
-        println("[AccountConvertFallback] Found ${flhxCandidates.size} candidate classes with '$anchorStr'")
+        patchLogger.info("[AccountConvertFallback] Found ${flhxCandidates.size} candidate classes with '$anchorStr'")
 
         var patchedCount = 0
         val targetClassesToPatch = mutableSetOf<String>()
@@ -201,7 +202,7 @@ val accountConvertFallbackPatch = bytecodePatch(
             }
         }
 
-        println("[AccountConvertFallback] Inspecting ${targetClassesToPatch.size} candidate target classes for account resolution")
+        patchLogger.info("[AccountConvertFallback] Inspecting ${targetClassesToPatch.size} candidate target classes for account resolution")
 
         for (classType in targetClassesToPatch) {
             val classDef = classDefByOrNull(classType) ?: continue
@@ -212,7 +213,7 @@ val accountConvertFallbackPatch = bytecodePatch(
                     method.returnType == "Lcom/google/common/util/concurrent/ListenableFuture;" &&
                     method.implementation != null
                 ) {
-                    println("[AccountConvertFallback] Patching account resolver: ${classDef.type}->${method.name}")
+                    patchLogger.info("[AccountConvertFallback] Patching account resolver: ${classDef.type}->${method.name}")
                     check(method.implementation!!.registerCount >= 2) { "Historical fallback requires v0/v1; do not enable this unsupported patch" }
                     method.addInstructions(
                         0,
@@ -238,7 +239,7 @@ val accountConvertFallbackPatch = bytecodePatch(
                 "Short-circuited $patchedCount account resolver methods with valid immediate AccountId"
             )
         } else {
-            println("[AccountConvertFallback] Warning: No account resolver methods patched")
+            patchLogger.warning("[AccountConvertFallback] Warning: No account resolver methods patched")
         }
     }
 }

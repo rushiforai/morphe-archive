@@ -13,11 +13,13 @@ import app.morphe.patches.reddit.layout.filter.resolveListingConstructor
 import app.morphe.patches.reddit.layout.media.resolveDisableAutoplayTargets
 import app.morphe.patches.reddit.layout.navigation.resolveBottomNavTargets
 import app.morphe.patches.reddit.layout.navigation.resolveDisableAutoRefreshTargets
+import app.morphe.patches.reddit.layout.navigation.resolveFeedRefreshTargets
 import app.morphe.patches.reddit.layout.navigation.resolveHideNavigationTargets
 import app.morphe.patches.reddit.layout.navigation.resolveHomePagerOnAttach
 import app.morphe.patches.reddit.layout.navigation.resolveRAllSidebarTargets
 import app.morphe.patches.reddit.layout.navigation.resolveRestoreRAllTargets
 import app.morphe.patches.reddit.misc.incognito.resolveIncognitoForegroundCheck
+import app.morphe.patches.reddit.misc.incognito.resolveIncognitoTransitionSheetCheck
 import app.morphe.patches.reddit.misc.incognito.resolvePersistentIncognitoTargets
 import app.morphe.patches.reddit.misc.incognito.resolveQuickIncognitoToggleTargets
 import app.morphe.patches.reddit.misc.incognito.resolveSessionDispatch
@@ -32,8 +34,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Every resolver must find its target in both Reddit 2026.49.0 builds and in 2026.50.0, which are all obfuscated
- * differently.
+ * Every resolver must find its target in both Reddit 2026.49.0 builds, in 2026.50.0 and in 2026.51.0, which are all
+ * obfuscated differently.
  * The expected names show what each lookup lands on, so a resolver that drifts to the wrong method fails here.
  */
 class BuildCompatibilityTest {
@@ -54,6 +56,12 @@ class BuildCompatibilityTest {
         val enterIncognitoBuilder: String,
         val sidebarRowClass: String,
         val sidebarOnItemClick: String,
+        val loginBuilder: String,
+        val nuxController: String,
+        val nuxShow: String,
+        val gamesTabEligible: String,
+        val currentFeedGetter: String,
+        val feedRefresh: String,
     )
 
     @Test
@@ -62,7 +70,7 @@ class BuildCompatibilityTest {
         Expected(
             "Lyed0;", "i", "Lo6r;", "Lhl6;", "Lv7a0;", "k", "n", "Z5", "Ltko0;",
             "O", "V", "U3", "Lcom/reddit/session/h;", "d",
-            "Lrkl;", "e",
+            "Lrkl;", "e", "e", "Lcom/reddit/incognito/nux/f;", "i", "c", "L5", "u1",
         ),
     )
 
@@ -72,7 +80,7 @@ class BuildCompatibilityTest {
         Expected(
             "Ljoo;", "j", "Lc6r;", "Ljl6;", "Lw7a0;", "l", "o", "Q5", "Lelo0;",
             "O", "V", "U3", "Lcom/reddit/session/h;", "d",
-            "Likl;", "e",
+            "Likl;", "e", "e", "Lcom/reddit/incognito/nux/f;", "i", "c", "I5", "u1",
         ),
     )
 
@@ -82,7 +90,17 @@ class BuildCompatibilityTest {
         Expected(
             "Lzic;", "j", "Lher;", "Lon6;", "Luja0;", "l", "t", "g6", "Lt0p0;",
             "P", "U", "b4", "Lcom/reddit/session/i;", "b",
-            "Ljpl;", "e",
+            "Ljpl;", "e", "e", "Lcom/reddit/incognito/nux/f;", "i", "c", "S5", "z1",
+        ),
+    )
+
+    @Test
+    fun `resolvers match build 2651001`() = check(
+        RedditApkmTestFixture.loadClasses(RedditApkmTestFixture.BUILD_2651001),
+        Expected(
+            "Lrg7;", "j", "Lcdr;", "Lco6;", "Lema0;", "n", "u", "i6", "Lt0p0;",
+            "P", "U", "a4", "Lcom/reddit/session/i;", "f",
+            "Lfpl;", "e", "g", "Lcom/reddit/incognito/nux/e;", "h", "b", "U5", "y1",
         ),
     )
 
@@ -91,8 +109,15 @@ class BuildCompatibilityTest {
         resolveHideAdsTargets(classes)
         resolveShareLinkTarget(classes)
         resolveDisableTelemetryTargets(classes)
-        resolveQuickIncognitoToggleTargets(classes)
-        resolveHideNavigationTargets(classes)
+        val nux = resolveQuickIncognitoToggleTargets(classes)
+        assertEquals(expected.nuxController, nux.nuxController.type)
+        assertEquals("e", nux.nuxEligible.name)
+        assertEquals(expected.nuxShow, nux.nuxShow.name)
+        val hideNav = resolveHideNavigationTargets(classes)
+        assertEquals("Lcom/reddit/devplatform/data/repository/d;", hideNav.gamesTabEligible.definingClass)
+        assertEquals(expected.gamesTabEligible, hideNav.gamesTabEligible.name)
+        assertEquals("Lcom/reddit/devplatform/data/repository/g;", hideNav.gamesDrawerEligible.definingClass)
+        assertEquals("f", hideNav.gamesDrawerEligible.name)
         resolveListingViewModeToEnum(classes)
         resolveApplicationOnCreate(classes)
         resolveListingConstructor(classes)
@@ -121,7 +146,16 @@ class BuildCompatibilityTest {
         assertEquals("D", resolveSessionDispatch(classes, sessionManager).name)
         val events = resolveSessionEventNames(classes)
         assertEquals(expected.enterIncognitoBuilder, events.enterIncognito)
-        assertEquals("e", events.login)
+        assertEquals(expected.loginBuilder, events.login)
+
+        val refresh = resolveFeedRefreshTargets(classes)
+        assertEquals(expected.homePagerOnAttach, refresh.homePagerOnAttach.name)
+        assertEquals(expected.currentFeedGetter, refresh.currentFeedGetter)
+        assertEquals(expected.feedRefresh, refresh.feedRefresh)
+
+        val sheetCheck = resolveIncognitoTransitionSheetCheck(classes)
+        assertEquals("Lcom/reddit/incognito/data/d;", sheetCheck.definingClass)
+        assertEquals("a", sheetCheck.name)
 
         val sidebar = resolveRAllSidebarTargets(classes)
         assertEquals(expected.sidebarRowClass, sidebar.rowConstructor.definingClass)

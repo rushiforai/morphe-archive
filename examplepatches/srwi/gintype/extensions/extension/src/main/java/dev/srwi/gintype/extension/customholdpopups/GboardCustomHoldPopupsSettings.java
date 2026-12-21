@@ -142,6 +142,87 @@ public final class GboardCustomHoldPopupsSettings {
         return symbol;
     }
 
+    /** Maximum visual characters shown verbatim in a hold popup tile before truncating. */
+    public static final int MAX_POPUP_LABEL_UNITS = 4;
+    /** Number of leading visual characters kept before appending an ellipsis when truncating. */
+    public static final int TRUNCATED_POPUP_LABEL_PREFIX_UNITS = 3;
+
+    /**
+     * Shortens long custom hold popup snippets for display in Gboard's narrow popup tiles while
+     * leaving short symbols, short words (up to 4 characters), and emoji clusters intact.
+     * The full text is still committed when the user releases on the popup item.
+     */
+    public static String formatPopupLabel(String symbol) {
+        if (symbol == null || symbol.isEmpty()) {
+            return "";
+        }
+        String trimmed = symbol.trim();
+        if (trimmed.isEmpty()) {
+            return symbol;
+        }
+        int len = trimmed.length();
+        int units = 0;
+        int prefixEndIndex = len;
+        boolean afterZwj = false;
+        boolean pendingRegionalIndicator = false;
+
+        for (int i = 0; i < len; ) {
+            int cp = trimmed.codePointAt(i);
+            int charCount = Character.charCount(cp);
+
+            boolean joinsPrevious = false;
+            if (cp == 0x200D) { // Zero-Width Joiner
+                joinsPrevious = true;
+                afterZwj = true;
+                pendingRegionalIndicator = false;
+            } else if (afterZwj) {
+                joinsPrevious = true;
+                afterZwj = false;
+                pendingRegionalIndicator = false;
+            } else if (isCombiningOrEmojiModifier(cp)) {
+                joinsPrevious = units > 0;
+                pendingRegionalIndicator = false;
+            } else if (isRegionalIndicator(cp)) {
+                if (pendingRegionalIndicator) {
+                    joinsPrevious = true;
+                    pendingRegionalIndicator = false;
+                } else {
+                    pendingRegionalIndicator = true;
+                }
+            } else {
+                pendingRegionalIndicator = false;
+            }
+
+            if (!joinsPrevious) {
+                units++;
+                if (units > MAX_POPUP_LABEL_UNITS) {
+                    return trimmed.substring(0, prefixEndIndex).trim() + "\u2026";
+                }
+            }
+            i += charCount;
+            if (units <= TRUNCATED_POPUP_LABEL_PREFIX_UNITS) {
+                prefixEndIndex = i;
+            }
+        }
+        return trimmed;
+    }
+
+    private static boolean isCombiningOrEmojiModifier(int cp) {
+        if ((cp >= 0xFE00 && cp <= 0xFE0F)
+                || (cp >= 0xE0100 && cp <= 0xE01EF)
+                || (cp >= 0x1F3FB && cp <= 0x1F3FF)) {
+            return true;
+        }
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK
+                || type == Character.ENCLOSING_MARK
+                || type == Character.COMBINING_SPACING_MARK;
+    }
+
+    private static boolean isRegionalIndicator(int cp) {
+        return cp >= 0x1F1E6 && cp <= 0x1F1FF;
+    }
+
     public static SharedPreferences resolvePreferences(Context context) {
         if (context == null) return null;
         return GboardPatchesSettings.preferencesOrNull(context);

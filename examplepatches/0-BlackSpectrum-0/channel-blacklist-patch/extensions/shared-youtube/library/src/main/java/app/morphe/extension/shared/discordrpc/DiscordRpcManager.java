@@ -61,7 +61,7 @@ final class DiscordRpcManager {
 
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     /**
-     * Used when the Discord app is installed, since it needs no login.
+     * Used when the Discord app is installed and there is no login, since it needs none.
      */
     private final DiscordAppClient appClient = new DiscordAppClient(executor, new DiscordAppClient.Listener() {
         @Override
@@ -76,7 +76,7 @@ final class DiscordRpcManager {
         }
     });
     /**
-     * Used with the Discord login, if the Discord app is not installed or refused.
+     * Used with the Discord login, even if the Discord app is installed.
      */
     private final DiscordGateway gateway = new DiscordGateway(executor, new DiscordGateway.Listener() {
         @Override
@@ -244,7 +244,8 @@ final class DiscordRpcManager {
     private void update() {
         pendingUpdate = null;
         try {
-            final boolean useApp = appClient.isUsable();
+            // A login is used even with the Discord app installed, since the user chose to log in.
+            final boolean useApp = !DiscordAuth.isLoggedIn() && appClient.isUsable();
             @Nullable final String token;
             if (useApp) {
                 token = null;
@@ -256,6 +257,10 @@ final class DiscordRpcManager {
                 // Once connected, the client calls onConnectionReady which updates again.
                 if (!appClient.isReady()) return;
             } else {
+                // The Discord app may still be connected from before logging in.
+                if (appClient.isConnected()) {
+                    appClient.disconnect();
+                }
                 // Refreshing the token blocks the executor, which happens about once a week.
                 token = DiscordAuth.getAccessToken();
                 if (token == null) {
@@ -264,6 +269,11 @@ final class DiscordRpcManager {
                         Logger.printDebug(() -> "Discord gateway closed after logging out");
                         gateway.disconnect();
                         lastPayload = null;
+                    }
+                    // The authorization was removed, so the Discord app shows the presence instead.
+                    // Not while still logged in, where only the token refresh failed.
+                    if (!DiscordAuth.isLoggedIn() && appClient.isUsable()) {
+                        requestUpdate();
                     }
                     return;
                 }
@@ -279,7 +289,8 @@ final class DiscordRpcManager {
                 final String videoId = currentTrack.videoId;
                 // The Discord app takes the artwork URL, the gateway an asset key of it.
                 String image = (useApp ? artworkUrls : artworkAssets).get(videoId);
-                if (image == null && !videoId.equals(failedArtworkVideoId)) {
+                // A track without a video id has no artwork to look up.
+                if (image == null && !videoId.isEmpty() && !videoId.equals(failedArtworkVideoId)) {
                     // Updates again when the artwork is found.
                     lookUpArtwork(currentTrack, token);
                     return;

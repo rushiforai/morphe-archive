@@ -26,6 +26,7 @@ val morpheSettingsPatch = patch(
         "turns on Morphe's Home feed tabs on first launch and adds an Apply recommended Morphe settings button.",
     default = true,
 ) {
+    category("App")
     compatibleWith(AppCompatibility.Reddit)
     dependsOn(redditExtensionPatch, crashLogPatch)
 

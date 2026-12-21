@@ -50,4 +50,13 @@ public final class Settings {
             new BooleanSetting("force_video_seekbar", true, NOT_REQUIRED);
     public static final BooleanSetting SEEKBAR_GLOW_DOT =
             new BooleanSetting("seekbar_glow_dot", true, NOT_REQUIRED);
+
+    public static final BooleanSetting REFRESH_PULL_GUARD =
+            new BooleanSetting("refresh_pull_guard", true, NOT_REQUIRED);
+    public static final BooleanSetting HOME_REFRESH_UNDO =
+            new BooleanSetting("home_refresh_undo", false, NOT_REQUIRED);
+    public static final BooleanSetting REELS_REFRESH_CONFIRM =
+            new BooleanSetting("reels_refresh_confirm", true, NOT_REQUIRED);
+    public static final StringSetting REFRESH_UNDO_TIMEOUT =
+            new StringSetting("refresh_undo_timeout", "3", NOT_REQUIRED);
 }

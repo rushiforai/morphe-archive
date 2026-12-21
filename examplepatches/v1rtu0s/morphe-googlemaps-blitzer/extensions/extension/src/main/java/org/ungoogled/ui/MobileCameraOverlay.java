@@ -43,10 +43,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.Checkable;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -54,10 +51,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.List;
 
@@ -86,7 +81,6 @@ final class MobileCameraOverlay {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final DecelerateInterpolator DECEL_INTERP = new DecelerateInterpolator(1.6f);
     private static final UiTicker UI_TICKER = new UiTicker();
-    private static final SyncRunnable TRANSIT_UI_SYNC_RUNNABLE = new SyncRunnable();
     private static final SpotlightExpireRunnable SPOTLIGHT_EXPIRE = new SpotlightExpireRunnable();
     private static final ClearWakeFlagsRunnable CLEAR_WAKE_FLAGS = new ClearWakeFlagsRunnable();
     private static final WakeMarkersRunnable WAKE_MARKERS = new WakeMarkersRunnable();
@@ -212,12 +206,6 @@ final class MobileCameraOverlay {
         } else {
             MAIN.post(new SyncRunnable());
         }
-    }
-
-    static void requestTransitUiSync() {
-        MAIN.removeCallbacks(TRANSIT_UI_SYNC_RUNNABLE);
-        MAIN.post(TRANSIT_UI_SYNC_RUNNABLE);
-        MAIN.postDelayed(TRANSIT_UI_SYNC_RUNNABLE, 180L);
     }
 
     /** Called when Google Maps enters or exits its 1 Hz black-and-white MinMode navigation screen. */
@@ -578,7 +566,6 @@ final class MobileCameraOverlay {
 
         float dMain = a.getResources().getDisplayMetrics().density;
         boolean sheetRaised = sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain);
-        syncPublicTransportUiState(a, decor, inRoutePreview, sheetRaised);
 
         if (!MobileSpeedCameras.ON) {
             spotlightOpen = false;
@@ -819,724 +806,7 @@ final class MobileCameraOverlay {
         syncDebugHudView(decor, covered);
     }
 
-    private static final int[] TRANSIT_SCAN = new int[16];
-    private static final int[] TRANSIT_VIEW_LOC = new int[2];
-    private static final int[] TRANSIT_DECOR_LOC = new int[2];
-    private static final Rect TRANSIT_NODE_RECT = new Rect();
-    private static boolean nodeChildIdLookedUp;
-    private static Method nodeGetChildIdMethod;
-    private static Method nodeGetVirtualDescendantIdMethod;
-
-    /**
-     * Detects Directions travel-mode tab switches (Driving / Two-wheeler / Walk / Bike <-> Public Transport),
-     * unambiguous Public Transport controls/itinerary screens, and Map Details' Public transport layer toggle.
-     */
-    private static void syncPublicTransportUiState(Activity a, ViewGroup decor, boolean inRoutePreview, boolean sheetRaised) {
-        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
-        for (int i = 0; i < TRANSIT_SCAN.length; i++) TRANSIT_SCAN[i] = 0;
-        TRANSIT_SCAN[6] = -1; // Map Details Public transport layer state: 1=on, 0=off, -1=not found
-        try {
-            decor.getLocationOnScreen(TRANSIT_DECOR_LOC);
-            int decorLeft = TRANSIT_DECOR_LOC[0];
-            int decorTop = TRANSIT_DECOR_LOC[1];
-            int decorRight = decorLeft + decor.getWidth();
-            int decorBottom = decorTop + decor.getHeight();
-            int maxTopTabY = decorTop + Math.round(decor.getHeight() * 0.46f);
-            int maxTabW = Math.round(decor.getWidth() * 0.55f);
-            int maxTabH = Math.max(420, Math.round(decor.getHeight() * 0.28f));
-            scanTransitViews(decor, decorLeft, decorTop, decorRight, decorBottom, maxTopTabY, maxTabW, maxTabH, sheetRaised, 0);
-        } catch (Throwable ignored) {}
-
-        boolean hasMapDetailsSheet = sheetRaised && TRANSIT_SCAN[6] >= 0
-                && ((TRANSIT_SCAN[4] > 0 && TRANSIT_SCAN[5] >= 1) || TRANSIT_SCAN[5] >= 2);
-        boolean hasModeBar = (TRANSIT_SCAN[1] > 0 && (TRANSIT_SCAN[0] > 0 || TRANSIT_SCAN[8] > 0))
-                || (inRoutePreview && TRANSIT_SCAN[1] > 0);
-        boolean allowItineraryWithoutModeBar = inRoutePreview || Steer.isRecentDirectionsTransit();
-        boolean hasStrongTransitUi = !hasMapDetailsSheet
-                && (TRANSIT_SCAN[13] > 0
-                    || (allowItineraryWithoutModeBar && TRANSIT_SCAN[14] >= 2 && TRANSIT_SCAN[15] == 0));
-        boolean inDirections = inRoutePreview || hasModeBar || hasStrongTransitUi;
-
-        int uiModeHint = -1;
-        if (hasModeBar) {
-            if (TRANSIT_SCAN[3] > 0 && TRANSIT_SCAN[2] == 0 && TRANSIT_SCAN[9] == 0) {
-                uiModeHint = 1;
-            } else if ((TRANSIT_SCAN[2] > 0 || TRANSIT_SCAN[9] > 0) && TRANSIT_SCAN[3] == 0) {
-                uiModeHint = 0;
-            } else if (TRANSIT_SCAN[11] > 0 && TRANSIT_SCAN[10] == 0 && TRANSIT_SCAN[12] == 0) {
-                uiModeHint = 1;
-            } else if ((TRANSIT_SCAN[13] > 0 || TRANSIT_SCAN[14] >= 1) && TRANSIT_SCAN[15] == 0) {
-                uiModeHint = 1;
-            } else if (TRANSIT_SCAN[15] >= 1 && TRANSIT_SCAN[13] == 0 && TRANSIT_SCAN[14] == 0) {
-                uiModeHint = 0;
-            }
-        } else if (hasStrongTransitUi) {
-            uiModeHint = 1;
-        } else if (inRoutePreview) {
-            if (TRANSIT_SCAN[14] >= 1 && TRANSIT_SCAN[15] == 0) {
-                uiModeHint = 1;
-            } else if (TRANSIT_SCAN[15] >= 1 && TRANSIT_SCAN[13] == 0 && TRANSIT_SCAN[14] == 0) {
-                uiModeHint = 0;
-            }
-        }
-
-        int mapDetailsTransit = hasMapDetailsSheet ? TRANSIT_SCAN[6] : -1;
-        Steer.syncTransitUiState(a, inDirections, uiModeHint, mapDetailsTransit);
-    }
-
-    private static void syncNavTransitUiState() {
-        ViewGroup decor = Shapes.pickDecor(Shapes.rootViews());
-        if (decor == null) {
-            Activity a = resolveMapsActivity();
-            if (a != null && a.getWindow() != null && a.getWindow().getDecorView() instanceof ViewGroup) {
-                View d = a.getWindow().getDecorView();
-                if (d.isShown() && d.getWidth() > 0 && d.getHeight() > 0) {
-                    decor = (ViewGroup) d;
-                }
-            }
-        }
-        if (decor == null || decor.getWidth() <= 0 || decor.getHeight() <= 0 || !decor.isShown()) {
-            return;
-        }
-        boolean hasSpeedBadge = Shapes.findSpeedBadge(decor) != null;
-        for (int i = 0; i < TRANSIT_SCAN.length; i++) TRANSIT_SCAN[i] = 0;
-        TRANSIT_SCAN[6] = -1;
-        try {
-            decor.getLocationOnScreen(TRANSIT_DECOR_LOC);
-            int decorLeft = TRANSIT_DECOR_LOC[0];
-            int decorTop = TRANSIT_DECOR_LOC[1];
-            int decorRight = decorLeft + decor.getWidth();
-            int decorBottom = decorTop + decor.getHeight();
-            int maxTopTabY = decorTop + Math.round(decor.getHeight() * 0.46f);
-            int maxTabW = Math.round(decor.getWidth() * 0.55f);
-            int maxTabH = Math.max(420, Math.round(decor.getHeight() * 0.28f));
-            scanTransitViews(decor, decorLeft, decorTop, decorRight, decorBottom, maxTopTabY, maxTabW, maxTabH, false, 0);
-        } catch (Throwable ignored) {}
-
-        if (hasSpeedBadge || (TRANSIT_SCAN[15] >= 1 && TRANSIT_SCAN[13] == 0 && TRANSIT_SCAN[14] == 0)) {
-            Steer.setNavTransitMode(false);
-        } else if ((TRANSIT_SCAN[13] > 0 || TRANSIT_SCAN[14] >= 2) && TRANSIT_SCAN[15] == 0) {
-            Steer.setNavTransitMode(true);
-        }
-    }
-
-    private static void recordTransitTexts(View v, String descLow, String textLow,
-                                           int vx, int vy, int vw, int vh,
-                                           int decorLeft, int decorRight,
-                                           int maxTopTabY, int maxTabW, int maxTabH,
-                                           boolean sheetRaised, boolean strictSelectedFromNode,
-                                           boolean allowHighlightCheck, boolean allowItineraryCue) {
-        boolean onScreenX = (vw <= 0) || (vx + vw > decorLeft + 4 && vx < decorRight - 4);
-        if (onScreenX && vy <= maxTopTabY && vh > 0 && vh < maxTabH) {
-            boolean isTransitTab = isPublicTransportTabLabel(descLow) || isPublicTransportTabLabel(textLow);
-            boolean isDrivingTab = !isTransitTab && (isDrivingTabLabel(descLow) || isDrivingTabLabel(textLow));
-            boolean isOtherTab = !isTransitTab && !isDrivingTab
-                    && (isOtherModeTabLabel(descLow) || isOtherModeTabLabel(textLow));
-            if (isTransitTab) {
-                TRANSIT_SCAN[1]++;
-                if (strictSelectedFromNode || (v != null && isTabStrictlySelected(v, descLow, textLow))) {
-                    TRANSIT_SCAN[3]++;
-                } else if (allowHighlightCheck && v != null && isTabVisuallyHighlighted(v, maxTabW, maxTabH)) {
-                    TRANSIT_SCAN[11]++;
-                }
-            } else if (isDrivingTab) {
-                TRANSIT_SCAN[0]++;
-                if (strictSelectedFromNode || (v != null && isTabStrictlySelected(v, descLow, textLow))) {
-                    TRANSIT_SCAN[2]++;
-                } else if (allowHighlightCheck && v != null && isTabVisuallyHighlighted(v, maxTabW, maxTabH)) {
-                    TRANSIT_SCAN[10]++;
-                }
-            } else if (isOtherTab) {
-                TRANSIT_SCAN[8]++;
-                if (strictSelectedFromNode || (v != null && isTabStrictlySelected(v, descLow, textLow))) {
-                    TRANSIT_SCAN[9]++;
-                } else if (allowHighlightCheck && v != null && isTabVisuallyHighlighted(v, maxTabW, maxTabH)) {
-                    TRANSIT_SCAN[12]++;
-                }
-            }
-        }
-        if (onScreenX) {
-            if (isStrongTransitControlLabel(textLow) || isStrongTransitControlLabel(descLow)) {
-                TRANSIT_SCAN[13]++;
-            } else if (allowItineraryCue && (isTransitItineraryCue(textLow) || isTransitItineraryCue(descLow))) {
-                TRANSIT_SCAN[14]++;
-            } else if (isCarExclusiveRouteCue(textLow) || isCarExclusiveRouteCue(descLow)) {
-                TRANSIT_SCAN[15]++;
-            }
-        }
-        if (sheetRaised && onScreenX) {
-            if (isMapDetailsHeader(descLow) || isMapDetailsHeader(textLow)) {
-                TRANSIT_SCAN[4] = 1;
-            } else if (isSiblingMapLayerLabel(descLow) || isSiblingMapLayerLabel(textLow)) {
-                TRANSIT_SCAN[5]++;
-                if (strictSelectedFromNode || (v != null && isLayerTileSelected(v, descLow, textLow))) {
-                    TRANSIT_SCAN[7]++;
-                }
-            } else if (isPublicTransportLayerLabel(descLow) || isPublicTransportLayerLabel(textLow)) {
-                boolean on = strictSelectedFromNode || (v != null && isLayerTileSelected(v, descLow, textLow));
-                if (on) {
-                    TRANSIT_SCAN[6] = 1;
-                } else if (TRANSIT_SCAN[6] < 0) {
-                    TRANSIT_SCAN[6] = 0;
-                }
-            }
-        }
-    }
-
-    private static void scanTransitViews(View v, int decorLeft, int decorTop, int decorRight, int decorBottom,
-                                         int maxTopTabY, int maxTabW, int maxTabH,
-                                         boolean sheetRaised, int depth) {
-        if (v == null || depth > 48 || v.getVisibility() != View.VISIBLE) return;
-        if (v == fabView || v == navRoadMarkersView || v == spotlightView
-                || v == navAlertView || v == navRailView || v == redFlashView || v == debugHudView) {
-            return;
-        }
-        if (v instanceof EditText) {
-            return;
-        }
-        CharSequence cd = v.getContentDescription();
-        CharSequence tx = (v instanceof TextView) ? ((TextView) v).getText() : null;
-        String descLow = (cd != null && cd.length() > 0 && cd.length() <= 180)
-                ? cd.toString().trim().toLowerCase(Locale.ROOT) : null;
-        String textLow = (tx != null && tx.length() > 0 && tx.length() <= 96)
-                ? tx.toString().trim().toLowerCase(Locale.ROOT) : null;
-
-        if (descLow != null || textLow != null) {
-            v.getLocationOnScreen(TRANSIT_VIEW_LOC);
-            recordTransitTexts(v, descLow, textLow,
-                    TRANSIT_VIEW_LOC[0], TRANSIT_VIEW_LOC[1], v.getWidth(), v.getHeight(),
-                    decorLeft, decorRight, maxTopTabY, maxTabW, maxTabH,
-                    sheetRaised, false, true, true);
-        }
-
-        if (!(v instanceof SurfaceView) && !(v instanceof TextureView) && !(v instanceof android.webkit.WebView)) {
-            String clsLow = v.getClass().getName().toLowerCase(Locale.ROOT);
-            boolean isCompose = clsLow.contains("compose");
-            boolean maybeMapSurface = clsLow.contains("mapview") || clsLow.contains("exploremap") || clsLow.contains("renderer");
-            if (!maybeMapSurface && (isCompose || !(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0)) {
-                try {
-                    AccessibilityNodeProvider provider = v.getAccessibilityNodeProvider();
-                    if (provider != null) {
-                        int[] budget = new int[]{140};
-                        HashSet<Integer> visited = new HashSet<>();
-                        scanAccessibilityProvider(provider, AccessibilityNodeProvider.HOST_VIEW_ID,
-                                decorLeft, decorTop, decorRight, decorBottom,
-                                maxTopTabY, maxTabW, maxTabH, sheetRaised,
-                                isCompose, 0, budget, visited);
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            int n = g.getChildCount();
-            for (int i = 0; i < n; i++) {
-                scanTransitViews(g.getChildAt(i), decorLeft, decorTop, decorRight, decorBottom,
-                        maxTopTabY, maxTabW, maxTabH, sheetRaised, depth + 1);
-            }
-        }
-    }
-
-    private static void scanAccessibilityProvider(AccessibilityNodeProvider provider, int virtualId,
-                                                  int decorLeft, int decorTop, int decorRight, int decorBottom,
-                                                  int maxTopTabY, int maxTabW, int maxTabH,
-                                                  boolean sheetRaised, boolean allowItineraryCue,
-                                                  int depth, int[] budget, HashSet<Integer> visited) {
-        if (provider == null || depth > 16 || budget[0] <= 0) return;
-        budget[0]--;
-        AccessibilityNodeInfo ni = null;
-        int childCount = 0;
-        long[] childIds = null;
-        try {
-            ni = provider.createAccessibilityNodeInfo(virtualId);
-            if (ni == null) return;
-            boolean vis = ni.isVisibleToUser();
-            if (vis) {
-                ni.getBoundsInScreen(TRANSIT_NODE_RECT);
-                if (TRANSIT_NODE_RECT.right > decorLeft + 4 && TRANSIT_NODE_RECT.left < decorRight - 4
-                        && TRANSIT_NODE_RECT.bottom > decorTop && TRANSIT_NODE_RECT.top < decorBottom) {
-                    CharSequence ncd = ni.getContentDescription();
-                    CharSequence ntx = ni.getText();
-                    String descLow = (ncd != null && ncd.length() > 0 && ncd.length() <= 180)
-                            ? ncd.toString().trim().toLowerCase(Locale.ROOT) : null;
-                    String textLow = (ntx != null && ntx.length() > 0 && ntx.length() <= 96)
-                            ? ntx.toString().trim().toLowerCase(Locale.ROOT) : null;
-                    String stateLow = null;
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        CharSequence nsd = ni.getStateDescription();
-                        if (nsd != null && nsd.length() > 0 && nsd.length() <= 64) {
-                            stateLow = nsd.toString().trim().toLowerCase(Locale.ROOT);
-                        }
-                    }
-                    if (descLow != null || textLow != null) {
-                        boolean selected = ni.isSelected() || ni.isChecked()
-                                || hasExplicitSelectedWord(stateLow)
-                                || hasExplicitSelectedWord(descLow)
-                                || hasExplicitSelectedWord(textLow);
-                        recordTransitTexts(null, descLow, textLow,
-                                TRANSIT_NODE_RECT.left, TRANSIT_NODE_RECT.top,
-                                TRANSIT_NODE_RECT.width(), TRANSIT_NODE_RECT.height(),
-                                decorLeft, decorRight, maxTopTabY, maxTabW, maxTabH,
-                                sheetRaised, selected, false, allowItineraryCue);
-                    }
-                }
-            }
-            int n = Math.min(ni.getChildCount(), 40);
-            if (n > 0 && budget[0] > 0) {
-                childIds = new long[n];
-                for (int i = 0; i < n; i++) {
-                    childIds[childCount++] = getAccessibilityChildId(ni, i);
-                }
-            }
-        } catch (Throwable ignored) {
-            return;
-        } finally {
-            if (ni != null) {
-                try { ni.recycle(); } catch (Throwable ignored) {}
-            }
-        }
-        if (childIds != null) {
-            for (int i = 0; i < childCount && budget[0] > 0; i++) {
-                int cvid = getVirtualDescendantId(childIds[i]);
-                if (cvid == -1 || cvid == Integer.MAX_VALUE || !visited.add(cvid)) continue;
-                scanAccessibilityProvider(provider, cvid, decorLeft, decorTop, decorRight, decorBottom,
-                        maxTopTabY, maxTabW, maxTabH, sheetRaised, allowItineraryCue, depth + 1, budget, visited);
-            }
-        }
-    }
-
-    private static long getAccessibilityChildId(AccessibilityNodeInfo ni, int index) {
-        if (!nodeChildIdLookedUp) {
-            nodeChildIdLookedUp = true;
-            try {
-                nodeGetChildIdMethod = AccessibilityNodeInfo.class.getMethod("getChildId", int.class);
-                nodeGetChildIdMethod.setAccessible(true);
-            } catch (Throwable ignored) {
-                nodeGetChildIdMethod = null;
-            }
-            try {
-                nodeGetVirtualDescendantIdMethod = AccessibilityNodeInfo.class.getMethod("getVirtualDescendantId", long.class);
-                nodeGetVirtualDescendantIdMethod.setAccessible(true);
-            } catch (Throwable ignored) {
-                nodeGetVirtualDescendantIdMethod = null;
-            }
-        }
-        if (nodeGetChildIdMethod == null) return -1L;
-        try {
-            Object res = nodeGetChildIdMethod.invoke(ni, Integer.valueOf(index));
-            return (res instanceof Long) ? ((Long) res).longValue() : -1L;
-        } catch (Throwable ignored) {
-            return -1L;
-        }
-    }
-
-    private static int getVirtualDescendantId(long childId) {
-        if (childId == -1L) return -1;
-        if (nodeGetVirtualDescendantIdMethod != null) {
-            try {
-                Object res = nodeGetVirtualDescendantIdMethod.invoke(null, Long.valueOf(childId));
-                if (res instanceof Integer) return ((Integer) res).intValue();
-            } catch (Throwable ignored) {}
-        }
-        return (int) (childId >>> 32);
-    }
-
-    private static boolean hasVisiblePillFill(Drawable d, int depth) {
-        if (d == null || depth > 2) return false;
-        Drawable cur = d.getCurrent();
-        if (cur != null && cur != d) d = cur;
-        if (d instanceof RippleDrawable) {
-            return false;
-        }
-        if (d instanceof ColorDrawable) {
-            return (((ColorDrawable) d).getColor() >>> 24) >= 24;
-        }
-        if (d instanceof GradientDrawable) {
-            ColorStateList csl = ((GradientDrawable) d).getColor();
-            return csl != null && (csl.getDefaultColor() >>> 24) >= 24;
-        }
-        if (d instanceof LayerDrawable) {
-            LayerDrawable ld = (LayerDrawable) d;
-            int cnt = Math.min(4, ld.getNumberOfLayers());
-            for (int i = 0; i < cnt; i++) {
-                if (ld.getId(i) == android.R.id.mask) continue;
-                if (hasVisiblePillFill(ld.getDrawable(i), depth + 1)) return true;
-            }
-        }
-        if (Build.VERSION.SDK_INT >= 23 && d instanceof DrawableWrapper) {
-            return hasVisiblePillFill(((DrawableWrapper) d).getDrawable(), depth + 1);
-        }
-        return false;
-    }
-
-    private static boolean isSingleViewVisuallyHighlighted(View v, int maxTabW, int maxTabH) {
-        if (v == null || v.getVisibility() != View.VISIBLE) return false;
-        int w = v.getWidth(), h = v.getHeight();
-        if (w > 0 && h > 0 && w <= maxTabW && h <= maxTabH) {
-            ColorStateList tint = v.getBackgroundTintList();
-            if (tint != null) {
-                int c = tint.getColorForState(v.getDrawableState(), tint.getDefaultColor());
-                if ((c >>> 24) >= 24) return true;
-            }
-            if (hasVisiblePillFill(v.getBackground(), 0)) return true;
-        }
-        return false;
-    }
-
-    private static boolean hasVisuallyHighlightedSmallChild(ViewGroup vg, int maxTabW, int maxTabH, int depth) {
-        if (vg == null || depth > 2) return false;
-        int n = vg.getChildCount();
-        if (n <= 0 || n > 4) return false;
-        for (int i = 0; i < n; i++) {
-            View ch = vg.getChildAt(i);
-            if (ch == null || ch.getVisibility() != View.VISIBLE) continue;
-            if (isSingleViewVisuallyHighlighted(ch, maxTabW, maxTabH)) return true;
-            if (ch instanceof ViewGroup && hasVisuallyHighlightedSmallChild((ViewGroup) ch, maxTabW, maxTabH, depth + 1)) return true;
-        }
-        return false;
-    }
-
-    private static boolean isTabVisuallyHighlighted(View v, int maxTabW, int maxTabH) {
-        if (isSingleViewVisuallyHighlighted(v, maxTabW, maxTabH)) return true;
-        if (v instanceof ViewGroup && hasVisuallyHighlightedSmallChild((ViewGroup) v, maxTabW, maxTabH, 1)) return true;
-        ViewParent p = v.getParent();
-        for (int up = 0; up < 2 && (p instanceof ViewGroup); up++) {
-            ViewGroup pv = (ViewGroup) p;
-            if (pv.getChildCount() > 4) break;
-            if (isSingleViewVisuallyHighlighted(pv, maxTabW, maxTabH)) return true;
-            p = pv.getParent();
-        }
-        return false;
-    }
-
-    private static boolean isStrongTransitControlLabel(String s) {
-        if (s == null || s.isEmpty() || s.length() > 72) return false;
-        return s.equals("leave now") || s.startsWith("leave now,") || s.startsWith("leave now ")
-                || s.equals("jetzt starten") || s.startsWith("jetzt starten,") || s.startsWith("jetzt starten ")
-                || s.equals("jetzt los") || s.startsWith("jetzt los,") || s.startsWith("jetzt los ")
-                || s.equals("abfahrt") || s.startsWith("abfahrt um") || s.startsWith("abfahrt:") || s.startsWith("abfahrt ")
-                || s.equals("ankunft") || s.startsWith("ankunft um") || s.startsWith("ankunft bis") || s.startsWith("ankunft:")
-                || s.startsWith("depart at") || s.startsWith("depart ")
-                || s.startsWith("arrive by")
-                || s.equals("partir maintenant") || s.startsWith("partir à") || s.startsWith("arriver avant")
-                || s.equals("salir ahora") || s.startsWith("salida a") || s.startsWith("llegar antes")
-                || s.equals("parti ora") || s.startsWith("partenza alle") || s.startsWith("arrivo entro")
-                || s.equals("nu vertrekken") || s.startsWith("vertrek om") || s.startsWith("aankomst om")
-                || s.contains("fewer transfers") || s.contains("weniger umstiege")
-                || s.contains("less walking") || s.contains("least walking")
-                || s.contains("wenig fußweg") || s.contains("wenig fussweg") || s.contains("möglichst wenig fußweg")
-                || s.contains("wheelchair accessible") || s.contains("rollstuhlgerecht") || s.equals("barrierefrei")
-                || s.contains("transit options") || s.contains("öpnv-optionen")
-                || s.contains("schedule explorer") || s.contains("zeitplan")
-                || s.contains("next departures") || s.contains("nächste abfahrten")
-                || s.contains("letzte verbindung")
-                || s.contains("moins de correspondances") || s.contains("moins de marche")
-                || s.contains("weniger overstappen") || s.contains("minder lopen")
-                || s.equals("buy ticket") || s.equals("buy tickets")
-                || s.equals("ticket kaufen") || s.equals("tickets kaufen");
-    }
-
-    private static boolean isTransitItineraryCue(String s) {
-        if (s == null || s.isEmpty() || s.length() > 80) return false;
-        return s.contains("min walk")
-                || s.contains("min. zu fuß")
-                || s.contains("min. zu fuss")
-                || s.contains("min zu fuß")
-                || s.contains("min zu fuss")
-                || s.contains("min. fußweg")
-                || s.contains("min fußweg")
-                || s.startsWith("platform ")
-                || s.startsWith("gleis ")
-                || s.startsWith("bahnsteig ")
-                || s.startsWith("steig ")
-                || s.contains("haltestelle")
-                || s.contains("nächste haltestelle")
-                || s.equals("next stop") || s.startsWith("next stop:") || s.startsWith("next stop ")
-                || s.startsWith("get off ") || s.contains("aussteigen")
-                || s.contains("einsteigen") || s.contains("umsteigen")
-                || s.contains("umstieg") || s.contains("transfers") || s.contains("transfer at")
-                || s.contains("zwischenhalte")
-                || s.startsWith("richtung ") || s.startsWith("toward ")
-                || s.contains("s-bahn") || s.contains("u-bahn")
-                || s.contains("straßenbahn") || s.contains("strassenbahn")
-                || s.contains("stadtbahn") || s.contains("regionalbahn")
-                || s.contains("subway") || s.contains("light rail")
-                || s.contains("service run by")
-                || s.contains("betrieben von")
-                || s.equals("scheduled")
-                || s.equals("planmäßig")
-                || s.equals("pünktlich")
-                || s.contains("verspätung")
-                || s.contains("every ") && s.contains(" min")
-                || s.contains("alle ") && s.contains(" min");
-    }
-
-    private static boolean isCarExclusiveRouteCue(String s) {
-        if (s == null || s.isEmpty() || s.length() > 80) return false;
-        return s.contains("fastest route")
-                || s.contains("schnellste route")
-                || s.contains("fuel-efficient")
-                || s.contains("spritsparend")
-                || s.contains("best route, usual traffic")
-                || s.contains("übliche verkehrslage")
-                || s.contains("avoid tolls")
-                || s.contains("mautstraßen")
-                || s.contains("avoid highways")
-                || s.contains("autobahnen vermeiden")
-                || s.contains("avoid motorways")
-                || s.contains("avoid ferries");
-    }
-
-    private static boolean isSingleViewSelected(View v, boolean allowActivated) {
-        if (v == null) return false;
-        if (v.isSelected()) return true;
-        if (allowActivated && v.isActivated()) return true;
-        if (v instanceof Checkable && ((Checkable) v).isChecked()) return true;
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                CharSequence sd = v.getStateDescription();
-                if (sd != null && sd.length() > 0
-                        && hasExplicitSelectedWord(sd.toString().trim().toLowerCase(Locale.ROOT))) {
-                    return true;
-                }
-            } catch (Throwable ignored) {}
-        }
-        AccessibilityNodeInfo ni = null;
-        try {
-            ni = v.createAccessibilityNodeInfo();
-            if (ni != null) {
-                if (ni.isSelected() || ni.isChecked()) return true;
-                if (Build.VERSION.SDK_INT >= 30) {
-                    CharSequence nsd = ni.getStateDescription();
-                    if (nsd != null && nsd.length() > 0
-                            && hasExplicitSelectedWord(nsd.toString().trim().toLowerCase(Locale.ROOT))) {
-                        return true;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (ni != null) {
-                try { ni.recycle(); } catch (Throwable ignored) {}
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasSelectedSmallChild(ViewGroup vg, int depth) {
-        if (vg == null || depth > 2) return false;
-        int n = vg.getChildCount();
-        if (n <= 0 || n > 4) return false;
-        for (int i = 0; i < n; i++) {
-            View ch = vg.getChildAt(i);
-            if (ch == null || ch.getVisibility() != View.VISIBLE) continue;
-            if (isSingleViewSelected(ch, true)) return true;
-            if (ch instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) ch, depth + 1)) return true;
-        }
-        return false;
-    }
-
-    /**
-     * Strict selection check for Directions travel-mode tabs: checks View, AccessibilityNodeInfo,
-     * API 30+ stateDescription, small single-tab ancestors (<= 4 children, up to 2 levels so whole
-     * tab-strip bars with 5+ items are never inspected), small direct children, and text tokens.
-     */
-    private static boolean isTabStrictlySelected(View v, String descLow, String textLow) {
-        if (isSingleViewSelected(v, true)) return true;
-        if (v instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) v, 1)) return true;
-        ViewParent p = v.getParent();
-        for (int up = 0; up < 2 && (p instanceof ViewGroup); up++) {
-            ViewGroup pv = (ViewGroup) p;
-            // Only inspect compact single-tab wrappers (never the multi-tab strip container)
-            if (pv.getChildCount() > 4) break;
-            if (isSingleViewSelected(pv, true)) return true;
-            p = pv.getParent();
-        }
-        return hasExplicitSelectedWord(descLow) || hasExplicitSelectedWord(textLow);
-    }
-
-    /**
-     * Strict selection check for Map Details layer tiles (Public transport / ÖPNV).
-     */
-    private static boolean isLayerTileSelected(View v, String descLow, String textLow) {
-        if (isSingleViewSelected(v, true)) return true;
-        if (v instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) v, 1)) return true;
-        ViewParent p = v.getParent();
-        for (int up = 0; up < 2 && (p instanceof ViewGroup); up++) {
-            ViewGroup pv = (ViewGroup) p;
-            int cn = pv.getChildCount();
-            if (cn > 5) break;
-            if (isSingleViewSelected(pv, true)) return true;
-            for (int i = 0; i < cn; i++) {
-                View sib = pv.getChildAt(i);
-                if (sib == null || sib == v || sib.getVisibility() != View.VISIBLE) continue;
-                if (isSingleViewSelected(sib, true)) return true;
-                if (sib instanceof ViewGroup && hasSelectedSmallChild((ViewGroup) sib, 1)) return true;
-            }
-            p = pv.getParent();
-        }
-        return hasExplicitSelectedWord(descLow) || hasExplicitSelectedWord(textLow);
-    }
-
-    private static boolean hasExplicitSelectedWord(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.contains("selected")
-                || s.contains("ausgewählt")
-                || s.contains("aktiviert")
-                || s.contains("eingeschaltet")
-                || s.contains("enabled")
-                || s.contains("sélectionné")
-                || s.contains("seleccionado")
-                || s.contains("selezionato")
-                || s.contains("geselecteerd")
-                || s.contains("wybrano")
-                || s.contains("checked")
-                || s.equals("on") || s.endsWith(": on") || s.endsWith(", on") || s.endsWith(" on")
-                || s.equals("ein") || s.endsWith(": ein") || s.endsWith(", ein") || s.endsWith(" ein")
-                || s.equals("aktiv") || s.endsWith(": aktiv") || s.endsWith(", aktiv");
-    }
-
-    private static boolean isPublicTransportLabel(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.contains("transit")
-                || s.contains("public transport")
-                || s.contains("public transit")
-                || s.contains("mass transit")
-                || s.contains("öpnv")
-                || s.contains("öffentliche")
-                || s.contains("öffentl.")
-                || s.contains("öff.")
-                || s.contains("verkehrsmittel")
-                || s.contains("nahverkehr")
-                || s.contains("bus & bahn")
-                || s.contains("bus und bahn")
-                || s.contains("bus, bahn")
-                || s.contains("bus and rail")
-                || s.contains("transports en commun")
-                || s.contains("transporte público")
-                || s.contains("trasporto pubblico")
-                || s.contains("openbaar vervoer")
-                || s.contains("transport publiczny")
-                || s.contains("hromadná")
-                || s.contains("kollektiv")
-                || s.contains("tömegközlekedés")
-                || s.contains("toplu taşıma")
-                || s.contains("обществен")
-                || s.contains("公共交通")
-                || s.contains("電車")
-                || s.contains("乗換")
-                || s.contains("대중교통");
-    }
-
-    private static boolean isPublicTransportTabLabel(String s) {
-        if (!isPublicTransportLabel(s)) return false;
-        // Avoid matching street addresses or place names typed into route header fields
-        if (s.contains("street") || s.contains("avenue") || s.contains("road") || s.contains("straße")
-                || s.contains("strasse") || s.contains("str.") || s.contains("hotel") || s.contains("plaza")) {
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean isPublicTransportLayerLabel(String s) {
-        return isPublicTransportLabel(s);
-    }
-
-    private static boolean isDrivingTabLabel(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.contains("driving")
-                || s.equals("drive")
-                || s.startsWith("drive ")
-                || s.startsWith("drive,")
-                || s.startsWith("drive:")
-                || s.contains("drive mode")
-                || s.contains("two-wheeler")
-                || s.contains("motorcycle")
-                || s.contains("motorrad")
-                || s.contains("autofahrt")
-                || s.contains("mit dem auto")
-                || s.equals("fahren")
-                || s.startsWith("fahren ")
-                || s.startsWith("fahren,")
-                || s.startsWith("fahren:")
-                || s.equals("auto")
-                || s.startsWith("auto ")
-                || s.startsWith("auto,")
-                || s.startsWith("auto:")
-                || s.contains("pkw")
-                || s.equals("car")
-                || s.startsWith("car ")
-                || s.startsWith("car,")
-                || s.contains("by car")
-                || s.contains("voiture")
-                || s.contains("coche")
-                || s.contains("macchina")
-                || s.contains("rijden")
-                || s.contains("samochód");
-    }
-
-    private static boolean isOtherModeTabLabel(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.contains("walking")
-                || s.equals("walk")
-                || s.startsWith("walk ")
-                || s.startsWith("walk,")
-                || s.startsWith("walk:")
-                || s.contains("by foot")
-                || s.contains("on foot")
-                || s.contains("zu fuß")
-                || s.contains("zu fuss")
-                || s.contains("fußweg")
-                || s.contains("bicycling")
-                || s.contains("cycling")
-                || s.contains("bicycle")
-                || s.equals("bike")
-                || s.startsWith("bike ")
-                || s.startsWith("bike,")
-                || s.contains("radfahren")
-                || s.contains("fahrrad")
-                || s.contains("mit dem rad")
-                || s.contains("rideshare")
-                || s.contains("ride service")
-                || s.contains("fahrdienst")
-                || s.contains("à pied")
-                || s.contains("vélo")
-                || s.contains("camminare")
-                || s.contains("fietsen")
-                || s.contains("lopen");
-    }
-
-    private static boolean isMapDetailsHeader(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.contains("map details")
-                || s.contains("kartendetails")
-                || s.contains("map type")
-                || s.contains("kartentyp")
-                || s.contains("détails de la carte")
-                || s.contains("detalles del mapa")
-                || s.contains("dettagli mappa")
-                || s.contains("kaartgegevens")
-                || s.contains("szczegóły mapy");
-    }
-
-    private static boolean isSiblingMapLayerLabel(String s) {
-        if (s == null || s.isEmpty()) return false;
-        return s.equals("traffic") || s.startsWith("traffic,") || s.startsWith("traffic ")
-                || s.equals("verkehr") || s.startsWith("verkehr,") || s.startsWith("verkehr ")
-                || s.contains("verkehrslage")
-                || s.contains("bicycling") || s.contains("radfahren") || s.contains("fahrrad")
-                || s.contains("satellite") || s.contains("satellit")
-                || s.contains("terrain") || s.contains("gelände")
-                || s.contains("street view")
-                || s.equals("3d") || s.equals("default") || s.equals("standard")
-                || s.contains("air quality") || s.contains("luftqualität");
-    }
-
     private static void syncNavViews() {
-        if (MobileSpeedCameras.isNavigating() && !MobileSpeedCameras.isDebugNavActive() && anyTrapFeatureActive()) {
-            syncNavTransitUiState();
-        }
         if (!MobileSpeedCameras.ON || !MobileSpeedCameras.NAV || !MobileSpeedCameras.isNavOrDebugActive()
                 || Steer.isPublicTransportSuppressed()) {
             detachNavViews();
@@ -4061,6 +3331,7 @@ final class MobileCameraOverlay {
         private final Paint clusterText = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint.FontMetrics fm = new Paint.FontMetrics();
         private final Path edgeArrowPath = new Path();
+        private final Path octPath = new Path();
         private final RectF distPillRect = new RectF();
         private final RectF clusterRect = new RectF();
 
@@ -4735,10 +4006,9 @@ final class MobileCameraOverlay {
                 float scaleMul = isSurroundingNav ? (isNav ? 0.86f : 0.84f) : 1.0f;
                 int pinAlpha = isSurroundingNav ? (isNav ? 214 : 206) : 255;
 
-                boolean isPolice = cam.kind == MobileSpeedCameras.KIND_POLICE;
                 int ringColor = mono
                         ? (isSurroundingNav ? 0xFFDADCE0 : 0xFFFFFFFF)
-                        : (isPolice ? 0xFF1A73E8 : 0xFFD93025);
+                        : MobileSpeedCameras.badgeRingColor(cam.kind);
 
                 if (isPrimary && !mono) {
                     // Smooth cubic-out expanding ground target ring centered on the exact street coordinate (sx, sy)
@@ -4769,23 +4039,80 @@ final class MobileCameraOverlay {
                 anchorPaint.setAlpha(pinAlpha);
                 canvas.drawCircle(sx, sy, (isPrimary ? 2.6f : 1.85f) * d * persp * scaleMul, anchorPaint);
 
-                // Pure OLED monochrome white-on-black roundel in MinMode/B&W theme; crisp haloed color roundel normally
-                if (!mono) {
-                    shadowPaint.setAlpha(isSurroundingNav ? 34 : 46);
-                    canvas.drawCircle(bx, by + 1.5f * d * persp * scaleMul, r + 1.8f * d * persp * scaleMul, shadowPaint);
-                }
-                float outerR = r + 1.15f * d * persp * scaleMul;
-                canvas.drawCircle(bx, by, outerR, badgeFill);
-                if (!mono) {
-                    outerRimPaint.setColor(dark ? 0x38000000 : 0x26000000);
-                    outerRimPaint.setAlpha(isSurroundingNav ? 34 : (dark ? 56 : 38));
-                    canvas.drawCircle(bx, by, outerR, outerRimPaint);
-                }
+                // Pure OLED monochrome white-on-black roundel in MinMode/B&W theme; crisp color-coded geometric badge normally
                 float userScale = MobileSpeedCameras.overlayMarkerScale();
-                badgeRing.setStrokeWidth((isPrimary ? (mono ? 3.1f : 2.9f) : (mono ? 2.4f : 2.3f)) * d * persp * scaleMul * userScale);
-                badgeRing.setColor(ringColor);
-                badgeRing.setAlpha(pinAlpha);
-                canvas.drawCircle(bx, by, r - badgeRing.getStrokeWidth() * 0.5f, badgeRing);
+                float ringSw = (isPrimary ? (mono ? 3.1f : 2.9f) : (mono ? 2.4f : 2.3f)) * d * persp * scaleMul * userScale;
+                float outerR = r + 1.15f * d * persp * scaleMul;
+                if (cam.kind == MobileSpeedCameras.KIND_TRAILER) {
+                    float sr = outerR * 0.94f;
+                    float cr = sr * 0.34f;
+                    if (!mono) {
+                        shadowPaint.setAlpha(isSurroundingNav ? 34 : 46);
+                        canvas.drawRoundRect(bx - sr, by - sr + 1.5f * d * persp * scaleMul, bx + sr, by + sr + 1.5f * d * persp * scaleMul, cr, cr, shadowPaint);
+                    }
+                    canvas.drawRoundRect(bx - sr, by - sr, bx + sr, by + sr, cr, cr, badgeFill);
+                    if (!mono) {
+                        outerRimPaint.setColor(dark ? 0x38000000 : 0x26000000);
+                        outerRimPaint.setAlpha(isSurroundingNav ? 34 : (dark ? 56 : 38));
+                        canvas.drawRoundRect(bx - sr, by - sr, bx + sr, by + sr, cr, cr, outerRimPaint);
+                    }
+                    float ir = r * 0.94f - ringSw * 0.5f;
+                    float icr = ir * 0.32f;
+                    badgeRing.setStrokeWidth(ringSw);
+                    badgeRing.setColor(ringColor);
+                    badgeRing.setAlpha(pinAlpha);
+                    canvas.drawRoundRect(bx - ir, by - ir, bx + ir, by + ir, icr, icr, badgeRing);
+                } else if (cam.kind == MobileSpeedCameras.KIND_MOBILE_REDLIGHT) {
+                    octPath.reset();
+                    for (int k = 0; k < 8; k++) {
+                        double ang = Math.PI / 8.0 + k * (Math.PI / 4.0);
+                        float px = bx + (float) Math.cos(ang) * outerR * 1.04f;
+                        float py = by + (float) Math.sin(ang) * outerR * 1.04f;
+                        if (k == 0) octPath.moveTo(px, py); else octPath.lineTo(px, py);
+                    }
+                    octPath.close();
+                    if (!mono) {
+                        shadowPaint.setAlpha(isSurroundingNav ? 34 : 46);
+                        canvas.save();
+                        canvas.translate(0f, 1.5f * d * persp * scaleMul);
+                        canvas.drawPath(octPath, shadowPaint);
+                        canvas.restore();
+                    }
+                    canvas.drawPath(octPath, badgeFill);
+                    if (!mono) {
+                        outerRimPaint.setColor(dark ? 0x38000000 : 0x26000000);
+                        outerRimPaint.setAlpha(isSurroundingNav ? 34 : (dark ? 56 : 38));
+                        canvas.drawPath(octPath, outerRimPaint);
+                    }
+                    float ir = (r - ringSw * 0.5f) * 1.04f;
+                    octPath.reset();
+                    for (int k = 0; k < 8; k++) {
+                        double ang = Math.PI / 8.0 + k * (Math.PI / 4.0);
+                        float px = bx + (float) Math.cos(ang) * ir;
+                        float py = by + (float) Math.sin(ang) * ir;
+                        if (k == 0) octPath.moveTo(px, py); else octPath.lineTo(px, py);
+                    }
+                    octPath.close();
+                    badgeRing.setStrokeWidth(ringSw);
+                    badgeRing.setColor(ringColor);
+                    badgeRing.setAlpha(pinAlpha);
+                    canvas.drawPath(octPath, badgeRing);
+                } else {
+                    if (!mono) {
+                        shadowPaint.setAlpha(isSurroundingNav ? 34 : 46);
+                        canvas.drawCircle(bx, by + 1.5f * d * persp * scaleMul, r + 1.8f * d * persp * scaleMul, shadowPaint);
+                    }
+                    canvas.drawCircle(bx, by, outerR, badgeFill);
+                    if (!mono) {
+                        outerRimPaint.setColor(dark ? 0x38000000 : 0x26000000);
+                        outerRimPaint.setAlpha(isSurroundingNav ? 34 : (dark ? 56 : 38));
+                        canvas.drawCircle(bx, by, outerR, outerRimPaint);
+                    }
+                    badgeRing.setStrokeWidth(ringSw);
+                    badgeRing.setColor(ringColor);
+                    badgeRing.setAlpha(pinAlpha);
+                    canvas.drawCircle(bx, by, r - ringSw * 0.5f, badgeRing);
+                }
 
                 String glyph = cam.badgeGlyph;
                 float ts = (glyph.length() >= 3 ? (isPrimary ? 9.4f : 7.8f) : (isPrimary ? 11.0f : 9.2f)) * d * persp * scaleMul * userScale;
@@ -5090,7 +4417,7 @@ final class MobileCameraOverlay {
                 float sr = 7.0f * d;
                 canvas.drawCircle(spineX, secY, sr + 0.8f * d, badgeFill);
                 badgeRing.setStrokeWidth(2.0f * d);
-                badgeRing.setColor(0xFFF9AB00);
+                badgeRing.setColor(MobileSpeedCameras.badgeRingColor(mkr.cam.kind));
                 canvas.drawCircle(spineX, secY, sr - 1.0f * d, badgeRing);
                 String sGlyph = mkr.cam.badgeGlyph;
                 badgeText.setColor(0xFF1F1F1F);
@@ -5117,7 +4444,7 @@ final class MobileCameraOverlay {
             canvas.drawCircle(spineX, camY, nodeR + 1.0f * d, badgeFill);
             int ringColor = showPassed
                     ? 0xFF1E8E3E
-                    : (cam.kind == MobileSpeedCameras.KIND_POLICE ? 0xFF1A73E8 : 0xFFD93025);
+                    : MobileSpeedCameras.badgeRingColor(cam.kind);
             badgeRing.setStrokeWidth(2.9f * d);
             badgeRing.setColor(ringColor);
             canvas.drawCircle(spineX, camY, nodeR - 1.45f * d, badgeRing);
@@ -5613,7 +4940,7 @@ final class MobileCameraOverlay {
             float rcy = contentMidY;
             int ringColor = showPassed
                     ? 0xFF1E8E3E
-                    : (cam.kind == MobileSpeedCameras.KIND_POLICE ? 0xFF1A73E8 : 0xFFD93025);
+                    : MobileSpeedCameras.badgeRingColor(cam.kind);
             canvas.drawCircle(rcx, rcy + 1.0f * d, r + 0.8f * d, shadowInner);
             canvas.drawCircle(rcx, rcy, r, roundelFill);
             roundelRing.setColor(ringColor);

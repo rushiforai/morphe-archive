@@ -21,7 +21,7 @@ import java.util.ArrayList;
  * <p>
  * The sensor runs only while some client is active (a glass view that is attached, visible and
  * has the setting on); with no client nothing is registered and the light sits at rest. The
- * published angle changes only in steps of about one degree, and clients are told then, so a
+ * published angle changes only in steps of about 1.7 degrees, and clients are told then, so a
  * steady phone costs no redraws. Everything runs on the main thread.
  */
 final class TiltLight implements SensorEventListener {

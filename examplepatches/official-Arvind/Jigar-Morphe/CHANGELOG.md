@@ -1,3 +1,10 @@
+## 1.11.0 (2026-12-20)
+
+### New Features
+- Add Unlock true 4K quality patch for TizenTube Cobalt.
+
+**93 patches for 17 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.10.6 (2026-12-19)
 
 ### Fixes

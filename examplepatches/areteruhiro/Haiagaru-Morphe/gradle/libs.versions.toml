@@ -1,11 +1,11 @@
 # Dependencies must also be addded to LicensesDialog.java
 
 [versions]
-morphe-patcher = "1.10.0"
-morphe-patches-library = "1.6.2"
+morphe-patcher = "2.9.0"
+morphe-patches-library = "2.4.1"
 # Tracking https://github.com/google/smali/issues/100.
-smali = "d92701d947"
-agp = "9.1.0"
+smali = "a68ae1212f"
+agp = "9.5.3"
 annotation = "1.10.0"
 androidx-core = "1.18.0"    # 1.19.0+ requires upgrading android compile sdk
 androidx-javascriptengine = "1.1.0"
@@ -18,8 +18,10 @@ protobuf = "0.10.0"
 protoc = "4.36.0"
 
 [libraries]
-morphe-patches-library = { module = "app.morphe:morphe-patches-library", version.ref = "morphe-patches-library" }
-morphe-extensions-library = { module = "app.morphe:morphe-extensions-library", version.ref = "morphe-patches-library" }
+morphe-patches-library = { module = "io.github.morpheapp:morphe-patches-library", version.ref = "morphe-patches-library" }
+morphe-extensions-library = { module = "io.github.morpheapp:morphe-extensions-library", version.ref = "morphe-patches-library" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+smali = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
 annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 androidx-javascriptengine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "androidx-javascriptengine" }

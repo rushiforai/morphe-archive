@@ -5,25 +5,20 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -32,10 +27,6 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowManager;
-import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -45,24 +36,27 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import app.southstar21.extension.instagram.ui.StudioBase;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
-import app.southstar21.extension.instagram.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
-import app.southstar21.extension.instagram.settings.Fluid;
+import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.instagram.settings.IntSetting;
-import app.southstar21.extension.instagram.settings.LineIcons;
-import app.southstar21.extension.instagram.settings.PatchIcons;
+import app.southstar21.extension.instagram.ui.LineIcons;
+import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.SettingsGroup;
-import app.southstar21.extension.instagram.settings.SpringSwitch;
+import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.instagram.settings.StringSetting;
-import app.southstar21.extension.instagram.settings.ValueSlider;
+import app.southstar21.extension.shared.settings.ValueSlider;
 
 /**
  * The Mascot studio: a live stage on top (Feed, Reels and Dark backdrops, hold to pet), the
@@ -75,19 +69,17 @@ import app.southstar21.extension.instagram.settings.ValueSlider;
  * what to do with them. Nothing needs a restart: the mascot on screen follows the stored
  * settings (see {@link MascotPatch}).
  */
-final class MascotStudio {
+final class MascotStudio extends StudioBase {
     private static final String[] TABS = {"Look", "Home", "Moves", "Quiet"};
     private static final String[] BACKDROPS = {"Feed", "Reels", "Dark"};
     /** Short names for the home cards, side by side. */
     private static final String[] HOME_NAMES = {"On the bar", "Bubble", "Edges"};
     private static final String[] NOTES = {
             "Colors and clothes only change how it looks. It acts the same.",
-            "It never sits on a tab or a button, and taps always go to Instagram.",
+            "A tap on it is a pet. On the bar, a button just behind it still gets your tap.",
             "Hold Pet on the preview to feel the bounce.",
             "Long-press it anywhere for Nap and Hide for an hour.",
     };
-    private static final PathInterpolator EASE = new PathInterpolator(0.2f, 0.9f, 0.3f, 1f);
-    private static final PathInterpolator LAND = new PathInterpolator(0.25f, 1f, 0.35f, 1f);
     /** The floating bar's height, dp: its 52 dp buttons and 7 dp of glass round them. */
     private static final int BAR_DP = 66;
     /** Body sizes in the tiles, dp: the design's art at 54 and 44 dp across, the body 72% of that. */
@@ -98,14 +90,10 @@ final class MascotStudio {
         return new Setting[]{MascotPatch.CHARACTER, MascotPatch.HUE, MascotPatch.WEAR, MascotPatch.SIZE,
                 MascotPatch.NAME, MascotPatch.HOME, MascotPatch.IN_REELS, MascotPatch.BOUNCE,
                 MascotPatch.FOLLOW_RANGE, MascotPatch.CHATTINESS, MascotPatch.FOLLOWS_FINGER,
-                MascotPatch.RUNS_WHILE_SCROLLING, MascotPatch.NAP_AFTER, MascotPatch.REACTS_TO_LIKES,
+                MascotPatch.RUNS_WHILE_SCROLLING, MascotPatch.REACTS_TO_LIKES, MascotPatch.NAP_AFTER,
                 MascotPatch.REELS_YAWN, MascotPatch.REELS_MINUTES};
     }
 
-    private final Activity activity;
-    private final Fluid.Palette p;
-    private final float density;
-    private final Runnable onClose;
     /** What it grows out of and shrinks back into (the page's studio card), or null. */
     private final View from;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -113,20 +101,16 @@ final class MascotStudio {
     private final Map<String, Object> stored = new HashMap<>();
     private final Map<String, Object> draft = new HashMap<>();
 
-    private Dialog dialog;
-    private FrameLayout host, root;
-    private ScrollView scroll;
     private LinearLayout list, characterRow, tuneCard;
     private HorizontalScrollView characterBlock, wearBlock;
     private View characterHeading;
     private FrameLayout.LayoutParams barLp, bandLp;
-    private TextView subtitle, apply, note;
-    private Stage stage;
+    private TextView subtitle, note;
+    private MascotStage stage;
     private int tab;
-    private boolean closing;
     /** Sheets up (or about to come up) over the studio: one at a time. */
     private int sheets;
-    /** The stages under the studio, paused while it covers them (see {@link Stage#coverAll}). */
+    /** The stages under the studio, paused while it covers them (see {@link MascotStage#coverAll}). */
     private Object covered;
 
     /** The tab's rows by setting, to find a searched one. */
@@ -141,10 +125,7 @@ final class MascotStudio {
     private EditText nameField;
 
     private MascotStudio(Activity activity, Setting focus, Runnable onClose, View from) {
-        this.activity = activity;
-        this.p = Fluid.Palette.of(activity);
-        this.density = activity.getResources().getDisplayMetrics().density;
-        this.onClose = onClose;
+        super(activity, onClose);
         this.from = from;
         for (Setting s : all) stored.put(s.key, read(s));
         // A name that's just the character's own counts as no name, so it follows a new character.
@@ -181,10 +162,6 @@ final class MascotStudio {
             if (groups.get(k).settings.contains(s)) return k;
         }
         return 0;
-    }
-
-    private int dp(float v) {
-        return Math.round(v * density);
     }
 
     // region Values
@@ -268,16 +245,9 @@ final class MascotStudio {
         updateStatus();
     }
 
-    private List<Setting> changed() {
-        List<Setting> list = new ArrayList<>();
-        for (Setting s : all) {
-            if (!Objects.equals(stored.get(s.key), value(s))) list.add(s);
-        }
-        return list;
-    }
-
-    private int changes() {
-        return changed().size();
+    @Override
+    protected List<Setting> changed() {
+        return changedOf(java.util.Arrays.asList(all), s -> !Objects.equals(stored.get(s.key), value(s)));
     }
 
     // endregion
@@ -285,49 +255,22 @@ final class MascotStudio {
     // region Window
 
     private void show() {
-        dialog = new Dialog(activity, p.dark ? android.R.style.Theme_DeviceDefault_NoActionBar
-                : android.R.style.Theme_DeviceDefault_Light_NoActionBar) {
-            @Override
-            public void onBackPressed() {
-                requestClose();
-            }
-        };
-        root = new FrameLayout(activity);
-        root.setBackgroundColor(p.bg);
+        dialog = newDialog();
+        root = newRoot();
         // The page itself holds the focus, so the name field doesn't take it on open (which
         // scrolled the page down to it and could bring the keyboard up), nor again once it's done.
         root.setFocusable(true);
         root.setFocusableInTouchMode(true);
         noFocusBox(root);
 
-        scroll = new ScrollView(activity);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipToPadding(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list = new LinearLayout(activity);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(scroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        scroll = addScroll(list);
 
-        // The top: one band of glass under the round buttons, which blurs for all of them.
-        Fluid.Glass band = new Fluid.Glass(activity, p, Fluid.Glass.BAND);
-        band.setSource(scroll);
         bandLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100), Gravity.TOP);
-        root.addView(band, bandLp);
-        FrameLayout top = new FrameLayout(activity);
-        top.addView(Fluid.roundButton(activity, p, Fluid.Icon.BACK, "Back", this::requestClose),
-                new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START | Gravity.CENTER_VERTICAL));
-        top.addView(Fluid.roundButton(activity, p, Fluid.Icon.RESET, "Reset to defaults", this::resetAll),
-                new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END | Gravity.CENTER_VERTICAL));
-        top.setPadding(dp(14), 0, dp(14), 0);
-        root.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.TOP));
+        addBand(bandLp);
+        FrameLayout top = addTopRow(null, this::resetAll);
 
         // The bottom: Say hi and Apply on a floating glass bar.
-        Fluid.Glass bar = new Fluid.Glass(activity, p, Fluid.Glass.BAR);
-        bar.setSource(scroll);
-        bar.setPadding(dp(7), dp(7), dp(7), dp(7));
         LinearLayout buttons = new LinearLayout(activity);
         TextView hi = Fluid.button(activity, p, "Say hi", false, () -> stage.sayHi(draftName()));
         buttons.addView(hi, new LinearLayout.LayoutParams(0, dp(52), 1f));
@@ -335,39 +278,19 @@ final class MascotStudio {
             if (changes() > 0) applySheet();
         });
         LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-        applyLp.leftMargin = dp(10);
+        applyLp.setMarginStart(dp(10));
         buttons.addView(apply, applyLp);
-        bar.addView(buttons, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
         barLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(BAR_DP), Gravity.BOTTOM);
-        barLp.leftMargin = dp(16);
-        barLp.rightMargin = dp(16);
-        root.addView(bar, barLp);
+        barLp.setMarginStart(dp(16));
+        barLp.setMarginEnd(dp(16));
+        addBar(buttons, barLp);
 
         FrameLayout.LayoutParams topLp = (FrameLayout.LayoutParams) top.getLayoutParams();
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             // The bars, a cutout (the sides too, in landscape) and the keyboard, which the bar
             // rides up above while the name is typed.
-            int t, b, l, r, keyboard = 0;
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                android.graphics.Insets cut = insets.getInsets(WindowInsets.Type.displayCutout());
-                t = Math.max(bars.top, cut.top);
-                b = Math.max(bars.bottom, cut.bottom);
-                l = Math.max(bars.left, cut.left);
-                r = Math.max(bars.right, cut.right);
-                keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
-            } else {
-                t = insets.getSystemWindowInsetTop();
-                b = insets.getSystemWindowInsetBottom();
-                l = insets.getSystemWindowInsetLeft();
-                r = insets.getSystemWindowInsetRight();
-                DisplayCutout cut = Build.VERSION.SDK_INT >= 28 ? insets.getDisplayCutout() : null;
-                if (cut != null) {
-                    t = Math.max(t, cut.getSafeInsetTop());
-                    l = Math.max(l, cut.getSafeInsetLeft());
-                    r = Math.max(r, cut.getSafeInsetRight());
-                }
-            }
+            Bars bars = Bars.of(insets);
+            int t = bars.top, b = bars.bottom, l = bars.left, r = bars.right, keyboard = bars.keyboard;
             int bottom = Math.max(b, keyboard);
             bandLp.height = t + dp(84);
             topLp.topMargin = t;
@@ -390,21 +313,7 @@ final class MascotStudio {
         host = new FrameLayout(activity);
         host.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        dialog.setContentView(host);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            window.setWindowAnimations(0);
-            // Typing its name, the page makes room for the keyboard and keeps the field in view.
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | (p.dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
-        }
+        fillWindow(true);
         dialog.setOnDismissListener(d -> {
             stopPetting();
             uncoverStages();
@@ -438,7 +347,7 @@ final class MascotStudio {
                 showChosen(characterBlock, characterTiles, character().ordinal(), false);
                 // Over the whole screen once it's in: the live stages under it pause.
                 animateOpen(true, () -> {
-                    if (!closing && covered == null) covered = Stage.coverAll(root);
+                    if (!closing && covered == null) covered = MascotStage.coverAll(root);
                 });
                 return true;
             }
@@ -447,7 +356,7 @@ final class MascotStudio {
 
     private void uncoverStages() {
         if (covered == null) return;
-        Stage.uncover(covered);
+        MascotStage.uncover(covered);
         covered = null;
     }
 
@@ -489,7 +398,7 @@ final class MascotStudio {
 
     /** No grey box round a focused tile or swatch (after a key press): they show their own state. */
     private static void noFocusBox(View v) {
-        if (Build.VERSION.SDK_INT >= 26) v.setDefaultFocusHighlightEnabled(false);
+        v.setDefaultFocusHighlightEnabled(false);
     }
 
     private static boolean isIn(View v, View parent) {
@@ -581,18 +490,16 @@ final class MascotStudio {
             if (open) {
                 root.setScaleX(0.94f);
                 root.setScaleY(0.94f);
-                root.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420).setInterpolator(LAND)
-                        .withEndAction(end).start();
+                growIn().withEndAction(end).start();
             } else {
-                root.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(220).setInterpolator(EASE)
-                        .withEndAction(end).start();
+                shrinkOut().withEndAction(end).start();
             }
             return;
         }
         float corner = 24 * density;
         ValueAnimator animator = ValueAnimator.ofFloat(open ? 0f : 1f, open ? 1f : 0f);
         animator.setDuration(open ? 480 : 360);
-        animator.setInterpolator(open ? LAND : EASE);
+        animator.setInterpolator(open ? Motion.SPRING : Motion.EASE);
         animator.addUpdateListener(a -> {
             float f = (float) a.getAnimatedValue();
             float left = origin.left * (1f - f), top = origin.top * (1f - f);
@@ -625,7 +532,8 @@ final class MascotStudio {
         animator.start();
     }
 
-    private void close() {
+    @Override
+    protected void close() {
         if (closing) return;
         closing = true;
         stopPetting();
@@ -644,7 +552,8 @@ final class MascotStudio {
     }
 
     /** Closes, first asking about changes that aren't applied yet. */
-    private void requestClose() {
+    @Override
+    protected void requestClose() {
         if (closing || sheets > 0) return;
         int count = changes();
         if (count == 0) {
@@ -652,33 +561,8 @@ final class MascotStudio {
             return;
         }
         hideKeyboard();
-        LinearLayout sheet = BottomSheet.card(activity, p);
-        sheet.addView(BottomSheet.title(activity, p, "Apply your changes?"));
-        sheet.addView(BottomSheet.note(activity, p, count == 1 ? "You changed 1 thing that isn't applied yet."
-                : "You changed " + count + " things that aren't applied yet."));
-        Runnable[] dismiss = new Runnable[1];
-        boolean[] chosen = {false};
-        TextView discard = BottomSheet.plain(activity, p, "Discard", () -> {
-            if (chosen[0]) return;
-            chosen[0] = true;
-            dismiss[0].run();
-            close();
-        });
-        // Red: it throws the changes away.
-        discard.setTextColor(p.danger);
-        sheet.addView(BottomSheet.buttons(activity, discard, Fluid.button(activity, p, "Apply", true, () -> {
-            if (chosen[0]) return;
-            chosen[0] = true;
-            // Held until the list of changes is up, so nothing else opens in between.
-            sheets++;
-            dismiss[0].run();
-            root.postDelayed(() -> {
-                sheets--;
-                applySheet();
-            }, 320);
-        })));
-        sheets++;
-        dismiss[0] = BottomSheet.present(activity, sheet, 0.3f, p.dark, false, () -> sheets--);
+        // Held while it's up, and until the list of changes is up, so nothing else opens in between.
+        askApply(count, true, () -> sheets++, () -> sheets--);
     }
 
     // endregion
@@ -696,8 +580,8 @@ final class MascotStudio {
         list.addView(head);
 
         // The stage: the real mascot, with the draft on it.
-        stage = new Stage(activity, p);
-        stage.setBackdrop(p.dark ? Stage.DARK : Stage.FEED);
+        stage = new MascotStage(activity, p);
+        stage.setBackdrop(p.dark ? MascotStage.DARK : MascotStage.FEED);
         // A soft shadow under it, as designed (on black it wouldn't show).
         if (!p.dark) stage.setElevation(dp(3));
         LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250));
@@ -713,7 +597,7 @@ final class MascotStudio {
         backdrops.setListener(stage::setBackdrop);
         tools.addView(backdrops, new LinearLayout.LayoutParams(0, dp(42), 1f));
         LinearLayout.LayoutParams petLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
-        petLp.leftMargin = dp(10);
+        petLp.setMarginStart(dp(10));
         tools.addView(petButton(), petLp);
         list.addView(tools);
 
@@ -736,14 +620,17 @@ final class MascotStudio {
         tabs.setListener(index -> {
             if (index == tab) return;
             tab = index;
+            // A shorter tab would end the page above where it's scrolled to, and the scroll
+            // would pull everything down under the finger: the list keeps the height it needs
+            // to stay put.
+            list.setMinimumHeight(scroll.getScrollY() + scroll.getHeight() - scroll.getPaddingTop()
+                    - scroll.getPaddingBottom());
             fillTune(true);
         });
         segBox.addView(tabs, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
         list.addView(segBox);
-        tuneCard = new LinearLayout(activity);
-        tuneCard.setOrientation(LinearLayout.VERTICAL);
+        tuneCard = new Fluid.RowCard(activity, dp(6), dp(6));
         tuneCard.setBackground(Fluid.card(activity, p, 24));
-        tuneCard.setPadding(0, dp(6), 0, dp(6));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         cardLp.setMargins(dp(16), dp(12), dp(16), 0);
@@ -781,13 +668,13 @@ final class MascotStudio {
     private View petButton() {
         LinearLayout b = new LinearLayout(activity);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setPadding(dp(14), 0, dp(16), 0);
+        b.setPaddingRelative(dp(14), 0, dp(16), 0);
         b.setBackground(Fluid.card(activity, p, 21));
         ImageView hand = new ImageView(activity);
         hand.setImageDrawable(PatchIcons.line("hand", p.icon, density, 18, 2f));
         b.addView(hand, new LinearLayout.LayoutParams(dp(18), dp(18)));
         TextView label = Fluid.text(activity, "Pet", 13, p.text, Fluid.BOLD);
-        label.setPadding(dp(6), 0, 0, 0);
+        label.setPaddingRelative(dp(6), 0, 0, 0);
         b.addView(label);
         b.setContentDescription("Hold to pet it");
         b.setClickable(true);
@@ -798,10 +685,10 @@ final class MascotStudio {
         b.setOnTouchListener((v, e) -> {
             int action = e.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                v.animate().scaleX(0.92f).scaleY(0.88f).setDuration(120).setInterpolator(EASE).start();
+                v.animate().scaleX(0.92f).scaleY(0.88f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 startPetting();
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                v.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(EASE).start();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.STANDARD).setInterpolator(Motion.EASE).start();
                 stopPetting();
             }
             return true;
@@ -907,10 +794,10 @@ final class MascotStudio {
                 tuneCard.addView(slider(MascotPatch.CHATTINESS));
                 tuneCard.addView(toggle(MascotPatch.FOLLOWS_FINGER));
                 tuneCard.addView(toggle(MascotPatch.RUNS_WHILE_SCROLLING));
+                tuneCard.addView(toggle(MascotPatch.REACTS_TO_LIKES));
                 break;
             default:
                 tuneCard.addView(slider(MascotPatch.NAP_AFTER));
-                tuneCard.addView(toggle(MascotPatch.REACTS_TO_LIKES));
                 tuneCard.addView(toggle(MascotPatch.REELS_YAWN));
                 minutesRow = slider(MascotPatch.REELS_MINUTES);
                 tuneCard.addView(minutesRow);
@@ -927,7 +814,7 @@ final class MascotStudio {
             float alpha = child instanceof Row && ((Row) child).off ? OFF_ALPHA : 1f;
             child.setAlpha(0f);
             child.setTranslationY(dp(12));
-            child.animate().alpha(alpha).translationY(0f).setStartDelay(k * 35L).setDuration(320).setInterpolator(EASE).start();
+            child.animate().alpha(alpha).translationY(0f).setStartDelay(k * 35L).setDuration(Motion.LONG).setInterpolator(Motion.EASE).start();
         }
     }
 
@@ -971,7 +858,9 @@ final class MascotStudio {
             TextView name = Fluid.text(activity, wear.title, 12, p.sub, Fluid.MEDIUM);
             name.setGravity(Gravity.CENTER_HORIZONTAL);
             name.setPadding(0, dp(2), 0, 0);
-            tile.addView(name);
+            // As wide as its name, not the tile's art: "Headphones" stays whole at large font sizes.
+            tile.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
             tile.setClickable(true);
             tile.setFocusable(true);
             noFocusBox(tile);
@@ -1002,7 +891,7 @@ final class MascotStudio {
         name.setPadding(0, 0, 0, dp(10));
         name.addView(label(MascotPatch.NAME.title, 10, 8));
         // The menu's text field fill: a soft grey, not the page's pure black in dark mode.
-        nameField = MascotSheets.nameField(activity, p, p.dark ? 0xFF26262C : p.bg, (String) draft.get(MascotPatch.NAME.key),
+        nameField = MascotSheets.nameField(activity, p, p.dark ? SystemColors.TRACK_DARK : p.bg, (String) draft.get(MascotPatch.NAME.key),
                 character().title);
         nameField.addTextChangedListener(new TextWatcher() {
             @Override
@@ -1079,7 +968,7 @@ final class MascotStudio {
             TextView name = new FitName(activity, HOME_NAMES[h.ordinal()], 15, 11, 2);
             name.setTextColor(p.text);
             name.setTypeface(Fluid.BOLD);
-            name.setPadding(dp(8), 0, 0, 0);
+            name.setPaddingRelative(dp(8), 0, 0, 0);
             top.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             card.addView(top);
             TextView sub = Fluid.text(activity, h.sub, 12, p.sub, Typeface.DEFAULT);
@@ -1197,7 +1086,7 @@ final class MascotStudio {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(8), dp(16), dp(6));
         ValueSlider slider = new ValueSlider(activity, p, s, v -> format(s, v),
-                LineIcons.drawable(activity, LineIcons.forSetting(s), p.text, 19), new ValueSlider.Listener() {
+                null, new ValueSlider.Listener() {
             @Override
             public void moved(int value) {
                 put(s, value);
@@ -1268,7 +1157,7 @@ final class MascotStudio {
         }
         float alpha = off ? OFF_ALPHA : 1f;
         row.animate().cancel();
-        if (animate) row.animate().alpha(alpha).setDuration(220).setInterpolator(EASE).start();
+        if (animate) row.animate().alpha(alpha).setDuration(Motion.BASE).setInterpolator(Motion.EASE).start();
         else row.setAlpha(alpha);
     }
 
@@ -1313,7 +1202,7 @@ final class MascotStudio {
         // It fades out, then the row has its own background back.
         handler.postDelayed(() -> {
             ValueAnimator fade = ValueAnimator.ofInt(255, 0);
-            fade.setDuration(360);
+            fade.setDuration(Motion.SLOW);
             fade.addUpdateListener(a -> {
                 lit.setAlpha((int) a.getAnimatedValue());
                 target.invalidate();
@@ -1342,7 +1231,8 @@ final class MascotStudio {
     }
 
     /** Lists the changes and applies them. Nothing waits for a restart. */
-    private void applySheet() {
+    @Override
+    protected void applySheet() {
         if (closing || sheets > 0) return;
         List<Setting> list = changed();
         if (list.isEmpty()) return;
@@ -1364,7 +1254,7 @@ final class MascotStudio {
         sheet.addView(mascot, mascotLp);
         int n = list.size();
         TextView title = BottomSheet.title(activity, p, n == 1 ? "Apply 1 change?" : "Apply " + n + " changes?");
-        title.setPadding(title.getPaddingLeft(), dp(4), title.getPaddingRight(), 0);
+        title.setPaddingRelative(title.getPaddingStart(), dp(4), title.getPaddingEnd(), 0);
         sheet.addView(title);
         sheet.addView(BottomSheet.note(activity, p, list.contains(MascotPatch.CHARACTER)
                 ? character().title + " " + movesIn(home()) + " right away. No restart needed."
@@ -1454,11 +1344,20 @@ final class MascotStudio {
             before = colorName(storedCharacter, (Integer) stored.get(s.key));
             after = colorName(character(), i(MascotPatch.HUE));
         }
-        TextView was = Fluid.text(activity, before + "  →  ", 15, p.sub, Typeface.DEFAULT);
+        // Long names (up to 16 letters) at a large font size: each value gives up its end before the
+        // setting's name runs out of room.
+        TextView was = Fluid.text(activity, before, 15, p.sub, Typeface.DEFAULT);
         was.setSingleLine(true);
+        was.setEllipsize(TextUtils.TruncateAt.END);
+        was.setMaxWidth(dp(96));
         row.addView(was);
+        TextView arrow = Fluid.text(activity, "  →  ", 15, p.sub, Typeface.DEFAULT);
+        arrow.setSingleLine(true);
+        row.addView(arrow);
         TextView now = Fluid.text(activity, after, 15, p.accentInk, Fluid.BOLD);
         now.setSingleLine(true);
+        now.setEllipsize(TextUtils.TruncateAt.END);
+        now.setMaxWidth(dp(96));
         row.addView(now);
         return row;
     }
@@ -1482,7 +1381,7 @@ final class MascotStudio {
         float[] hsv = new float[3];
         Color.colorToHSV(color, hsv);
         float h = hsv[0];
-        if (sat < 0.12f || d < 0.04f) return light > 0.9f ? "White" : light < 0.2f ? "Black" : "Grey";
+        if (sat < 0.12f || d < 0.04f) return light > 0.9f ? "White" : light < 0.2f ? "Black" : "Gray";
         if (h < 12 || h >= 335) return light >= 0.7f ? "Pink" : sat < 0.5f ? "Rose" : "Red";
         if (h < 40) return light >= 0.8f ? "Peach" : light < 0.4f ? "Brown" : "Orange";
         if (h < 65) return light >= 0.88f ? "Cream" : light < 0.45f ? "Gold" : "Yellow";
@@ -1622,581 +1521,6 @@ final class MascotStudio {
             float feet = rect.centerY() - box / 2f + box * 0.9f;
             MascotArt.draw(canvas, pose, rect.centerX(), feet, body);
             canvas.restoreToCount(save);
-        }
-    }
-
-    // endregion
-
-    // region Stage
-
-    /**
-     * A small stage with the real mascot on it: a sketch of the feed, a reel or the dark feed
-     * behind, and a little tab bar it sits on (or its bubble, or the edge). Used by the studio
-     * and the page's card; only the mascot moves, so the stage itself draws once.
-     */
-    static final class Stage extends FrameLayout {
-        static final int FEED = 0, REELS = 1, DARK = 2;
-        private static final String[] TAB_ICONS = {"home", "search", "create", "reels", "person"};
-        private static final String[] REEL_ICONS = {"heart", "comment", "send"};
-        /** The feed sketch's photo (a gradient) and the next post's avatar. */
-        private static final int PHOTO_FROM = 0xFFFFC58A, PHOTO_TO = 0xFFFF7EB3, AVATAR = 0xFF5E5CE6;
-        private static final PathInterpolator HOP = new PathInterpolator(0.3f, 1.3f, 0.5f, 1f);
-        /** The feed sketch's photo is this far in from the stage's sides (dp). */
-        static final int PHOTO_SIDE_DP = 14;
-        /**
-         * A pill over the stage ("Live", "Preview") sits on the photo, this far in from its top
-         * and its side (dp), and this tall: it fits the page card's shorter photo too.
-         */
-        static final int CHIP_INSET_DP = 8, CHIP_DP = 24;
-        /** As the mascot on screen: at rest its bubble tucks into the edge, this share of it showing. */
-        private static final float BUBBLE_PEEK = 0.4f;
-        /** As the mascot on screen in Reels: this size and this opaque (see MascotOverlay#updatePresence). */
-        private static final float REELS_SCALE = 0.8f, REELS_ALPHA = 0.7f;
-        /** In Reels the bubble stays above this share of the height, clear of the reel's caption. */
-        private static final float REELS_BUBBLE_BOTTOM = 0.74f;
-        /** In Reels at most this much of the mascot on the bar (dp) shows above it: under the seek line. */
-        private static final float REELS_ABOVE_BAR_DP = 18f;
-        /** The bar's tabs: the Reels one is selected on the Reels backdrop, Home on the others. */
-        private static final int HOME_TAB = 0, REELS_TAB = 3;
-
-        /** The stages on screen, to pause the ones a studio covers (see {@link #coverAll}). */
-        private static final List<Stage> ON_WINDOW = new ArrayList<>();
-
-        final MascotView mascot;
-        private final float u;
-        /** Plain fills: always set through {@link #solid}, so nothing of an earlier draw stays on it. */
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        /** The gradients (the photo, the reel): always set through {@link #shaded}, fully opaque. */
-        private final Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        /** The thin light line round its inside edge, as designed. */
-        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int edgeColor;
-        /** The gradients, made again only when the stage's size (or the photo's tint) changes. */
-        private Shader photoShader, reelShader;
-        private float photoW = -1, photoBottom = -1, reelH = -1;
-        private boolean photoDark;
-        private float corner;
-        private final RectF rect = new RectF();
-        /** How many studios cover it now: while any do, its mascot is hidden and stops drawing. */
-        private int covers;
-        private final TextView chip, speech;
-        private final Drawable[] tabIcons = new Drawable[TAB_ICONS.length];
-        private final Drawable[] reelIcons = new Drawable[REEL_ICONS.length];
-        private int iconColor;
-        private int backdrop;
-        private Mascot.Home home = Mascot.Home.BAR;
-        private Mascot.Character character = Mascot.Character.MOCHI;
-        private float bodyPx;
-        private boolean inReels = true, followsFinger = true;
-        private int laidW, laidH, laidMw, laidMh;
-        private final Runnable hush;
-
-        Stage(Context context, Fluid.Palette p) {
-            super(context);
-            this.u = context.getResources().getDisplayMetrics().density;
-            setWillNotDraw(false);
-            corner = 28 * u;
-            setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
-                }
-            });
-            setClipToOutline(true);
-            setContentDescription("Preview of your mascot");
-            rim.setStyle(Paint.Style.STROKE);
-            rim.setStrokeWidth(Math.max(1f, 0.8f * u));
-            edge.setStyle(Paint.Style.STROKE);
-            edge.setStrokeWidth(Math.max(1f, u));
-            edgeColor = p.dark ? 0x1FFFFFFF : Color.WHITE;
-
-            mascot = new MascotView(context);
-            addView(mascot, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            chip = Fluid.text(context, "", 12, Color.WHITE, Fluid.BOLD);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(Math.round(10 * u), 0, Math.round(10 * u), 0);
-            chip.setBackground(Fluid.pill(0xB8000000));
-            chip.setVisibility(GONE);
-            LayoutParams chipLp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(CHIP_DP * u),
-                    Gravity.TOP | Gravity.START);
-            // On the photo, as far in from its side as from the top.
-            chipLp.leftMargin = Math.round((PHOTO_SIDE_DP + CHIP_INSET_DP) * u);
-            chipLp.topMargin = Math.round(CHIP_INSET_DP * u);
-            addView(chip, chipLp);
-
-            speech = Fluid.text(context, "", 13, 0xFF141414, Fluid.BOLD);
-            speech.setPadding(Math.round(12 * u), Math.round(7 * u), Math.round(12 * u), Math.round(7 * u));
-            speech.setBackground(Fluid.pill(p.dark ? 0xFFF4F4F8 : Color.WHITE));
-            speech.setElevation(4 * u);
-            speech.setVisibility(INVISIBLE);
-            addView(speech, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            hush = () -> speech.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(200)
-                    .withEndAction(() -> speech.setVisibility(INVISIBLE)).start();
-        }
-
-        int backdrop() {
-            return backdrop;
-        }
-
-        void setBackdrop(int backdrop) {
-            if (this.backdrop == backdrop) return;
-            this.backdrop = backdrop;
-            invalidate();
-            if (home != Mascot.Home.BUBBLE) {
-                place(true);
-                return;
-            }
-            // As on screen, the bubble pops over to its side (the left in Reels) rather than
-            // flying across, with the mascot in it.
-            place(false);
-            Body body = mascot.body();
-            if (body != null) body.squash(0.3f);
-            mascot.wakeFrames();
-        }
-
-        /** The selected tab, where the mascot living on the bar stands: Reels on the Reels backdrop. */
-        private int selectedTab() {
-            return backdrop == REELS ? REELS_TAB : HOME_TAB;
-        }
-
-        /** Its size here: smaller in Reels, as on screen. */
-        private float reelsScale() {
-            return backdrop == REELS ? REELS_SCALE : 1f;
-        }
-
-        /** A small dark pill at the top left ("Live", "Preview"), or null for none. */
-        void setChip(String text) {
-            chip.setText(text == null ? "" : text);
-            chip.setVisibility(text == null ? GONE : VISIBLE);
-        }
-
-        /** Shows the stored settings, as the mascot on screen has them. */
-        void showStored() {
-            setLook(MascotPatch.character(), MascotPatch.HUE.get(), MascotPatch.wear(), MascotPatch.SIZE.get(),
-                    MascotPatch.BOUNCE.get() / 100f, MascotPatch.CHATTINESS.get() / 100f, MascotPatch.IN_REELS.get(),
-                    MascotPatch.FOLLOWS_FINGER.get(),
-                    MascotPatch.home(), true);
-        }
-
-        void setLook(Mascot.Character character, int hue, Mascot.Wear wear, int sizeDp, float bounce,
-                     float chattiness, boolean inReels, boolean followsFinger, Mascot.Home home, boolean animate) {
-            this.character = character;
-            boolean redraw = inReels != this.inReels;
-            this.inReels = inReels;
-            this.followsFinger = followsFinger;
-            Body body = mascot.body();
-            if (body != null) {
-                body.setLook(character, hue, wear, MascotPatch.secretToday());
-                body.setBounce(bounce);
-                body.setChattiness(chattiness);
-            }
-            float px = sizeDp * u;
-            if (px != bodyPx) {
-                bodyPx = px;
-                mascot.setBodySize(px);
-                mascot.requestLayout();
-            }
-            boolean moved = home != this.home;
-            this.home = home;
-            if (moved || redraw) invalidate();
-            mascot.wakeFrames();
-            place(animate && moved);
-        }
-
-        void pet() {
-            Body body = mascot.body();
-            if (body != null) body.pet();
-            mascot.wakeFrames();
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-        }
-
-        /** A happy hop, and its name in a bubble over it. */
-        void sayHi(String name) {
-            Body body = mascot.body();
-            if (body != null) {
-                body.express(Mascot.Expression.HAPPY, 1500);
-                body.hop(0.3f);
-            }
-            mascot.wakeFrames();
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            speech.setText("Hi, I'm " + name + "!");
-            speech.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            float sw = speech.getMeasuredWidth(), sh = speech.getMeasuredHeight();
-            float feetX = mascot.getX() + mascot.getPivotX(), feetY = mascot.getY() + mascot.getPivotY();
-            float tall = MascotArt.bodyHeight(character, bodyPx) * mascot.getScaleY();
-            float x, y;
-            if (home == Mascot.Home.EDGES) {
-                x = feetX - tall - sw - 8 * u;
-                y = feetY - sh / 2f;
-            } else {
-                x = feetX - sw / 2f;
-                y = feetY - tall - sh - 10 * u;
-            }
-            speech.setX(Math.max(10 * u, Math.min(getWidth() - sw - 10 * u, x)));
-            speech.setY(Math.max(10 * u, Math.min(getHeight() - sh - 10 * u, y)));
-            speech.setPivotX(Math.max(0f, Math.min(sw, feetX - speech.getX())));
-            speech.setPivotY(sh);
-            removeCallbacks(hush);
-            speech.animate().cancel();
-            speech.setVisibility(VISIBLE);
-            speech.setAlpha(0f);
-            speech.setScaleX(0.8f);
-            speech.setScaleY(0.8f);
-            speech.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(HOP).start();
-            postDelayed(hush, 1800);
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            if (!ON_WINDOW.contains(this)) ON_WINDOW.add(this);
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            removeCallbacks(hush);
-            ON_WINDOW.remove(this);
-            super.onDetachedFromWindow();
-        }
-
-        /**
-         * A studio ({@code over}, in a window of its own) now covers the whole screen: the stages
-         * in the other windows under it (the page's card) pause until {@link #uncover}. Returns
-         * what to pass to it.
-         */
-        static Object coverAll(View over) {
-            View top = over.getRootView();
-            List<Stage> under = new ArrayList<>();
-            for (Stage stage : ON_WINDOW) {
-                if (stage.getRootView() == top) continue;
-                if (stage.covers++ == 0) stage.mascot.setVisibility(INVISIBLE);
-                under.add(stage);
-            }
-            return under;
-        }
-
-        /** What {@link #coverAll} covered shows again (or is about to): its mascots go on. */
-        static void uncover(Object covered) {
-            if (!(covered instanceof List)) return;
-            for (Object o : (List<?>) covered) {
-                if (!(o instanceof Stage)) continue;
-                Stage stage = (Stage) o;
-                if (stage.covers > 0 && --stage.covers == 0) stage.mascot.setVisibility(VISIBLE);
-            }
-        }
-
-        // Where things are, in px: the bar as on the design, 18 dp in from the sides and 15 up.
-
-        private float barTop() {
-            return getHeight() - 14.6f * u - 52.5f * u;
-        }
-
-        private float tabCenter(int index) {
-            float left = 26 * u, right = getWidth() - 26 * u;
-            return left + (right - left) / TAB_ICONS.length * (index + 0.5f);
-        }
-
-        private float bubbleRadius() {
-            return Math.max(28 * u, bodyPx * 0.95f);
-        }
-
-        /**
-         * At rest, as on screen: tucked into the right edge, only a slice of it showing. In Reels
-         * it's on the left edge instead, away from the reel's buttons, and smaller.
-         */
-        private float bubbleX() {
-            float r = bubbleRadius() * reelsScale(), peek = 2 * r * BUBBLE_PEEK;
-            return backdrop == REELS ? peek - r : getWidth() - peek + r;
-        }
-
-        /**
-         * Above the bar and clear of it, also on the page card's shorter stage. In Reels also
-         * above {@link #REELS_BUBBLE_BOTTOM} of the height, as on screen.
-         */
-        private float bubbleY() {
-            float r = bubbleRadius();
-            float y = Math.min(getHeight() * 0.44f, barTop() - r - 10 * u);
-            return backdrop == REELS ? Math.min(y, getHeight() * REELS_BUBBLE_BOTTOM - r) : y;
-        }
-
-        /**
-         * How far the mascot on the bar sits down into the bar's top edge in Reels, as on screen:
-         * at most {@link #REELS_ABOVE_BAR_DP} of it above the bar, never deeper than a third of the
-         * bar or about half of itself.
-         */
-        private float reelsSink() {
-            float tall = MascotArt.bodyHeight(character, bodyPx) * REELS_SCALE;
-            float sink = tall - REELS_ABOVE_BAR_DP * u;
-            return Math.max(0f, Math.min(sink, Math.min(tall * 0.45f, 52.5f * u * 0.3f)));
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            super.onLayout(changed, left, top, right, bottom);
-            if (getWidth() == laidW && getHeight() == laidH && mascot.getWidth() == laidMw
-                    && mascot.getHeight() == laidMh) return;
-            laidW = getWidth();
-            laidH = getHeight();
-            laidMw = mascot.getWidth();
-            laidMh = mascot.getHeight();
-            place(false);
-        }
-
-        /** Puts its feet where its home is: on the bar's first tab, in its bubble, on the edge. */
-        private void place(boolean animate) {
-            float w = getWidth(), h = getHeight();
-            if (w <= 0 || h <= 0) return;
-            float fx = mascot.feetX(), fy = mascot.feetY();
-            if (fx <= 0 && fy <= 0) {
-                fx = mascot.getWidth() / 2f;
-                fy = mascot.getHeight();
-            }
-            boolean reels = backdrop == REELS;
-            // In Reels it's smaller and dimmer, or not there at all, as the mascot on screen has
-            // it there (see MascotOverlay#updatePresence). It's scaled round its feet.
-            float scale = reelsScale();
-            float alpha = reels ? (inReels ? REELS_ALPHA : 0f) : 1f;
-            float tx, ty, rotation = 0f;
-            switch (home) {
-                case BUBBLE:
-                    // In its bubble (on the left edge in Reels), the bubble scaled with it.
-                    tx = bubbleX();
-                    ty = bubbleY() + MascotArt.bodyHeight(character, bodyPx) * 0.45f * scale;
-                    break;
-                case EDGES: {
-                    // Standing on the right edge, turned a quarter so its head is towards the
-                    // page (the feet against the edge): all of it inside the stage. Its width
-                    // (now up and down) stays between the top and the bar. In Reels it stays on
-                    // its edge too, only smaller and dimmer.
-                    tx = w - 3 * u;
-                    float half = bodyPx * 0.6f;
-                    ty = Math.max(half + 10 * u, Math.min(barTop() - half - 10 * u, h * 0.36f));
-                    rotation = -90f;
-                    break;
-                }
-                default:
-                    // On the selected tab; in Reels sitting down into the bar's top edge, under
-                    // the reel's seek line.
-                    tx = tabCenter(selectedTab());
-                    ty = barTop() + (reels ? Math.max(6 * u, 1.5f * u + reelsSink()) : 6 * u);
-                    break;
-            }
-            mascot.setPivotX(fx);
-            mascot.setPivotY(fy);
-            mascot.animate().cancel();
-            if (animate && mascot.isLaidOut()) {
-                mascot.animate().x(tx - fx).y(ty - fy).rotation(rotation).scaleX(scale).scaleY(scale).alpha(alpha)
-                        .setDuration(460).setInterpolator(HOP).start();
-            } else {
-                mascot.setX(tx - fx);
-                mascot.setY(ty - fy);
-                mascot.setRotation(rotation);
-                mascot.setScaleX(scale);
-                mascot.setScaleY(scale);
-                mascot.setAlpha(alpha);
-            }
-        }
-
-        // Its eyes follow a finger on the stage, when that's on.
-        @SuppressLint("ClickableViewAccessibility")
-        @Override
-        public boolean onTouchEvent(MotionEvent e) {
-            Body body = mascot.body();
-            if (!followsFinger || body == null) return false;
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                case MotionEvent.ACTION_MOVE: {
-                    float cx = mascot.getX() + mascot.getPivotX();
-                    float cy = mascot.getY() + mascot.getPivotY() - bodyPx * 0.5f;
-                    body.lookAt(clamp((e.getX() - cx) / (getWidth() * 0.5f)), clamp((e.getY() - cy) / (getHeight() * 0.5f)));
-                    mascot.wakeFrames();
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    body.lookAt(Float.NaN, Float.NaN);
-                    mascot.wakeFrames();
-                    return true;
-                default:
-                    return true;
-            }
-        }
-
-        private static float clamp(float v) {
-            return Math.max(-1f, Math.min(1f, v));
-        }
-
-        // The backdrop: plain shapes, drawn again only when the backdrop or the home changes.
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float w = getWidth(), h = getHeight();
-            boolean dark = backdrop != FEED;
-            if (backdrop == REELS) drawReel(canvas, w, h);
-            else drawFeed(canvas, w, dark);
-            drawBar(canvas, w, h, dark);
-            if (home == Mascot.Home.BUBBLE) drawBubble(canvas, dark);
-            // A thin light line round the inside edge, as the page's cards have, following the
-            // corners it's cut to.
-            edge.setColor(edgeColor);
-            float in = edge.getStrokeWidth() / 2f;
-            rect.set(in, in, w - in, h - in);
-            canvas.drawRoundRect(rect, Math.max(0f, corner - in), Math.max(0f, corner - in), edge);
-        }
-
-        /**
-         * {@link #paint} as a plain fill of {@code color}. Every fill sets it up through here: the
-         * paint is shared, and an alpha, shader or shadow left on it by the last draw (the bar's
-         * translucent fills) must never carry over to the next one.
-         */
-        private Paint solid(int color) {
-            paint.setShader(null);
-            paint.setColorFilter(null);
-            paint.clearShadowLayer();
-            paint.setColor(color);
-            return paint;
-        }
-
-        /**
-         * {@link #shade} with {@code shader}, fully opaque. A paint's alpha scales its shader, so
-         * it's set back to opaque on every draw.
-         */
-        private Paint shaded(Shader shader) {
-            shade.setColorFilter(null);
-            shade.setColor(Color.BLACK);
-            shade.setShader(shader);
-            return shade;
-        }
-
-        /** Its corners' radius in dp (28 unless set), for the outline it's cut to and its edge line. */
-        void setCorner(float radiusDp) {
-            corner = radiusDp * u;
-            invalidateOutline();
-            invalidate();
-        }
-
-        /**
-         * The feed, scrolled a little: the end of a photo at the top (under the chip), the next
-         * post's name over the bar, and nothing under the bar. Laid out from the bar up, so it's
-         * the same in the studio's stage and the page's shorter one, and nothing (a photo's edge,
-         * an avatar) pokes out under or behind the bar.
-         */
-        private void drawFeed(Canvas canvas, float w, boolean dark) {
-            canvas.drawColor(dark ? Color.BLACK : Color.WHITE);
-            float bar = barTop();
-            float bottom = bar - 66 * u;
-            if (bottom > 20 * u) {
-                rect.set(PHOTO_SIDE_DP * u, -40 * u, w - PHOTO_SIDE_DP * u, bottom);
-                if (photoShader == null || photoW != w || photoBottom != bottom || photoDark != dark) {
-                    int a = PHOTO_FROM, b = PHOTO_TO;
-                    if (dark) {
-                        a = dim(a);
-                        b = dim(b);
-                    }
-                    photoShader = new LinearGradient(rect.left, rect.top, rect.right, rect.bottom, a, b,
-                            Shader.TileMode.CLAMP);
-                    photoW = w;
-                    photoBottom = bottom;
-                    photoDark = dark;
-                }
-                canvas.drawRoundRect(rect, 14 * u, 14 * u, shaded(photoShader));
-            }
-            float avatarY = bar - 42 * u;
-            canvas.drawCircle(26 * u, avatarY, 12 * u, solid(AVATAR));
-            rect.set(46 * u, avatarY - 4 * u, Math.min(136 * u, w - 46 * u), avatarY + 4 * u);
-            canvas.drawRoundRect(rect, 4 * u, 4 * u, solid(dark ? 0xFF2C2C2E : 0xFFE5E5EA));
-        }
-
-        private static int dim(int color) {
-            return Color.rgb(Math.round(Color.red(color) * 0.55f), Math.round(Color.green(color) * 0.55f),
-                    Math.round(Color.blue(color) * 0.55f));
-        }
-
-        private void drawReel(Canvas canvas, float w, float h) {
-            if (reelShader == null || reelH != h) {
-                reelShader = new LinearGradient(0, 0, 0, h, new int[]{0xFF2E2A5C, 0xFF7A3E6E, 0xFFDB7D5E},
-                        null, Shader.TileMode.CLAMP);
-                reelH = h;
-            }
-            canvas.drawRect(0, 0, w, h, shaded(reelShader));
-            float base = barTop() - 22 * u;
-            canvas.drawCircle(26 * u, base - 22 * u, 10 * u, solid(0xCCFFFFFF));
-            rect.set(42 * u, base - 26 * u, 122 * u, base - 18 * u);
-            canvas.drawRoundRect(rect, 4 * u, 4 * u, solid(0xE6FFFFFF));
-            rect.set(16 * u, base - 4 * u, Math.min(w - 70 * u, 190 * u), base + 3 * u);
-            canvas.drawRoundRect(rect, 4 * u, 4 * u, solid(0x99FFFFFF));
-            ensureIcons(Color.WHITE);
-            int size = Math.round(24 * u);
-            for (int k = 0; k < reelIcons.length; k++) {
-                int cx = Math.round(w - 30 * u), cy = Math.round(base - 96 * u + k * 42 * u);
-                reelIcons[k].setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
-                reelIcons[k].draw(canvas);
-            }
-        }
-
-        private void drawBar(Canvas canvas, float w, float h, boolean dark) {
-            float top = barTop(), bottom = h - 14.6f * u, r = (bottom - top) / 2f;
-            rect.set(18 * u, top, w - 18 * u, bottom);
-            // As designed: light glass, or dark glass on a dark backdrop.
-            Paint glass = solid(dark ? 0x8C1C1C1E : 0xB8FFFFFF);
-            glass.setShadowLayer(9 * u, 0, 3 * u, dark ? 0x40000000 : 0x24000000);
-            canvas.drawRoundRect(rect, r, r, glass);
-            glass.clearShadowLayer();
-            rim.setColor(dark ? 0x33FFFFFF : 0xB3FFFFFF);
-            canvas.drawRoundRect(rect, r, r, rim);
-            // The selected tab: a soft capsule round it (Home, or Reels on the Reels backdrop).
-            float cell = (w - 52 * u) / TAB_ICONS.length, cx = tabCenter(selectedTab());
-            rect.set(Math.max(21 * u, cx - cell / 2f - 4 * u), top + 3.3f * u,
-                    Math.min(w - 21 * u, cx + cell / 2f + 4 * u), bottom - 3.3f * u);
-            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, solid(dark ? 0x24FFFFFF : 0x12000000));
-            ensureIcons(dark ? 0xFFF5F5F5 : 0xFF141414);
-            int size = Math.round(22 * u), cy = Math.round((top + bottom) / 2f);
-            for (int k = 0; k < tabIcons.length; k++) {
-                int x = Math.round(tabCenter(k));
-                tabIcons[k].setBounds(x - size / 2, cy - size / 2, x + size / 2, cy + size / 2);
-                tabIcons[k].draw(canvas);
-            }
-        }
-
-        /**
-         * The bubble, as on screen: in Reels smaller and dimmer with the mascot in it (or not
-         * there at all with the mascot hidden in Reels).
-         */
-        private void drawBubble(Canvas canvas, boolean dark) {
-            boolean reels = backdrop == REELS;
-            if (reels && !inReels) return;
-            float s = reelsScale(), a = reels ? REELS_ALPHA : 1f;
-            float r = bubbleRadius() * s, x = bubbleX(), y = bubbleY();
-            Paint fill = solid(fade(dark ? 0x33FFFFFF : 0x9EFFFFFF, a));
-            fill.setShadowLayer(10 * u * s, 0, 4 * u * s, fade(0x2E000000, a));
-            canvas.drawCircle(x, y, r, fill);
-            fill.clearShadowLayer();
-            rim.setShader(null);
-            rim.setColorFilter(null);
-            rim.setColor(fade(dark ? 0x40FFFFFF : Color.WHITE, a));
-            canvas.drawCircle(x, y, r, rim);
-        }
-
-        /** {@code color} with its alpha scaled by {@code a}. */
-        private static int fade(int color, float a) {
-            return (Math.round(Color.alpha(color) * a) << 24) | (color & 0x00FFFFFF);
-        }
-
-        /** The line icons in {@code color}, made again only when the color changes. */
-        private void ensureIcons(int color) {
-            if (reelIcons[0] == null) {
-                for (int k = 0; k < REEL_ICONS.length; k++) {
-                    reelIcons[k] = PatchIcons.line(REEL_ICONS[k], Color.WHITE, u, 24, 1.9f);
-                }
-            }
-            if (tabIcons[0] != null && iconColor == color) return;
-            iconColor = color;
-            for (int k = 0; k < TAB_ICONS.length; k++) {
-                tabIcons[k] = PatchIcons.line(TAB_ICONS[k], color, u, 22, 1.9f);
-            }
         }
     }
 

@@ -56,7 +56,6 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -71,7 +70,6 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -91,13 +89,13 @@ public final class LocketAvatarDialog extends Dialog {
     private static final int COLOR_CLOSE_BG = 0x14FFFFFF;
 
     private static final String[] ALLOWED_HOSTS = {
-            "firebasestorage.googleapis.com",
-            "storage.googleapis.com",
-            "googleusercontent.com",
-            "locketcamera.com",
-            "locket.cam",
-            "locket.app",
-            "cloudfront.net"
+        "firebasestorage.googleapis.com",
+        "storage.googleapis.com",
+        "googleusercontent.com",
+        "locketcamera.com",
+        "locket.cam",
+        "locket.app",
+        "cloudfront.net"
     };
 
     private static WeakReference<LocketAvatarDialog> activeDialog = new WeakReference<>(null);
@@ -324,8 +322,7 @@ public final class LocketAvatarDialog extends Dialog {
     }
 
     private void configureWindow() {
-        LocketBottomSheetChrome.configureWindow(
-                getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true);
+        LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true);
     }
 
     private void animateSheetEntrance() {
@@ -342,10 +339,8 @@ public final class LocketAvatarDialog extends Dialog {
         float d = dm.density > 0f ? dm.density : 1f;
         int availWidth = Math.min(dm.widthPixels, Math.round(560f * d)) - Math.round(72f * d);
         int availHeight = dm.heightPixels - Math.round(250f * d);
-        int maxPreview = Math.min(
-                Math.round(268f * d),
-                Math.max(Math.round(120f * d), Math.min(availWidth, availHeight))
-        );
+        int maxPreview =
+                Math.min(Math.round(268f * d), Math.max(Math.round(120f * d), Math.min(availWidth, availHeight)));
         ViewGroup.LayoutParams pLp = previewBox.getLayoutParams();
         if (pLp != null && (pLp.width != maxPreview || pLp.height != maxPreview)) {
             pLp.width = maxPreview;
@@ -371,8 +366,8 @@ public final class LocketAvatarDialog extends Dialog {
     private View buildContent() {
         FrameLayout backdrop = new FrameLayout(getContext());
         backdrop.setBackgroundColor(LocketUiKit.COLOR_SCRIM);
-        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setLayoutParams(
+                new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         backdrop.setOnClickListener(v -> dismissAnimated());
         this.backdropView = backdrop;
@@ -389,11 +384,8 @@ public final class LocketAvatarDialog extends Dialog {
         sheet.setClickable(true);
         sheet.setBackground(buildSheetBackground());
         sheet.setPaddingRelative(0, dp(10), 0, dp(20));
-        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-        );
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         sheetLp.topMargin = dp(24);
         sheet.setLayoutParams(sheetLp);
         this.cardContainer = sheet;
@@ -412,8 +404,7 @@ public final class LocketAvatarDialog extends Dialog {
         title.setTypeface(fontBold);
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LocketUiKit.setHeadingRole(title);
-        title.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         header.addView(title);
 
         header.addView(buildCloseButton());
@@ -434,8 +425,8 @@ public final class LocketAvatarDialog extends Dialog {
         metaLabel.setTypeface(fontMedium);
         metaLabel.setGravity(Gravity.CENTER);
         metaLabel.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         metaLp.bottomMargin = dp(14);
         card.addView(metaLabel, metaLp);
 
@@ -443,8 +434,8 @@ public final class LocketAvatarDialog extends Dialog {
         FrameLayout box = new FrameLayout(getContext());
         this.previewBox = box;
         final int cornerRadius = dp(20);
-        box.setBackground(LocketUiKit.roundedRect(
-                LocketUiKit.COLOR_SURFACE, cornerRadius, dp(1), LocketUiKit.COLOR_STROKE));
+        box.setBackground(
+                LocketUiKit.roundedRect(LocketUiKit.COLOR_SURFACE, cornerRadius, dp(1), LocketUiKit.COLOR_STROKE));
         box.setClipToOutline(true);
         box.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -456,15 +447,16 @@ public final class LocketAvatarDialog extends Dialog {
         previewImage = new ImageView(getContext());
         previewImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         previewImage.setContentDescription("Profile photo preview");
-        box.addView(previewImage, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        box.addView(
+                previewImage,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         loadingSpinner = new ProgressBar(getContext());
         loadingSpinner.setIndeterminate(true);
         loadingSpinner.setIndeterminateTintList(ColorStateList.valueOf(LocketUiKit.COLOR_ACCENT));
         loadingSpinner.setContentDescription("Loading profile photo");
-        FrameLayout.LayoutParams spinLp = new FrameLayout.LayoutParams(
-                dp(36), dp(36), Gravity.CENTER);
+        FrameLayout.LayoutParams spinLp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER);
         box.addView(loadingSpinner, spinLp);
 
         // Plain-language error card + Retry CTA (P1-T3)
@@ -481,25 +473,29 @@ public final class LocketAvatarDialog extends Dialog {
         errorMessageView.setTypeface(fontRegular);
         errorMessageView.setGravity(Gravity.CENTER);
         errorMessageView.setLineSpacing(0f, 1.25f);
-        errorContainer.addView(errorMessageView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        errorContainer.addView(
+                errorMessageView,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView retryButton = LocketUiKit.buildModalButton(
-                getContext(), "Retry", LocketUiKit.BUTTON_OUTLINED, this::retryFetch);
-        LinearLayout.LayoutParams retryLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        TextView retryButton =
+                LocketUiKit.buildModalButton(getContext(), "Retry", LocketUiKit.BUTTON_OUTLINED, this::retryFetch);
+        LinearLayout.LayoutParams retryLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         retryLp.topMargin = dp(12);
         errorContainer.addView(retryButton, retryLp);
 
-        box.addView(errorContainer, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        box.addView(
+                errorContainer,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
         card.addView(box, new LinearLayout.LayoutParams(previewSize, previewSize));
 
         LinearLayout actions = new LinearLayout(getContext());
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         actLp.topMargin = dp(16);
 
         saveButton = buildActionButton("Save to Gallery", true);
@@ -510,11 +506,11 @@ public final class LocketAvatarDialog extends Dialog {
         TextView copyButton = buildActionButton("Copy URL", false);
         copyButton.setOnClickListener(v -> copyUrlToClipboard());
 
-        LinearLayout.LayoutParams leftBtnLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1.3f);
+        LinearLayout.LayoutParams leftBtnLp =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.3f);
         leftBtnLp.setMarginEnd(dp(8));
-        LinearLayout.LayoutParams rightBtnLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        LinearLayout.LayoutParams rightBtnLp =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         actions.addView(saveButton, leftBtnLp);
         actions.addView(copyButton, rightBtnLp);
         card.addView(actions, actLp);
@@ -527,24 +523,17 @@ public final class LocketAvatarDialog extends Dialog {
     }
 
     private GradientDrawable buildSheetBackground() {
-        return LocketBottomSheetChrome.buildSheetBackground(
-                density, LocketUiKit.COLOR_CARD, LocketUiKit.COLOR_STROKE);
+        return LocketBottomSheetChrome.buildSheetBackground(density, LocketUiKit.COLOR_CARD, LocketUiKit.COLOR_STROKE);
     }
 
     private View buildGrabber() {
-        return LocketBottomSheetChrome.buildGrabber(
-                getContext(), density, LocketUiKit.COLOR_STROKE, cardContainer, this::dismissImmediate);
+        return LocketBottomSheetChrome.buildGrabber(getContext(), density, LocketUiKit.COLOR_STROKE,
+                cardContainer, this::dismissImmediate);
     }
 
     private View buildCloseButton() {
-        return LocketBottomSheetChrome.buildCloseButton(
-                getContext(),
-                density,
-                LocketUiKit.COLOR_TEXT_SECONDARY,
-                COLOR_CLOSE_BG,
-                "Close avatar preview",
-                this::dismissAnimated
-        );
+        return LocketBottomSheetChrome.buildCloseButton(getContext(), density, LocketUiKit.COLOR_TEXT_SECONDARY,
+                COLOR_CLOSE_BG, "Close avatar preview", this::dismissAnimated);
     }
 
     private TextView buildActionButton(String label, boolean primary) {
@@ -559,8 +548,7 @@ public final class LocketAvatarDialog extends Dialog {
         int radius = dp(13);
         Drawable bgContent = primary
                 ? LocketUiKit.roundedRect(LocketUiKit.COLOR_ACCENT, radius)
-                : LocketUiKit.roundedRect(
-                        LocketUiKit.COLOR_CARD_ELEVATED, radius, dp(1), LocketUiKit.COLOR_STROKE);
+                : LocketUiKit.roundedRect(LocketUiKit.COLOR_CARD_ELEVATED, radius, dp(1), LocketUiKit.COLOR_STROKE);
         btn.setBackground(LocketUiKit.rippleBackground(bgContent, radius, LocketUiKit.COLOR_RIPPLE));
         btn.setClickable(true);
         LocketUiKit.setButtonRole(btn);
@@ -585,72 +573,74 @@ public final class LocketAvatarDialog extends Dialog {
         final int generation = fetchGeneration.incrementAndGet();
         final int previewBoxPx = resolvePreviewTargetPx();
 
-        Thread worker = new Thread(() -> {
-            try {
-                final byte[] bytes = downloadBytes(avatarUrl, generation);
-                if (bytes == null || cancelled || generation != fetchGeneration.get()) {
-                    return;
-                }
-                BitmapFactory.Options bounds = new BitmapFactory.Options();
-                bounds.inJustDecodeBounds = true;
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-                final int origW = bounds.outWidth;
-                final int origH = bounds.outHeight;
-                if (origW <= 0 || origH <= 0) {
-                    postError(generation, "Unsupported image format.");
-                    return;
-                }
-                contentType = resolveSaveMimeType(bounds.outMimeType, contentType);
-                int targetMaxDim = Math.max(previewBoxPx * 2, 1024);
-                int sampleSize = 1;
-                int maxOrig = Math.max(origW, origH);
-                while (maxOrig / (sampleSize * 2) >= targetMaxDim) {
-                    sampleSize *= 2;
-                }
-                BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
-                decodeOpts.inSampleSize = sampleSize;
-                final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
-                if (bitmap == null) {
-                    postError(generation, "Unsupported image format.");
-                    return;
-                }
-                if (cancelled || generation != fetchGeneration.get()) {
-                    bitmap.recycle();
-                    return;
-                }
-                downloadedBytes = bytes;
-                final int kb = Math.max(1, bytes.length / 1024);
-                mainHandler.post(() -> {
-                    if (cancelled || generation != fetchGeneration.get() || !isShowing()) {
-                        if (generation == fetchGeneration.get()) {
-                            downloadedBytes = null;
+        Thread worker = new Thread(
+                () -> {
+                    try {
+                        final byte[] bytes = downloadBytes(avatarUrl, generation);
+                        if (bytes == null || cancelled || generation != fetchGeneration.get()) {
+                            return;
                         }
-                        bitmap.recycle();
-                        return;
+                        BitmapFactory.Options bounds = new BitmapFactory.Options();
+                        bounds.inJustDecodeBounds = true;
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                        final int origW = bounds.outWidth;
+                        final int origH = bounds.outHeight;
+                        if (origW <= 0 || origH <= 0) {
+                            postError(generation, "Unsupported image format.");
+                            return;
+                        }
+                        contentType = resolveSaveMimeType(bounds.outMimeType, contentType);
+                        int targetMaxDim = Math.max(previewBoxPx * 2, 1024);
+                        int sampleSize = 1;
+                        int maxOrig = Math.max(origW, origH);
+                        while (maxOrig / (sampleSize * 2) >= targetMaxDim) {
+                            sampleSize *= 2;
+                        }
+                        BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                        decodeOpts.inSampleSize = sampleSize;
+                        final Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
+                        if (bitmap == null) {
+                            postError(generation, "Unsupported image format.");
+                            return;
+                        }
+                        if (cancelled || generation != fetchGeneration.get()) {
+                            bitmap.recycle();
+                            return;
+                        }
+                        downloadedBytes = bytes;
+                        final int kb = Math.max(1, bytes.length / 1024);
+                        mainHandler.post(() -> {
+                            if (cancelled || generation != fetchGeneration.get() || !isShowing()) {
+                                if (generation == fetchGeneration.get()) {
+                                    downloadedBytes = null;
+                                }
+                                bitmap.recycle();
+                                return;
+                            }
+                            Bitmap previous = loadedBitmap;
+                            loadedBitmap = bitmap;
+                            loadingSpinner.setVisibility(View.GONE);
+                            errorContainer.setVisibility(View.GONE);
+                            previewImage.setImageBitmap(bitmap);
+                            if (previous != null && previous != bitmap && !previous.isRecycled()) {
+                                previous.recycle();
+                            }
+                            metaLabel.setText(origW + " \u00D7 " + origH + " \u2022 " + kb + " KB");
+                            saveButton.setEnabled(true);
+                            saveButton.setAlpha(1f);
+                        });
+                    } catch (OutOfMemoryError oom) {
+                        postError(generation, "Image is too large to preview on this device.");
+                        LocketLogger.w(LOG_TAG, "Avatar preview decode OOM");
+                    } catch (SocketTimeoutException timeout) {
+                        postError(generation, "Request timed out. Check your connection and try again.");
+                        LocketLogger.w(LOG_TAG, "Avatar fetch timed out");
+                    } catch (Exception ex) {
+                        postError(generation, "Couldn't load profile picture. Check your connection and try again.");
+                        LocketLogger.w(LOG_TAG, "Avatar fetch failed: " + ex.getMessage());
                     }
-                    Bitmap previous = loadedBitmap;
-                    loadedBitmap = bitmap;
-                    loadingSpinner.setVisibility(View.GONE);
-                    errorContainer.setVisibility(View.GONE);
-                    previewImage.setImageBitmap(bitmap);
-                    if (previous != null && previous != bitmap && !previous.isRecycled()) {
-                        previous.recycle();
-                    }
-                    metaLabel.setText(origW + " \u00D7 " + origH + " \u2022 " + kb + " KB");
-                    saveButton.setEnabled(true);
-                    saveButton.setAlpha(1f);
-                });
-            } catch (OutOfMemoryError oom) {
-                postError(generation, "Image is too large to preview on this device.");
-                LocketLogger.w(LOG_TAG, "Avatar preview decode OOM");
-            } catch (SocketTimeoutException timeout) {
-                postError(generation, "Request timed out. Check your connection and try again.");
-                LocketLogger.w(LOG_TAG, "Avatar fetch timed out");
-            } catch (Exception ex) {
-                postError(generation, "Couldn't load profile picture. Check your connection and try again.");
-                LocketLogger.w(LOG_TAG, "Avatar fetch failed: " + ex.getMessage());
-            }
-        }, "LocketAvatarFetch");
+                },
+                "LocketAvatarFetch");
         worker.setDaemon(true);
         worker.start();
     }
@@ -845,22 +835,24 @@ public final class LocketAvatarDialog extends Dialog {
         final String ext = extensionForMimeType(mime);
         final String fileName = "Locket_Avatar_" + System.currentTimeMillis() + ext;
 
-        Thread saver = new Thread(() -> {
-            boolean saved = writeBytesToGallery(appCtx, data, mime, fileName);
-            mainHandler.post(() -> {
-                saving = false;
-                Toast.makeText(
-                        appCtx,
-                        saved ? "Saved avatar to Pictures/Locket" : "Could not save avatar",
-                        Toast.LENGTH_SHORT
-                ).show();
-                if (!cancelled && isShowing()) {
-                    saveButton.setText("Save to Gallery");
-                    saveButton.setEnabled(true);
-                    saveButton.setAlpha(1f);
-                }
-            });
-        }, "LocketAvatarSave");
+        Thread saver = new Thread(
+                () -> {
+                    boolean saved = writeBytesToGallery(appCtx, data, mime, fileName);
+                    mainHandler.post(() -> {
+                        saving = false;
+                        Toast.makeText(
+                                        appCtx,
+                                        saved ? "Saved avatar to Pictures/Locket" : "Could not save avatar",
+                                        Toast.LENGTH_SHORT)
+                                .show();
+                        if (!cancelled && isShowing()) {
+                            saveButton.setText("Save to Gallery");
+                            saveButton.setEnabled(true);
+                            saveButton.setAlpha(1f);
+                        }
+                    });
+                },
+                "LocketAvatarSave");
         saver.setDaemon(true);
         saver.start();
     }
@@ -897,8 +889,7 @@ public final class LocketAvatarDialog extends Dialog {
                 committed = true;
                 return true;
             }
-            File picturesDir = Environment.getExternalStoragePublicDirectory(
-                    Environment.DIRECTORY_PICTURES);
+            File picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
             File targetDir = new File(picturesDir, "Locket");
             if (!targetDir.exists() && !targetDir.mkdirs()) {
                 return false;
@@ -910,11 +901,7 @@ public final class LocketAvatarDialog extends Dialog {
             out.close();
             out = null;
             MediaScannerConnection.scanFile(
-                    ctx,
-                    new String[]{targetFile.getAbsolutePath()},
-                    new String[]{mime},
-                    null
-            );
+                    ctx, new String[] {targetFile.getAbsolutePath()}, new String[] {mime}, null);
             return true;
         } catch (Exception ex) {
             LocketLogger.w(LOG_TAG, "Failed saving avatar: " + ex.getMessage());

@@ -231,7 +231,7 @@ final class ListPicker {
         int count = HevalSettings.pickedHidden(feature.id).size();
         summary.setText(HevalControlsActivity.hiddenSummary(count));
         String note = null;
-        if (count > 0 && !HevalSettings.isEnabled(feature.id)) {
+        if (count > 0 && !HevalSettings.effectiveEnabled(feature.id)) {
             note = HevalSettings.isEngineFailed() ? "Settings are unavailable, so nothing is hidden right now."
                     : HevalSettings.isSafeMode() ? "Safe mode is on, so nothing is hidden right now. Your picks are kept."
                     : HevalSettings.isPaused() ? "Patches are paused, so nothing is hidden right now. Your picks are kept."

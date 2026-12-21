@@ -4,10 +4,20 @@ on:
   workflow_dispatch:
   pull_request:
     branches:
+      - main
       - dev
 
+permissions:
+  contents: read
+  # The Morphe Gradle plugin and patcher come from GitHub Packages.
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  release:
+  build:
     name: Build
     runs-on: ubuntu-latest
     steps:
@@ -18,16 +28,30 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
-      # These fault tests run without the private Maven registry or an attached Android device.
-      - name: Check Swift Backup metadata recovery
+      # Production extension code against host stand-ins for Android and the patch-generated AppBridge;
+      # needs no private registry, device or APK.
+      - name: Run extension host tests
         run: python3 extensions/swiftbackup/tests/run.py
 
-      - name: Build
+      - name: Lint extension
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :extensions:swiftbackup:lint --no-daemon
+
+      # Compiles every patch and the extension into the .mpp, as the release does.
+      - name: Build patches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Upload patches bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-bundle
+          path: patches/build/libs/patches-*.mpp
+          if-no-files-found: error

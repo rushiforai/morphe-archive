@@ -26,9 +26,18 @@ private fun String.renamePackagePrefix(old: String, new: String): String = when 
     else -> this
 }
 
+/** Rename whichever of the known package prefixes this value carries. */
+private fun String.renameAnyPackagePrefix(olds: List<String>, new: String): String {
+    for (old in olds) {
+        val renamed = renamePackagePrefix(old, new)
+        if (renamed != this) return renamed
+    }
+    return this
+}
+
 /** Provider authorities hold `;`-separated names, each of them Gboard's own. */
-private fun String.renameAuthorities(old: String, new: String): String =
-    split(';').joinToString(";") { it.renamePackagePrefix(old, new) }
+private fun String.renameAuthorities(olds: List<String>, new: String): String =
+    split(';').joinToString(";") { it.renameAnyPackagePrefix(olds, new) }
 
 /** Phenotype registration keys, which Gboard looks up under its own package. */
 private val PHENOTYPE_PREFIXES = listOf(
@@ -37,8 +46,9 @@ private val PHENOTYPE_PREFIXES = listOf(
 )
 
 /** Only the permissions Gboard declares itself are renamed; framework ones are left alone. */
-private fun String.renameOwnPermission(old: String, new: String): String =
-    if (OWN_PERMISSION_SUFFIXES.any { this == old + it }) renamePackagePrefix(old, new) else this
+private fun String.renameOwnPermission(olds: List<String>, new: String): String =
+    if (OWN_PERMISSION_SUFFIXES.any { suffix -> olds.any { this == it + suffix } })
+        renameAnyPackagePrefix(olds, new) else this
 
 /**
  * Installs Gboard under its own package name, beside the stock Gboard that most phones have
@@ -73,12 +83,16 @@ val gboardChangePackageNamePatch = resourcePatch(
     finalize {
         val old = GBOARD_PACKAGE
         val new = packageName!!
+        var olds: List<String> = emptyList()
         document("AndroidManifest.xml").use { manifest ->
-            System.err.println("CPN-DIAG manifest package=" + manifest.documentElement.getAttribute("package"))
-            if (manifest.documentElement.getAttribute("package") != old) {
+            val current = manifest.documentElement.getAttribute("package")
+            if (current != old && !current.startsWith("$old.")) {
                 throw PatchException("Gboard package was already changed")
             }
-                        val all = manifest.elements("*")
+            // Install a Copy may run before this patch and append a suffix. Rename values that
+            // carry either the original or the suffixed package to the requested package.
+            olds = listOf(current, old).distinct().sortedByDescending { it.length }
+            val all = manifest.elements("*")
             val ownedAttrs = HashSet<Attr>()
             fun Element.rename(attribute: String, transform: (String) -> String) {
                 val attr = getAttributeNode(attribute) ?: return
@@ -91,25 +105,27 @@ val gboardChangePackageNamePatch = resourcePatch(
             // Prefix-based, like the reference implementation: other patches add providers,
             // receivers and hosts, so the set of values carrying the package name is not fixed.
             for (element in all) {
-                element.rename("android:authorities") { it.renameAuthorities(old, new) }
+                element.rename("android:authorities") { it.renameAuthorities(olds, new) }
                 when (element.tagName) {
-                    "permission", "uses-permission" -> element.rename("android:name") { it.renameOwnPermission(old, new) }
+                    "permission", "uses-permission" -> element.rename("android:name") { it.renameOwnPermission(olds, new) }
                     // <queries><package android:name="…"/>: packages the app may see. Patches that
                     // add Gboard's own package here are moved with it.
                     "package" -> element.rename("android:name") { value ->
-                        if (value == old || value.startsWith("$old.")) value.renamePackagePrefix(old, new) else value
+                        if (olds.any { value == it || value.startsWith("$it.") })
+                            value.renameAnyPackagePrefix(olds, new) else value
                     }
                     "data" -> element.rename("android:host") {
-                        if (it.startsWith("deeplink.")) "deeplink." + it.removePrefix("deeplink.").renamePackagePrefix(old, new) else it
+                        if (it.startsWith("deeplink."))
+                            "deeplink." + it.removePrefix("deeplink.").renameAnyPackagePrefix(olds, new) else it
                     }
                     "meta-data" -> element.rename("android:name") { value ->
                         PHENOTYPE_PREFIXES.firstNotNullOfOrNull { prefix ->
                             value.takeIf { it.startsWith(prefix) }
-                                ?.let { prefix + it.removePrefix(prefix).renamePackagePrefix(old, new) }
+                                ?.let { prefix + it.removePrefix(prefix).renameAnyPackagePrefix(olds, new) }
                         } ?: value
                     }
                 }
-                element.rename("android:permission") { it.renameOwnPermission(old, new) }
+                element.rename("android:permission") { it.renameOwnPermission(olds, new) }
             }
             manifest.documentElement.setAttribute("package", new)
             // Anything still naming the old package is a value no rule covers, so report it instead
@@ -118,8 +134,10 @@ val gboardChangePackageNamePatch = resourcePatch(
                 (0 until element.attributes.length).map { element.attributes.item(it) as Attr }
             }.filter { attr ->
                 val value = attr.value
-                value == old || value.startsWith("$old.") || value.startsWith("deeplink.$old") ||
-                    PHENOTYPE_PREFIXES.any { value == it + old }
+                olds.any {
+                    value == it || value.startsWith("$it.") || value.startsWith("deeplink.$it") ||
+                        PHENOTYPE_PREFIXES.any { prefix -> value == prefix + it }
+                }
             }
             leftovers.take(8).forEach { attr ->
                 System.err.println("CPN-DIAG leftover ${attr.ownerElement.tagName} ${attr.name}=${attr.value}")
@@ -136,10 +154,11 @@ val gboardChangePackageNamePatch = resourcePatch(
         decode("res/xml*")
         for (dir in this["res"].listFiles()!!.filter { it.isDirectory && (it.name == "xml" || it.name.startsWith("xml-")) }) {
             for (file in dir.listFiles()!!.filter { it.name.endsWith(".xml") }) {
-                if ("targetPackage=\"$old\"" !in file.readText()) continue
+                if (olds.none { "targetPackage=\"$it\"" in file.readText() }) continue
                 document("res/${dir.name}/${file.name}").use { xml ->
                     for (element in xml.elements("*")) {
-                        if (element.getAttribute("android:targetPackage") == old) element.setAttribute("android:targetPackage", new)
+                        if (element.getAttribute("android:targetPackage") in olds)
+                            element.setAttribute("android:targetPackage", new)
                     }
                 }
             }

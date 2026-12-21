@@ -30,18 +30,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.LocketShareComposerFingerprint
-import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.extractArgRegister
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketRemoveShareWatermarksPatch = bytecodePatch(
-    name = "Remove share watermarks",
+val locketRemoveShareWatermarksPatch = bytecodePatch(name = "Remove share watermarks",
     description = "Strips Locket overlays when sharing images. A Locket Extra switch can turn it off.",
-    default = true
-) {
+    default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)
@@ -74,7 +72,7 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
             """
                 invoke-static/range {v$bitmapRegister .. v$bitmapRegister}, $SETTINGS->applyShareWatermarkSetting(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
                 move-result-object v$bitmapRegister
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

@@ -7,5 +7,5 @@ internal val wallpaperStudio = Compatibility(
     name = "Wallpaper Studio",
     packageName = "net.smartlauncher.wallpaperstudio",
     appIconColor = 0x7C4DFF,
-    targets = listOf(AppTarget("1.0 build 012"))
+    targets = listOf(AppTarget("1.0 build 013"))
 )

@@ -1,22 +1,21 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.*
-import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
-import me.toidicakhia.patches.shared.Constants.GNAV_PACKAGE_NAME
-import me.toidicakhia.patches.gnav.requireMinMatches
-import me.toidicakhia.patches.gnav.stubReturnBoolean
-import me.toidicakhia.patches.gnav.stubVoid
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.gnav.*
+import me.toidicakhia.patches.gnav.requireMinMatches
+import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
+import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
 val gnavBypassIntegrityPatch = bytecodePatch(
@@ -34,32 +33,22 @@ val gnavBypassIntegrityPatch = bytecodePatch(
     )
 
     execute {
-        requireMinMatches(
-            "App signature check",
-            if (stubReturnBoolean(SignatureCertCheckFingerprint, true)) 1 else 0,
-            minRequired = 1,
-        )
-        requireMinMatches(
-            "Invalid install gate",
-            if (stubReturnBoolean(InvalidInstallGateFingerprint, false)) 1 else 0,
-            minRequired = 1,
-        )
+        val sigCheckMatched = SignatureCertCheckFingerprint.methodOrNull?.let {
+            it.returnEarly(true)
+            true
+        } == true
+        requireMinMatches("App signature check", if (sigCheckMatched) 1 else 0, minRequired = 1)
+        val invalidInstallMatched = InvalidInstallGateFingerprint.methodOrNull?.let {
+            it.returnEarly(false)
+            true
+        } == true
+        requireMinMatches("Invalid install gate", if (invalidInstallMatched) 1 else 0, minRequired = 1)
 
-        var pairipMatched = 0
-        if (stubVoid(PairipCheckLicenseFingerprint)) pairipMatched++
-        if (stubVoid(PairipInitializeLicenseCheckFingerprint)) pairipMatched++
-        if (stubReturnBoolean(PairipIsLocalCheckPassedFingerprint, true)) pairipMatched++
-        if (stubReturnBoolean(PairipPerformLocalInstallerCheckFingerprint, true)) pairipMatched++
-
-        requireMinMatches("PairIP license client", pairipMatched, minRequired = 2)
+        bypassPairIpLicenseClient(includeLocalChecks = true, minRequired = 2)
 
         val certProviderMatched = PhoneSigningCertDerFingerprint.methodOrNull
             ?.let { patchReleaseCertDer(it) } == true
-        requireMinMatches(
-            "Xiaomi watch signing certificate",
-            if (certProviderMatched) 1 else 0,
-            minRequired = 1,
-        )
+        requireMinMatches("Xiaomi watch signing certificate", if (certProviderMatched) 1 else 0, minRequired = 1)
 
         var xiaomiInlineSha1Matched = 0
         XiaomiOfflinePresenceCertFingerprint.methodOrNull?.let {
@@ -72,88 +61,47 @@ val gnavBypassIntegrityPatch = bytecodePatch(
 
         val huaweiWearEngineMatched = HuaweiWearEngineCertFingerprint.methodOrNull
             ?.let { patchHuaweiWearEngineFingerprint(it) } == true
-        requireMinMatches(
-            "Huawei Wear Engine signing fingerprint",
-            if (huaweiWearEngineMatched) 1 else 0,
-            minRequired = 1,
-        )
+        requireMinMatches("Huawei Wear Engine signing fingerprint",
+            if (huaweiWearEngineMatched) 1 else 0, minRequired = 1)
 
         if (xiaomiDirectBleOption == true) {
             val symbols = resolveXiaomiDirectBleSymbols()
             val directBleMatched = XiaomiTransportFactoryFingerprint.methodOrNull
                 ?.let { patchXiaomiDirectBleTransport(it, symbols) } == true
-            requireMinMatches(
-                "Xiaomi Direct BLE/SPP transport",
-                if (directBleMatched) 1 else 0,
-                minRequired = 1,
-            )
+            requireMinMatches("Xiaomi Direct BLE/SPP transport", if (directBleMatched) 1 else 0, minRequired = 1)
             val lookupRewrites = patchXiaomiDirectTransportPairStoreLookups(
-                mutableClassDefBy(symbols.directTransportType).methods,
-                symbols,
-            )
-            requireMinMatches(
-                "Xiaomi Direct transport pairing store lookup",
-                lookupRewrites,
-                minRequired = 2,
-            )
+                mutableClassDefBy(symbols.directTransportType).methods, symbols)
+            requireMinMatches("Xiaomi Direct transport pairing store lookup", lookupRewrites, minRequired = 2)
 
             val watchPagePatched = patchXiaomiDirectWatchPageUri(
                 mutableClassDefBy(symbols.directBleConfigType).methods,
             )
-            requireMinMatches(
-                "Xiaomi Direct watch app launch URI",
-                if (watchPagePatched) 1 else 0,
-                minRequired = 1,
-            )
+            requireMinMatches("Xiaomi Direct watch app launch URI", if (watchPagePatched) 1 else 0, minRequired = 1)
 
             val watchAppStatusPatched = XiaomiWatchAppStatusFingerprint.methodOrNull
                 ?.let { patchXiaomiDirectWatchAppStatus(it) } == true
-            requireMinMatches(
-                "Xiaomi Direct watch app status",
-                if (watchAppStatusPatched) 1 else 0,
-                minRequired = 1,
-            )
+            requireMinMatches("Xiaomi Direct watch app status", if (watchAppStatusPatched) 1 else 0, minRequired = 1)
 
             val lifecycleSymbols = resolveXiaomiDirectLifecycleSymbols(symbols)
             val testLaunchPatched = XiaomiTestConnectionFingerprint.methodOrNull
                 ?.let { patchXiaomiDirectLaunchOnTestConnection(it, symbols, lifecycleSymbols) } == true
-            requireMinMatches(
-                "Xiaomi Direct Test connection watch launch",
-                if (testLaunchPatched) 1 else 0,
-                minRequired = 1,
-            )
+            requireMinMatches("Xiaomi Direct Test connection watch launch",
+                if (testLaunchPatched) 1 else 0, minRequired = 1)
 
             val autoReclaimPatched = patchXiaomiDirectSppAutoReclaim(
                 mutableClassDefBy(symbols.directTransportType).methods,
-                mutableClassDefBy(lifecycleSymbols.sessionCollectorType).methods,
-                lifecycleSymbols,
-            )
-            requireMinMatches(
-                "Xiaomi Direct SPP coexistence auto-reclaim",
-                if (autoReclaimPatched) 1 else 0,
-                minRequired = 1,
-            )
+                mutableClassDefBy(lifecycleSymbols.sessionCollectorType).methods, lifecycleSymbols)
+            requireMinMatches("Xiaomi Direct SPP coexistence auto-reclaim",
+                if (autoReclaimPatched) 1 else 0, minRequired = 1)
 
             val mapSymbols = resolveXiaomiDirectMapSymbols(symbols, lifecycleSymbols)
-            val velaProxyPatched = patchXiaomiDirectVelaTransportProxy(
-                mutableClassDefBy(mapSymbols.velaTransportType),
-                mapSymbols,
-            )
-            requireMinMatches(
-                "Xiaomi Direct Vela map shadow proxy",
-                if (velaProxyPatched) 1 else 0,
-                minRequired = 1,
-            )
+            val velaProxyPatched = patchXiaomiDirectVelaTransportProxy(mutableClassDefBy(mapSymbols.velaTransportType),
+                mapSymbols)
+            requireMinMatches("Xiaomi Direct Vela map shadow proxy", if (velaProxyPatched) 1 else 0, minRequired = 1)
 
             val directMapHooksPatched = patchXiaomiDirectTransportMapHooks(
-                mutableClassDefBy(mapSymbols.directTransportType),
-                mapSymbols,
-            )
-            requireMinMatches(
-                "Xiaomi Direct transport map hooks",
-                if (directMapHooksPatched) 1 else 0,
-                minRequired = 1,
-            )
+                mutableClassDefBy(mapSymbols.directTransportType), mapSymbols)
+            requireMinMatches("Xiaomi Direct transport map hooks", if (directMapHooksPatched) 1 else 0, minRequired = 1)
 
             val mapLauncherMethod = mutableClassDefBy(mapSymbols.mapLauncherClassType).methods.singleOrNull { m ->
                 m.name == mapSymbols.mapLauncherMethodName && m.parameterTypes.isEmpty() && m.returnType == "V"
@@ -161,21 +109,13 @@ val gnavBypassIntegrityPatch = bytecodePatch(
                 "Missing map launcher ${mapSymbols.mapLauncherClassType}->${mapSymbols.mapLauncherMethodName}()V",
             )
             val mapLauncherPatched = patchXiaomiDirectMapLauncher(mapLauncherMethod, mapSymbols)
-            requireMinMatches(
-                "Xiaomi Direct map controller launcher",
-                if (mapLauncherPatched) 1 else 0,
-                minRequired = 1,
-            )
+            requireMinMatches("Xiaomi Direct map controller launcher",
+                if (mapLauncherPatched) 1 else 0, minRequired = 1)
 
             val mapControllerPatched = patchXiaomiDirectMapController(
-                mutableClassDefBy(mapSymbols.mapControllerType).methods,
-                mapSymbols,
-            )
-            requireMinMatches(
-                "Xiaomi Direct map controller readiness",
-                if (mapControllerPatched) 1 else 0,
-                minRequired = 1,
-            )
+                mutableClassDefBy(mapSymbols.mapControllerType).methods, mapSymbols)
+            requireMinMatches("Xiaomi Direct map controller readiness",
+                if (mapControllerPatched) 1 else 0, minRequired = 1)
         }
     }
 }
@@ -210,8 +150,9 @@ internal fun patchReleaseCertDer(method: MutableMethod): Boolean {
  * in Xiaomi watch communication methods with the release certificate's 20-byte SHA-1 digest.
  */
 internal fun patchInlineXiaomiCertSha1(method: MutableMethod): Boolean {
-    val insns = method.implementation?.instructions
+    val impl = method.implementation
         ?: throw PatchException("Missing implementation in ${method.definingClass}->${method.name}")
+    val insns = impl.instructions.toList()
 
     val toByteArrayIdx = insns.indexOfFirst { insn ->
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -281,12 +222,25 @@ internal fun patchInlineXiaomiCertSha1(method: MutableMethod): Boolean {
         )
     }
 
+    val liveness = computeLiveness(insns, impl.tryBlocks)
+    val liveAfterMoveResult = liveness.liveOut[moveResultIdx]
+    val scratchReg = if (mdReg !in liveAfterMoveResult) {
+        mdReg
+    } else {
+        val localLimit = minOf(16, impl.registerCount)
+        (0 until localLimit).firstOrNull { r ->
+            r != destReg && r !in liveAfterMoveResult
+        } ?: throw PatchException(
+            "MessageDigest register v$mdReg is live after digest() and no dead scratch register < 16 is available in ${method.definingClass}->${method.name}",
+        )
+    }
+
     method.addInstructions(
         moveResultIdx + 1,
         """
             const-string v$destReg, "${GNAV_SIGNATURE_SHA1_BASE64}"
-            const/4 v$mdReg, 0x0
-            invoke-static {v$destReg, v$mdReg}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
+            const/4 v$scratchReg, 0x0
+            invoke-static {v$destReg, v$scratchReg}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
             move-result-object v$destReg
         """.trimIndent(),
     )

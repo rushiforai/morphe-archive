@@ -10,6 +10,7 @@ import android.content.res.AssetManager;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -28,6 +29,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -206,6 +208,8 @@ public final class BydBatteryPatch {
     private static final int[] LOADS_KG = {0, 75, 125, 275};
     private static final int DEFAULT_LOAD_KG = 0, DRIVER_KG = 75;
     private static final String KEY_LOAD = "people_kg";
+    private static final String KEY_RANGE_OPEN = "speed_range_open", KEY_RANGE_FROM = "speed_range_from";
+    private static final String KEY_RANGE_TARGET = "speed_range_target";
     /** The last whole-percent step of SOC ({@link BydSocFraction}): the percent entered, its energy, the direction. */
     private static final String KEY_STEP_SOC = "soc_step", KEY_STEP_WH = "soc_step_wh", KEY_STEP_DOWN = "soc_step_down";
     /** Two readings at most this far apart are consecutive (one poll and a late one), so a change between them is a step. */
@@ -2075,6 +2079,35 @@ public final class BydBatteryPatch {
         return HIGH_SHARE * levels[0].kwhPerPercent + (1 - HIGH_SHARE) * levels[1].kwhPerPercent;
     }
 
+    // Only the dialog requests this cache. A reset or a different table detaches even an unfinished read.
+    private static RangeData rangeData;
+
+    private static final class RangeData {
+        static final long REUSE_MS = 15 * 60 * 1000;
+        final BydVehicleEnergyFile file;
+        final long startedAt = SystemClock.elapsedRealtime();
+        // The reader publishes both fields by writing measured last.
+        BydVehicleEnergyFile.Predictor predictor;
+        volatile BydSpeedRange measured;
+
+        RangeData(BydVehicleEnergyFile file) {
+            this.file = file;
+        }
+
+        void read(File dir, long fromWall) {
+            new Thread(() -> {
+                try {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+                    predictor = file.predictor();
+                    measured = BydSpeedRange.read(dir, fromWall);
+                } catch (Exception error) {
+                    ReportLog.w(TAG, "speed range unavailable from records", error);
+                    measured = new BydSpeedRange();
+                }
+            }, "BydSpeedRange").start();
+        }
+    }
+
     // Settings row. The patch adds it to Maps' Settings list, before About & help.
 
     /** Injection point: the row title. */
@@ -2143,7 +2176,10 @@ public final class BydBatteryPatch {
             }
         };
         dialog.setOnShowListener(shown -> main.postDelayed(refresh, DIALOG_REFRESH_MS));
-        dialog.setOnDismissListener(dismissed -> main.removeCallbacks(refresh));
+        dialog.setOnDismissListener(dismissed -> {
+            main.removeCallbacks(refresh);
+            views.dismissRangeMenu();
+        });
         dialog.show();
     }
 
@@ -2165,9 +2201,17 @@ public final class BydBatteryPatch {
         private final M3.LevelBar levelBar;
         private final View tripLogButtons;
         private final View batteryDivider, detailsDivider;
-        // The battery card's badges, two to a row: km per 1% and outside, then health and battery temperature.
-        private final Badge kmBadge, outsideBadge, healthBadge, temperatureBadge;
-        private final LinearLayout badgeRowTop, badgeRowBottom;
+        // The two pairs of badges share a row when the card is wide enough.
+        private final Badge kmBadge, healthBadge, temperatureBadge, outsideBadge;
+        private final LinearLayout badges, badgeRowTop, badgeRowBottom;
+        private final LinearLayout range, rangeTable, loadChoices;
+        private static final int[] RANGE_TARGETS = {0, 5, 10, 20};
+        private final TextView rangeToggle, rangeStart, rangeTarget, rangeNote, loadToggle;
+        private final TextView[] distances = new TextView[BydSpeedRange.COLUMNS];
+        private boolean rangeOpen, loadOpen, compact;
+        private int targetPercent;
+        private PopupWindow rangeMenu;
+        private RangeData displayedRange;
         private final TextView status, intro, percent, energy, batteryNote, fallbackUsage, modelNotice, loadCaption,
                 arrivalCaption, phoneStatus, phoneCaption, lastText, guidedText, guidedCaption, modelCaption, tripLogCaption, tripLogCardText,
                 usageHeader, usageCaption, detailsToggle, details;
@@ -2216,15 +2260,23 @@ public final class BydBatteryPatch {
             accent = colors.primary;
 
             content = vertical();
-            content.setPadding(0, px(4), 0, px(8));
-            root = new ScrollView(themed);
+            content.setPadding(0, 0, 0, px(8));
+            LinearLayout switchRow = horizontal();
+            root = new ScrollView(themed) {
+                @Override
+                protected void onMeasure(int widthSpec, int heightSpec) {
+                    boolean shortWindow = MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED
+                            && MeasureSpec.getSize(heightSpec) < px(380);
+                    if (compact != shortWindow) fitBatteryCard(switchRow, shortWindow);
+                    super.onMeasure(widthSpec, heightSpec);
+                }
+            };
             root.addView(content);
 
             // On/off. The whole row is the touch target; the switch shows the stored choice, which
             // changes only after the restart is confirmed.
-            LinearLayout switchRow = horizontal();
-            switchRow.setMinimumHeight(px(64));
-            switchRow.setPadding(px(24), px(8), px(16), px(8));
+            switchRow.setMinimumHeight(px(56));
+            switchRow.setPadding(px(24), px(4), px(16), px(4));
             selectable(switchRow);
             LinearLayout switchText = vertical();
             TextView switchTitle = text(18, primary, false);
@@ -2251,12 +2303,10 @@ public final class BydBatteryPatch {
             batteryDivider = new View(themed);
             content.addView(batteryDivider, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(4)));
 
-            // The battery in a card: the percentage large with the energy beside it (on one baseline), the level bar, how old
-            // the reading is when it is not fresh, then badges: the distance per 1% and the outside temperature, the
-            // battery's health and temperature when the car reports them.
+            // Keep the two temperatures together. The speed table always follows the badges.
             battery = vertical();
             M3.card(battery, colors);
-            battery.setPadding(px(20), px(16), px(20), px(16));
+            battery.setPadding(px(20), px(12), px(20), px(12));
             LinearLayout batteryTop = horizontal();
             batteryTop.setGravity(Gravity.TOP);
             percent = text(44, primary, true);
@@ -2269,25 +2319,109 @@ public final class BydBatteryPatch {
             levelBar = new M3.LevelBar(themed, colors);
             LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
-            barParams.setMargins(0, px(14), 0, px(10));
+            barParams.setMargins(0, px(8), 0, px(8));
             battery.addView(levelBar, barParams);
             batteryNote = text(14, secondary, false);
             LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             noteParams.setMargins(0, 0, 0, px(8));
             battery.addView(batteryNote, noteParams);
-            kmBadge = badge(thai ? "ต่อ 1%" : "per 1%");
-            outsideBadge = badge(thai ? "นอกรถ" : "Outside");
-            healthBadge = badge(thai ? "สุขภาพแบต" : "Battery health");
-            temperatureBadge = badge(thai ? "อุณหภูมิแบต" : "Battery temperature");
-            badgeRowTop = badgeRow(kmBadge, outsideBadge);
-            battery.addView(badgeRowTop);
-            badgeRowBottom = badgeRow(healthBadge, temperatureBadge);
-            LinearLayout.LayoutParams bottomParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            bottomParams.setMargins(0, px(8), 0, 0);
-            battery.addView(badgeRowBottom, bottomParams);
+            kmBadge = badge(thai ? "ต่อ 1%" : "per 1%", BydBadgeIcon.ROAD);
+            healthBadge = badge(thai ? "สุขภาพแบต" : "Battery health", BydBadgeIcon.HEALTH);
+            temperatureBadge = badge(thai ? "อุณหภูมิแบต" : "Battery temp.", BydBadgeIcon.THERMOMETER);
+            outsideBadge = badge(thai ? "นอกรถ" : "Outside", BydBadgeIcon.SUN);
+            badgeRowTop = badgeRow(kmBadge, healthBadge);
+            badgeRowBottom = badgeRow(temperatureBadge, outsideBadge);
+            badges = new LinearLayout(themed) {
+                @Override
+                protected void onMeasure(int widthSpec, int heightSpec) {
+                    // Use the card's actual width, including after a split-screen resize. Allow for larger fonts.
+                    int minWidth = Math.max(px(104), Math.round(TypedValue.applyDimension(
+                            TypedValue.COMPLEX_UNIT_SP, 104, getResources().getDisplayMetrics())));
+                    boolean wide = MeasureSpec.getSize(widthSpec) >= 4 * minWidth + 3 * px(8);
+                    setOrientation(wide ? HORIZONTAL : VERTICAL);
+                    sizeBadgePair(badgeRowTop, wide, 0);
+                    sizeBadgePair(badgeRowBottom, wide, badgeRowTop.getVisibility() == VISIBLE ? px(8) : 0);
+                    super.onMeasure(widthSpec, heightSpec);
+                }
+            };
+            badges.setBaselineAligned(false);
+            badges.addView(badgeRowTop);
+            badges.addView(badgeRowBottom);
+            battery.addView(badges);
+            range = vertical();
+            LinearLayout.LayoutParams rule = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, px(1)));
+            rule.setMargins(0, px(8), 0, 0);
+            range.addView(M3.divider(themed, colors), rule);
+            SharedPreferences prefs = host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            rangeOpen = prefs.getBoolean(KEY_RANGE_OPEN, true);
+            int savedTarget = prefs.getInt(KEY_RANGE_TARGET, 0);
+            for (int choice : RANGE_TARGETS) if (choice == savedTarget) targetPercent = choice;
+            LinearLayout rangeHeader = horizontal();
+            rangeToggle = disclosure(accent);
+            rangeToggle.setText(thai ? "ระยะทางตามความเร็ว" : "Range by speed");
+            rangeToggle.setOnClickListener(view -> {
+                rangeOpen = !rangeOpen;
+                prefs.edit().putBoolean(KEY_RANGE_OPEN, rangeOpen).apply();
+                update();
+            });
+            LinearLayout title = horizontal();
+            title.addView(rangeToggle, wrap());
+            rangeHeader.addView(title, weight(1));
+            rangeStart = text(16, secondary, false);
+            rangeHeader.addView(rangeStart, after());
+            rangeTarget = text(16, colors.onSecondaryContainer, true);
+            rangeTarget.setMinHeight(px(48));
+            rangeTarget.setMinWidth(px(72));
+            rangeTarget.setGravity(Gravity.CENTER);
+            rangeTarget.setBackground(new InsetDrawable(M3.ripple(colors, M3.shape(colors.secondaryContainer, px(20)), px(20)),
+                    0, px(4), 0, px(4)));
+            rangeTarget.setPadding(px(10), 0, px(6), 0);
+            rangeTarget.setOnClickListener(view -> showRangeMenu());
+            rangeHeader.addView(rangeTarget, after());
+            range.addView(rangeHeader);
+            rangeTable = speedTable();
+            range.addView(rangeTable);
+            rangeNote = text(13, secondary, false);
+            rangeNote.setPadding(0, px(4), 0, px(8));
+            range.addView(rangeNote);
+            battery.addView(range);
             content.addView(battery, cardParams(8));
+
+            // Keep the current load visible without spending a row of chips on a setting that rarely changes.
+            load = vertical();
+            M3.card(load, colors);
+            load.setPadding(px(20), 0, px(20), 0);
+            loadToggle = disclosure(primary);
+            loadToggle.setOnClickListener(view -> {
+                loadOpen = !loadOpen;
+                update();
+            });
+            load.addView(loadToggle);
+            loadChoices = vertical();
+            for (int i = 0; i < LOADS_KG.length; i += 2) {
+                LinearLayout pair = horizontal();
+                for (int j = i; j < Math.min(i + 2, LOADS_KG.length); j++) {
+                    int preset = LOADS_KG[j];
+                    TextView chip = text(15, primary, false);
+                    chip.setGravity(Gravity.CENTER);
+                    chip.setMinHeight(px(48));
+                    chip.setPadding(px(8), px(4), px(8), px(4));
+                    chip.setText(chipName(preset, thai));
+                    chip.setOnClickListener(view -> selectLoad(preset));
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                    params.setMargins(j == i ? 0 : px(8), px(4), 0, px(4));
+                    pair.addView(chip, params);
+                    chips[j] = chip;
+                }
+                loadChoices.addView(pair);
+            }
+            loadCaption = text(14, secondary, false);
+            loadCaption.setPadding(0, px(4), 0, px(12));
+            loadChoices.addView(loadCaption);
+            load.addView(loadChoices);
+            content.addView(load, cardParams(8));
+
             // BYD's trip log, once: only when Maps could not read it by itself (tripLogCardWanted).
             tripLogCard = vertical();
             M3.card(tripLogCard, colors);
@@ -2323,29 +2457,6 @@ public final class BydBatteryPatch {
             modelNotice.setLineSpacing(0, 1.2f);
             modelNotice.setPadding(px(24), px(8), px(24), 0);
             content.addView(modelNotice);
-
-            // People and luggage, one tap per preset; Maps gets the mass with the next reading.
-            load = section(thai ? "ผู้โดยสารและสัมภาระ" : "People and luggage");
-            // A segmented button: the segments share their borders (each after the first overlaps the one before by the
-            // stroke) and take the height of the tallest label.
-            LinearLayout chipRow = horizontal();
-            for (int i = 0; i < LOADS_KG.length; i++) {
-                int preset = LOADS_KG[i];
-                TextView chip = text(15, primary, false);
-                chip.setGravity(Gravity.CENTER);
-                chip.setMinHeight(px(48));
-                chip.setPadding(px(8), px(4), px(8), px(4));
-                chip.setText(chipName(preset, thai));
-                chip.setOnClickListener(view -> selectLoad(preset));
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                // The stroke's own width (M3.segment rounds; px() here truncates).
-                params.setMargins(i == 0 ? 0 : -Math.max(1, M3.px(themed, 1)), px(4), 0, px(4));
-                chipRow.addView(chip, params);
-                chips[i] = chip;
-            }
-            load.addView(chipRow);
-            loadCaption = text(14, secondary, false);
-            load.addView(loadCaption);
 
             // Battery on arrival: the levels Maps plans its charging stops for, one tap per choice.
             arrival = section(thai ? "แบตเมื่อไปถึง" : "Battery on arrival");
@@ -2486,6 +2597,7 @@ public final class BydBatteryPatch {
             boolean enabled = isEnabled(host);
             if (toggle.isChecked() != enabled) toggle.setChecked(enabled);
             if (!enabled || !active) {
+                dismissRangeMenu();
                 boolean refused = !enabled && isByd() && hasBydSdk() && denied(host);
                 boolean untested = !enabled && !refused && untestedByd(host), far = untested && mismatch(host);
                 status.setText(!enabled ? (refused ? (thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads")
@@ -2578,9 +2690,16 @@ public final class BydBatteryPatch {
             setTemperatureBadge(fresh);
             layoutBadges();
 
+            boolean canEstimate = fresh && sampledAt > 0 && now - sampledAt <= FRESH_MS && file != null && smallBatteryWh <= 0;
+            show(range, canEstimate);
+            if (canEstimate) updateRange(file, now);
+            else dismissRangeMenu();
+
             show(load, file != null);
             if (file != null) {
-                if (paintedLoad != loadKg) paintChips();
+                disclosureText(loadToggle, thai ? "ผู้โดยสารและสัมภาระ" : "People and luggage", loadName(loadKg, thai), loadOpen);
+                show(loadChoices, loadOpen);
+                if (loadOpen && paintedLoad != loadKg) paintChips();
                 String kg = thai ? NBSP + "กก." : NBSP + "kg";
                 loadCaption.setText((thai ? "Maps คิดน้ำหนักรถ " : "Maps plans with ") + grouped(massKg(file)) + kg
                         + (loadKg == 0 ? (thai ? " (รวมคนขับ)" : " (driver included)")
@@ -2858,9 +2977,191 @@ public final class BydBatteryPatch {
             else new Thread(job, TAG + "-export").start();
         }
 
+        private TextView disclosure(int color) {
+            TextView row = text(16, color, true);
+            row.setMinHeight(px(52));
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setCompoundDrawablePadding(px(4));
+            selectable(row);
+            return row;
+        }
+
+        private void disclosureText(TextView row, String label, String value, boolean open) {
+            SpannableStringBuilder line = new SpannableStringBuilder(label).append("  ·  ");
+            int start = line.length();
+            line.append(value);
+            line.setSpan(new ForegroundColorSpan(secondary), start, line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            row.setText(line);
+            row.setContentDescription(line + (open ? (thai ? " พับ" : ", collapse") : (thai ? " ขยาย" : ", expand")));
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new M3.Chevron(px(24), secondary, open), null);
+        }
+
+        // This preference is local to the table. Zero here means using all remaining energy.
+        private void showRangeMenu() {
+            if (rangeMenu != null || !rangeTarget.isAttachedToWindow()) return;
+            LinearLayout menu = vertical();
+            menu.setPadding(px(12), px(10), px(12), px(12));
+            TextView label = text(16, primary, true);
+            label.setText(thai ? "ให้แบตเหลือ" : "Battery to keep");
+            label.setPadding(0, 0, 0, px(8));
+            menu.addView(label);
+            LinearLayout choices = horizontal();
+            menu.addView(choices);
+            for (int target : RANGE_TARGETS) {
+                TextView choice = text(15, primary, true);
+                choice.setGravity(Gravity.CENTER);
+                choice.setMinHeight(px(48));
+                choice.setPadding(px(4), 0, px(4), 0);
+                choice.setText(target + "%");
+                M3.chip(choice, colors, target == targetPercent);
+                choice.setOnClickListener(view -> {
+                    targetPercent = target;
+                    rangeOpen = true;
+                    host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+                            .putInt(KEY_RANGE_TARGET, target).putBoolean(KEY_RANGE_OPEN, true).apply();
+                    dismissRangeMenu();
+                    update();
+                });
+                LinearLayout.LayoutParams params = weight(1);
+                if (choices.getChildCount() != 0) params.setMarginStart(px(6));
+                choices.addView(choice, params);
+            }
+            int width = Math.min(root.getWidth() - px(16), px(320));
+            menu.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            rangeMenu = new PopupWindow(menu, width, menu.getMeasuredHeight(), true);
+            rangeMenu.setBackgroundDrawable(M3.shape(colors.surface, px(16)));
+            rangeMenu.setElevation(px(8));
+            rangeMenu.setOutsideTouchable(true);
+            rangeMenu.setOnDismissListener(() -> {
+                rangeMenu = null;
+                targetArrow(false);
+            });
+            targetArrow(true);
+            rangeMenu.showAsDropDown(rangeTarget, 0, -rangeTarget.getHeight() - menu.getMeasuredHeight() - px(4), Gravity.END);
+        }
+
+        private void targetArrow(boolean up) {
+            rangeTarget.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                    new M3.Chevron(px(20), colors.onSecondaryContainer, up), null);
+        }
+
+        private void dismissRangeMenu() {
+            if (rangeMenu != null) rangeMenu.dismiss();
+        }
+
+        private LinearLayout speedTable() {
+            LinearLayout table = vertical();
+            LinearLayout speeds = horizontal(), values = horizontal();
+            for (LinearLayout row : new LinearLayout[]{speeds, values}) {
+                GradientDrawable line = M3.shape(colors.outlineVariant, 0);
+                line.setSize(Math.max(1, px(1)), 0);
+                row.setDividerDrawable(line);
+                row.setDividerPadding(px(2));
+                row.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+            }
+            speeds.addView(cell(thai ? "กม./ชม." : "km/h", Gravity.START), weight(1.2f));
+            values.addView(cell(thai ? "กม." : "km", Gravity.START), weight(1.2f));
+            for (int i = 0; i < distances.length; i++) {
+                TextView header = text(16, secondary, true);
+                header.setText(String.valueOf(BydSpeedRange.speed(i)));
+                header.setGravity(Gravity.CENTER);
+                speeds.addView(header, weight(1));
+                TextView value = text(22, primary, true);
+                value.setGravity(Gravity.CENTER);
+                value.setMaxLines(1);
+                value.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+                values.addView(value, weight(1));
+                distances[i] = value;
+            }
+            speeds.setPadding(0, 0, 0, px(4));
+            values.setPadding(0, px(4), 0, 0);
+            table.addView(speeds);
+            table.addView(M3.divider(themed, colors), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    Math.max(1, px(1))));
+            table.addView(values);
+            return table;
+        }
+
+        private void updateRange(BydVehicleEnergyFile file, long now) {
+            long soc = Math.round(sampleSoc);
+            rangeToggle.setContentDescription(rangeToggle.getText()
+                    + (rangeOpen ? (thai ? " พับ" : ", collapse") : (thai ? " ขยาย" : ", expand")));
+            rangeToggle.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, new M3.Chevron(px(22), accent, rangeOpen), null);
+            rangeStart.setText(soc + "% →");
+            rangeTarget.setText(targetPercent + "%");
+            rangeTarget.setContentDescription((thai ? "ให้แบตเหลือ " : "Battery to keep: ") + targetPercent + "%");
+            targetArrow(rangeMenu != null);
+            int energyWh = sampleEnergyWh, capacityWh = sampleCapacityWh;
+            int availableWh = BydSpeedRange.availableWh(energyWh, capacityWh, soc, targetPercent);
+            show(rangeTable, rangeOpen && availableWh > 0);
+            show(rangeNote, rangeOpen);
+            if (!rangeOpen) {
+                displayedRange = null;
+                return;
+            }
+            if (availableWh == 0) {
+                rangeNote.setText(soc < targetPercent
+                        ? (thai ? "แบตต่ำกว่าระดับที่เลือกแล้ว" : "Battery is below the selected level")
+                        : (thai ? "แบตถึงระดับที่เลือกแล้ว" : "Battery has reached the selected level"));
+                return;
+            }
+            // Reuse a recent read across dialog opens. The two-second refresh only reprices the current energy.
+            if (rangeData == null || rangeData.file != file || (displayedRange != rangeData
+                    && rangeData.measured != null && now - rangeData.startedAt > RangeData.REUSE_MS)) {
+                rangeData = new RangeData(file);
+                long since = host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getLong(KEY_RANGE_FROM, 0);
+                rangeData.read(new File(host.getFilesDir(), BydDriveLog.DIR), since);
+            }
+            displayedRange = rangeData;
+            BydSpeedRange data = displayedRange.measured;
+            if (data == null) {
+                for (TextView value : distances) {
+                    value.setText("–");
+                    value.setContentDescription(null);
+                }
+                rangeNote.setText(thai ? "กำลังอ่านข้อมูลทริป…" : "Reading trips…");
+                return;
+            }
+            int outsideC = bydTemperature(file, sampleOutsideC);
+            BydCalibration c = calibration;
+            double auxW = c == null ? Double.NaN : c.auxWatts(outsideC, sampleAcOn);
+            int modelCount = 0, tripCount = 0;
+            for (int i = 0; i < distances.length; i++) {
+                double rate = data.measuredWhKm(i);
+                boolean model = Double.isNaN(rate);
+                if (model && displayedRange.predictor != null) {
+                    rate = BydSpeedRange.modelWhKm(i, displayedRange.predictor, outsideC, auxW, energyWh, capacityWh);
+                }
+                int km = BydSpeedRange.kilometres(availableWh, rate);
+                if (km >= 0) {
+                    if (model) modelCount++;
+                    else tripCount++;
+                }
+                String value = km < 0 ? "–" : String.valueOf(km);
+                distances[i].setText(model && km >= 0 ? value + "*" : value);
+                distances[i].setContentDescription(BydSpeedRange.speed(i) + (thai ? " กม./ชม. " : " km/h ")
+                        + (km < 0 ? (thai ? "ไม่มีข้อมูล" : "unavailable") : value + (thai ? " กม." : " km")
+                        + (model ? (thai ? " จากแบบจำลอง BYD" : " from the BYD model") : "")));
+            }
+            if (tripCount == 0 && modelCount == 0) {
+                rangeNote.setText(thai ? "ยังไม่มีข้อมูลระยะทาง" : "Range unavailable");
+            } else if (tripCount == 0) {
+                rangeNote.setText(thai ? "* ประมาณจากแบบจำลอง BYD" : "* Estimated from the BYD model");
+            } else if (modelCount == 0) {
+                rangeNote.setText(thai ? "ประมาณจากทริปจริง" : "Estimated from your trips");
+            } else {
+                rangeNote.setText(thai ? "ประมาณจากทริปจริง · * จากแบบจำลอง BYD" : "Estimated from your trips · * BYD model");
+            }
+        }
+
         private void selectLoad(int preset) {
             BydVehicleEnergyFile file = energyFile;
-            if (file == null || preset == loadKg) return;
+            loadOpen = false;
+            if (file == null || preset == loadKg) {
+                update();
+                return;
+            }
             loadKg = preset;
             host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_LOAD, preset).apply();
             ReportLog.i(TAG, "load " + preset + " kg, mass " + massKg(file) + " kg from the next reading");
@@ -2970,11 +3271,11 @@ public final class BydBatteryPatch {
             return text;
         }
 
-        // The load presets: one segmented button.
+        // The four load presets, two chips per row.
         private void paintChips() {
             paintedLoad = loadKg;
             for (int i = 0; i < chips.length; i++) {
-                M3.segment(chips[i], colors, LOADS_KG[i] == loadKg, i == 0, i == chips.length - 1);
+                M3.chip(chips[i], colors, LOADS_KG[i] == loadKg);
             }
         }
 
@@ -3126,21 +3427,25 @@ public final class BydBatteryPatch {
             show(temperatureBadge.box, average != BydBatteryHealth.UNAVAILABLE || range);
         }
 
-        private Badge badge(String labelText) {
+        private Badge badge(String labelText, int icon) {
             Badge badge = new Badge();
             badge.box = vertical();
             badge.shape = M3.shape(BydBadge.fill(BydBadge.NONE, colors.night), px(12));
             badge.box.setBackground(badge.shape);
-            badge.box.setPadding(px(12), px(8), px(12), px(10));
+            badge.box.setPadding(px(8), px(6), px(8), px(6));
             badge.label = text(13, secondary, false);
             badge.label.setText(labelText);
+            badge.label.setMaxLines(1);
+            badge.label.setAutoSizeTextTypeUniformWithConfiguration(10, 13, 1, TypedValue.COMPLEX_UNIT_SP);
             badge.box.addView(badge.label);
             badge.value = text(BADGE_SP, primary, true);
+            badge.value.setForeground(new BydBadgeIcon(icon, badge.value, badge.label));
             badge.valueSp = BADGE_SP;
             // A number's line tall, the word (learning) on its bottom: the row keeps its height and its values line up.
             badge.value.setMinHeight(badge.value.getLineHeight());
             badge.value.setGravity(Gravity.BOTTOM | Gravity.START);
-            badge.box.addView(badge.value);
+            badge.box.addView(badge.value, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             // Read once, as the box's description.
             badge.label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             badge.value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -3179,17 +3484,36 @@ public final class BydBatteryPatch {
             badge.box.setContentDescription(badge.label.getText() + " " + value);
         }
 
-        // Two to a row, 8 dp apart; one alone takes its row; a row with none is hidden, and the lower row then sits where
-        // the upper one was.
+        // A short window keeps the same order, type sizes and 48 dp touch targets.
+        private void fitBatteryCard(LinearLayout switchRow, boolean small) {
+            compact = small;
+            switchRow.setMinimumHeight(px(small ? 48 : 56));
+            int padding = small ? 0 : px(4);
+            switchRow.setPadding(px(24), padding, px(16), padding);
+            LinearLayout.LayoutParams card = (LinearLayout.LayoutParams) battery.getLayoutParams();
+            card.topMargin = small ? 0 : px(8);
+            battery.setPadding(px(20), px(small ? 8 : 12), px(20), px(small ? 8 : 12));
+            LinearLayout.LayoutParams bar = (LinearLayout.LayoutParams) levelBar.getLayoutParams();
+            bar.topMargin = px(small ? 4 : 8);
+            bar.bottomMargin = px(small ? 4 : 8);
+            rangeToggle.setMinHeight(px(small ? 48 : 52));
+            rangeNote.setPadding(0, px(4), 0, small ? 0 : px(8));
+        }
+
+        private static void sizeBadgePair(LinearLayout pair, boolean wide, int gap) {
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) pair.getLayoutParams();
+            params.width = wide ? 0 : LinearLayout.LayoutParams.MATCH_PARENT;
+            params.height = wide ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT;
+            params.weight = wide ? 1 : 0;
+            params.setMarginStart(wide ? gap : 0);
+            params.resolveLayoutDirection(pair.getLayoutDirection());
+            params.topMargin = wide ? 0 : gap;
+        }
+
         private void layoutBadges() {
-            boolean top = pairBadges(badgeRowTop, kmBadge, outsideBadge);
-            pairBadges(badgeRowBottom, healthBadge, temperatureBadge);
-            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) badgeRowBottom.getLayoutParams();
-            int margin = top ? px(8) : 0;
-            if (params.topMargin != margin) {
-                params.topMargin = margin;
-                badgeRowBottom.setLayoutParams(params);
-            }
+            boolean top = pairBadges(badgeRowTop, kmBadge, healthBadge);
+            boolean bottom = pairBadges(badgeRowBottom, temperatureBadge, outsideBadge);
+            show(badges, top || bottom);
         }
 
         private boolean pairBadges(LinearLayout row, Badge first, Badge second) {
@@ -3591,6 +3915,9 @@ public final class BydBatteryPatch {
                     try {
                         BydVehicleModel.resetLearning();
                         BydSpeedBands.reset();
+                        activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit()
+                                .putLong(KEY_RANGE_FROM, System.currentTimeMillis()).apply();
+                        rangeData = null;
                         // Without BYD's table the fallback model's factor starts again with the next reading.
                         if (!comparison) fallbackResetPending = true;
                         BydCalibration calibrating = calibration;

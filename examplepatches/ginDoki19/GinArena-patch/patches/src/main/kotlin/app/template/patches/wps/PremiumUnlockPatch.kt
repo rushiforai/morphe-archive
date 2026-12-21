@@ -60,70 +60,64 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 internal val bypassPrivilegeInterceptorOption = booleanOption(
     key = "bypassPrivilegeInterceptor",
     default = true,
-    title = "Unlock premium tools (main switch)",
-    description = "Answers every premium check with \"yes\". This is the switch that actually unlocks the app - " +
-        "the options below it only tidy up what it produces.",
+    title = "Unlock premium tools",
+    description = "Turns on WPS premium checks. Leave this on to unlock the selected tools below.",
 )
 
 internal val unlockPremiumIdentityOption = booleanOption(
     key = "unlockPremiumIdentity",
     default = true,
     title = "Show a Pro account",
-    description = "Shows your account as Premium, so upgrade banners and price cards go away.",
+    description = "Shows your account as Pro to hide upgrade and price prompts.",
 )
 
 internal val unlockMemberLevelOption = booleanOption(
     key = "unlockMemberLevel",
     default = true,
     title = "Open Pro menus",
-    description = "Tells the app you have a Pro membership, which opens the menu entries locked behind it.",
+    description = "Opens menu items reserved for Pro members.",
 )
 
 internal val unlockPrivilegeChecksOption = booleanOption(
     key = "unlockPrivilegeChecks",
     default = true,
     title = "Pass ownership checks",
-    description = "Answers \"do I own this?\" with yes, so premium fonts, templates and PDF tools open.",
+    description = "Unlocks premium fonts, templates, and PDF tools.",
 )
 
 internal val removeAdsOption = booleanOption(
     key = "removeAds",
     default = true,
     title = "Remove ads",
-    description = "Tells the app you are ad-free, so banner and full-screen ads are never requested.",
+    description = "Stops banner and full-screen ad requests.",
 )
 
 internal val hideOwnedPrivilegeDialogOption = booleanOption(
     key = "hideOwnedPrivilegeDialog",
     default = true,
-    title = "Hide the \"already a member\" popup",
-    description = "Stops the popup that says you are already a WPS Premium user.",
+    title = "Hide membership popup",
+    description = "Hides the message saying you are already a WPS Premium user.",
 )
 
 internal val bypassAsyncPrivilegeChecksOption = booleanOption(
     key = "bypassAsyncPrivilegeChecks",
     default = true,
-    title = "Hide the upgrade banner on tool pages",
-    description = "Removes the storage and export-limit upsell banner shown above the tool pages. " +
-        "It overrides a single banner processor and answers its callback with \"do not show\", " +
-        "which is a path the stock code already uses. It does NOT touch the privilege/coroutine " +
-        "path. Verified working on device: banner gone, no hang.",
+    title = "Hide tool-page upgrade banner",
+    description = "Hides the storage and export upgrade banner above WPS tool pages.",
 )
 
 internal val bypassScanEditorMembershipCallbackOption = booleanOption(
     key = "bypassScanEditorMembershipCallback",
     default = true,
-    title = "Complete scan editor membership checks",
-    description = "Runs the basic scan-editor membership success callback immediately instead of waiting on the scan entitlement service. " +
-        "Premium effect checks use a separate route covered by the next option.",
+    title = "Unlock scan editor tools",
+    description = "Enables the scan editor's basic save and export features.",
 )
 
 internal val bypassScanPremiumEffectChecksOption = booleanOption(
     key = "bypassScanPremiumEffectChecks",
     default = true,
-    title = "Complete premium scan effect checks",
-    description = "Answers scan-editor premium effect entitlement checks directly. This covers Remove Handwriting and other diamond-marked effects, " +
-        "whose checkEx coroutine is separate from the basic save/export membership callback and can remain suspended without a service response.",
+    title = "Unlock premium scan effects",
+    description = "Enables premium scan effects, including Remove Handwriting.",
 )
 
 // == OFF by default ==========================================================
@@ -131,22 +125,22 @@ internal val bypassScanPremiumEffectChecksOption = booleanOption(
 internal val denyAiPrivilegesOption = booleanOption(
     key = "denyAiPrivileges",
     default = false,
-    title = "Turn AI features off",
-    description = "Deny AI-like IDs in the synchronous ownership checks. Does not block every AI path or the main interceptor bypass.",
+    title = "Limit AI premium access",
+    description = "Blocks AI-related premium checks covered by this option; it does not disable every AI feature.",
 )
 
 internal val reportAdGateOfflineOption = booleanOption(
     key = "reportAdGateOffline",
     default = false,
-    title = "Skip the ad pre-check",
-    description = "Tells the app ads are off before it contacts the server, so those requests never start.",
+    title = "Skip the ad check",
+    description = "Skips the ad-status check before WPS contacts its ad service.",
 )
 
 internal val passSignatureCheckOption = booleanOption(
     key = "passSignatureCheck",
     default = false,
-    title = "Report the stock signature",
-    description = "Only analytics reads this. It does not affect premium, ads or sign-in.",
+    title = "Use stock identity for analytics",
+    description = "Affects analytics only; it does not change premium access, ads, or sign-in.",
 )
 
 // ============================================================================
@@ -156,7 +150,7 @@ internal val passSignatureCheckOption = booleanOption(
 @Suppress("unused")
 val wpsPremiumPatch = bytecodePatch(
     name = "Unlock premium features",
-    description = "Unlocks selected local premium tools. Sign in first; options let you choose which tools to enable.",
+    description = "Unlocks selected premium tools and hides related upgrade prompts. Sign in to WPS first.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WPS_OFFICE)

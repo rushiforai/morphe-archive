@@ -25,6 +25,19 @@ object Constants {
                 version = "9.0.0",
                 versionCode = 2098,
             ),
+            AppTarget(
+                // 9.1.0 (APKS container versionCode 2099, BuildConfig 0x833,
+                // targetSdk 36). Re-verified 2026-12-18 against the apktool tree:
+                // every native anchor resolves — RevenueCat EntitlementInfosMapperKt
+                // name-stable, the expo-fetch premium-rewrite callback is unchanged
+                // from 9.0.0 (lambda Lzj/e$c, resolver LOj/s;), and the Hermes
+                // anchors (lockedV3, FREE_TRIAL_LOCKED, subscriptionStatusV2,
+                // ROUTE_PAYWALL_STACK, runna.com/events) are all present. Tree diff
+                // 9.0.0 -> 9.1.0: one Embrace class, BuildConfig, two tab icons
+                // (support -> messaging), the runtime-version string, and the bundle.
+                version = "9.1.0",
+                versionCode = 2099,
+            ),
         )
     )
 }

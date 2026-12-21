@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-10.
@@ -27,12 +28,16 @@ final class OnlineQueueCommand {
 
     /** The command that puts the song right after the one playing, as Play next of the song menu does. */
     static byte[] playNext(String videoId) {
+        return insert(videoId, true);
+    }
+
+    static byte[] insert(String videoId, boolean next) {
         if (videoId == null || videoId.isEmpty()) throw new IllegalArgumentException("videoId is empty");
 
         byte[] target = new ProtoWriter().string(QUEUE_TARGET_VIDEO_ID, videoId).toByteArray();
         byte[] endpoint = new ProtoWriter()
                 .message(QUEUE_TARGET_FIELD, target)
-                .int32(INSERT_POSITION_FIELD, INSERT_AFTER_CURRENT)
+                .int32(INSERT_POSITION_FIELD, next ? INSERT_AFTER_CURRENT : 2)
                 .toByteArray();
         return new ProtoWriter().message(QUEUE_ADD_ENDPOINT, endpoint).toByteArray();
     }

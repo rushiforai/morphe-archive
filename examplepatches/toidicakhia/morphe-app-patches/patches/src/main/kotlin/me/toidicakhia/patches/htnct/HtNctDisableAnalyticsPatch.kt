@@ -35,7 +35,7 @@ private val analyticsManifestPatch = resourcePatch {
 val htNctDisableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics / telemetry",
     description = "Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.",
-    default = true
+    default = true,
 ) {
     compatibleWith(HTNCT_COMPATIBILITY)
     dependsOn(analyticsManifestPatch)

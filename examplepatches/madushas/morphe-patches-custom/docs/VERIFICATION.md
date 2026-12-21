@@ -1,5 +1,12 @@
 # Verification coverage
 
+> **Historical baseline (2026-11):** the original-container table below was recorded with
+> the unified patcher 2.8.1 bundle and Morphe Desktop 2.6.3 using `--validate`. Current
+> audited toolchain is patcher 2.9.0 / Manager floor 2.11.0 / desktop CLI 2.7.0; see
+> `docs/AUDIT-2026-12-19.md` and `docs/BUILDING.md` for the current test, synthetic-apply
+> and bundle-verification gate. Keep the historical rows as provenance, not as fresh
+> verification claims for later builds.
+
 Verified with the unified patcher 2.8.1 bundle and Morphe Desktop 2.6.3 using `--validate`. App packages are private fixtures and are not included in this repository.
 
 ## Passed original-container patch runs

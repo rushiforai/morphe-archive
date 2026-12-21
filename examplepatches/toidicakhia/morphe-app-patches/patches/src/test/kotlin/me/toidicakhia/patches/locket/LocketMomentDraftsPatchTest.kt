@@ -2,12 +2,12 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
-import me.toidicakhia.patches.locket.camera.locketMomentDraftsPatch
-import me.toidicakhia.patches.shared.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.camera.locketMomentDraftsPatch
+import me.toidicakhia.patches.shared.Constants
 
 class LocketMomentDraftsPatchTest {
 
@@ -24,83 +24,43 @@ class LocketMomentDraftsPatchTest {
         assertEquals("Moment drafts", locketMomentDraftsPatch.name)
         assertTrue(locketMomentDraftsPatch.default)
         assertEquals(LocketCategories.CAMERA, locketMomentDraftsPatch.category)
-        assertTrue(
-            locketMomentDraftsPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
-            "Patch must be compatible with LOCKET_COMPATIBILITY"
-        )
-        assertTrue(
-            locketCameraControlsPatch in locketMomentDraftsPatch.dependencies,
-            "Moment drafts must depend on locketCameraControlsPatch"
-        )
+        assertTrue(locketMomentDraftsPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
+            "Patch must be compatible with LOCKET_COMPATIBILITY")
+        assertTrue(locketCameraControlsPatch in locketMomentDraftsPatch.dependencies,
+            "Moment drafts must depend on locketCameraControlsPatch")
     }
 
     @Test
     fun `capture view-model init fingerprint matches Locket 2_5_2 qm2 ctor`() {
-        assertEquals(
-            "Lfn2;",
-            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getDefiningClass")
-        )
-        assertEquals(
-            "<init>",
-            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getName")
-        )
-        assertEquals(
-            listOf("Lpo4;", "Lpp0;", "Lw32;", "Ldd4;", "Lk72;"),
-            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getParameters")
-        )
-        assertEquals(
-            AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
-            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getAccessFlags")
-        )
+        assertEquals("Lfn2;", readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getDefiningClass"))
+        assertEquals("<init>", readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getName"))
+        assertEquals(listOf("Lpo4;", "Lpp0;", "Lw32;", "Ldd4;", "Lk72;"),
+            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getParameters"))
+        assertEquals(AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+            readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getAccessFlags"))
         // Morphe Fingerprint normalizes returnType == "V" to null when AccessFlags.CONSTRUCTOR is set.
         assertNull(readFingerprintProp(LocketCaptureViewModelInitFingerprint, "getReturnType"))
     }
 
     @Test
     fun `main activity onResume fingerprint targets MainActivity onResume for draft overlay attach`() {
-        assertEquals(
-            "Lcom/locket/app/MainActivity;",
-            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getDefiningClass")
-        )
-        assertEquals(
-            "onResume",
-            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getName")
-        )
-        assertEquals(
-            emptyList<String>(),
-            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getParameters")
-        )
-        assertEquals(
-            "V",
-            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getReturnType")
-        )
-        assertEquals(
-            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getAccessFlags")
-        )
+        assertEquals("Lcom/locket/app/MainActivity;",
+            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getDefiningClass"))
+        assertEquals("onResume", readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getName"))
+        assertEquals(emptyList<String>(), readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getParameters"))
+        assertEquals("V", readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getReturnType"))
+        assertEquals(AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            readFingerprintProp(LocketMainActivityOnResumeFingerprint, "getAccessFlags"))
     }
 
     @Test
     fun `camera control visibility fingerprint targets Locket 2_5_2 x02 visibility hook`() {
-        assertEquals(
-            "Lo12;",
-            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getDefiningClass")
-        )
-        assertEquals(
-            "a",
-            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getName")
-        )
-        assertEquals(
-            listOf("Z", "La5a;", "Z", "Ldc3;", "Lso6;", "I", "I"),
-            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getParameters")
-        )
-        assertEquals(
-            "V",
-            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getReturnType")
-        )
-        assertEquals(
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
-            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getAccessFlags")
-        )
+        assertEquals("Lo12;", readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getDefiningClass"))
+        assertEquals("a", readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getName"))
+        assertEquals(listOf("Z", "La5a;", "Z", "Ldc3;", "Lso6;", "I", "I"),
+            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getParameters"))
+        assertEquals("V", readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getReturnType"))
+        assertEquals(AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+            readFingerprintProp(LocketCameraControlVisibilityFingerprint, "getAccessFlags"))
     }
 }

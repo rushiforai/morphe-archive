@@ -244,9 +244,13 @@ public final class PatrolImages {
 
     static void addSettingsButton(LinearLayout layout, Activity activity) {
         Button button = new Button(activity); button.setText("巡回時の画像自動保存（スレタイ・URL指定）");
+        SettingsSection.searchForm(button,()->SettingsSection.searchLabels(activity,
+                "巡回時にスレの画像を自動保存","スレタイ・URLで巡回対象を絞り込む（オフなら巡回対象全体）",
+                "スレタイのキーワード（1行に1つ・どれかに一致）","スレURL（1行に1つ・部分一致）"),label->show(activity,label));
         button.setOnClickListener(v -> show(activity)); layout.addView(button);
     }
-    private static void show(Activity activity) {
+    private static void show(Activity activity) {show(activity,"");}
+    private static void show(Activity activity,String highlight) {
         SharedPreferences p = activity.getSharedPreferences(PREFS, 0);
         LinearLayout body = new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density); body.setPadding(pad, pad, pad, pad);
@@ -273,7 +277,7 @@ public final class PatrolImages {
                 + "通信量・保存容量が増えます。失敗・時間切れは次に本文を取得する巡回で再試行します。\n" + status);
         body.addView(note);
         ScrollView scroll = new ScrollView(activity); scroll.addView(body);
-        new HaiagaruDialog.Builder(activity).setTitle("巡回時の画像自動保存").setView(scroll)
+        new HaiagaruDialog.Builder(activity).setTitle("巡回時の画像自動保存").setSettingHighlight(highlight).setView(scroll)
                 .setNegativeButton("キャンセル", null).setPositiveButton("保存", (d, which) -> {
                     p.edit().putBoolean("patrolImagesEnabled", enabled.isChecked())
                             .putBoolean("patrolImageFilterEnabled", filter.isChecked())

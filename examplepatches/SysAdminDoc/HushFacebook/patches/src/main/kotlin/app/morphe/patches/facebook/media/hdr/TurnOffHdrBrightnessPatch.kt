@@ -8,8 +8,10 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -20,8 +22,8 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -53,6 +55,12 @@ internal const val MEDIA_CODEC = "Landroid/media/MediaCodec;"
 private const val CONFIGURE_SHAPE = "Landroid/media/MediaFormat;Landroid/view/Surface;Landroid/media/MediaCrypto;I"
 internal const val CODEC_CONFIGURE = "$MEDIA_CODEC->configure(${CONFIGURE_SHAPE})V"
 internal const val OWN_CODEC_CONFIGURE = "$HDR_BRIGHTNESS->configure($MEDIA_CODEC${CONFIGURE_SHAPE})V"
+
+/** The same player decision serves every tool that needs a readable reel, even without HDR settings. */
+internal val textureVideoPatch = patch {
+    dependsOn(settingsPatch, facebookExtensionPatch)
+    execute { hookTextureVideo(textureHooks()) }
+}
 
 /**
  * Keeps HDR video and photos from turning the screen up to full brightness. Facebook asks Android
@@ -104,17 +112,14 @@ val turnOffHdrBrightnessPatch = patch(
         "phones that show them that way. Its switches start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // All are found before any is changed, so a build missing one is left as it was.
         val windows = windowCallers()
         val surfaces = surfaceViewBuilders()
         val manifest = manifestParse()
-        val texture = textureHooks()
-        // First: its sites are indices, and the hooks below can add code to the same methods.
-        hookTextureVideo(texture)
         hookWindowCalls(windows)
         hookSurfaceViews(surfaces)
         hookManifestParse(manifest)
@@ -143,7 +148,7 @@ internal fun isManifestParse(method: Method): Boolean {
 }
 
 /** The one manifest parse ([isManifestParse]). Throws, naming how many it found, when it isn't one. */
-internal fun BytecodePatchContext.manifestParse(): Method {
+internal fun manifestParse(): Method {
     val found = classDefByStrings(MANIFEST_PARSE_FAILED, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { holder -> holder.methods.filter(::isManifestParse) }
@@ -157,7 +162,7 @@ internal fun BytecodePatchContext.manifestParse(): Method {
  * (Play SDR versions of HDR videos). By range, so any register fits, at index 0, where nothing
  * in the method jumps.
  */
-internal fun BytecodePatchContext.hookManifestParse(parse: Method) {
+internal fun hookManifestParse(parse: Method) {
     mutableClassDefBy(parse.definingClass).findMutableMethodOf(parse).addInstructions(
         0,
         """
@@ -191,7 +196,7 @@ internal fun ownWindowCall(instruction: Instruction): String? {
  * decoder set-ups ([ownWindowCall]). Throws when none of them sets a colour mode: Facebook asks
  * for its HDR window somewhere else then. The fixture test holds each build's decoder set-ups.
  */
-internal fun BytecodePatchContext.windowCallers(): Set<String> {
+internal fun windowCallers(): Set<String> {
     val owners = mutableSetOf<String>()
     var colourModes = 0
     val names = listOf(SET_COLOR_MODE, SET_HDR_HEADROOM, IS_HDR, MODE_HDR_TYPES, CAPABILITY_HDR_TYPES, CODEC_CONFIGURE)
@@ -215,11 +220,12 @@ internal fun BytecodePatchContext.windowCallers(): Set<String> {
  * The call keeps its registers in their order and its place, so a jump to it or a try block's
  * edge on it stays where it was. Answers how many calls it sent.
  */
-internal fun BytecodePatchContext.hookWindowCalls(owners: Set<String> = windowCallers()): Int =
+internal fun hookWindowCalls(owners: Set<String> = windowCallers()): Int =
     owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.sendWindowCalls() } ?: 0 }
 
 /** Sends each window call of this method to the extension, last first. Answers how many. */
 internal fun MutableMethod.sendWindowCalls(): Int {
+    if (readOnly().implementation?.instructions?.any { ownWindowCall(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> ownWindowCall(instruction)?.let { Triple(index, instruction, it) } }
     sites.asReversed().forEach { (index, instruction, own) ->
@@ -256,7 +262,7 @@ internal fun builtSurfaceView(instruction: Instruction): Int? {
  * The classes outside the extension that build a SurfaceView ([builtSurfaceView]). Throws when
  * there are none: Facebook draws its video somewhere else then.
  */
-internal fun BytecodePatchContext.surfaceViewBuilders(): Set<String> {
+internal fun surfaceViewBuilders(): Set<String> {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(SURFACE_VIEW)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -274,11 +280,12 @@ internal fun BytecodePatchContext.surfaceViewBuilders(): Set<String> {
  * of Facebook's own is handed over from its super call, once whatever builds it. Answers how many
  * it hooked.
  */
-internal fun BytecodePatchContext.hookSurfaceViews(owners: Set<String> = surfaceViewBuilders()): Int =
+internal fun hookSurfaceViews(owners: Set<String> = surfaceViewBuilders()): Int =
     owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.sendSurfaceViews() } ?: 0 }
 
 /** Hands each SurfaceView this method builds to the extension, last first. Answers how many. */
 internal fun MutableMethod.sendSurfaceViews(): Int {
+    if (readOnly().implementation?.instructions?.any { builtSurfaceView(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> builtSurfaceView(instruction)?.let { index to it } }
     // The register goes in as plain digits: a format's would be the phone's own, which aren't always ASCII.

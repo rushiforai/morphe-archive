@@ -84,6 +84,7 @@ public final class DownloadedMarkers {
         /** The playlist is a row of the Library page that carries no marker of ours: it is checked there only. */
         boolean libraryRow;
         final RowEndCheck end = new RowEndCheck();
+        @Nullable WeakReference<View> songMenu;
         String lastOutcome = "";
 
         RowState(String kind) {
@@ -121,7 +122,8 @@ public final class DownloadedMarkers {
 
     /** False when no Library playlist can have a check: the checks are off or no stream copy exists. */
     static boolean mayCheckLibraryPlaylists() {
-        return enabled() && !NativeDownloads.deviceLibrary() && !(loaded && !registry.hasTracks());
+        return enabled() && !NativeDownloads.deviceLibrary()
+                && (StreamTransfers.busy() || !loaded || registry.hasTracks());
     }
 
     static boolean isPlaylistPending(String sourceId) {
@@ -162,8 +164,13 @@ public final class DownloadedMarkers {
     public static void onRowBound(View view, Object model) {
         try {
             RowState state = rows.get(view);
-            if (!enabled()) {
+            if (state != null && state.songMenu != null) {
+                View old = state.songMenu.get();
+                if (old != null) RowEndIndicators.visibility(old, false);
+            }
+            if (!enabled() && !LibraryLanding.hasSongRows()) {
                 if (state != null && state != RowState.NOT_A_ROW) {
+                    StreamIndicators.hide(view);
                     state.model = null;
                     state.playlistSourceId = null;
                     state.libraryRow = false;
@@ -180,6 +187,10 @@ public final class DownloadedMarkers {
             }
             if (state == RowState.NOT_A_ROW) return;
 
+            if (LibraryLanding.hasSongRows()) {
+                String song = DownloadsPageLogic.songId(DownloadedModels.serialize(model));
+                if (song != null) bindSongMenu(view, state, song);
+            }
             state.model = new WeakReference<>(model);
             state.playlistSourceId = null;
             state.libraryRow = false;
@@ -229,7 +240,25 @@ public final class DownloadedMarkers {
         }
     }
 
+    private static void bindSongMenu(View row, RowState state, String id) {
+        View menu = state.songMenu == null ? null : state.songMenu.get();
+        if (menu == null || menu.getParent() == null) {
+            var icon = new android.widget.TextView(row.getContext());
+            icon.setText("\u22EE");
+            icon.setGravity(android.view.Gravity.CENTER);
+            icon.setTextSize(22);
+            icon.setTextColor(app.morphe.extension.shared.utils.BaseThemeUtils.getAppForegroundColor());
+            if (!RowEndIndicators.add(row, icon, 40)) return;
+            state.songMenu = new WeakReference<>(icon);
+            menu = icon;
+        }
+        menu.setContentDescription(app.morphe.extension.shared.utils.StringRef.str("morphe_music_transfer_manage"));
+        menu.setOnClickListener(v -> StreamSheet.song(id));
+        RowEndIndicators.visibility(menu, true);
+    }
+
     private static void applyRow(View view, RowState state) {
+        StreamIndicators.hide(view);
         Object model = state.model == null ? null : state.model.get();
         byte[] bytes;
         String id = null;
@@ -241,7 +270,8 @@ public final class DownloadedMarkers {
             return;
         } else if (model == null) {
             reason = "model-gone";
-        } else if (!registry.hasTracks() && (loaded || !(DownloadsPage.hasBuilt() || LibraryLanding.hasBuilt()))) {
+        } else if (!registry.hasTracks() && !StreamTransfers.busy() && !StreamTransfers.hasSingles()
+                && (loaded || !(DownloadsPage.hasBuilt() || LibraryLanding.hasBuilt()))) {
             reason = "registry-empty";
         } else if ((bytes = DownloadedModels.serialize(model)) == null) {
             reason = "model-has-no-proto";
@@ -258,6 +288,14 @@ public final class DownloadedMarkers {
                 return;
             }
 
+            if (StreamTransfers.busy() || StreamTransfers.hasSingles()) {
+                for (String candidate : DownloadedRegistry.candidateIds(bytes, 3)) {
+                    if (StreamIndicators.bind(view, null, candidate, false)) {
+                        state.end.hide();
+                        return;
+                    }
+                }
+            }
             id = registry.findDownloaded(bytes);
             if (id == null) id = registry.findDownloadedLoose(bytes);
             reason = id == null ? "id-not-downloaded" : "downloaded";
@@ -268,6 +306,10 @@ public final class DownloadedMarkers {
 
     private static void applyPlaylistCard(View view, RowState state) {
         String id = state.playlistSourceId;
+        if (StreamIndicators.bind(view, null, id, true)) {
+            state.end.hide();
+            return;
+        }
         boolean saved = isStreamPlaylistSaved(id)
                 && (!state.libraryRow || LibraryPageScope.contains(view, () -> reapplyRow(view)));
         showRowCheck(view, state, saved ? id : null, saved ? "playlist-downloaded" : "playlist-not-downloaded");

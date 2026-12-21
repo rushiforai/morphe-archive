@@ -202,6 +202,11 @@ public final class FeedVideoActionsPatch {
         return false; // Modified during patching.
     }
 
+    /** @return If feed thumbnails show the Watch later button, at the end corner of the thumbnail. */
+    public static boolean showsWatchLaterBadge() {
+        return WATCH_LATER_BUTTON;
+    }
+
     static final class VideoCard {
         WeakReference<View> menuButtonRef = new WeakReference<>(null);
         final WatchLaterBadge badge = new WatchLaterBadge();

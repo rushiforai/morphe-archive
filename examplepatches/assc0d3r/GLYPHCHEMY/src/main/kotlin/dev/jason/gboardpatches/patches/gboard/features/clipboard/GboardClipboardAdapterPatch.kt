@@ -22,6 +22,11 @@ import dev.jason.gboardpatches.patches.gboard.shared.returnInstructionIndices
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
+
+private const val ITEM_BIND_ADAPTER_CLASS = "Lfsc;"
+private const val ITEM_BIND_HOLDER_CLASS = "Lku;"
 
 private val TRIM_RUNTIME_CALL = RuntimeCallId.CLIPBOARD_RUNTIME_AFTER_ADAPTER_TRIM
 private val ITEM_BIND_BEFORE_RUNTIME_CALL = RuntimeCallId.CLIPBOARD_RUNTIME_BEFORE_ITEM_BIND
@@ -30,12 +35,13 @@ private val ITEM_BIND_RUNTIME_CALL = RuntimeCallId.CLIPBOARD_RUNTIME_AFTER_ITEM_
 internal val gboardClipboardAdapterTrimPatch = bytecodePatch(
     description = "Adjust the clipboard adapter trim safeguard."
 ) {
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
         val mutableMethod = findMutableMethodOrThrow(
             classType = CLIPBOARD_ADAPTER_CLASS,
-            name = "F",
+            name = "f",
             returnType = "V",
             parameterTypes = emptyList()
         )
@@ -46,24 +52,25 @@ internal val gboardClipboardAdapterTrimPatch = bytecodePatch(
 internal val gboardClipboardItemBindPatch = bytecodePatch(
     description = "Adjust the clipboard countdown, creation time and preview lines bind."
 ) {
+    compatibleWith(gboardCompatibility18_8())
     dependsOn(gboardPatchesExtensionCarrierPatch)
 
     execute {
         val mutableMethod = findMutableMethodOrThrow(
-            classType = CLIPBOARD_ADAPTER_CLASS,
+            classType = ITEM_BIND_ADAPTER_CLASS,
             name = "p",
             returnType = "V",
-            parameterTypes = listOf(RECYCLER_VIEW_HOLDER_CLASS, "I")
+            parameterTypes = listOf(ITEM_BIND_HOLDER_CLASS, "I")
         )
-        applyClipboard1853ItemBindWrapper(mutableClass(CLIPBOARD_ADAPTER_CLASS), mutableMethod)
+        applyClipboard1853ItemBindWrapper(mutableClass(ITEM_BIND_ADAPTER_CLASS), mutableMethod)
     }
 }
 
 internal fun MutableMethod.applyClipboardAdapterTrimDelegate() {
-    requireExactClipboardTarget(CLIPBOARD_ADAPTER_CLASS, "F", "V", emptyList())
+    requireExactClipboardTarget(CLIPBOARD_ADAPTER_CLASS, "f", "V", emptyList())
     applyVerified(
         VerifiedTransformationPlan(
-            targetName = "$CLIPBOARD_ADAPTER_CLASS->F()V",
+            targetName = "$CLIPBOARD_ADAPTER_CLASS->f()V",
             classify = { method ->
                 method.classifyClipboardReturnDelegate(TRIM_METHOD_DESCRIPTOR, 1)
             },
@@ -78,13 +85,13 @@ internal fun MutableMethod.applyClipboardAdapterTrimDelegate() {
 internal fun MutableMethod.applyClipboardItemBindDelegate(): MutableMethod {
     requireExactClipboardTarget(
         CLIPBOARD_ADAPTER_CLASS,
-        "p",
+        "v",
         "V",
         listOf(RECYCLER_VIEW_HOLDER_CLASS, "I"),
     )
     return applyVerified(
         VerifiedTransformationPlan(
-            targetName = "$CLIPBOARD_ADAPTER_CLASS->p(${RECYCLER_VIEW_HOLDER_CLASS}I)V",
+            targetName = "$CLIPBOARD_ADAPTER_CLASS->v(${RECYCLER_VIEW_HOLDER_CLASS}I)V",
             classify = MutableMethod::classifyClipboardItemBind,
             mutate = { stock ->
                 stock.expandClipboardItemBindRegisters().also { expanded ->
@@ -268,8 +275,8 @@ internal fun applyClipboard1853ItemBindWrapper(
     owner: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
     target: MutableMethod,
 ) {
-    target.requireExactClipboardTarget(CLIPBOARD_ADAPTER_CLASS, "p", "V", listOf(RECYCLER_VIEW_HOLDER_CLASS, "I"))
-    check(target.implementation?.registerCount == 15 && target.returnInstructionIndices().size == 2) {
+    target.requireExactClipboardTarget(ITEM_BIND_ADAPTER_CLASS, "p", "V", listOf(ITEM_BIND_HOLDER_CLASS, "I"))
+    check(target.implementation?.registerCount == 16 && target.returnInstructionIndices().size == 2) {
         "1853 Clipboard item-bind stock register/return drift"
     }
     val helper = "jasondevClipboardStockBind"
@@ -282,7 +289,7 @@ internal fun applyClipboard1853ItemBindWrapper(
         4, """
             ${RuntimeCallEmitter.invoke(ITEM_BIND_BEFORE_RUNTIME_CALL, "p0 .. p2")}
             :clipboard_try
-            invoke-direct {p0, p1, p2}, ${target.definingClass}->$helper(Lks;I)V
+            invoke-direct {p0, p1, p2}, ${target.definingClass}->$helper(${ITEM_BIND_HOLDER_CLASS}I)V
             :clipboard_end
             .catchall {:clipboard_try .. :clipboard_end} :clipboard_failed
             ${RuntimeCallEmitter.invoke(ITEM_BIND_RUNTIME_CALL, "p0 .. p2")}

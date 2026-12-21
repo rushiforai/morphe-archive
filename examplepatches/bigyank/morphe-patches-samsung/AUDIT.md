@@ -11,7 +11,7 @@ Comparison of this Morphe patch bundle against the original PC-side patcher ([Sa
 
 ## Executive summary
 
-**morphe-patches-samsung** covers the **Health-only, on-device** workflow well and goes **deeper than the original on login** (provider stubs + `AccountManager` redirect, not just string replacement).
+**morphe-patches-samsung** covers the **Health-only, on-device** workflow well and goes **deeper than the original on login** (provider stubs + null-stubbed account-ID fetches, not just string replacement).
 
 For **Knox 0x1 + unrooted + Samsung phone + Health 6.32**, the Morphe bundle is **feature-complete** relative to the original Health path. The original repo’s remaining value is mostly **other Samsung apps** (Galaxy Wearable, watch plugins) and **secondary Health hardening** that may not be needed when using stock Wearable with a Morphe-resigned Health APK.
 
@@ -21,9 +21,9 @@ For **Knox 0x1 + unrooted + Samsung phone + Health 6.32**, the Morphe bundle is 
 
 | Capability | SamsungAppsPatcher | morphe-patches-samsung | Notes |
 |------------|-------------------|------------------------|-------|
-| Knox SDK stubs (`KnoxAdapter`, `IcccAdapter`, `KnoxControl`, SAK) | ✅ `.patch` + Python | ✅ 17 fingerprint stubs | Morphe adds `checkKnoxInitMigCondition`, `isLicenseActivated`, `requestKeyInitForKnox` |
+| Knox SDK stubs (`KnoxAdapter`, `IcccAdapter`, `KnoxControl`, SAK) | ✅ `.patch` + Python | ✅ 16 fingerprint stubs | Morphe adds `checkKnoxInitMigCondition`, `isLicenseActivated`, `requestKeyInitForKnox` |
 | OOBE Knox popups / root gates | ✅ Python content scan | ✅ `OobeKnoxStubber.kt` | Hardcoded `util/h` fingerprints failed on 6.32; v1.0.15 uses dex scan |
-| Samsung Account bypass | ⚠️ String replace only | ✅ Strings + provider stubs + `AccountManager` | Morphe fix for login after re-sign |
+| Samsung Account bypass | ⚠️ String replace only | ✅ Strings + provider stubs + null fetch stubs | Morphe fix for login after re-sign |
 | `$this$isRooted` file scan stub | ✅ Python scan | ✅ v1.0.16+ content scan | Defensive hardening |
 | Multi-user Health (`install_only_owner`) | ✅ manifest + smali | ❌ | `resourcePatch` → OOM on ~300 MB APK |
 | Custom cert allowlist (Health ↔ plugins) | ✅ `shealth_custom_cert.patch` | ❌ | Often unnecessary with stock Wearable + Morphe Health |
@@ -38,7 +38,7 @@ For **Knox 0x1 + unrooted + Samsung phone + Health 6.32**, the Morphe bundle is 
 
 ## What Morphe does better
 
-1. **Account login** — Original renames `com.osp.app.signin` in smali/XML. Morphe additionally stubs `SamsungAccountUtils` / `Util` provider methods and redirects `getSamsungAccountId` through `AccountManager.getAccountsByType("com.osp.app.signin")`. Login works with Morphe’s default signing key without importing a custom JKS.
+1. **Account login** — Original renames `com.osp.app.signin` in smali/XML. Morphe additionally stubs the provider gate methods and the 7.x provider fetch coroutine, so login works with Morphe's default signing key without importing a custom JKS.
 
 2. **OOBE resilience** — v1.0.15 scans dex for Knox popup patterns (like `apply_shealth_knox_bypass.py`) instead of hardcoding obfuscated class names (`h`, `idc`, `h4d`, `j32`).
 
@@ -86,29 +86,33 @@ Global sed (every patched APK): `Build.MANUFACTURER`/`BRAND` → dummy string; `
 
 ## morphe-patches-samsung inventory
 
-### Patches (2 default-on)
+### Patches (3 default-on)
 
 | Patch val | File | What it modifies |
 |-----------|------|------------------|
-| `disableKnoxIntegrityChecksPatch` | `KnoxBypassPatch.kt` | 17 SDK fingerprint stubs + `stubOobeKnoxGates()` |
-| `bypassSamsungAccountSignatureCheckPatch` | `AccountBypassPatch.kt` | Provider stubs + `getSamsungAccountId` redirect + dex string replace |
+| `disableKnoxIntegrityChecksPatch` | `KnoxBypassPatch.kt` | 16 SDK fingerprint stubs + `stubOobeKnoxGates()` |
+| `bypassSamsungAccountSignatureCheckPatch` | `AccountBypassPatch.kt` | Provider stubs + 7.x fetch null stub + dex string replace |
+| `hideHomePromotionPanelPatch` | `PromotionPatch.kt` | Content-scanned Discover+ ad card display-path stub |
 
 ### Support code
 
 | File | Role |
 |------|------|
-| `Fingerprints.kt` | 21 method fingerprints (17 Knox + 4 account) |
-| `BytecodeStubUtils.kt` | Stub helpers with try/catch clearing |
+| `Fingerprints.kt` | 22 method fingerprints (16 Knox + 6 account) |
+| `BytecodeStubUtils.kt` | Shared stub helpers, body replacement, instruction inspection |
 | `OobeKnoxStubber.kt` | Content-scanned OOBE Knox/root/ViewModel gates |
+| `SakSupportedStubber.kt` | Content-scanned obfuscated `isSakSupported` stubs |
+| `AccountProviderStubber.kt` | Content-scanned 7.x account fetch null stub |
+| `PromotionPanelStubber.kt` | Content-scanned Discover+ ad card display-path stub |
 | `SigninPackageReplacer.kt` | Dex-wide signin package replacement |
-| `Constants.kt` | Targets: 6.32.0.001, 6.31.3.013 |
+| `Constants.kt` | Targets: 7.00.6.011, 7.00.0.107, 6.32.0.001, 6.31.3.013 |
 
 ### Morphe hard constraints
 
 - **Bytecode-only** — no `resourcePatch` (OOM on ~300 MB Health APK).
 - **1280 MB** Morphe process runtime minimum.
 - Patch val names must not be renamed (Morphe bundle IDs).
-- `BytecodePatchContext` extension helpers; work inside `fingerprint.method.apply { }`.
+- Patcher 2.9 API: `patch { }` builder, top-level scan/stub helpers, stubs written with `returnEarly` (prepend — no body wipe, no reflection).
 
 ---
 
@@ -119,8 +123,7 @@ Global sed (every patched APK): `Build.MANUFACTURER`/`BRAND` → dummy string; `
 | Item | Original source | When to add |
 |------|-----------------|-------------|
 | **`$this$isRooted` dex stub** | `apply_shealth_knox_bypass.py` | ✅ v1.0.16+ — static `(File)Z` methods containing `$this$isRooted` |
-| **Hide home promotion (ad) panel** | Community request (#6) | ✅ v1.4.0 — `PromotionPanelStubber.kt` replicates the app's offline early-exit in `PromotionDiscoverCardViewModel`'s load coroutine (content-scanned on the stable `SHEALTH#PromotionDiscoverCardViewModel` log tag; 6.32 `j` / 7.00.6 `q`) |
-| **New Health version** | — | Add `AppTarget` + verify fingerprints when Samsung ships 6.33+ |
+| **Hide home promotion (ad) panel** | Community request (#6) | ✅ v1.4.0 — `PromotionPanelStubber.kt` replicates the app's offline early-exit in `PromotionDiscoverCardViewModel`'s load coroutine (content-scanned on the stable `SHEALTH#PromotionDiscoverCardViewModel` log tag; 6.32 `j` / 7.00.6 `q`) || **New Health version** | — | Add `AppTarget` + verify fingerprints when Samsung ships 6.33+ |
 
 Mining sweep (2026-10, 7.00.6.011 + 6.32.0.001 dex): every Knox-gate caller
 routes through the SDK methods already stubbed (no uncovered gates); the only

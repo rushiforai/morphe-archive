@@ -18,6 +18,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -26,8 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
-
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
@@ -45,10 +45,10 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  */
 @SuppressWarnings("unused")
 public final class PlayerColorPatch {
-    /** The color choices, in the menu's order: YouTube Music's own default, black, dark grey, your own. */
-    public static final String[] COLOR_NAMES = {"YouTube Music", "Black", "Dark grey", "Custom"};
+    /** The color choices, in the menu's order: YouTube Music's own default, black, dark gray, your own. */
+    public static final String[] COLOR_NAMES = {"YouTube Music", "Black", "Dark gray", "Custom"};
     private static final int BLACK = Color.BLACK;
-    private static final int DARK_GREY = 0xFF1C1C1E;
+    private static final int DARK_GREY = SystemColors.GREY_DARK_CARD;
 
     /** The player page controller and the song's own colors, last time it colored the player. */
     private static WeakReference<Object> player = new WeakReference<>(null);
@@ -144,9 +144,7 @@ public final class PlayerColorPatch {
         Context context = Settings.context();
         if (context == null) return 0xFF030303;
         Resources res = context.getResources();
-        // Resources keep the original package name even if the app was renamed (GmsCore support).
-        int id = res.getIdentifier("ytm_color_grey_12", "color", "com.google.android.apps.youtube.music");
-        if (id == 0) id = res.getIdentifier("ytm_color_grey_12", "color", context.getPackageName());
+        int id = Res.id(context, "ytm_color_grey_12", "color");
         defaultColor = id != 0 ? (res.getColor(id, context.getTheme()) | 0xFF000000) : 0xFF030303;
         return defaultColor;
     }
@@ -222,9 +220,9 @@ public final class PlayerColorPatch {
         try {
             if (installedOn.get() == activity) return;
             installedOn = new WeakReference<>(activity);
-            panelId = LiquidGlassNavBarPatch.id(activity, "watch_engagement_panel");
-            contentId = LiquidGlassNavBarPatch.id(activity, "panel_content");
-            headerId = LiquidGlassNavBarPatch.id(activity, "header_container");
+            panelId = Res.id(activity, "watch_engagement_panel");
+            contentId = Res.id(activity, "panel_content");
+            headerId = Res.id(activity, "header_container");
             if (panelId == 0 || contentId == 0) return;
             ViewTreeObserver observer = activity.getWindow().getDecorView().getViewTreeObserver();
             observer.addOnGlobalLayoutListener(() -> lyricsPending = true);

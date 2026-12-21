@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.7",
+  "version": "1.15.9",
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.",
-      "default": false,
+      "description": "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -217,6 +217,40 @@
     },
     {
       "name": "Allow screenshots",
+      "description": "Allows taking screenshots and recording the screen in Azota Student by disabling FLAG_SECURE and screen-capture detection callbacks.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow screenshots",
       "description": "Allows screenshots/screen recording and shows Claude in the recents preview instead of blanking it with a secure window. Also stops the app from registering screen-capture detection callbacks.",
       "default": false,
       "category": null,
@@ -233,15 +267,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -559,7 +593,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -636,6 +670,57 @@
       "options": []
     },
     {
+      "name": "Bypass SNI censorship",
+      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "sniHostname",
+          "title": "MASQUE SNI hostname",
+          "description": "Frontable hostname used as the TLS SNI for MASQUE connections (1-30 ASCII characters). The default keeps working with Cloudflare's pinned MASQUE gateway certificate.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "www.cloudflare.com",
+          "values": {
+            "www.cloudflare.com (default)": "www.cloudflare.com",
+            "cdnjs.cloudflare.com": "cdnjs.cloudflare.com",
+            "imagedelivery.net": "imagedelivery.net",
+            "static.cloudflareinsights.com": "static.cloudflareinsights.com",
+            "developers.cloudflare.com": "developers.cloudflare.com",
+            "blog.cloudflare.com": "blog.cloudflare.com",
+            "speed.cloudflare.com": "speed.cloudflare.com",
+            "dash.cloudflare.com": "dash.cloudflare.com"
+          }
+        }
+      ]
+    },
+    {
       "name": "Bypass SSL pinning",
       "description": "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
       "default": false,
@@ -661,6 +746,41 @@
               "isExperimental": false,
               "minSdk": 28,
               "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -669,7 +789,7 @@
     },
     {
       "name": "Bypass SSL pinning",
-      "description": "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
+      "description": "Trusts user certificates and disables OkHttp certificate pinning for TLS inspection.",
       "default": false,
       "category": "Network",
       "compatiblePackages": [
@@ -695,6 +815,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass SSL pinning",
+      "description": "Disables OkHttp and Shopee shpssdk certificate pinning, strips network security config pin-sets and trusts user-installed certificates for TLS inspection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -787,15 +941,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -821,15 +975,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -961,6 +1115,41 @@
                 "ARMEABI_V7A": 2280,
                 "X86_64": 2280,
                 "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1143,7 +1332,7 @@
     },
     {
       "name": "Camera timer",
-      "description": "Adds a countdown timer button in the preview's bottom-right corner. Tap to count down (long-press cycles 3/5/10 seconds), then the shutter is tapped for you. Controlled by a Locket Extra switch (off by default).",
+      "description": "Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. Tapping the main shutter starts a cancellable countdown before capturing. Controlled by a Locket Extra switch (off by default).",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1177,7 +1366,7 @@
     },
     {
       "name": "Camera zoom picker",
-      "description": "Shows Locket's camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
+      "description": "Shows Locket's native Compose camera zoom button on every device. Tapping it cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), wrapping back to the first ratio after the highest; pinch-to-zoom still works continuously.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -1313,8 +1502,8 @@
     },
     {
       "name": "Clean top bar",
-      "description": "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Off by default; enable and choose pills in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1428,8 +1617,8 @@
     },
     {
       "name": "Code syntax theme",
-      "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1673,8 +1862,8 @@
     },
     {
       "name": "Custom font",
-      "description": "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Can be switched live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1836,8 +2025,8 @@
     },
     {
       "name": "Custom text size",
-      "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
-      "default": false,
+      "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching. Off by default; enable in Settings -> W3Schools patches. Note: fixed-height pixel buttons may clip at 130%.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1886,8 +2075,8 @@
     },
     {
       "name": "Customize navigation bar",
-      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -1920,7 +2109,7 @@
         {
           "key": "hideClashAndQuests",
           "title": "Hide Code Clash & Quests",
-          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> W3Schools patches).",
+          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be changed (requires reload) in Settings -> W3Schools patches).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -1945,6 +2134,74 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Daily Farm schedule",
+      "description": "Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Daily check-in",
+      "description": "Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Data saver",
@@ -2016,8 +2273,8 @@
     },
     {
       "name": "Default start tab",
-      "description": "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Can be changed in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -2210,15 +2467,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2346,15 +2603,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2486,7 +2743,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -2521,6 +2778,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -2633,7 +2924,7 @@
     {
       "name": "Disable app & watch update prompts",
       "description": "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -2681,6 +2972,40 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app update prompt",
+      "description": "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -2759,7 +3084,7 @@
     {
       "name": "Disable push notification prompts",
       "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Privacy",
       "compatiblePackages": [
         {
@@ -2783,6 +3108,40 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable root detection",
+      "description": "Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -2910,15 +3269,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -2929,7 +3288,7 @@
     {
       "name": "Disable telemetry & traffic traces",
       "description": "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -3047,6 +3406,40 @@
       ]
     },
     {
+      "name": "Download without login",
+      "description": "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable developer tools",
       "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -3108,15 +3501,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -3127,7 +3520,7 @@
     {
       "name": "Enable pinch-to-zoom",
       "description": "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -3293,15 +3686,83 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Farm rainwater",
+      "description": "Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Farm visible friends",
+      "description": "Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -3312,7 +3773,7 @@
     {
       "name": "Fast startup",
       "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "System",
       "compatiblePackages": [
         {
@@ -3439,6 +3900,74 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Facebook login",
+      "description": "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -3607,15 +4136,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4101,7 +4630,7 @@
     },
     {
       "name": "Hide email & phone in settings",
-      "description": "Covers your email address and phone number on the stock settings screen with opaque overlays. Best effort via the semantics tree; controlled by a Locket Extra switch (off by default).",
+      "description": "Masks your display name, email address, and phone number on the stock settings screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -4422,7 +4951,7 @@
     {
       "name": "Ignore single-device forced sign-out",
       "description": "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -4479,8 +5008,8 @@
     },
     {
       "name": "Instant dialogue",
-      "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -4824,6 +5353,63 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, presented by MicroG for Google Sign-In. Keep in sync with the Spoof Firebase signing certificate patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4dd44e7559fee08dbee6be77f2c1348bd0c33c26",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "com.anthropic.claude",
           "name": "Claude",
           "description": null,
@@ -4835,15 +5421,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -4951,6 +5537,120 @@
           "required": true,
           "type": "kotlin.String",
           "default": "177dee4a9790e7bf529b45c16c11c68065445f70",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of NCT's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "fe810b09d43113f8a5265c4a47efae26e9ad0dfe",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE support",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        },
+        {
+          "key": "spoofedSignatureSha1",
+          "title": "Original signing certificate SHA-1",
+          "description": "SHA-1 of Shopee's original signing certificate, presented by MicroG for Google Sign-In.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "5c85fff9bcfe8d2da4700256f45abd2be210a31e",
           "values": null
         }
       ]
@@ -5118,40 +5818,6 @@
       ]
     },
     {
-      "name": "Microphone toggle",
-      "description": "Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.",
-      "default": true,
-      "category": "Camera",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Mirror front camera",
       "description": "Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.",
       "default": true,
@@ -5289,8 +5955,8 @@
     },
     {
       "name": "Mute Code Duel music",
-      "description": "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -5431,6 +6097,40 @@
                 "ARMEABI_V7A": 688,
                 "X86_64": 688,
                 "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patches settings",
+      "description": "Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
               },
               "isExperimental": false,
               "minSdk": 27,
@@ -5681,7 +6381,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -5715,8 +6415,8 @@
     },
     {
       "name": "Reduce motion",
-      "description": "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Can be toggled live in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -5876,7 +6576,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -5944,6 +6644,41 @@
               "isExperimental": false,
               "minSdk": 28,
               "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -5976,7 +6711,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -6020,6 +6755,40 @@
     },
     {
       "name": "Remove ads",
+      "description": "Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
       "default": true,
       "category": null,
@@ -6046,6 +6815,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove app-leave watcher",
+      "description": "Prevents Azota Student from detecting when you leave the app, switch apps, lose window focus, or reopen after background termination.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -6189,6 +6992,40 @@
       "options": []
     },
     {
+      "name": "Save downloads to internal storage",
+      "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ht.nct",
+          "name": "NCT",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00D3E5",
+          "signatures": [
+            "da5549263c5328a4475da88a0ec4093de484343c4ecde97ee9726dcef75ca60f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.5.04",
+              "versionCodes": {
+                "ARM64_V8A": 297,
+                "ARMEABI_V7A": 297,
+                "X86_64": 297,
+                "X86": 297
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Screenshot privacy",
       "description": "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch.",
       "default": true,
@@ -6216,6 +7053,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Shopee Farm assistant",
+      "description": "In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shopee.vn",
+          "name": "Shopee",
+          "description": "Shopee Vietnam shopping app.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FC3810",
+          "signatures": [
+            "621c7b228d3e8f84278a445b228b82a9acfca7e45ef7a0fadb1cada7d87e1a02"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.87.12",
+              "versionCodes": {
+                "ARM64_V8A": 38712,
+                "ARMEABI_V7A": 38712,
+                "X86_64": 38712,
+                "X86": 38712
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -6292,8 +7163,8 @@
     },
     {
       "name": "Skip completion screens",
-      "description": "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Learning",
       "compatiblePackages": [
         {
@@ -6327,7 +7198,7 @@
     {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -6404,6 +7275,50 @@
     },
     {
       "name": "Spoof Firebase signing certificate",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "azt.azt",
+          "name": "Azota Student",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2361AE",
+          "signatures": [
+            "5b2c91bbb6d1fa90f754c834cfa35a3baa03ac720100bdcfa18bb44c999034da"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 124,
+                "ARMEABI_V7A": 124,
+                "X86_64": 124,
+                "X86": 124
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "originalCertSha1",
+          "title": "Original Firebase SHA-1",
+          "description": "SHA-1 of Azota Student's original signing certificate, sent as X-Android-Cert. Keep in sync with the MicroG-RE support patch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "4DD44E7559FEE08DBEE6BE77F2C1348BD0C33C26",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so push registration and Google Sign-In keep working.",
       "default": true,
       "category": null,
@@ -6420,15 +7335,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -6866,15 +7781,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.261217.19",
+              "version": "1.261218.19",
               "versionCodes": {
-                "ARM64_V8A": 26121719,
-                "ARMEABI_V7A": 26121719,
-                "X86_64": 26121719,
-                "X86": 26121719
+                "ARM64_V8A": 26121819,
+                "ARMEABI_V7A": 26121819,
+                "X86_64": 26121819,
+                "X86": 26121819
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -7181,7 +8096,7 @@
     {
       "name": "Unlock Huawei Health host",
       "description": "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -7272,8 +8187,8 @@
     },
     {
       "name": "Unlock Lynx Advent calendar",
-      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Can be toggled on/off in Settings -> W3Schools patches.",
-      "default": false,
+      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches.",
+      "default": true,
       "category": "Interface",
       "compatiblePackages": [
         {
@@ -7307,7 +8222,7 @@
     {
       "name": "Unlock Mi Fitness host & watch models",
       "description": "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -7423,7 +8338,7 @@
                 "X86": 116
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -7580,7 +8495,7 @@
                 "X86": 297
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -7750,40 +8665,6 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": "Requires Android 13+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unmute video playback",
-      "description": "Plays Locket videos with sound instead of muting them.",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -8030,7 +8911,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

@@ -39,7 +39,10 @@ public final class SnapAppComponentFactory extends AppComponentFactory {
     public Application instantiateApplication(ClassLoader classLoader, String className)
             throws ClassNotFoundException, IllegalAccessException, InstantiationException {
         Application app = delegate.instantiateApplication(classLoader, className);
+        Features.attach(app);
         Disclaimer.register(app);
+        LocationPolicy.register(app);
+        SettingsButton.register(app);
         return app;
     }
 

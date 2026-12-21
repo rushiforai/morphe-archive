@@ -16,9 +16,9 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ListGroup, ListRow, LIST_ROW_PADDING, SectionHeader } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { colors, radii, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet } from '../theme/themed-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { radii, spacing } from '../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   importMorpheFont,
   loadMorpheFont,
@@ -29,7 +29,7 @@ import {
   scanMorpheFonts
 } from './morphe-font'
 import { getMorpheFontSelection, useMorpheFontSelection } from './morphe-font-store'
-import { SettingsNavBar, SettingsNote, settingsScreenStyles } from './settings-screen-frame'
+import { SettingsNavBar, SettingsNote, settingsScreenStylesSheet } from './settings-screen-frame'
 
 type FontSection = {
   key: string
@@ -58,6 +58,7 @@ type FacePreviewProps = {
  */
 const FacePreview = memo(
   function FacePreview({ font, visible, color }: FacePreviewProps) {
+    const fontScreenStyles = useThemedStyles(fontScreenStylesSheet)
     const [failedUri, setFailedUri] = useState<string | null>(null)
     const [width, setWidth] = useState(0)
     const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -140,7 +141,9 @@ const FontRow = memo(
 export function MorpheFontScreen() {
   const t = useMobileTranslation()
   const router = useRouter()
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const fontScreenStyles = useThemedStyles(fontScreenStylesSheet)
+  const settingsScreenStyles = useThemedStyles(settingsScreenStylesSheet)
   const insets = useSafeAreaInsets()
   const selection = useMorpheFontSelection()
   const [fonts, setFonts] = useState<MorpheDeviceFont[]>([])
@@ -264,7 +267,7 @@ export function MorpheFontScreen() {
         </View>
       )
     },
-    [busyKey, choose, color, selection.key, selection.ready, selection.saving, visibleKeys]
+    [busyKey, choose, color, fontScreenStyles, selection.key, selection.ready, selection.saving, visibleKeys]
   )
 
   const onViewableItemsChanged = useRef(
@@ -388,7 +391,7 @@ export function MorpheFontScreen() {
   )
 }
 
-const fontScreenStyles = themedStyleSheet(() => ({
+const fontScreenStylesSheet = themedStyleSheet((colors) => ({
   groupRow: { backgroundColor: colors.sheetGroup, overflow: 'hidden' },
   groupTop: { borderTopLeftRadius: radii.surface, borderTopRightRadius: radii.surface },
   groupBottom: { borderBottomLeftRadius: radii.surface, borderBottomRightRadius: radii.surface },

@@ -66,7 +66,7 @@ class WeatherUndergroundSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Remove ads and Disable telemetry change the ad-free getters and the analytics SDK entry points`() {
+    fun `Remove ads, Disable telemetry and Disable rating prompts change the ad-free getters, the analytics SDK entry points and the rating dialog`() {
         val root = repoRoot()
         val apk = File(root, "apks/wunderground/base.apk")
 
@@ -79,7 +79,7 @@ class WeatherUndergroundSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "6.20.1",
-            patchNames = setOf("Remove ads", "Disable telemetry"),
+            patchNames = setOf("Remove ads", "Disable telemetry", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -212,5 +212,30 @@ class WeatherUndergroundSmokeTest {
         assertTrue(nameRegister != mapRegister && nameRegister != resultRegister, "name, map and result use separate registers")
         assertEquals(Opcode.RETURN_OBJECT, insns[6].opcode, "sendBeacons returns the empty result at once")
         assertEquals(resultRegister, (insns[6] as OneRegisterInstruction).registerA, "sendBeacons returns the new BeaconResults")
+
+        // ---- Disable rating prompts ----
+        // The initial smart-ratings dialog returns at once and keeps its stock body behind; the
+        // home screen still reads the ratings, calls it and bumps the launch counter the stock way.
+        val dialog = klass("Lcom/wunderground/android/weather/ui/smartrating/SmartRatingsDialog;").method(
+            "showInitialDialog",
+            listOf("Landroid/content/Context;", "Lcom/wunderground/android/weather/ui/smartrating/SmartRatings;"),
+        )
+        assertReturnsEarlyVoid(dialog, label = "SmartRatingsDialog.showInitialDialog")
+        assertEquals(
+            StockMethods.find(dialog)!!.instructions().map { it.opcode },
+            dialog.instructions().drop(1).map { it.opcode },
+            "showInitialDialog must keep its stock body behind the return-void",
+        )
+        val display = klass("Lcom/wunderground/android/weather/ui/home/HomeScreenActivity;").method("displaySmartRatings")
+        assertEquals(
+            StockMethods.find(display)!!.instructions().map { it.opcode },
+            display.instructions().map { it.opcode },
+            "HomeScreenActivity.displaySmartRatings must stay stock",
+        )
+        assertTrue(
+            display.instructions().any { it.methodRef()?.name == "showInitialDialog" } &&
+                display.instructions().any { it.methodRef()?.name == "incrementLaunchCount" },
+            "displaySmartRatings must still call showInitialDialog and incrementLaunchCount",
+        )
     }
 }

@@ -4,14 +4,19 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
+
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassRuntime;
+import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -34,6 +39,7 @@ public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
     private final List<ActiveEffect> activeEffects = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tempRect = new RectF();
+    private final Path keyCutoutPath = new Path();
     private int colorStep = 0;
 
     public GboardKeyEffectsBackgroundDrawable(Drawable delegate, View hostView) {
@@ -97,6 +103,15 @@ public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
 
         int save = canvas.save();
         canvas.clipRect(b);
+        if (Build.VERSION.SDK_INT >= 26
+                && host != null
+                && appContext != null
+                && GboardLiquidGlassSettings.isEnabled(appContext)) {
+            keyCutoutPath.reset();
+            if (GboardLiquidGlassRuntime.appendVisibleKeyCapsToPath(host, keyCutoutPath)) {
+                canvas.clipOutPath(keyCutoutPath);
+            }
+        }
         Iterator<ActiveEffect> it = activeEffects.iterator();
         while (it.hasNext()) {
             ActiveEffect e = it.next();

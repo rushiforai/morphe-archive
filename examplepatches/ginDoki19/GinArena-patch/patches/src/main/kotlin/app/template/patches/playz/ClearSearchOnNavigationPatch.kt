@@ -3,10 +3,11 @@ package app.template.patches.playz
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.template.patches.shared.Constants.COMPATIBILITY_PLAYZ_TV
+import app.template.patches.shared.Constants.COMPATIBILITY_PLAYZ_TV_26
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -34,7 +35,7 @@ val playzSearchNavigationPatch = bytecodePatch(
     description = "Closes search before navigating back and clears it when changing screens.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_PLAYZ_TV)
+    compatibleWith(COMPATIBILITY_PLAYZ_TV_26)
     execute {
         val activity = mutableClassDefBy(ACT)
         check(activity.fields.any { it.name == "f0" && it.type == SV }) { "Unexpected PlayZ MainActivity search field" }

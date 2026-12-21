@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.5.16",
+  "version": "0.7.1",
   "patches": [
     {
       "name": "Anytype custom font",
@@ -99,13 +99,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "2.0.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -114,6 +107,13 @@
             },
             {
               "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -141,13 +141,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "2.0.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -156,6 +149,13 @@
             },
             {
               "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -183,13 +183,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "2.0.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -198,6 +191,13 @@
             },
             {
               "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -453,6 +453,154 @@
       "options": []
     },
     {
+      "name": "Brave disable ads",
+      "description": "Hides the Brave Rewards ads signup popup.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.101.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.102.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brave disable telemetry",
+      "description": "Disables usage analytics, crash reports, Brave's P3A telemetry, the daily usage ping and install-referrer attribution.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.101.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.102.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brave enable Origin premium",
+      "description": "Unlocks Brave Origin without a subscription and applies its policies.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.101.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.102.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brave external downloader",
+      "description": "Sends downloads to another app. Off until you turn it on in Downloads settings.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.102.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Brave font picker in settings",
       "description": "Adds Settings > Appearance > Font. Use a font APK or a TTF, OTF or TTC file.",
       "default": false,
@@ -500,6 +648,48 @@
       "description": "Shows site icons for search engines without one, such as Naver and Daum.",
       "default": true,
       "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.101.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.101.63",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.102.72",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brave stable new tab background",
+      "description": "Applies the new tab background crop once and then keeps it fixed.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -725,13 +915,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "0.0.77",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "0.0.78",
               "versionCodes": null,
               "isExperimental": false,
@@ -740,6 +923,13 @@
             },
             {
               "version": "0.0.79",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.0.81",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -765,13 +955,6 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "2.0.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -780,6 +963,13 @@
             },
             {
               "version": "2.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.2.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

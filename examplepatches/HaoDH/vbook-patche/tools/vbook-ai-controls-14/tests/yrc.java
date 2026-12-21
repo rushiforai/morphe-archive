@@ -1,0 +1,1 @@
+public class yrc {public final boolean a,b,c;public final String d;public yrc(boolean a,boolean b,boolean c,String d){this.a=a;this.b=b;this.c=c;this.d=d;}public static yrc a(yrc old,boolean a,boolean b,boolean c,String d,String e,boolean f,String g,int mask){if(mask!=0x7e)throw new AssertionError("preserve native flags");return new yrc(a,old.b,old.c,old.d);}}

@@ -17,28 +17,30 @@ The **Block NSFW content** patch:
 - Removes the **Show mature content** and **Blur NSFW images** options from settings
   (logged in, logged out and incognito mode) and from the incognito mode exit dialog.
 
+The **Remove download option** patch:
+
+- Removes all image, GIF, gallery, and video download buttons across the Reddit app
+  (fullscreen media player overflow menu, share sheet, and legacy lightbox menus).
+
 ## Supported versions
 
 | App | Package | Version |
 |-----|---------|---------|
-| Reddit | `com.reddit.frontpage` | `2026.39.0`, `2026.42.0`, `2026.44.0` |
+| Reddit | `com.reddit.frontpage` | `2026.39.0`, `2026.42.0`, `2026.44.0`, `2026.51.0` |
 
 ## How to use
 
 1. In [Morphe Manager](https://morphe.software), add this repository as a patch source:
    `https://github.com/warleysr/reddit-nsfw-blocker`
-2. Patch Reddit and select **Block NSFW content**.
+2. Patch Reddit and select **Block NSFW content** and/or **Remove download option**.
 
-The patch uses its own extension, so it can be applied together with the official Morphe Reddit patches.
-Apply it together with them: patching Reddit with only this patch has not been tested.
+The patches use their own extension, so they can be applied together with the official Morphe Reddit patches.
+Apply them together with them: patching Reddit with only this bundle has not been tested.
 
 ## Building
 
-Building needs a GitHub token with the `read:packages` scope, because the Morphe Gradle plugin
-and libraries are published on GitHub Packages.
-
 ```bash
-GITHUB_ACTOR=<user> GITHUB_TOKEN=<token> ./gradlew :patches:buildAndroid
+./gradlew :patches:buildAndroid
 ```
 
 The bundle is saved to `patches/build/libs/patches-<version>.mpp`.

@@ -7,7 +7,7 @@ Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora St
 - **Selectable Install Backends** (with Material 3 Settings UI):
   - **Session** (native Android `PackageInstaller` with pre-approval & unattended updates) (F-Droid)
   - **Legacy** (Intent-based installer with manual picker for system default, always ask, or any installed/system installer) (F-Droid + updated Aurora Store)
-  - **Shizuku / Sui** (silent background installation + optional auto-install on discovered updates) (F-Droid)
+  - **Shevery API / Shizuku / Sui** (native Shevery API bypassing the stub preferred by default, with manual switch to standard Shizuku API + optional auto-install on discovered updates) (F-Droid & Aurora Store 4.8.5–4.8.6)
   - **Dhizuku (Device Owner)** (silent background installation bypassing MIUI/HyperOS prompts + optional auto-install on discovered updates) (F-Droid & Aurora Store 4.8.5; native in Aurora Store 4.8.6+)
   - **Root (`su`)** (Magisk / KernelSU / APatch background installation) (F-Droid)
 - **Dark (AMOLED) Theme (Aurora Store 4.8.5–4.8.6)**:

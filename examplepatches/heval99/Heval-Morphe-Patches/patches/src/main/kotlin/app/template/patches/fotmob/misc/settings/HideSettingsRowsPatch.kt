@@ -12,7 +12,7 @@ internal val HIDE_SETTINGS_ROWS = HevalFeature(
     id = "fotmob.hide_settings_rows",
     name = "Hide social and advertising rows",
     description = "Hides the social media and advertising rows on FotMob's Settings screen.",
-    category = FotMobControlsCategory.DISPLAY,
+    category = FotMobControlsCategory.POPUPS,
 )
 
 // A Patch settings feature (2026-11-29, 242), extension-only: the activity hooks (registered from

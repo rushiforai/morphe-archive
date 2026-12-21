@@ -13,11 +13,8 @@ import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo/VideoQualityControl;"
 
 @Suppress("unused")
-val vtvgoVideoQualityButtonPatch = bytecodePatch(
-    name = "Unlock 1080p quality",
-    description = "Unlocks the app's FullHD (1080p) quality option without the premium package.",
-    default = true
-) {
+val vtvgoVideoQualityButtonPatch = bytecodePatch(name = "Unlock 1080p quality",
+    description = "Unlocks the app's FullHD (1080p) quality option without the premium package.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
@@ -32,7 +29,7 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
                 move-object/from16 v1, p3
                 invoke-static {v0, v1}, $QUALITY_CONTROL_CLASS->rewriteStreamUrl(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
                 move-result-object p3
-            """
+            """,
         )
 
         // Route every quality change through the helper so the 1080p choice
@@ -49,7 +46,7 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
                 aget p2, v0, p2
                 const/4 p3, 0x2
                 aget p3, v0, p3
-            """
+            """,
         )
 
         // Track live player instances so the 1080p choice can target the
@@ -57,30 +54,23 @@ val vtvgoVideoQualityButtonPatch = bytecodePatch(
         BetterPlayerConstructorFingerprint.matchSingle().method.apply {
             val superIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.INVOKE_DIRECT &&
-                        getReference<MethodReference>()?.let { reference ->
-                            reference.definingClass == "Ljava/lang/Object;" &&
-                                    reference.name == "<init>"
-                        } == true
+                    getReference<MethodReference>()?.let { reference ->
+                        reference.definingClass == "Ljava/lang/Object;" && reference.name == "<init>"
+                    } == true
             }
             // This constructor keeps "this" (p0) above v15, so only the range
             // form of invoke-static can encode it.
-            addInstruction(
-                superIndex + 1,
-                "invoke-static/range {p0 .. p0}, $QUALITY_CONTROL_CLASS->register(Ljava/lang/Object;)V"
-            )
+            addInstruction(superIndex + 1,
+                "invoke-static/range {p0 .. p0}, $QUALITY_CONTROL_CLASS->register(Ljava/lang/Object;)V")
         }
 
-        BetterPlayerDisposeFingerprint.matchSingle().method.addInstruction(
-            0,
-            "invoke-static {p0}, $QUALITY_CONTROL_CLASS->unregister(Ljava/lang/Object;)V"
-        )
+        BetterPlayerDisposeFingerprint.matchSingle().method.addInstruction(0,
+            "invoke-static {p0}, $QUALITY_CONTROL_CLASS->unregister(Ljava/lang/Object;)V")
 
         // The Flutter activity is reused for every screen. Installing from
         // onResume restores the touch and semantics helpers after an activity
         // recreation.
-        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(
-            1,
-            "invoke-static {p0}, $QUALITY_CONTROL_CLASS->install(Landroid/app/Activity;)V"
-        )
+        MainFlutterActivityOnResumeFingerprint.matchSingle().method.addInstruction(1,
+            "invoke-static {p0}, $QUALITY_CONTROL_CLASS->install(Landroid/app/Activity;)V")
     }
 }

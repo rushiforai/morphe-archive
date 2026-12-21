@@ -15,7 +15,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [MicroG-RE 
 - **Driver side**: Puts Maps' cards on the driver's side.
 - **Day/night colors**: By headlights, by time (18:00 to 06:00 by default) or the head unit's own mode.
 - **3D buildings** in the map layer menu.
-- **Speed limits**: Maps' speed limit sign also shows without guidance, where Google's map data has a limit (none on Thai roads so far).
+- **Speed limits**: Maps' speed limit sign also shows without guidance, where Google's map data has a limit (few on Thai roads so far).
 - **Home and Work** replace the third and fourth icons under the search box. Tap one to start the route to the place saved in your Google account.
 - **Search card starts collapsed**, off by default (choose it in Morphe Desktop): The search card opens with only the search box.
 - **Floating window**: During guidance, when the camera, another app or Home covers Maps, a small window shows the next turn, the map and the arrival time. On BYD it shows only in D, and after P, R or N only once the car has been in D for 30 seconds, so it never covers the rear camera. It needs "Display over other apps", which the Floating window row in Maps' Settings opens. If the window doesn't show on Android 12 or newer, turn on "Use picture-in-picture" in that row.
@@ -24,6 +24,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [MicroG-RE 
 ### BYD battery (EV)
 
 - Battery on arrival from the car's own reading (read-only), with BYD's energy table adjusted to your car from guided routes.
+- On cars with BYD's energy table, **Range by speed** estimates how far you can go at 80, 90, 100, 110 and 120 km/h before the battery is down to the level you choose. An asterisk marks estimates from BYD's model when there's too little trip data at that speed.
 - **Battery icon**: The battery on arrival and at chargers shows as a number inside a battery, colored by level, and the map shows the car's speed and battery.
 - Choose the battery to arrive with at charging stops, choose whether Maps adds charging stops, and see the battery health.
 - Charging times from your car's own fast-charging power: learned from DC charges with Maps open, or picked in the battery dialog.
@@ -37,7 +38,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [MicroG-RE 
 - **BYD motion sensors**: On cars with the Dolphin's, the Seal's or the Sealion 7's sensors, Maps uses the car's gyro, accelerometer and speed to place the arrow between GPS fixes.
 - **Position and arrow**: The arrow is steadier while you drive, stop and go through tunnels. On Android 10, GPS keeps working while another app covers Maps during guidance. Each is a switch in one Settings row.
 - **Google account**: Choose which Google account in MicroG-RE Maps uses.
-- **Traffic delay and trip bar**: While navigating, "(+N min)" after the travel time shows how much longer than usual the traffic ahead makes the trip, and a bar beside the map shows the trip from start to destination: driven part grey, slow stretches orange and red with their extra minutes. Off by default; one switch in Settings. Tested on a Dolphin and a Seal.
+- **Traffic delay and trip bar**, off by default (turn each part on in Settings): "(+N min)" after the travel time shows the delay from traffic, and a bar in the trip box or beside the map shows the trip. Slow stretches and long waits are orange or red on the bar and on the route line.
 - **Navigation speech**: When Google's online voice has no prompt ready, Maps uses the head unit's voice, so you still hear street names.
 - **Updates**: A daily check for a new release, on by default. It sends only the patches version. Maps from the ready-made APK in BYD Files can install the next release after you confirm.
 - **Report Maps** icon for problem reports, and a safe mode.
@@ -101,7 +102,7 @@ Reports leave out your location, e-mail, VIN and push tokens, and are deleted af
 ## Patches list
 
 <!-- PATCHES_START -->
-[v0.2.3](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.2.3) · 22 patches
+[v0.2.4](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.2.4) · 22 patches
 
 Eligible versions: Any version.
 
@@ -126,7 +127,7 @@ Eligible versions: Any version.
 | Send to car | Lets phone Maps send a trip to the head unit through MicroG-RE (push routes, the notification service identity and maps.app.goo.gl links). A sent trip opens on the display Maps is on, so Maps stays in a launcher's map frame. Adds a Send to car row in Settings: a status check and the car's name in phone Maps (default "Vehicle 1"). |  |
 | Smooth arrow | Stops the arrow from jumping back while driving or stopping: it aims at where the car is now, not where a late position put it. A switch in the Position and arrow row in Settings. |  |
 | Speed limits | Shows Maps' own speed limit sign also without guidance, on every road where Google's map data has a limit. Google turns it on for this app only in some countries. |  |
-| Traffic delay and trip bar | While navigating, shows "(+N min)" after the travel time when traffic makes the rest of the route slower than usual, and a trip progress bar beside the map with the slow stretches. Off by default: a Traffic delay and trip bar row in Settings. Tested on a Dolphin and a Seal. |  |
+| Traffic delay and trip bar | While navigating, shows "(+N min)" after the travel time when traffic adds to it, and a trip progress bar in the trip box or beside the map. Slow stretches and long waits are orange or red on the bar and on the route line. Off by default: turn each part on in the Traffic delay and trip bar row in Settings. Tested on a Dolphin and a Seal. |  |
 | Tunnel arrow | In tunnels, keeps the arrow normal (no grey arrow, no "Searching for GPS") for up to 3 minutes while Maps gets the car's speed from BYD motion sensors. A switch in the Position and arrow row in Settings. |  |
 | Tunnel rhythm | Without GPS (tunnels), Maps places the arrow about every second instead of every 1.5-2 s. A switch in the Position and arrow row in Settings. |  |
 

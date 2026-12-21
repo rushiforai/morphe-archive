@@ -86,6 +86,15 @@ private const val RELOAD = "Lio/github/sabopura/violatv/playback/Reload;"
 private const val VIDEO_STATS = "Lio/github/sabopura/violatv/playback/VideoStats;"
 private const val PLAYER_EVENTS = "Lio/github/sabopura/violatv/playback/PlayerEvents;"
 private const val NATIVE_PLAYER = "Lio/github/sabopura/violatv/playback/NativePlayer;"
+private const val RN_VIDEO_PRELOADER = "Ltv/twitch/android/feature/discovery/feed/rn/theatre/TwitchRNTheatreVideoPreloader;"
+private const val FEED_PLAYER_REGISTRY = "Lcom/twitchrn/player/FeedPlayerRegistry;"
+private const val PRELOAD_HOLDER = "Lcom/twitchrn/player/PreloadHolder;"
+private const val PRELOAD_OWNER = "Lcom/twitchrn/player/PreloadOwner;"
+private const val STATE_OBSERVER = "Ltv/twitch/android/core/mvp/presenter/StateObserver;"
+private const val PLAYABLE = "Ltv/twitch/android/models/Playable;"
+private const val FALLBACK_STREAM = "Ltv/twitch/android/models/ChannelNameOnlyFallbackStreamModel;"
+private const val CONCURRENT_MAP = "Ljava/util/concurrent/ConcurrentHashMap;"
+private const val CONCURRENT_MAP_GET = "$CONCURRENT_MAP->get(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val BACKGROUND_AUDIO = "Lio/github/sabopura/violatv/playback/BackgroundAudio;"
 private const val MEDIA_NOTIFICATION = "Lio/github/sabopura/violatv/playback/MediaNotification;"
 private const val AUDIO_ONLY = "Lio/github/sabopura/violatv/playback/AudioOnly;"
@@ -158,6 +167,121 @@ val playbackPatch = bytecodePatch(name = Group.PLAYBACK.patchName, description =
             val route = find(theatreRoute)
             bridge(Ext(NATIVE_PLAYER, "refused"), route.firstReturnedConstant())
             hook(route.method, Hook.ReplaceReturn(Ext(NATIVE_PLAYER, "route")))
+            part("stream_preload") {
+                val rnPreload = mutableClassDefBy(RN_VIDEO_PRELOADER).methods.singleOrNull {
+                    it.name == "preload" && it.returnType == "V"
+                } ?: throw PatchException("$RN_VIDEO_PRELOADER has no single preload method")
+                hook(rnPreload, Hook.SkipIf(Ext(NATIVE_PLAYER, "skipRnPreload"), listOf(), Result.Void))
+                bridge(Ext(NATIVE_PLAYER, "feedRegistry"), "$FEED_PLAYER_REGISTRY->INSTANCE:$FEED_PLAYER_REGISTRY")
+                bridge(Ext(NATIVE_PLAYER, "pauseFeedPlayer"), "$FEED_PLAYER_REGISTRY->pauseActiveFeedPlayer()V")
+                bridge(Ext(NATIVE_PLAYER, "preloadHolder"), "$PRELOAD_HOLDER->INSTANCE:$PRELOAD_HOLDER")
+                bridge(Ext(NATIVE_PLAYER, "hostPreloadOwner"), "$PRELOAD_OWNER->Host:$PRELOAD_OWNER")
+                bridge(Ext(NATIVE_PLAYER, "surfacePreloadOwner"), "$PRELOAD_OWNER->Surface:$PRELOAD_OWNER")
+                bridge(Ext(NATIVE_PLAYER, "cancelPreload"), "$PRELOAD_HOLDER->cancel($PRELOAD_OWNER)V")
+
+                val subjectField = classDefBy(STATE_OBSERVER).fields.singleOrNull { !AccessFlags.STATIC.isSet(it.accessFlags) }
+                    ?: throw PatchException("StateObserver has no single subject field")
+                val subjectClass = classDefBy(subjectField.type)
+                val onNext = subjectClass.methods.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+                } ?: throw PatchException("StateObserver subject has no single onNext(Object)")
+                val subjectValue = subjectClass.methods.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Ljava/lang/Object;" &&
+                        it.parameterTypes.isEmpty()
+                } ?: throw PatchException("StateObserver subject has no single ()Object value getter")
+                val onNextDesc = "${subjectClass.type}->${onNext.name}(Ljava/lang/Object;)V"
+                bridge(Ext(NATIVE_PLAYER, "subjectOfObserver"), "$STATE_OBSERVER->${subjectField.name}:${subjectField.type}")
+                bridge(Ext(NATIVE_PLAYER, "subjectOnNext"), onNextDesc)
+                bridge(Ext(NATIVE_PLAYER, "currentSubjectValue"), "${subjectClass.type}->${subjectValue.name}()Ljava/lang/Object;")
+
+                val fallbackMakers = callersOf("$FALLBACK_STREAM-><init>(Ljava/lang/String;)V").filter {
+                    it.definingClass != FALLBACK_STREAM &&
+                        it.parameterTypes.map(CharSequence::toString) != listOf("Landroid/os/Parcel;")
+                }
+                val preloadResponder = fallbackMakers.singleOrNull()
+                    ?: throw PatchException("expected 1 preload fallback maker, got ${fallbackMakers.size}")
+                val loadedType = preloadResponder.implementation!!.instructions
+                    .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+                    .filter { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") }
+                    .map { it.definingClass }
+                    .distinct()
+                    .singleOrNull { type ->
+                        classDefByOrNull(type)?.methods?.any { m ->
+                            m.name == "toString" && m.implementation?.instructions?.any { ins ->
+                                ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains("Loaded(") == true
+                            } == true
+                        } == true
+                    } ?: throw PatchException("preload responder constructs no Loaded wrapper")
+                val loadedClass = classDefBy(loadedType)
+                val preloadBase = loadedClass.superclass ?: throw PatchException("$loadedType has no base class")
+                val loadedField = loadedClass.fields.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/lang/Object;"
+                } ?: throw PatchException("$loadedType has no single Object value field")
+                val emptyField = preloadResponder.implementation!!.instructions
+                    .filter { it.opcode == Opcode.SGET_OBJECT }
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                    .distinctBy { "${it.definingClass}->${it.name}:${it.type}" }
+                    .singleOrNull { classDefByOrNull(it.type)?.superclass == preloadBase }
+                    ?: throw PatchException("preload responder reads no Empty preload singleton")
+                bridge(Ext(NATIVE_PLAYER, "loadedValueOf"), "$loadedType->${loadedField.name}:Ljava/lang/Object;")
+                bridge(Ext(NATIVE_PLAYER, "emptyPreloadState"), "${emptyField.definingClass}->${emptyField.name}:${emptyField.type}")
+                hook(preloadResponder, Hook.ReplaceCalls(onNextDesc, Ext(NATIVE_PLAYER, "emitPreloadState")))
+
+                val preloaderType = Fingerprint(
+                    filters = listOf(app.morphe.patcher.string("Channel name or id required to fetch an ActiveStreamResponse")),
+                    custom = { m, _ -> inTwitch(m.definingClass) },
+                ).matchAllOrNull().orEmpty().map { it.method.definingClass }.distinct().singleOrNull()
+                    ?: throw PatchException("StreamPreloader class not uniquely found")
+                val preloaderClass = mutableClassDefBy(preloaderType)
+                val observeStream = preloaderClass.methods.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(PLAYABLE) &&
+                        it.implementation?.instructions?.any { ins ->
+                            ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == CONCURRENT_MAP_GET
+                        } == true
+                } ?: throw PatchException("StreamPreloader has no single observeStream(Playable)")
+                val streamCacheField = observeStream.implementation!!.instructions
+                    .filter { it.opcode == Opcode.IGET_OBJECT }
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                    .filter { it.definingClass == preloaderType }
+                    .distinctBy { it.name }
+                    .singleOrNull() ?: throw PatchException("observeStream reads no single cache field")
+                val cacheType = streamCacheField.type
+                val tokenCacheField = preloaderClass.fields.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == cacheType && it.name != streamCacheField.name
+                } ?: throw PatchException("StreamPreloader has no single token cache field")
+                val disposablesField = classDefBy(cacheType).fields.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && !AccessFlags.FINAL.isSet(it.accessFlags) && it.type == CONCURRENT_MAP
+                } ?: throw PatchException("$cacheType has no mutable disposables map")
+                val liveType = livePresenters().singleOrNull() ?: throw PatchException("expected 1 live stream presenter")
+                val liveClass = mutableClassDefBy(liveType)
+                val presenterPreloaderField = liveClass.fields.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == preloaderType
+                } ?: throw PatchException("live presenter holds no StreamPreloader")
+                val tokenLoader = liveClass.methods.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                        it.implementation?.instructions?.any { ins ->
+                            ((ins as? ReferenceInstruction)?.reference as? MethodReference)?.descriptor() == CONCURRENT_MAP_GET
+                        } == true
+                } ?: throw PatchException("live presenter has no single method reading token preload map")
+                val disposableType = liveClass.methods.flatMap { m -> m.implementation?.instructions.orEmpty() }
+                    .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+                    .filter {
+                        it.name == "dispose" && it.parameterTypes.isEmpty() && it.returnType == "V" &&
+                            it.definingClass.startsWith("Lio/reactivex/disposables/")
+                    }
+                    .map { it.definingClass }
+                    .distinct()
+                    .singleOrNull() ?: throw PatchException("live presenter calls no single RxJava Disposable.dispose()")
+                bridge(Ext(NATIVE_PLAYER, "streamCacheOf"), "$preloaderType->${streamCacheField.name}:$cacheType")
+                bridge(Ext(NATIVE_PLAYER, "tokenCacheOf"), "$preloaderType->${tokenCacheField.name}:$cacheType")
+                bridge(Ext(NATIVE_PLAYER, "disposablesOfCache"), "$cacheType->${disposablesField.name}:$CONCURRENT_MAP")
+                bridge(Ext(NATIVE_PLAYER, "preloaderOfPresenter"), "$liveType->${presenterPreloaderField.name}:$preloaderType")
+                bridge(Ext(NATIVE_PLAYER, "isDisposed"), "$disposableType->isDisposed()Z")
+                hook(observeStream, Hook.ReplaceCalls(CONCURRENT_MAP_GET, Ext(NATIVE_PLAYER, "readStreamPreload"), withThis = true))
+                hook(tokenLoader, Hook.ReplaceCalls(CONCURRENT_MAP_GET, Ext(NATIVE_PLAYER, "readTokenPreload"), withThis = true))
+            }
         }
         applyFeature(Registry.backgroundAudio) {
             // The setting is read as store.read(key, fallback); the fallback is what an unchosen setting gives.

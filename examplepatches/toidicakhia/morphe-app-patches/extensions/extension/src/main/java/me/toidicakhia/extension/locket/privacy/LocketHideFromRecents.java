@@ -30,8 +30,7 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketHideFromRecents {
-    private LocketHideFromRecents() {
-    }
+    private LocketHideFromRecents() {}
 
     public static void apply(Activity activity) {
         if (activity != null) {
@@ -47,8 +46,7 @@ public final class LocketHideFromRecents {
         }
         if (Build.VERSION.SDK_INT >= 21) {
             try {
-                ActivityManager am = (ActivityManager) activity.getSystemService(
-                        Context.ACTIVITY_SERVICE);
+                ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
                 if (am != null) {
                     int taskId = activity.getTaskId();
                     List<ActivityManager.AppTask> tasks = am.getAppTasks();
@@ -64,8 +62,7 @@ public final class LocketHideFromRecents {
                     }
                 }
             } catch (Throwable error) {
-                LocketLogger.w("LocketHideFromRecents",
-                        "Could not update recents exclusion", error);
+                LocketLogger.w("LocketHideFromRecents", "Could not update recents exclusion", error);
             }
         }
     }

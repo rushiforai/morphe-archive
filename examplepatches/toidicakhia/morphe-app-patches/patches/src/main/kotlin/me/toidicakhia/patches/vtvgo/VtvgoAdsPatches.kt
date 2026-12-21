@@ -27,16 +27,13 @@ private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.disableImaR
             const-string v$details, ""
             invoke-direct {v$exception, v$code, v$message, v$details}, Lwr1;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
             throw v$exception
-        """.trimIndent()
+        """.trimIndent(),
     )
 }
 
 @Suppress("unused")
-val vtvgoRemoveVideoAdsPatch = bytecodePatch(
-    name = "Remove video ads",
-    description = "Removes pre-roll, mid-roll and welcome video ads.",
-    default = true
-) {
+val vtvgoRemoveVideoAdsPatch = bytecodePatch(name = "Remove video ads",
+    description = "Removes pre-roll, mid-roll and welcome video ads.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
     execute {
@@ -51,11 +48,9 @@ val vtvgoRemoveVideoAdsPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val vtvgoBlockProductAdsPatch = bytecodePatch(
-    name = "Block product ad banners",
+val vtvgoBlockProductAdsPatch = bytecodePatch(name = "Block product ad banners",
     description = "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
-    default = true
-) {
+    default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     dependsOn(vtvgoBlockProductAdsHexPatch)
 

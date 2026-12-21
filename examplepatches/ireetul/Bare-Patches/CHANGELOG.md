@@ -1,3 +1,93 @@
+## [1.1.0-dev.26](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.25...v1.1.0-dev.26) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** hide resting site favicon and fix address bar text centering ([4700506](https://github.com/ireetul/Bare-Patches/commit/47005060d94b544244a079e8bc14db4cc213ce20))
+
+## [1.1.0-dev.25](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.24...v1.1.0-dev.25) (2026-12-20)
+
+### ✨ New Features
+
+* **quickdic:** Add Enable immersive mode patch ([10dab95](https://github.com/ireetul/Bare-Patches/commit/10dab95d3e3080c35038665d066dd0fbc81d60c5))
+* **quickdic:** Add Enable immersive mode patch ([26d7caf](https://github.com/ireetul/Bare-Patches/commit/26d7cafc7500e0c1f51597d148f0b507ff38578d))
+
+## [1.1.0-dev.24](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.23...v1.1.0-dev.24) (2026-12-19)
+
+### ✨ New Features
+
+* **bare:** add address bar redesign patch for v2.1.1 ([feeb7e9](https://github.com/ireetul/Bare-Patches/commit/feeb7e944c80177ca7856c903221112376fc56ad))
+
+## [1.1.0-dev.23](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.22...v1.1.0-dev.23) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-immersive:** observer attachment logic ([6eaa967](https://github.com/ireetul/Bare-Patches/commit/6eaa967ca402c3c924861839d9f3fd2a1912cbbe))
+
+## [1.1.0-dev.22](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.21...v1.1.0-dev.22) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** Bare menu bottom bar backdrop ([73d9ac1](https://github.com/ireetul/Bare-Patches/commit/73d9ac1e17480fb3315258c84c9252e31569982f))
+
+## [1.1.0-dev.21](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.20...v1.1.0-dev.21) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** Refactor toolbar behavior and remove unused fingerprints ([7cc6511](https://github.com/ireetul/Bare-Patches/commit/7cc6511664b3dbcc948c6d41ecc5aed560a69c05))
+
+## [1.1.0-dev.20](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.19...v1.1.0-dev.20) (2026-12-19)
+
+### ✨ New Features
+
+* **bare-toolbar:** Patch for tab switcher and menu backdrop ([8e506d1](https://github.com/ireetul/Bare-Patches/commit/8e506d174e059c10d458230d54590889f69f26bf))
+
+## [1.1.0-dev.19](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.18...v1.1.0-dev.19) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** make RemoveBottomBlockPatch update-proof with dynamic fingerprints ([850bb1c](https://github.com/ireetul/Bare-Patches/commit/850bb1c109c86fdafccec6f2d0b0ef0e3db2e4d1))
+
+## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))
+
+## [1.1.0-dev.18](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.17...v1.1.0-dev.18) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lasd) during transition. ([9156b4f](https://github.com/ireetul/Bare-Patches/commit/9156b4fb4b930c53439cfcfae0c65f8b05e370a1))
+
+## [1.1.0-dev.17](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.16...v1.1.0-dev.17) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** disable EdgeToEdgeBottomChinSceneLayer (Lgz1) during transitions ([49e8580](https://github.com/ireetul/Bare-Patches/commit/49e858066848034a130a0385b69afe1f33cf96d0))
+
+## [1.1.0-dev.16](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.15...v1.1.0-dev.16) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **bare-toolbar:** toolbar background color during transitions ([b8c745f](https://github.com/ireetul/Bare-Patches/commit/b8c745ff6396ad7c62960dc0dcd5ddda85b04ce7))
+
+## [1.1.0-dev.15](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.14...v1.1.0-dev.15) (2026-12-18)
+
+### ✨ New Features
+
+* **bare-toolbar:** add FixBottomBlockTransitionPatch to prevent tab switcher flash ([bf5d72a](https://github.com/ireetul/Bare-Patches/commit/bf5d72a56c61f3043d7f572661676650398f04b0))
+
+## [1.1.0-dev.14](https://github.com/ireetul/Bare-Patches/compare/v1.1.0-dev.13...v1.1.0-dev.14) (2026-12-18)
+
+### ✨ New Features
+
+* Add patch to remove internet permission from apps ([26c89f7](https://github.com/ireetul/Bare-Patches/commit/26c89f79eb706723f6934c294d985f959c144363))
+* Add patch to remove internet permission from apps ([1458a9c](https://github.com/ireetul/Bare-Patches/commit/1458a9cae75a3b1990c22cbb4773ca6fc65a678a))
+
+### 🐛 Bug Fixes
+
+* Delete patches/src/main/kotlin/app/morphe/patches/bare/toolbar/LeftTabCountFixPatch.kt ([fd1c2d4](https://github.com/ireetul/Bare-Patches/commit/fd1c2d40b1419675b305574df2b40861f776483a))
+
 ## [1.1.0](https://github.com/ireetul/Bare-Patches/compare/v1.0.1...v1.1.0) (2026-12-18)
 
 ### ✨ New Features

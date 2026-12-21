@@ -6,10 +6,13 @@
  */
 package app.morphe.patches.facebook.misc.appicons
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.facebook.ads.audiencenetwork.REMOTE_APIS_SETUP
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -20,8 +23,8 @@ import app.morphe.patches.facebook.misc.settings.sendToStandIn
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -96,7 +99,7 @@ private fun Method.makesComponentCall(): Boolean = implementation?.instructions?
  * rather than the ones known today. The extension's own calls stay as they are. Refuses when there
  * are none, since then the build sets its icon some other way, or when AppIcon hasn't the stand-ins.
  */
-internal fun BytecodePatchContext.routeComponentCalls(): Int {
+internal fun routeComponentCalls(): Int {
     val extension = (classDefByOrNull(APP_ICON)?.methods ?: emptySet())
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
         .mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
@@ -112,6 +115,7 @@ internal fun BytecodePatchContext.routeComponentCalls(): Int {
     var sent = 0
     for (type in callers) {
         for (method in mutableClassDefBy(type).methods) {
+            if (!method.readOnly().makesComponentCall()) continue
             val sites = method.implementation?.instructions?.withIndex()?.mapNotNull { (index, instruction) ->
                 instruction.componentCall()?.let { index to it }
             }.orEmpty()
@@ -193,14 +197,14 @@ internal fun iconFiles(pristine: String, glyph: Document?): Map<String, String> 
  * before Icon style drew over it, so the Facebook choice keeps Facebook's look. Refuses before
  * anything changes when an icon the patch adds is already there.
  */
-internal fun ResourcePatchContext.addAppIcons() {
-    val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(get(path)) }
+internal fun addAppIcons() {
+    val read = { path: String -> DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(resourceFile(path)) }
     val icon = appResource(applicationIcon(read("AndroidManifest.xml"))) ?: refuse("Facebook's icon isn't one of its own resources")
     // Patcher 2.0 decodes only what a patch asks for. Hushfacebook's names are asked for so one
     // already in the APK shows up and is refused.
     val iconPath = singleXml(decode(resourceGlob(icon)), icon, ADAPTIVE_ICON, read)
     decode("res/mipmap*/hushfacebook_icon_*.xml")
-    val pristine = PristineLauncherIcon.before(iconPath) { get(iconPath).readText() }
+    val pristine = PristineLauncherIcon.before(iconPath) { resourceFile(iconPath).readText() }
     val needsGlyph = HUSHFACEBOOK_ICONS.any { !it.style.logo && it.style.glyph != null }
     val glyph = if (!needsGlyph) null else {
         val reference = monochromeReference(parse(pristine))
@@ -208,9 +212,9 @@ internal fun ResourcePatchContext.addAppIcons() {
     }
     val folder = File(iconPath).parentFile.name
     val files = iconFiles(pristine, glyph).mapKeys { (mipmap, _) -> "res/$folder/$mipmap.xml" }
-    files.keys.firstOrNull { get(it).exists() }?.let { refuse("$it is already there") }
+    files.keys.firstOrNull { resourceFile(it).exists() }?.let { refuse("$it is already there") }
     document("AndroidManifest.xml").use { addIconAliases(it) }
-    for ((path, xml) in files) get(path).apply { parentFile.mkdirs() }.writeText(xml)
+    for ((path, xml) in files) resourceFile(path).apply { parentFile.mkdirs() }.writeText(xml)
 }
 
 /** The aliases and their icons. Depends on the settings patch, so Icon style has drawn first. */
@@ -250,7 +254,7 @@ val pickAppIconPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, appIconResourcesPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("appIcon")
         routeComponentCalls()
         iconTasks()

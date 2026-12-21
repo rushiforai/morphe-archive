@@ -2145,9 +2145,9 @@ public final class GboardAddSymbolsRuntime {
             recyclerViewViewHolderClass = Class.forName("kr", false, classLoader);
             gridLayoutManagerClass = Class.forName(
                     "android.support.v7.widget.GridLayoutManager", false, classLoader);
-            Class<?> immutableMapBuilderClass = Class.forName("wnv", false, classLoader);
-            Class<?> immutableListClass = Class.forName("wns", false, classLoader);
-            Class<?> integerStringMapClass = Class.forName("wsw", false, classLoader);
+            Class<?> immutableMapBuilderClass = Class.forName("wza", false, classLoader);
+            Class<?> immutableListClass = Class.forName("wyx", false, classLoader);
+            Class<?> integerStringMapClass = Class.forName("xec", false, classLoader);
             emoticonKeyboardClass = Class.forName(
                     "com.google.android.apps.inputmethod.libs.search.emoticon.EmoticonKeyboardM2",
                     false, classLoader);
@@ -2183,9 +2183,9 @@ public final class GboardAddSymbolsRuntime {
 
             immutableMapBuilderConstructor = immutableMapBuilderClass.getDeclaredConstructor(int.class);
             immutableMapBuilderConstructor.setAccessible(true);
-            immutableMapBuilderPutMethod = immutableMapBuilderClass.getDeclaredMethod("l", Map.class);
+            immutableMapBuilderPutMethod = immutableMapBuilderClass.getDeclaredMethod("j", Map.class);
             immutableMapBuilderPutMethod.setAccessible(true);
-            immutableMapBuilderBuildMethod = immutableMapBuilderClass.getDeclaredMethod("m");
+            immutableMapBuilderBuildMethod = immutableMapBuilderClass.getDeclaredMethod("k");
             immutableMapBuilderBuildMethod.setAccessible(true);
 
             keyboardTypeFromStringMethod = Class.forName("qaz", false, classLoader).getDeclaredMethod("ag", Object.class);
@@ -2220,7 +2220,7 @@ public final class GboardAddSymbolsRuntime {
                     expressionCorpusItemBuilderClass.getDeclaredField("c");
             expressionCorpusItemBuilderExtensionClassField.setAccessible(true);
 
-            immutableListCopyMethod = immutableListClass.getDeclaredMethod("o", Collection.class);
+            immutableListCopyMethod = immutableListClass.getDeclaredMethod("n", Collection.class);
             immutableListCopyMethod.setAccessible(true);
 
             integerStringMapConstructor = integerStringMapClass.getDeclaredConstructor(

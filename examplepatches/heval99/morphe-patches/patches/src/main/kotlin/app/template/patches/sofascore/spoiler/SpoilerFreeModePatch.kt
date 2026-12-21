@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
@@ -1006,7 +1006,7 @@ val spoilerFreeModePatch = sofascoreControls.featurePatch(
     val navAt = nav.activityCast + 1
     nav.method.requireNoBranchTargetAt(navAt, "Spoiler-free navigateToTab hook")
     if (nav.tabRegister > 15 || nav.activityRegister > 15) throw PatchException("navigateToTab: the tab or activity register is above v15")
-    val navScratch = nav.method.findFreeRegister(navAt, nav.tabRegister, nav.activityRegister)
+    val navScratch = nav.method.findFreeRegisterChecked(navAt, nav.tabRegister, nav.activityRegister)
     if (navScratch > 255) throw PatchException("navigateToTab: no free register below v256")
     val (incidentsFill, adapterContext) = incidentsFill()
     incidentsFill.requireNoBranchTargetAt(0, "Spoiler-free incidents hook")

@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.patches.gboard.shared.runtimeabi
 
 internal enum class RuntimeCallId(internal val encodedAbi: String) {
     EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/edgetoedgekeyboard/GboardEdgeToEdgeKeyboardPolicy;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
+    EMOJI_KITCHEN_BROWSE_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/emojikitchenbrowse/GboardEmojiKitchenBrowsePolicy;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     KEYPRESS_HAPTICS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/keypresshaptics/GboardKeypressHapticsRuntime;->applyFlagValue(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"),
     LANGUAGE_MODELS_RUNTIME_APPLY_FLAG_VALUE("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->applyOverriddenFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
     LANGUAGE_MODELS_RUNTIME_RESTRICT_NWP_CACHED_PACK("Ldev/jason/gboardpatches/extension/languagemodels/GboardLanguageModelRuntime;->restrictNwpCachedPack(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
@@ -112,6 +113,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     SPLIT_KEYBOARD_RUNTIME_INCLUDE_ACCESS_POINT_IN_ORDER("Ldev/jason/gboardpatches/extension/splitkeyboard/GboardSplitKeyboardRuntime;->includeAccessPointInOrder(Ljava/lang/Object;)Ljava/lang/Object;"),
     SPLIT_KEYBOARD_RUNTIME_INTERCEPT_SPLIT_ACTION("Ldev/jason/gboardpatches/extension/splitkeyboard/GboardSplitKeyboardRuntime;->interceptSplitAction(Ljava/lang/Object;)Z"),
     SPACEBAR_GESTURE_RUNTIME_ON_HOLDER_TOUCH("Ldev/jason/gboardpatches/extension/spacebargesture/GboardSpacebarGestureRuntime;->onHolderTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z"),
+    CURSOR_MAGNIFIER_UPDATE_CURSOR_ANCHOR_INFO("Ldev/jason/gboardpatches/extension/cursormagnifier/GboardCursorMagnifierPopup;->updateCursorAnchorInfo(Landroid/view/inputmethod/CursorAnchorInfo;)V"),
     SPACEBAR_GESTURE_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/spacebargesture/GboardSpacebarGlobeKeyRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
     SPACEBAR_CHEVRON_RUNTIME_AFTER_SOFT_KEY_BIND("Ldev/jason/gboardpatches/extension/spacebargesture/GboardSpacebarChevronRuntime;->afterSoftKeyBind(Landroid/view/View;)V"),
     SPACEBAR_LOGO_RUNTIME_AFTER_SOFT_KEY_BOUND("Ldev/jason/gboardpatches/extension/spacebarlogo/GboardSpacebarLogoAdapter;->afterSoftKeyBound(Ljava/lang/Object;Ljava/lang/Object;)V"),
@@ -188,3 +190,4 @@ internal object RuntimeAbiCatalog {
 
     fun abi(call: RuntimeCallId): RuntimeAbi = abiByCall.getValue(call)
 }
+

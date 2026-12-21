@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.analytics
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -15,14 +14,20 @@ import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.patches.facebook.shared.readsMobileConfig
+import app.morphe.util.ControlFlow
 import app.morphe.util.findFreeRegister
+import app.morphe.util.namedRegisters
+import app.morphe.util.writersReaching
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -60,9 +65,172 @@ internal const val RUNNABLE = "Ljava/lang/Runnable;"
 
 private const val ANALYTICS_UPLOADS = "$EXTENSION_PACKAGE/misc/AnalyticsUploads;"
 internal const val HOLD_XANALYTICS = "$ANALYTICS_UPLOADS->holdXAnalyticsUpload()Z"
+internal const val HOLD_XANALYTICS_RESUME = "$ANALYTICS_UPLOADS->holdXAnalyticsResume()Z"
 internal const val PAPAYA_ON = "$ANALYTICS_UPLOADS->papayaOn(Z)Z"
 internal const val ANALYTICS2_JOB_RAN = "com.facebook.analytics2.action.UPLOAD_JOB_RAN"
 internal const val OBSERVE_ANALYTICS2_RETRY = "$ANALYTICS_UPLOADS->observeAnalytics2Retry(Z)V"
+internal const val START_AMEND = "event.streaming.started.amend"
+internal const val OBSERVE_GROUP_STREAM = "$ANALYTICS_UPLOADS->observeGroupStream(Ljava/lang/String;)V"
+private const val LOGGER = "Lcom/facebook/falco/fabric/FFSingletonJNILogger;"
+private const val LOG_EVENT = "$LOGGER->logWithPlatformSampling(JLjava/lang/String;JZJZJJLjava/lang/String;Ljava/lang/String;)V"
+private const val LOG_BATCH = "$LOGGER->logBatched([JI[Ljava/lang/String;[J[J[J[Ljava/lang/String;[Ljava/lang/String;[I)V"
+
+internal fun Method.groupLogCall() = voidCalls(Opcode.INVOKE_STATIC_RANGE).singleOrNull { (_, call) ->
+    call.toString() == LOG_EVENT || call.toString() == LOG_BATCH
+}
+
+/** In both signatures the first String (or String array) is the event name.
+ * The other strings contain payloads and trace IDs. Never pass them to diagnostics. */
+internal fun MutableMethod.observeGroupLog(): Boolean {
+    val (at, call) = groupLogCall() ?: return false
+    val code = implementation?.instructions?.toList() ?: return false
+    val hook = if (call.toString() == LOG_EVENT) "observeGroupLog(Ljava/lang/String;)V"
+        else "observeGroupBatch([Ljava/lang/String;)V"
+    val observer = "$ANALYTICS_UPLOADS->$hook"
+    if ((code.getOrNull(at + 1) as? ReferenceInstruction)?.reference.toString() == observer) return false
+    val names = code[at].callRegisters().getOrNull(2) ?: return false
+    addInstructions(at + 1, "invoke-static/range {v$names .. v$names}, $observer")
+    return true
+}
+
+private const val STREAM_REF = "Lcom/facebook/realtime/requeststream/streamref/"
+private const val AMEND = "${STREAM_REF}NativeStream;->nativeAmendWithAck([BLjava/lang/String;" +
+    "${STREAM_REF}AmendmentOptions;)Lcom/google/common/util/concurrent/ListenableFuture;"
+
+/** Match both uses of the event name. The adjacent trace ID and the native call's arguments
+ * never reach the observer. Keep the returned future and both of its callbacks intact. */
+internal fun MutableMethod.observeGroupStream(): Boolean {
+    if (name != "handleMessage" || returnType != "V" || parameterTypes.singleOrNull()?.toString() != "Landroid/os/Message;") return false
+    val code = implementation?.instructions?.toList() ?: return false
+    fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code.indices.any { ref(it)?.toString() == OBSERVE_GROUP_STREAM }) return false
+    val marker = code.indices.singleOrNull {
+        ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == START_AMEND
+    } ?: return false
+    val stamp = code.getOrNull(marker + 1) ?: return false
+    val labels = stamp.callRegisters()
+    if (stamp.opcode != Opcode.INVOKE_STATIC || labels.size != 4 ||
+        labels[1] != (code[marker] as? OneRegisterInstruction)?.registerA || labels[2] == labels[3]) return false
+    val send = code.indices.singleOrNull { ref(it).toString() == AMEND } ?: return false
+    val result = code.getOrNull(send + 1) ?: return false
+    if (send <= marker + 1 || code[send].opcode != Opcode.INVOKE_VIRTUAL ||
+        result.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+    val log = code.indices.singleOrNull { i ->
+        val method = ref(i) ?: return@singleOrNull false
+        method.definingClass == "Lcom/facebook/realtime/falco/FalcoRequestStreamE2ELogger;" &&
+            method.name == "logAmendmentSent"
+    } ?: return false
+    val event = labels[2]
+    val logged = code[log].callRegisters().getOrNull(2) ?: return false
+    val moved = writersReaching(log, logged).singleOrNull() ?: return false
+    if (moved <= send + 1 || code[moved].opcode != Opcode.MOVE_OBJECT ||
+        (code[moved] as TwoRegisterInstruction).registerB != event) return false
+    val source = writersReaching(marker, event).singleOrNull() ?: return false
+    if (source < 0 || code[source].opcode != Opcode.IGET_OBJECT ||
+        writersReaching(send + 2, event) != listOf(source) || writersReaching(moved, event) != listOf(source)) return false
+    addInstructions(send + 2, "invoke-static/range {v$event .. v$event}, $OBSERVE_GROUP_STREAM")
+    return true
+}
+
+internal const val GROUP_CAPTURE = "event.captured"
+internal const val OBSERVE_GROUP_QUEUE = "$ANALYTICS_UPLOADS->observeGroupQueue(Ljava/lang/String;)V"
+internal const val OBSERVE_GROUP_DISPATCH = "$ANALYTICS_UPLOADS->observeGroupFeedDispatch(Ljava/lang/String;)V"
+internal const val GRAPHQL_SERVICE_JNI = "Lcom/facebook/graphservice/fb/GraphQLServiceJNI;"
+private const val GRAPH_INTERFACES = "Lcom/facebook/graphservice/interfaces"
+private const val QUERY_TYPE = "$GRAPH_INTERFACES/GraphQLQuery;"
+private const val TOKEN_TYPE = "$GRAPH_INTERFACES/GraphQLService\$Token;"
+
+/**
+ * Falco builds one record after its size check, then passes it to a local Handler. Read
+ * only the name that also labels event.captured. The next String is a trace ID and must
+ * never reach the extension. Nothing here identifies an upload or a Seen by update.
+ */
+internal fun MutableMethod.observeGroupQueue(): Boolean {
+    if (returnType != "V" || parameterTypes.isNotEmpty() || !holdsString(this, "event.filters.exceeded_size")) return false
+    val code = implementation?.instructions?.toList() ?: return false
+    fun ref(i: Int) = (code.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code.indices.any { ref(it)?.toString() == OBSERVE_GROUP_QUEUE }) return false
+    val captured = code.indices.singleOrNull {
+        ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == GROUP_CAPTURE
+    } ?: return false
+    // The capture count takes the event name last, then the same accessor supplies
+    // the record's first String. No value comes from the payload or the trace ID.
+    val stamp = captured + 1
+    val getter = ref(stamp + 1) ?: return false
+    val name = (code.getOrNull(stamp + 2) as? OneRegisterInstruction)?.registerA ?: return false
+    if (code[stamp].opcode != Opcode.INVOKE_DIRECT || code[stamp + 1].opcode != Opcode.INVOKE_STATIC ||
+        code[stamp + 2].opcode != Opcode.MOVE_RESULT_OBJECT || getter.definingClass != definingClass ||
+        getter.returnType != "Ljava/lang/String;" || getter.parameterTypes.map { it.toString() } != listOf(definingClass)) return false
+    val before = code[stamp].callRegisters().lastOrNull() ?: return false
+    val first = writersReaching(stamp, before).singleOrNull() ?: return false
+    if (first < 1 || code[first].opcode != Opcode.MOVE_RESULT_OBJECT || ref(first - 1) != getter) return false
+    val build = code.indices.singleOrNull { i ->
+        val init = ref(i) ?: return@singleOrNull false
+        i > stamp + 2 && code[i].opcode == Opcode.INVOKE_DIRECT_RANGE && init.name == "<init>" &&
+            init.parameterTypes.size == 8 && init.parameterTypes.drop(2).map { it.toString() } ==
+            listOf("Ljava/lang/String;", "Ljava/lang/String;", "J", "J", "J", "Z") &&
+            code[i].callRegisters().getOrNull(3) == name
+    } ?: return false
+    val record = code[build].callRegisters().first()
+    val type = ref(build)!!.definingClass
+    val send = (build + 1 until code.lastIndex).singleOrNull { i ->
+        val call = ref(i) ?: return@singleOrNull false
+        code[i].opcode == Opcode.INVOKE_VIRTUAL && call.returnType == "V" &&
+            call.parameterTypes.singleOrNull()?.toString() == type && code[i].callRegisters().lastOrNull() == record
+    } ?: return false
+    if (writersReaching(build, name) != listOf(stamp + 2) || writersReaching(send, name) != listOf(stamp + 2)) return false
+    addInstructions(send + 1, "invoke-static/range {v$name .. v$name}, $OBSERVE_GROUP_QUEUE")
+    return true
+}
+
+internal data class GroupDispatchSite(val saveAt: Int, val returnAt: Int, val name: Int, val spare: Int)
+
+/**
+ * Both overloads go through this dispatcher. It already reads queryName before the first try.
+ * The fallback handler reuses that register, so keep the name in the unused final String slot.
+ * Count only the normal return where both native calls hand back a token, outside every try.
+ */
+internal fun groupDispatchSite(method: Method): GroupDispatchSite? {
+    if (method.definingClass != GRAPHQL_SERVICE_JNI || method.name != "handleQuery" ||
+        AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != TOKEN_TYPE ||
+        method.parameterTypes.map(Any::toString) != listOf(QUERY_TYPE, "$GRAPH_INTERFACES/GraphQLService\$DataCallbacks;",
+            "Ljava/util/concurrent/Executor;", "Ljava/lang/String;")) return null
+    val spare = (method.implementation ?: return null).registerCount - 1
+    val flow = ControlFlow.of(method)
+    val code = flow.instructions
+    if (code.any { spare in it.namedRegisters() ||
+            (it.opcode.setsWideRegister() && (it as? OneRegisterInstruction)?.registerA == spare - 1) }) return null
+    fun call(at: Int) = (code.getOrNull(at) as? ReferenceInstruction)?.reference as? MethodReference
+    val read = code.indices.firstOrNull {
+        call(it)?.toString() == "$QUERY_TYPE->queryName()Ljava/lang/String;" &&
+            code[it].callRegisters() == listOf(spare - 3)
+    } ?: return null
+    if (code.getOrNull(read + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+        (0..(read + 1)).any { code[it] is OffsetInstruction || flow.exceptional[it].isNotEmpty() } ||
+        method.writersReaching(read, spare - 3) != listOf(-1)) return null
+    val end = code.indices.singleOrNull { code[it].opcode == Opcode.RETURN_OBJECT } ?: return null
+    if (end <= read + 2 || flow.exceptional[end].isNotEmpty() || flow.exceptional[end - 1].isNotEmpty() ||
+        code[end - 1] is OffsetInstruction || flow.exceptional.any { end in it } ||
+        flow.normal.withIndex().any { (from, to) -> from != end - 1 && end in to }) return null
+    val writers = method.writersReaching(end, (code[end] as OneRegisterInstruction).registerA)
+    val senders = writers.map { at ->
+        if (at <= read + 2 || code[at].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+        val sender = call(at - 1) ?: return null
+        if (sender.definingClass != GRAPHQL_SERVICE_JNI || sender.returnType != TOKEN_TYPE) return null
+        sender.name
+    }
+    if (senders.sorted() != listOf("handleQueryJNI", "handleQueryPandoJNI")) return null
+    return GroupDispatchSite(read + 2, end, (code[read + 1] as OneRegisterInstruction).registerA, spare)
+}
+
+/** The two extra instructions leave all of Facebook's arguments, branch targets and return values alone. */
+internal fun MutableMethod.observeGroupDispatch(): Boolean {
+    val site = groupDispatchSite(this) ?: return false
+    val saved = "v${site.spare}"
+    addInstructions(site.returnAt, "invoke-static/range { $saved .. $saved }, $OBSERVE_GROUP_DISPATCH")
+    addInstructions(site.saveAt, "move-object/16 $saved, v${site.name}")
+    return true
+}
 
 /**
  * The unique framework store of Analytics2's retry flag, after the state machine finishes. Its key
@@ -102,6 +270,117 @@ internal fun MutableMethod.observeAnalytics2Retry(index: Int, resolve: (MethodRe
     if (analytics2RetryValue(this, resolve) != index) throw PatchException("$PATCH: Analytics2's retry store moved in $definingClass->$name")
     val value = getInstruction(index).callRegisters()[2]
     addInstructions(index + 1, "invoke-static/range { v$value .. v$value }, $OBSERVE_ANALYTICS2_RETRY")
+}
+
+private const val HTTP_UPLOADER = "Lcom/facebook/analytics2/uploader/fbhttp/FbHttpUploader;"
+private const val LEGACY = "Lcom/facebook/analytics2/logger/legacy/uploader"
+private const val DELEGATE = "$LEGACY/LollipopUploadServiceDelegate;"
+private const val FALCO_JOB = "Lcom/facebook/analytics2/fabric/onefabric/FFAlarmUploadJobService;"
+private const val FALCO_FLUSH =
+    "Lcom/facebook/falco/fabric/FFSingletonJNILogger;->triggerUploadFlushDirectlyForInternalUse()V"
+private const val JOB_FINISHED = "Landroid/app/job/JobService;->jobFinished(${JOB_PARAMETERS}Z)V"
+
+internal data class UploadObservation(val method: Method, val index: Int, val target: MethodReference, val hook: String)
+
+/** All observed calls return void. Only JobService's retry bit crosses into the extension. */
+private fun Method.voidCalls(opcode: Opcode): List<Pair<Int, MethodReference>> =
+    implementation?.instructions?.mapIndexedNotNull { index, instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        if (instruction.opcode == opcode && call?.returnType == "V") index to call else null
+    }.orEmpty()
+
+private fun Method.constructors(vararg parameters: String): Set<String> =
+    voidCalls(Opcode.INVOKE_DIRECT).mapNotNull { (_, call) ->
+        call.definingClass.takeIf { call.name == "<init>" && call.parameterTypes.map(Any::toString) == parameters.toList() }
+    }.toSet()
+
+/** The HTTP sender can report an IOException itself. Its response wrapper also has a success path. */
+private fun analytics2Callbacks(classOf: (String) -> ClassDef?): List<UploadObservation>? {
+    val controlled = classOf("$LEGACY/PrivacyControlledUploader;")?.methods?.singleOrNull {
+        it.returnType == "V" && it.parameterTypes.size == 3
+    } ?: return null
+    val sender = classOf(HTTP_UPLOADER)?.methods?.singleOrNull {
+        it.name == controlled.name && it.returnType == "V" && it.parameterTypes == controlled.parameterTypes
+    } ?: return null
+    val (early, failure) = sender.voidCalls(Opcode.INVOKE_INTERFACE).singleOrNull { (_, call) ->
+        call.parameterTypes.map(Any::toString) == listOf("Ljava/io/IOException;")
+    } ?: return null
+    val wrapper = sender.constructors(sender.parameterTypes.first().toString()).singleOrNull() ?: return null
+    val response = classOf(wrapper)?.methods?.singleOrNull {
+        it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 2 &&
+            it.parameterTypes.last().toString() == "Ljava/lang/Object;"
+    } ?: return null
+    val callbacks = response.voidCalls(Opcode.INVOKE_INTERFACE).filter { it.second.definingClass == failure.definingClass }
+    if (callbacks.size != 2) return null
+    val (ok, success) = callbacks.singleOrNull { it.second.name == "onSuccess" && it.second.parameterTypes.isEmpty() }
+        ?: return null
+    val (error, _) = callbacks.singleOrNull { it.second == failure } ?: return null
+    return listOf(
+        UploadObservation(sender, early, failure, "observeAnalytics2Failure()V"),
+        UploadObservation(response, ok, success, "observeAnalytics2Success()V"),
+        UploadObservation(response, error, failure, "observeAnalytics2Failure()V"),
+    )
+}
+
+private fun Method.jobFinishes(hook: String) = voidCalls(Opcode.INVOKE_VIRTUAL).mapNotNull { (index, call) ->
+    if (call.toString() == JOB_FINISHED) UploadObservation(this, index, call, hook) else null
+}
+
+private fun analytics2Job(classOf: (String) -> ClassDef?): UploadObservation? {
+    val start = classOf(DELEGATE)?.methods?.singleOrNull {
+        it.returnType == "Z" && it.parameterTypes.map(Any::toString) == listOf(JOB_PARAMETERS)
+    } ?: return null
+    val callback = start.constructors(JOB_PARAMETERS, DELEGATE).singleOrNull() ?: return null
+    val finish = classOf(callback)?.methods?.singleOrNull {
+        it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Z")
+    } ?: return null
+    return finish.jobFinishes("observeAnalytics2Job(Z)V").singleOrNull()
+}
+
+/** 589 finishes in both workers. On 590 they construct one shared completion runnable instead. */
+private fun falcoJobs(classOf: (String) -> ClassDef?): List<UploadObservation>? {
+    fun worker(type: String): Method? {
+        val owner = classOf(type) ?: return null
+        if (RUNNABLE !in owner.interfaces || owner.methods.count { it.name == "<init>" } != 1) return null
+        return owner.methods.singleOrNull { it.name == "run" && it.returnType == "V" && it.parameterTypes.isEmpty() }
+    }
+    fun flushes(method: Method) = method.voidCalls(Opcode.INVOKE_STATIC).mapNotNull { (index, call) ->
+        if (call.toString() == FALCO_FLUSH) UploadObservation(method, index, call, "observeFalcoFlush()V") else null
+    }
+    val start = classOf(FALCO_JOB)?.methods?.singleOrNull(::isJobStart) ?: return null
+    val types = start.constructors(JOB_PARAMETERS, FALCO_JOB)
+    if (types.size != 2) return null
+    val workers = types.map { worker(it) ?: return null }
+    val direct = flushes(start).singleOrNull() ?: return null
+    val deferred = workers.flatMap(::flushes).singleOrNull() ?: return null
+    val nested = workers.map { it.constructors(JOB_PARAMETERS, FALCO_JOB) - types }
+    val finishers = if (nested.all { it.isEmpty() }) workers else {
+        val shared = nested.distinct().singleOrNull()?.singleOrNull() ?: return null
+        if (workers.any { it.jobFinishes("observeFalcoJob(Z)V").isNotEmpty() }) return null
+        listOf(worker(shared) ?: return null)
+    }
+    return listOf(direct, deferred) + finishers.map { it.jobFinishes("observeFalcoJob(Z)V").singleOrNull() ?: return null }
+}
+
+/** A missing or ambiguous route never changes the other observers or Facebook's upload work. */
+internal fun uploadObservations(classOf: (String) -> ClassDef?): List<UploadObservation> =
+    analytics2Callbacks(classOf).orEmpty() + listOfNotNull(analytics2Job(classOf)) + falcoJobs(classOf).orEmpty()
+
+internal fun MutableMethod.observeUploads(sites: List<UploadObservation>): Boolean {
+    val code = implementation?.instructions?.toList() ?: return false
+    if (sites.map { it.index }.distinct().size != sites.size || sites.any { site ->
+            val call = code.getOrNull(site.index) ?: return@any true
+            (call as? ReferenceInstruction)?.reference != site.target ||
+                (site.target.toString() == JOB_FINISHED && call.callRegisters().size != 3)
+        }) return false
+    for (site in sites.sortedByDescending { it.index }) {
+        val invoke = if (site.target.toString() == JOB_FINISHED) {
+            val flag = code[site.index].callRegisters().last()
+            "invoke-static/range { v$flag .. v$flag }"
+        } else "invoke-static { }"
+        addInstructions(site.index + 1, "$invoke, $ANALYTICS_UPLOADS->${site.hook}")
+    }
+    return true
 }
 
 /** Whether [method] is the Papaya job's start: onStartJob(JobParameters)Z with a body. */
@@ -175,7 +454,7 @@ internal fun resumeUploads(init: ClassDef): List<Pair<Method, Int>> =
     init.methods.flatMap { method -> callsIn(method, RESUME_UPLOADING, listOf("Ljava/lang/String;")).map { method to it } }
 
 /**
- * Asks [HOLD_XANALYTICS] just before the XAnalytics call at [index] and jumps past the call on a
+ * Asks the matching hook just before the XAnalytics call at [index] and jumps past the call on a
  * yes. The answer goes in a register the call doesn't read and nothing after it reads unwritten.
  */
 internal fun MutableMethod.skipUploadWhenHeld(index: Int, name: String) {
@@ -183,10 +462,11 @@ internal fun MutableMethod.skipUploadWhenHeld(index: Int, name: String) {
     val parameters = if (name == RESUME_UPLOADING) listOf("Ljava/lang/String;") else emptyList()
     if (!calls(call, name, parameters)) throw PatchException("$PATCH: instruction $index of $definingClass->${this.name} isn't $name")
     val answer = findFreeRegister(index, call.callRegisters())
-    addInstructionsWithLabels(
+    val hook = if (name == RESUME_UPLOADING) HOLD_XANALYTICS_RESUME else HOLD_XANALYTICS
+    addInstructions(
         index,
         """
-            invoke-static { }, $HOLD_XANALYTICS
+            invoke-static { }, $hook
             move-result v$answer
             if-nez v$answer, :held
         """,

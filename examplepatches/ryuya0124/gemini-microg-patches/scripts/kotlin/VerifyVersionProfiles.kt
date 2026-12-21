@@ -1,3 +1,4 @@
+import app.morphe.patcher.patch.SupportedAbi
 import app.morphe.patches.google.common.HookId
 import app.morphe.patches.google.common.VersionHookRegistry
 import java.io.File
@@ -66,6 +67,7 @@ fun main(args: Array<String>) {
         val json = encodeJson(mapOf(
             "appName" to profile.appName, "packageName" to profile.packageName,
             "versionName" to profile.versionName, "versionCode" to profile.versionCode,
+            "minSdk" to profile.minSdk,
             "inputSha256" to profile.inputSha256, "validation" to profile.validation,
             "hooks" to profile.hooks.mapKeys { it.key.name }.mapValues { (_, spec) -> mapOf(
                 "className" to spec.className, "methodName" to spec.methodName,
@@ -91,8 +93,14 @@ fun main(args: Array<String>) {
         val targets = VersionHookRegistry.compatibility(packageName).single().targets.orEmpty()
         check(targets.map { it.version } == profiles.map { it.versionName })
         check(targets.zip(profiles).all { (target, profile) ->
-            target.versionCodes?.values?.toSet() == setOf(profile.versionCode.toInt())
-        }) { "Morphe must receive the exact supported APK versionCodes for $packageName" }
+            val abis = if (packageName == "com.google.android.googlequicksearchbox") {
+                setOf(SupportedAbi.ARM64_V8A)
+            } else {
+                SupportedAbi.values().toSet()
+            }
+            target.minSdk == profile.minSdk && profile.minSdk > 0 &&
+                target.versionCodes == abis.associateWith { profile.versionCode.toInt() }
+        }) { "Morphe must receive the exact supported APK versionCodes, SDKs and ABIs for $packageName" }
     }
     check(VersionHookRegistry.findProfile("com.google.android.apps.bard", "1.0.958859967") == null)
     val google = "com.google.android.googlequicksearchbox"

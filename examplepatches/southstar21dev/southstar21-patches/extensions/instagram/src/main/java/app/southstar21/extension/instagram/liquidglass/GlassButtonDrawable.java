@@ -77,6 +77,8 @@ final class GlassButtonDrawable extends Drawable {
     float appliedScale = 1f;
     /** The circle's center on the page, set by the controller each frame. */
     float pageX, pageY;
+    /** False until {@link #setPlacement} stores a real center. */
+    boolean placed;
 
     /** Used by {@link HeaderGlass}. */
     RenderNode node;
@@ -89,6 +91,11 @@ final class GlassButtonDrawable extends Drawable {
     private final HeaderGlass group;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** {@code button} no longer wears this circle. */
+    void released(android.view.View button) {
+        if (group != null) group.dropHost(button);
+    }
 
     GlassButtonDrawable(float density, HeaderGlass group) {
         this.group = group;
@@ -117,8 +124,10 @@ final class GlassButtonDrawable extends Drawable {
     }
 
     void setPlacement(float pageX, float pageY) {
+        if (Float.isNaN(pageX) || Float.isNaN(pageY)) return;
         this.pageX = pageX;
         this.pageY = pageY;
+        placed = true;
     }
 
     /** The scale the button is drawn at: 1 at rest, a little more while pressed. */
@@ -161,6 +170,7 @@ final class GlassButtonDrawable extends Drawable {
                 && canvas.isHardwareAccelerated() && group.draw(canvas, this)) {
             return;
         }
+        // Backdrop not ready, or no hardware canvas: still a circle behind the icon.
         drawFlat(canvas, b);
     }
 

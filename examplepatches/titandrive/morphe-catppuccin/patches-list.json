@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
+  "version": "0.14.0",
   "patches": [
     {
       "name": "Catppuccin theme",
@@ -204,13 +204,14 @@
     },
     {
       "name": "Immich Catppuccin",
-      "description": "Replaces light and dark palettes with Latte and Macchiato; selected tab icons and labels use mauve. Supports the verified 3.3.5 and 3.3.6 arm64 builds.",
+      "description": "Replaces light and dark palettes with Latte and Macchiato; selected tab icons and labels use mauve. Supports the verified 3.3.5, 3.3.6 and 4.0.0 arm64 builds.",
       "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "app.alextran.immich": [
           "3.3.5",
-          "3.3.6"
+          "3.3.6",
+          "4.0.0"
         ]
       },
       "options": []
@@ -223,7 +224,8 @@
       "compatiblePackages": {
         "app.alextran.immich": [
           "3.3.5",
-          "3.3.6"
+          "3.3.6",
+          "4.0.0"
         ]
       },
       "options": [

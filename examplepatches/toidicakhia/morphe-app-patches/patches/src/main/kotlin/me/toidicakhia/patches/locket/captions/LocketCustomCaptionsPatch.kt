@@ -47,8 +47,8 @@ private const val CAPTION_PRESETS =
 val locketCustomCaptionsPatch = bytecodePatch(
     name = "Custom captions studio",
     description = "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom " +
-            "emoji and 2/3-stop gradient caption cards merged into the caption picker.",
-    default = true
+        "emoji and 2/3-stop gradient caption cards merged into the caption picker.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAPTIONS)
@@ -62,21 +62,18 @@ val locketCustomCaptionsPatch = bytecodePatch(
         default = "",
         title = "Initial custom caption cards",
         description = "Optional semicolon-separated emoji|text|#from|#to[|#mid[|#text]] cards " +
-                "preloaded into the studio."
+            "preloaded into the studio.",
     )
 
     execute {
         val initialSpec = customCaptions?.trim().orEmpty()
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, $SETTINGS->markCustomCaptionsStudioPatchApplied()V"
-            )
+            addInstruction(1, "invoke-static {}, $SETTINGS->markCustomCaptionsStudioPatchApplied()V")
             if (initialSpec.isNotEmpty()) {
                 val locals = (implementation?.registerCount ?: 0) - 1
                 if (locals < 1) {
                     throw PatchException(
-                        "LocketApplication.onCreate has no spare local register for customCaptions."
+                        "LocketApplication.onCreate has no spare local register for customCaptions.",
                     )
                 }
                 val escaped = escapeSmaliString(initialSpec)
@@ -85,7 +82,7 @@ val locketCustomCaptionsPatch = bytecodePatch(
                     """
                         const-string v0, "$escaped"
                         invoke-static {v0}, $CAPTION_PRESETS->setPatchCustomPresets(Ljava/lang/String;)V
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
             }
         }
@@ -98,10 +95,8 @@ val locketCustomCaptionsPatch = bytecodePatch(
             if (returnIndex < 0) {
                 throw PatchException("SendViewModel constructor (Ld1e.<init>) has no return-void.")
             }
-            addInstruction(
-                returnIndex,
-                "invoke-static/range {p0 .. p0}, $CAPTION_PRESETS->captureSendViewModel(Ljava/lang/Object;)V"
-            )
+            addInstruction(returnIndex,
+                "invoke-static/range {p0 .. p0}, $CAPTION_PRESETS->captureSendViewModel(Ljava/lang/Object;)V")
         }
     }
 }

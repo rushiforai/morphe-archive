@@ -11,6 +11,7 @@ val google177217 = AppVersionProfile(
     packageName = "com.google.android.googlequicksearchbox",
     versionName = "17.72.17.ve.arm64",
     versionCode = "301831138",
+    minSdk = 30,
     inputSha256 = mapOf(
         "google-base.apk" to "0ecc808f0d4b842f2466e81dfe22a5f1d4ac3ffb66b09d9b7ab204d647711252",
         "google-xxhdpi.apk" to "b886739754516ef87811a16561fb5494e3fec2f087aa21ac93d54d7dafdcbf7d"

@@ -8,7 +8,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalog
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
-import dev.jason.gboardpatches.patches.shared.Constants
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 // Ported from vortexnode/GboardSamsung's Clipboard header work. The stock 18.8.1 clipboard

@@ -70,7 +70,8 @@ val hidePlayerOverlayButtonsPatch = patch(
             NonInteractivePreference(
                 key = "morphe_player_control_buttons_background_opacity",
                 tag = "app.morphe.extension.shared.settings.preference.SeekBarPreference",
-            )
+            ),
+            SwitchPreference("morphe_player_top_buttons_background", summary = true),
         )
 
         // region Hide player previous/next & settings button.
@@ -221,16 +222,9 @@ val hidePlayerOverlayButtonsPatch = patch(
                 val insertIndex = castIndex + 1
                 val insertRegister = getInstruction<OneRegisterInstruction>(castIndex).registerA
 
-                addInstructions(
+                addInstruction(
                     insertIndex,
-                    """
-                        invoke-static { v$insertRegister }, $EXTENSION_CLASS->hideFullscreenButton(Landroid/widget/ImageView;)Landroid/widget/ImageView;
-                        move-result-object v$insertRegister
-                        if-nez v$insertRegister, :show
-                        return-void
-                        :show
-                        nop
-                    """
+                    "invoke-static { v$insertRegister }, $EXTENSION_CLASS->hideFullscreenButton(Landroid/widget/ImageView;)V"
                 )
             }
         }

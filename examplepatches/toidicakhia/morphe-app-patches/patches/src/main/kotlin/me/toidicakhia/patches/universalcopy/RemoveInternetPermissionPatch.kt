@@ -9,11 +9,8 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val INTERNET_PERMISSION = "android.permission.INTERNET"
 
 @Suppress("unused")
-val removeInternetPermissionPatch = resourcePatch(
-    name = "Remove Internet permission",
-    description = "Removes the INTERNET permission. Network features and ads will no longer work.",
-    default = true
-) {
+val removeInternetPermissionPatch = resourcePatch(name = "Remove Internet permission",
+    description = "Removes the INTERNET permission. Network features and ads will no longer work.", default = true) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY, UNIVERSAL_COPY_APKM_COMPATIBILITY)
     dependsOn(bypassPairIpPatch)
 

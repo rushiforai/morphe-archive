@@ -42,8 +42,8 @@ private const val RAISED_LINE_LIMIT = 100
 val locketUnlimitedCaptionsPatch = bytecodePatch(
     name = "Unlimited captions",
     description = "Raises the Moment caption character limit from 200 to 1000 and the " +
-            "multi-line limit from 4 to 100 lines.",
-    default = true
+        "multi-line limit from 4 to 100 lines.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAPTIONS)
@@ -55,52 +55,46 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val validatorBody = validatorImplementation.instructions.toList()
 
         val charLimitSites = validatorBody.indices.filter { index ->
-            (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                    STOCK_CHAR_LIMIT
+            val opcode = validatorBody[index].opcode
+            (opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST) &&
+                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_CHAR_LIMIT
         }
         if (charLimitSites.size != 1) {
             throw PatchException(
-                "Expected 1 caption character limit in q6a.a, found ${charLimitSites.size}."
+                "Expected 1 caption character limit in q6a.a, found ${charLimitSites.size}.",
             )
         }
         val charLimitIndex = charLimitSites.single()
         val charLimitRegister =
             (validatorBody[charLimitIndex] as OneRegisterInstruction).registerA
-        validatorImplementation.replaceInstruction(
-            charLimitIndex,
-            BuilderInstruction21s(Opcode.CONST_16, charLimitRegister, RAISED_CHAR_LIMIT)
-        )
+        validatorImplementation.replaceInstruction(charLimitIndex,
+            BuilderInstruction21s(Opcode.CONST_16, charLimitRegister, RAISED_CHAR_LIMIT))
 
         val lineLimitSites = validatorBody.indices.filter { index ->
             validatorBody[index].opcode == Opcode.CONST_4 &&
-                    (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                    STOCK_LINE_LIMIT
+                (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_LINE_LIMIT
         }
         // 🐉 unlimited-captions-patch-679360
         if (lineLimitSites.size != 1) {
             throw PatchException(
-                "Expected 1 caption line limit in q6a.a, found ${lineLimitSites.size}."
+                "Expected 1 caption line limit in q6a.a, found ${lineLimitSites.size}.",
             )
         }
         val lineLimitRegister =
             (validatorBody[lineLimitSites.single()] as OneRegisterInstruction).registerA
         val moveSites = validatorBody.indices.filter { index ->
             val instruction = validatorBody[index] as? BuilderInstruction12x
-            instruction != null &&
-                    instruction.opcode == Opcode.MOVE &&
-                    instruction.registerB == lineLimitRegister
+            instruction != null && instruction.opcode == Opcode.MOVE && instruction.registerB == lineLimitRegister
         }
         if (moveSites.size != 2) {
             throw PatchException(
-                "Expected 2 caption line-limit copies in q6a.a, found ${moveSites.size}."
+                "Expected 2 caption line-limit copies in q6a.a, found ${moveSites.size}.",
             )
         }
         for (index in moveSites) {
             val destination = (validatorBody[index] as BuilderInstruction12x).registerA
-            validatorImplementation.replaceInstruction(
-                index,
-                BuilderInstruction21s(Opcode.CONST_16, destination, RAISED_LINE_LIMIT)
-            )
+            validatorImplementation.replaceInstruction(index,
+                BuilderInstruction21s(Opcode.CONST_16, destination, RAISED_LINE_LIMIT))
         }
 
         val filter = LocketCaptionInputFilterFingerprint.matchSingle().method
@@ -109,19 +103,18 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
         val filterBody = filterImplementation.instructions.toList()
 
         val filterSites = filterBody.indices.filter { index ->
-            (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
-                    STOCK_CHAR_LIMIT
+            val opcode = filterBody[index].opcode
+            (opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16 || opcode == Opcode.CONST) &&
+                (filterBody[index] as? NarrowLiteralInstruction)?.narrowLiteral == STOCK_CHAR_LIMIT
         }
         if (filterSites.size != 1) {
             throw PatchException(
-                "Expected 1 caption input cap in uqa.invoke, found ${filterSites.size}."
+                "Expected 1 caption input cap in uqa.invoke, found ${filterSites.size}.",
             )
         }
         val filterIndex = filterSites.single()
         val filterRegister = (filterBody[filterIndex] as OneRegisterInstruction).registerA
-        filterImplementation.replaceInstruction(
-            filterIndex,
-            BuilderInstruction21s(Opcode.CONST_16, filterRegister, RAISED_CHAR_LIMIT)
-        )
+        filterImplementation.replaceInstruction(filterIndex,
+            BuilderInstruction21s(Opcode.CONST_16, filterRegister, RAISED_CHAR_LIMIT))
     }
 }

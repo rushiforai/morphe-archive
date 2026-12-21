@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-  Adds the Skip Intro plugin to the normal Stremio desktop app.
+  Adds the Skip Intro and Subtitles plugins to the normal Stremio desktop app.
 
 .DESCRIPTION
   Watches for Stremio (stremio-shell-ng.exe). While it runs, checks its page
   every few seconds through the local WebView2 debugging port (127.0.0.1:9334,
-  enabled once with Enable-StremioDebugPort.ps1) and injects
-  skip-intro.plugin.js when it is missing (first start, page reloads).
+  enabled once with Enable-StremioDebugPort.ps1) and injects each plugin
+  that is missing (first start, page reloads). Plugins are independent: turn
+  one off or on with Set-StremioPlugin.ps1.
   Stremio itself is not modified: it still loads https://web.stremio.com and
   plays through mpv.
 
@@ -24,7 +25,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here 'StremioCdp.ps1')
-$pluginPath = Join-Path (Split-Path -Parent $here) 'skip-intro.plugin.js'
+$root = Split-Path -Parent $here
+# Loaded / Build / Global are the names each plugin uses on Stremio's window object.
+$plugins = @(
+  @{ Name = 'skip-intro'; File = 'skip-intro.plugin.js'; Marker = '@name Skip Intro'; Loaded = '__skipIntroLoaded'; Build = '__SKIPINTRO_BUILD'; Global = 'SkipIntro' },
+  @{ Name = 'subtitles'; File = 'subtitles.plugin.js'; Marker = '@name Subtitles'; Loaded = '__stremioSubsLoaded'; Build = '__STREMIOSUBS_BUILD'; Global = 'StremioSubtitles' }
+)
+$disabledFile = Join-Path $here 'disabled.txt'
 $stremioExe = Join-Path $env:LOCALAPPDATA 'Programs\Stremio\stremio-shell-ng.exe'
 $logPath = Join-Path $env:TEMP 'stremio-skip-intro.log'
 
@@ -44,23 +51,62 @@ Write-Log 'watcher started'
 # Installed copies (not the dev checkout) get plugin updates from GitHub.
 $updateUrlFile = Join-Path $here 'update-url.txt'
 $lastUpdateCheck = [DateTime]::MinValue
-function Update-Plugin {
+function Update-Plugins {
   if (-not (Test-Path $updateUrlFile)) { return }
   $url = (Get-Content $updateUrlFile -TotalCount 1).Trim()
   if (-not $url) { return }
-  try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $new = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri $url).Content
-    if ($new -is [byte[]]) { $new = [Text.Encoding]::UTF8.GetString($new) }
-    if ($new.Length -lt 10000 -or $new -notmatch '@name Skip Intro') { Write-Log 'update skipped: unexpected download'; return }
-    $old = if (Test-Path $pluginPath) { [IO.File]::ReadAllText($pluginPath) } else { '' }
-    if ($new -ne $old) {
-      [IO.File]::WriteAllText($pluginPath, $new, (New-Object Text.UTF8Encoding($false)))
-      Write-Log 'plugin updated from GitHub'
+  $baseUrl = $url.Substring(0, $url.LastIndexOf('/') + 1)
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  foreach ($p in $plugins) {
+    $path = Join-Path $root $p.File
+    if (-not (Test-Path $path)) { continue } # not installed
+    try {
+      $new = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri ($baseUrl + $p.File)).Content
+      if ($new -is [byte[]]) { $new = [Text.Encoding]::UTF8.GetString($new) }
+      if ($new.Length -lt 10000 -or -not $new.Contains($p.Marker)) { Write-Log ($p.Name + ' update skipped: unexpected download'); continue }
+      if ($new -ne [IO.File]::ReadAllText($path)) {
+        [IO.File]::WriteAllText($path, $new, (New-Object Text.UTF8Encoding($false)))
+        Write-Log ($p.Name + ' updated from GitHub')
+      }
+    } catch {
+      Write-Log ($p.Name + ' update check failed: ' + $_.Exception.Message)
     }
-  } catch {
-    Write-Log ('update check failed: ' + $_.Exception.Message)
   }
+}
+
+function Sync-Plugin($page, $p) {
+  $path = Join-Path $root $p.File
+  $off = (Test-Path $disabledFile) -and (@(Get-Content $disabledFile) -contains $p.Name)
+  $current = Invoke-StremioEval $page "window.$($p.Loaded) ? String(window.$($p.Build) || 'old') : ''"
+  $remove = "if (window.$($p.Global) && window.$($p.Global).destroy) window.$($p.Global).destroy();"
+  if ($off -or -not (Test-Path $path)) {
+    if ($current) {
+      Invoke-StremioEval $page "$remove 'ok'" | Out-Null
+      Write-Log ($p.Name + ' turned off')
+    }
+    return
+  }
+  # The file's timestamp + size identifies the build; a changed file is hot-swapped.
+  $file = Get-Item $path
+  $build = '' + $file.LastWriteTimeUtc.Ticks + '-' + $file.Length
+  if ($current -eq $build) { return }
+  $src = [IO.File]::ReadAllText($path)
+  # Remove the old build, then make sure Stremio's own postMessage is the native one
+  # (the shell keeps a copy in window.qt.webChannelTransport.send).
+  $prefix = $remove + "`n"
+  if ($p.Name -eq 'skip-intro') {
+    $prefix += @"
+(function () {
+  var wv = window.chrome && window.chrome.webview;
+  var nat = window.qt && window.qt.webChannelTransport && window.qt.webChannelTransport.send;
+  if (wv && typeof nat === 'function' && /native code/.test(String(nat)) && wv.postMessage !== nat) wv.postMessage = nat;
+})();
+
+"@
+  }
+  $prefix += "window.$($p.Build) = '$build';`n"
+  Invoke-StremioEval $page ($prefix + $src + "`n;'ok'") | Out-Null
+  Write-Log ("$($p.Name) $build injected into " + ($page.url -replace '(#/player/).*', '$1...') + $(if ($current) { " (replaced $current)" } else { '' }))
 }
 
 $wasRunning = $false
@@ -68,7 +114,7 @@ $warnedNoPort = $false
 while ($true) {
   if (((Get-Date) - $lastUpdateCheck).TotalHours -ge 6) {
     $lastUpdateCheck = Get-Date
-    Update-Plugin
+    Update-Plugins
   }
   $running = [bool](Get-Process stremio-shell-ng -ErrorAction SilentlyContinue)
   if ($running) {
@@ -76,30 +122,8 @@ while ($true) {
     $page = Get-StremioPage
     if ($page) {
       $warnedNoPort = $false
-      try {
-        # The file's timestamp + size identifies the build; a changed file is hot-swapped.
-        $file = Get-Item $pluginPath
-        $build = '' + $file.LastWriteTimeUtc.Ticks + '-' + $file.Length
-        $current = Invoke-StremioEval $page 'window.__skipIntroLoaded ? String(window.__SKIPINTRO_BUILD || "old") : ""'
-        if ($current -ne $build) {
-          $src = [IO.File]::ReadAllText($pluginPath)
-          # Remove the old build, then make sure Stremio's own postMessage is the native one
-          # (the shell keeps a copy in window.qt.webChannelTransport.send).
-          $prefix = @"
-if (window.SkipIntro && window.SkipIntro.destroy) window.SkipIntro.destroy();
-(function () {
-  var wv = window.chrome && window.chrome.webview;
-  var nat = window.qt && window.qt.webChannelTransport && window.qt.webChannelTransport.send;
-  if (wv && typeof nat === 'function' && /native code/.test(String(nat)) && wv.postMessage !== nat) wv.postMessage = nat;
-})();
-window.__SKIPINTRO_BUILD = '$build';
-
-"@
-          Invoke-StremioEval $page ($prefix + $src + "`n;'ok'") | Out-Null
-          Write-Log ("plugin $build injected into " + $page.url + $(if ($current) { " (replaced $current)" } else { '' }))
-        }
-      } catch {
-        Write-Log ('inject failed: ' + $_.Exception.Message)
+      foreach ($p in $plugins) {
+        try { Sync-Plugin $page $p } catch { Write-Log ($p.Name + ' inject failed: ' + $_.Exception.Message) }
       }
     } elseif (-not $warnedNoPort) {
       $warnedNoPort = $true

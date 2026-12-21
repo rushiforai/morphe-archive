@@ -68,6 +68,11 @@ public class AdvancedDownloadsTest {
         public final int bitRate;
         public final UrlModel playAddr;
         public String videoExtra;
+        public String fps;
+        public long getFps() {
+            try { return Long.parseLong(fps); }
+            catch (NumberFormatException ignored) { return 0; }
+        }
         /** TikTok's codec code: 0 H.264, 1 ByteVC1 (HEVC), 2 ByteVC2. */
         public int isBytevc1;
         public Gear(String name, int rate, String url) { gearName = name; bitRate = rate; playAddr = new Address(url, rate * 10L); }
@@ -126,6 +131,8 @@ public class AdvancedDownloadsTest {
         public LivePhoto livePhotoStruct;
         /** The copy TikTok draws on screen, which a save falls back to (#464). */
         public Address displayImage;
+        public Address ownerWatermarkImage;
+        public Address userWatermarkImage;
         Photo(String url) { displayImageNoWatermark = new Address(url, 100); }
         Photo(Address source) { displayImageNoWatermark = source; }
         Photo live() { livePhotoStruct = new LivePhoto(); return this; }
@@ -188,8 +195,60 @@ public class AdvancedDownloadsTest {
         public final Info photoModeImageInfo;
         Post(List<Photo> photos) { photoModeImageInfo = new Info(photos); }
     }
+
+    @Test public void motionKeepsItsOwnMarkedClipInNativeAndMixedSaves() {
+        VideoData video = new VideoData(List.of());
+        video.downloadNoWatermarkAddr = new Address("https://example.com/clean.mp4", 10);
+        video.downloadAddr = new Address("https://example.com/marked.mp4", 12);
+        boolean before = Settings.REMOVE_DOWNLOAD_WATERMARK.get();
+        try {
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
+            assertSame(video.downloadAddr, OriginalPhotos.livePhotoVideo(video));
+            assertEquals(List.of("https://example.com/marked.mp4"), SlideshowVideo.clipSources(video));
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(true);
+            assertSame(video.downloadNoWatermarkAddr, OriginalPhotos.livePhotoVideo(video));
+            assertEquals("https://example.com/clean.mp4", SlideshowVideo.clipSources(video).get(0));
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
+            video.downloadAddr = null;
+            assertSame(video.downloadNoWatermarkAddr, OriginalPhotos.livePhotoVideo(video));
+        } finally {
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(before);
+        }
+    }
+
+    @Test public void markedPhotosUseTheAvailableCopyForThisViewer() {
+        boolean before = Settings.REMOVE_DOWNLOAD_WATERMARK.get();
+        String viewer = app.morphe.extension.tiktok.SignedInUser.idForTests;
+        Photo photo = new Photo("https://example.com/display");
+        PhotoPost post = new PhotoPost("124", List.of(photo));
+        post.author = new Object() { public String getUid() { return "88"; } };
+        try {
+            app.morphe.extension.tiktok.SignedInUser.idForTests = "77";
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
+            assertSame(photo.displayImageNoWatermark, OriginalPhotos.stillImage(photo, post));
+            photo.ownerWatermarkImage = new Address("https://example.com/owner", 10);
+            assertSame(photo.displayImageNoWatermark, OriginalPhotos.stillImage(photo, post));
+            photo.userWatermarkImage = new Address("https://example.com/viewer", 10);
+            assertSame(photo.userWatermarkImage, OriginalPhotos.stillImage(photo, post));
+            assertEquals(List.of(List.of("https://example.com/viewer")), OriginalPhotos.sources(post));
+            app.morphe.extension.tiktok.SignedInUser.idForTests = "88";
+            assertEquals(List.of(List.of("https://example.com/owner")), OriginalPhotos.sources(post));
+            assertSame(photo.ownerWatermarkImage, OriginalPhotos.stillImage(photo, post));
+            photo.ownerWatermarkImage = null;
+            assertSame(photo.userWatermarkImage, OriginalPhotos.stillImage(photo, post));
+            assertEquals(List.of(List.of("https://example.com/viewer")), OriginalPhotos.sources(post));
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(true);
+            assertSame(photo.displayImageNoWatermark, OriginalPhotos.stillImage(photo, post));
+            assertEquals(List.of(List.of("https://example.com/display")), OriginalPhotos.sources(post));
+        } finally {
+            app.morphe.extension.tiktok.SignedInUser.idForTests = viewer;
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(before);
+        }
+    }
+
     /** A photo post with an id, which is what a save is keyed on. */
     public static final class PhotoPost {
+        public Object author;
         public final Info photoModeImageInfo;
         public VideoData video;
         private final String aid;
@@ -201,6 +260,40 @@ public class AdvancedDownloadsTest {
             setTheme(android.R.style.Theme_Material_NoActionBar);
             super.onCreate(state);
         }
+    }
+
+    @Test public void preferMoreFramesAtTheSameHeightWithoutOverridingExplicitCodecChoices() {
+        Gear slow = new Gear("normal_1080_0", 800, "https://example.com/normal");
+        slow.fps = "30";
+        Gear fast = new Gear("normal_1080_1", 500, "https://example.com/fast").codec(1);
+        fast.fps = "60";
+        Gear small = new Gear("normal_720_0", 200, "https://example.com/small");
+        small.fps = "120";
+        List<Gear> input = List.of(slow, small, fast);
+        assertSame(fast, QualitySelector.chooseForFile(input, "highest"));
+        assertSame(fast, QualitySelector.chooseForFile(input, "1080"));
+        assertSame(fast, QualitySelector.choose(input, "highest"));
+        assertSame(small, QualitySelector.chooseForFile(input, "720"));
+        assertSame(small, QualitySelector.chooseForFile(input, "lowest"));
+        Settings.DOWNLOAD_VIDEO_CODEC.save("h264");
+        assertSame(slow, QualitySelector.chooseForFile(input, "1080"));
+        Settings.DOWNLOAD_VIDEO_CODEC.save("hevc");
+        fast.fps = "24";
+        assertSame(fast, QualitySelector.chooseForFile(input, "1080"));
+        Settings.DOWNLOAD_VIDEO_CODEC.save("auto");
+        fast.fps = "broken";
+        assertSame(slow, QualitySelector.chooseForFile(input, "1080"));
+    }
+
+    @Test public void fractionalVideoFrameRatesSurviveAnIntegerGetter() {
+        Gear slow = new Gear("normal_1080_0", 600, "https://example.com/normal");
+        slow.fps = "29.97";
+        Gear fast = new Gear("normal_1080_0", 400, "https://example.com/fast");
+        fast.fps = "59.94";
+        assertSame(fast, QualitySelector.chooseForFile(List.of(slow, fast), "highest"));
+        assertSame(fast, QualitySelector.chooseForFile(List.of(fast, slow), "highest"));
+        slow.fps = "Infinity";
+        assertSame(fast, QualitySelector.chooseForFile(List.of(fast, slow), "highest"));
     }
 
     @Test public void qualityUsesValidVideoGearsAndKeepsDownloadSeparateFromPlayback() {
@@ -220,6 +313,70 @@ public class AdvancedDownloadsTest {
         Settings.DOWNLOAD_VIDEO_QUALITY.save("highest");
         assertSame(high.playAddr, QualitySelector.download(new VideoData(gears)));
         assertEquals(4, gears.size());
+    }
+
+    /**
+     * #716: every rendition is a clean copy, so with Remove watermark off a chosen quality leaves
+     * TikTok's own download addresses and Download's pick alone, and TikTok's stamped file is saved.
+     */
+    @Test public void aChosenQualityKeepsTheWatermarkTheSwitchAsksFor() {
+        Utils.setContext(RuntimeEnvironment.getApplication());
+        boolean before = Settings.REMOVE_DOWNLOAD_WATERMARK.get();
+        Gear high = new Gear("normal_1080_0", 400, "https://example.com/high");
+        VideoData video = new VideoData(List.of(high, new Gear("normal_720_0", 200, "https://example.com/mid")));
+        video.downloadAddr = new Address("https://example.com/stamped", 6000);
+        try {
+            Settings.DOWNLOAD_VIDEO_QUALITY.save("highest");
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
+            assertNull(QualitySelector.download(video));
+            assertNull(VideoDownloads.selectedGear(video, "highest", false));
+            assertNull("captions don't swap the stamped copy either", VideoDownloads.selectedGear(video, "auto", true));
+            assertEquals(List.of("https://example.com/stamped"), BatchSave.source(video, "highest", false).video);
+            assertNull(VideoDownloads.storyGear(video));
+            assertNull(VideoDownloads.storyBest(video));
+            assertEquals(List.of("https://example.com/stamped"), StoryDownloads.videoSource(video).urls);
+            assertFalse("intentional watermarks aren't fallback saves", StoryDownloads.videoSource(video).stamped);
+
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(true);
+            assertSame(high.playAddr, QualitySelector.download(video));
+            assertSame(high, VideoDownloads.selectedGear(video, "highest", false));
+        } finally {
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(before);
+            Settings.DOWNLOAD_VIDEO_QUALITY.resetToDefault();
+        }
+    }
+
+    /** TikTok's Video with its download address getters hooked: each answers the picked rendition. */
+    @Test public void noMarkedFileIsBetterThanPassingOffAPlaybackGearAsMarked() {
+        HookedVideo video = new HookedVideo();
+        video.picked = new Address("https://example.com/high", 9000);
+        assertNull(VideoDownloads.stampedAddress(video));
+    }
+
+    public static final class HookedVideo {
+        public Address downloadAddr, downloadNoWatermarkAddr, picked;
+        public Address getDownloadAddr() { return picked; }
+        public Address getDownloadNoWatermarkAddr() { return picked; }
+    }
+
+    /**
+     * #716: the stamped copy is read from TikTok's field. The getter answers the chosen quality,
+     * so Fall back to the watermarked copy fetched that same rendition again, or nothing at all.
+     */
+    @Test public void theStampedCopyIsReadPastTheQualityAnswer() {
+        boolean before = Settings.REMOVE_DOWNLOAD_WATERMARK.get();
+        HookedVideo video = new HookedVideo();
+        video.downloadAddr = new Address("https://example.com/stamped", 6000);
+        video.picked = new Address("https://example.com/high", 9000);
+        try {
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(true);
+            assertEquals(List.of("https://example.com/stamped"),
+                    VideoDownloads.stampedFallbackUrls(video, List.of("https://example.com/high")));
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(false);
+            assertEquals(List.of("https://example.com/stamped"), VideoDownloads.automaticUrls(video));
+        } finally {
+            Settings.REMOVE_DOWNLOAD_WATERMARK.save(before);
+        }
     }
 
     /**

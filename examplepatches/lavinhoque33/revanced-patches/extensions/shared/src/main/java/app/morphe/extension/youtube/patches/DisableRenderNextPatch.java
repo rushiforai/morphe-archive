@@ -11,6 +11,8 @@ package app.morphe.extension.youtube.patches;
 
 import androidx.annotation.Nullable;
 
+import com.google.protobuf.MessageLite;
+
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.utils.Logger;
 
@@ -59,6 +61,20 @@ public final class DisableRenderNextPatch {
         }
 
         return EMPTY_ELEMENT;
+    }
+
+    /** Config-based RenderNext check, separate from the serialized element check. */
+    public static boolean isRenderNextConfigEnabled(boolean enabled, Object element) {
+        if (!enabled || !(element instanceof MessageLite message)) return false;
+        try {
+            if (isStyledWithCss(message.toByteArray())) {
+                Logger.printDebug(() -> "Element styled with CSS, RenderNext config field is kept");
+                return true;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "isRenderNextConfigEnabled failure", ex);
+        }
+        return false;
     }
 
     private static boolean isStyledWithCss(byte[] element) {

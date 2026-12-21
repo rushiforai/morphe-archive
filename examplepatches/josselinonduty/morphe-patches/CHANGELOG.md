@@ -1,3 +1,108 @@
+## [1.5.0](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-21)
+
+### ✨ New Features
+
+* **snapchat:** block swiping and targeting removed tabs, resources ([bf0f5b5](https://github.com/josselinonduty/morphe-patches/commit/bf0f5b5dc45a5cc78b147e928e827bad4a452eea))
+* **snapchat:** choose the default tab ([d4c481c](https://github.com/josselinonduty/morphe-patches/commit/d4c481c94e03e279e6c72af0ce0f3903d5f2b31a))
+* **snapchat:** disable cameras and choose the default one ([ca5ac73](https://github.com/josselinonduty/morphe-patches/commit/ca5ac7384094dffa47de2ca78a3dc5e1e2144352))
+
+## [1.5.0-dev.3](https://github.com/josselinonduty/morphe-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** block swiping and targeting removed tabs, resources ([bf0f5b5](https://github.com/josselinonduty/morphe-patches/commit/bf0f5b5dc45a5cc78b147e928e827bad4a452eea))
+
+## [1.5.0-dev.2](https://github.com/josselinonduty/morphe-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** disable cameras and choose the default one ([ca5ac73](https://github.com/josselinonduty/morphe-patches/commit/ca5ac7384094dffa47de2ca78a3dc5e1e2144352))
+
+## [1.5.0-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** choose the default tab ([d4c481c](https://github.com/josselinonduty/morphe-patches/commit/d4c481c94e03e279e6c72af0ce0f3903d5f2b31a))
+
+## [1.4.0](https://github.com/josselinonduty/morphe-patches/compare/v1.3.3...v1.4.0) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** add AMOLED dark theme patch ([0be4333](https://github.com/josselinonduty/morphe-patches/commit/0be4333beb05c30e72aea19baa19e01ae32fa696))
+
+### 🐛 Bug Fixes
+
+* **snapchat:** match 6-digit colors in the AMOLED dark theme ([64e9890](https://github.com/josselinonduty/morphe-patches/commit/64e9890850d8605ef698e8011b2ab4b683f3dbf5)), closes [#rrggbb](https://github.com/josselinonduty/morphe-patches/issues/rrggbb)
+
+## [1.4.0-dev.2](https://github.com/josselinonduty/morphe-patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** match 6-digit colors in the AMOLED dark theme ([64e9890](https://github.com/josselinonduty/morphe-patches/commit/64e9890850d8605ef698e8011b2ab4b683f3dbf5)), closes [#rrggbb](https://github.com/josselinonduty/morphe-patches/issues/rrggbb)
+
+## [1.4.0-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.3.3...v1.4.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** add AMOLED dark theme patch ([0be4333](https://github.com/josselinonduty/morphe-patches/commit/0be4333beb05c30e72aea19baa19e01ae32fa696))
+
+## [1.3.3](https://github.com/josselinonduty/morphe-patches/compare/v1.3.2...v1.3.3) (2026-12-20)
+
+### 🚀 Updated App Support
+
+* **snapchat:** add support for `14.37.0.56` ([3a236c5](https://github.com/josselinonduty/morphe-patches/commit/3a236c56078b44243c38b32d87cc30e072c2092b))
+
+## [1.3.3-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.3.2...v1.3.3-dev.1) (2026-12-20)
+
+### 🚀 Updated App Support
+
+* **snapchat:** add support for `14.37.0.56` ([3a236c5](https://github.com/josselinonduty/morphe-patches/commit/3a236c56078b44243c38b32d87cc30e072c2092b))
+
+## [1.3.2](https://github.com/josselinonduty/morphe-patches/compare/v1.3.1...v1.3.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** depend less on version-specific names in UI patches ([1ab3cf8](https://github.com/josselinonduty/morphe-patches/commit/1ab3cf807bca8ff8fef5a5407946611256c7f0ed))
+* **snapchat:** read tab names from the tab's description ([d9faef0](https://github.com/josselinonduty/morphe-patches/commit/d9faef0d899631fc6840d3cdd25140df09a3d52e))
+
+## [1.3.2-dev.2](https://github.com/josselinonduty/morphe-patches/compare/v1.3.2-dev.1...v1.3.2-dev.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** read tab names from the tab's description ([d9faef0](https://github.com/josselinonduty/morphe-patches/commit/d9faef0d899631fc6840d3cdd25140df09a3d52e))
+
+## [1.3.2-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.3.1...v1.3.2-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** depend less on version-specific names in UI patches ([1ab3cf8](https://github.com/josselinonduty/morphe-patches/commit/1ab3cf807bca8ff8fef5a5407946611256c7f0ed))
+
+## [1.3.1](https://github.com/josselinonduty/morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** disable "Block location" and "Remove tab" patches by default ([e2c6ce6](https://github.com/josselinonduty/morphe-patches/commit/e2c6ce6128f43f238694115693642dd2c15866df))
+* **snapchat:** make settings more clear and uniform ([448760b](https://github.com/josselinonduty/morphe-patches/commit/448760b28f1334e39ac05d93171b8471ca6e559d))
+
+## [1.3.1-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.3.0...v1.3.1-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **snapchat:** disable "Block location" and "Remove tab" patches by default ([e2c6ce6](https://github.com/josselinonduty/morphe-patches/commit/e2c6ce6128f43f238694115693642dd2c15866df))
+* **snapchat:** make settings more clear and uniform ([448760b](https://github.com/josselinonduty/morphe-patches/commit/448760b28f1334e39ac05d93171b8471ca6e559d))
+
+## [1.3.0](https://github.com/josselinonduty/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** add patch settings to toggle patches at runtime ([5be91c5](https://github.com/josselinonduty/morphe-patches/commit/5be91c53c86cd1283a34135daf28837781141d86))
+
+## [1.3.0-dev.1](https://github.com/josselinonduty/morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **snapchat:** add patch settings to toggle patches at runtime ([5be91c5](https://github.com/josselinonduty/morphe-patches/commit/5be91c53c86cd1283a34135daf28837781141d86))
+
 ## [1.2.0](https://github.com/josselinonduty/morphe-patches/compare/v1.1.0...v1.2.0) (2026-11-23)
 
 ### ✨ New Features

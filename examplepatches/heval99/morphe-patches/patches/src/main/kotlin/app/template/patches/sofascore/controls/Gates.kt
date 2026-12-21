@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patcher.util.findFreeRegister
+import app.template.patches.shared.findFreeRegisterChecked
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
@@ -171,7 +171,7 @@ internal val eventTabGuardPatch = bytecodePatch(
 
         val at = site.tabCast + 1
         site.method.requireNoBranchTargetAt(at, "navigateToTab guard")
-        val scratch = site.method.findFreeRegister(at, register)
+        val scratch = site.method.findFreeRegisterChecked(at, register)
         if (register > 255 || scratch > 255) throw PatchException("navigateToTab guard: registers above v255")
         site.method.addInstructionsWithLabelsChecked(
             at,

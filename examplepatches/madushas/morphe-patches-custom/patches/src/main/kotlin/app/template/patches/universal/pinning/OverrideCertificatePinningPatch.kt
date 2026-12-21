@@ -1,5 +1,7 @@
 package app.template.patches.universal.pinning
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.document
@@ -102,7 +104,7 @@ val universalOverrideCertificatePinningPatch = patch(
             }
         }
 
-        println(
+        patchLog(
             "Override certificate pinning: '@xml/$resourceName' — " +
                 "$sections config section(s) found; trust updated in $enabled, " +
                 "already satisfied in ${sections - enabled}; config files created: $added.",

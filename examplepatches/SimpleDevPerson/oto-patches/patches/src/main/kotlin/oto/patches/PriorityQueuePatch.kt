@@ -58,6 +58,7 @@ val priorityQueuePatch = patch(
     extendWith("extensions/queue.mpe")
     execute {
         verifyTarget()
+        addUpcomingMenu()
         val occurrence = "$ROW->getUniqueId()J"
         for (adapter in listOf("Laۖ;", "Lc̑;")) {
             val artworkId = method("identificatore stabile della pagina del player", adapter, "a̅(I)J", occurrence)

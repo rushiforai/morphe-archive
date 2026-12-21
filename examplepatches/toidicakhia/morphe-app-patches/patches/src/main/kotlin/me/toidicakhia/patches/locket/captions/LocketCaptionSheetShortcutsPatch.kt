@@ -47,7 +47,7 @@ private const val BRIDGE =
  */
 internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
     description = "Wires Custom Captions Studio and Spoofer shortcuts into Locket's native " +
-        "Captions picker bottom sheet."
+        "Captions picker bottom sheet.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketExtraMenuPatch)
@@ -59,7 +59,7 @@ internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
             val locals = (implementation?.registerCount ?: 0) - 11
             if (locals < 2) {
                 throw PatchException(
-                    "Lst2.h has insufficient local registers ($locals) for caption shortcut bridge."
+                    "Lst2.h has insufficient local registers ($locals) for caption shortcut bridge.",
                 )
             }
             // In 2.5.2 Lst2.h has regs=55 (locals v0..v43, params p0..p10 = v44..v54).
@@ -79,7 +79,7 @@ internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
                     move-result-object v0
                     check-cast v0, Lkotlin/jvm/functions/Function1;
                     move-object/16 p3, v0
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

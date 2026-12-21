@@ -10,6 +10,7 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -93,6 +94,9 @@ class ClipboardCopiesFixtureTest {
 
                 for ((type, methods) in before) {
                     val patched = context.mutableClassDefBy(type).methods
+                    for (other in patched.filter { key(it.name, it.parameterTypes, it.returnType) !in methods }) {
+                        assertEquals("$name: $type->${other.name} makes no clipboard write", false, bodyIsBuilt(other))
+                    }
                     for ((method, sites) in methods) {
                         val code = patched.single { key(it.name, it.parameterTypes, it.returnType) == method }
                             .implementation!!.instructions.toList()
@@ -160,7 +164,7 @@ class ClipboardCopiesFixtureTest {
                 }
 
                 val context = PatchContexts.of(writers.values + users.values + ExtensionDex.classDef(postTextSelect))
-                val popups = context.copyPopups(context.clipboardWriters())
+                val popups = copyPopups(clipboardWriters())
                 // Positive control: one of them is the hold on a post's text, the static answering a
                 // boolean that takes the held view first and reads the post as a GraphQLStory.
                 val holds = popups.filter { popup ->
@@ -174,7 +178,7 @@ class ClipboardCopiesFixtureTest {
                 assertEquals("$name: every copy shows the same popup", 1, shows.size)
 
                 val before = popups.groupBy { it.method.signature() }.mapValues { (_, sites) -> sites.first().method.code() }
-                context.guardCopyPopups(popups)
+                guardCopyPopups(popups)
                 for ((signature, sites) in popups.groupBy { it.method.signature() }) {
                     val method = sites.first().method
                     val code = before.getValue(signature)

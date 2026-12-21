@@ -34,7 +34,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -59,13 +58,11 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import me.toidicakhia.extension.locket.LocketFonts;
 
 /**
@@ -132,28 +129,22 @@ public final class LocketUiKit {
     private static final Application.ActivityLifecycleCallbacks DIALOG_LIFECYCLE_CALLBACKS =
             new Application.ActivityLifecycleCallbacks() {
                 @Override
-                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-                }
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
 
                 @Override
-                public void onActivityStarted(Activity activity) {
-                }
+                public void onActivityStarted(Activity activity) {}
 
                 @Override
-                public void onActivityResumed(Activity activity) {
-                }
+                public void onActivityResumed(Activity activity) {}
 
                 @Override
-                public void onActivityPaused(Activity activity) {
-                }
+                public void onActivityPaused(Activity activity) {}
 
                 @Override
-                public void onActivityStopped(Activity activity) {
-                }
+                public void onActivityStopped(Activity activity) {}
 
                 @Override
-                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
-                }
+                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
 
                 @Override
                 public void onActivityDestroyed(Activity activity) {
@@ -171,8 +162,7 @@ public final class LocketUiKit {
         }
     }
 
-    private LocketUiKit() {
-    }
+    private LocketUiKit() {}
 
     // ------------------------------------------------------------------
     // Sizing, Lifecycle & Platform Helpers
@@ -341,7 +331,8 @@ public final class LocketUiKit {
         int tailBudget = limit - CLIPBOARD_TRUNCATION_MARKER.length();
         int tailStart = Math.max(0, text.length() - tailBudget);
         int nextNewline = text.indexOf('\n', tailStart);
-        if (nextNewline >= tailStart && nextNewline + 1 < text.length()
+        if (nextNewline >= tailStart
+                && nextNewline + 1 < text.length()
                 && (nextNewline - tailStart) <= Math.min(256, tailBudget / 2)) {
             tailStart = nextNewline + 1;
         }
@@ -461,16 +452,14 @@ public final class LocketUiKit {
     }
 
     public static Drawable upDownChevronDrawable(Context context, int color, boolean up) {
-        return new VectorIconDrawable(
-                up ? ICON_CHEVRON_UP : ICON_CHEVRON_DOWN, color, dp(context, 20), false);
+        return new VectorIconDrawable(up ? ICON_CHEVRON_UP : ICON_CHEVRON_DOWN, color, dp(context, 20), false);
     }
 
     /**
      * Wraps a smaller visual drawable (e.g., 36dp circle) inside a 48dp minimum touch-target
      * RippleDrawable with a matching inset oval ripple mask.
      */
-    public static Drawable createInsetTouchTarget(
-            Drawable visual, int visualSizePx, int targetSizePx) {
+    public static Drawable createInsetTouchTarget(Drawable visual, int visualSizePx, int targetSizePx) {
         return createInsetTouchTarget(visual, visualSizePx, targetSizePx, COLOR_RIPPLE, -1);
     }
 
@@ -478,17 +467,10 @@ public final class LocketUiKit {
      * Wraps a visual drawable inside a touch-target RippleDrawable.
      * Pass {@code cornerRadiusPx < 0} for an oval mask, or {@code >= 0} for a rounded-rect mask.
      */
-    public static Drawable createInsetTouchTarget(
-            Drawable visual,
-            int visualSizePx,
-            int targetSizePx,
-            int rippleColor,
-            int cornerRadiusPx
-    ) {
+    public static Drawable createInsetTouchTarget(Drawable visual, int visualSizePx, int targetSizePx,
+            int rippleColor, int cornerRadiusPx) {
         int inset = Math.max(0, (targetSizePx - visualSizePx) / 2);
-        Drawable content = visual != null
-                ? new InsetDrawable(visual, inset, inset, inset, inset)
-                : null;
+        Drawable content = visual != null ? new InsetDrawable(visual, inset, inset, inset, inset) : null;
         GradientDrawable maskShape = new GradientDrawable();
         if (cornerRadiusPx < 0) {
             maskShape.setShape(GradientDrawable.OVAL);
@@ -508,8 +490,7 @@ public final class LocketUiKit {
         return drawable;
     }
 
-    public static GradientDrawable roundedRect(
-            int fillColor, int radiusPx, int strokeWidthPx, int strokeColor) {
+    public static GradientDrawable roundedRect(int fillColor, int radiusPx, int strokeWidthPx, int strokeColor) {
         GradientDrawable drawable = roundedRect(fillColor, radiusPx);
         if (strokeWidthPx > 0) {
             drawable.setStroke(strokeWidthPx, strokeColor);
@@ -539,10 +520,7 @@ public final class LocketUiKit {
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(0.68f);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        window.setLayout(
-                computeModalWidthPx(dm.widthPixels, dm.density),
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        window.setLayout(computeModalWidthPx(dm.widthPixels, dm.density), ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     public static Dialog createDarkDialog(Activity activity, View bodyContent) {
@@ -558,25 +536,18 @@ public final class LocketUiKit {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(false);
         scroll.setVerticalScrollBarEnabled(true);
-        scroll.setBackground(roundedRect(
-                COLOR_CARD,
-                dp(activity, MODAL_CORNER_RADIUS_DP),
-                dp(activity, 1),
-                COLOR_STROKE
-        ));
+        scroll.setBackground(
+                roundedRect(COLOR_CARD, dp(activity, MODAL_CORNER_RADIUS_DP), dp(activity, 1), COLOR_STROKE));
         scroll.setClipToOutline(true);
-        scroll.addView(bodyContent, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+        scroll.addView(bodyContent,
+                new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         dialog.setContentView(scroll);
         styleDarkDialogWindow(activity, dialog);
         return dialog;
     }
 
-    public static TextView buildModalButton(
-            Context context, String label, int variant, Runnable onClick) {
+    public static TextView buildModalButton(Context context, String label, int variant, Runnable onClick) {
         TextView btn = new TextView(context);
         btn.setText(label);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -660,10 +631,8 @@ public final class LocketUiKit {
             if (button == null) {
                 continue;
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
             if (!first) {
                 lp.setMarginStart(gap);
             }
@@ -686,31 +655,13 @@ public final class LocketUiKit {
         void onSaved(String validInput);
     }
 
-    public static Dialog showTextInputDialog(
-            Activity activity,
-            String title,
-            String subtitle,
-            String initialValue,
-            String hint,
-            int inputType,
-            InputValidator validator,
-            OnTextSaved onSave
-    ) {
-        return showTextInputDialog(
-                activity, title, subtitle, initialValue, hint, inputType, "Save", validator, onSave);
+    public static Dialog showTextInputDialog(Activity activity, String title, String subtitle, String initialValue,
+            String hint, int inputType, InputValidator validator, OnTextSaved onSave) {
+        return showTextInputDialog(activity, title, subtitle, initialValue, hint, inputType, "Save", validator, onSave);
     }
 
-    public static Dialog showTextInputDialog(
-            Activity activity,
-            String title,
-            String subtitle,
-            String initialValue,
-            String hint,
-            int inputType,
-            String positiveLabel,
-            InputValidator validator,
-            OnTextSaved onSave
-    ) {
+    public static Dialog showTextInputDialog(Activity activity, String title, String subtitle, String initialValue,
+            String hint, int inputType, String positiveLabel, InputValidator validator, OnTextSaved onSave) {
         if (!isActivityAlive(activity)) {
             return null;
         }
@@ -749,10 +700,8 @@ public final class LocketUiKit {
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
 
-        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams inputLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         inputLp.topMargin = dp(activity, 14);
         body.addView(input, inputLp);
 
@@ -763,17 +712,14 @@ public final class LocketUiKit {
         errorView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         errorView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         errorView.setVisibility(View.GONE);
-        LinearLayout.LayoutParams errLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams errLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         errLp.topMargin = dp(activity, 6);
         body.addView(errorView, errLp);
 
         input.addTextChangedListener(new TextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -785,8 +731,7 @@ public final class LocketUiKit {
             }
 
             @Override
-            public void afterTextChanged(Editable s) {
-            }
+            public void afterTextChanged(Editable s) {}
         });
 
         final Dialog[] dialogRef = new Dialog[1];
@@ -811,8 +756,9 @@ public final class LocketUiKit {
 
         input.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE
-                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
-                    && event.getAction() == KeyEvent.ACTION_UP)) {
+                    || (event != null
+                            && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                            && event.getAction() == KeyEvent.ACTION_UP)) {
                 submit.run();
                 return true;
             }
@@ -828,10 +774,8 @@ public final class LocketUiKit {
         TextView saveBtn = buildModalButton(activity, saveText, BUTTON_PRIMARY, submit);
 
         LinearLayout actionBar = createActionBar(activity, cancelBtn, saveBtn);
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
+        LinearLayout.LayoutParams barLp =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barLp.topMargin = dp(activity, 18);
         body.addView(actionBar, barLp);
 
@@ -844,26 +788,13 @@ public final class LocketUiKit {
     // 3. Confirmation Dialog (Normal & AA-Compliant Destructive)
     // ------------------------------------------------------------------
 
-    public static Dialog showConfirmDialog(
-            Activity activity,
-            String title,
-            String message,
-            String positiveLabel,
-            boolean destructive,
-            Runnable onConfirm
-    ) {
+    public static Dialog showConfirmDialog(Activity activity, String title, String message, String positiveLabel,
+            boolean destructive, Runnable onConfirm) {
         return showConfirmDialog(activity, title, message, positiveLabel, "Cancel", destructive, onConfirm);
     }
 
-    public static Dialog showConfirmDialog(
-            Activity activity,
-            String title,
-            String message,
-            String positiveLabel,
-            String negativeLabel,
-            boolean destructive,
-            Runnable onConfirm
-    ) {
+    public static Dialog showConfirmDialog(Activity activity, String title, String message, String positiveLabel,
+            String negativeLabel, boolean destructive, Runnable onConfirm) {
         if (!isActivityAlive(activity)) {
             return null;
         }
@@ -885,19 +816,15 @@ public final class LocketUiKit {
             }
         });
         String confirmText = (positiveLabel != null && !positiveLabel.isEmpty()) ? positiveLabel : "Confirm";
-        TextView confirmBtn = buildModalButton(
-                activity,
-                confirmText,
-                destructive ? BUTTON_DANGER : BUTTON_PRIMARY,
-                () -> {
+        TextView confirmBtn =
+                buildModalButton(activity, confirmText, destructive ? BUTTON_DANGER : BUTTON_PRIMARY, () -> {
                     if (dialogRef[0] != null) {
                         dialogRef[0].dismiss();
                     }
                     if (onConfirm != null) {
                         onConfirm.run();
                     }
-                }
-        );
+                });
 
         body.addView(createActionBar(activity, cancelBtn, confirmBtn));
         Dialog dialog = createDarkDialog(activity, body, true);

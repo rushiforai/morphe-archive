@@ -61,10 +61,15 @@ final class TwitchTurboFallback {
     private static final long SESSION_MAX_AGE_MS = 6L * 60L * 60L * 1000L;
     private static final int MAX_SESSIONS = 64;
 
+    private static final int MODE_PRIMARY = 0; // guard relay passes through the primary proxy
+    private static final int MODE_ALT = 1;     // on-device ad swap via Twitch / alternate proxies
+
     private static final Pattern MASTER_PATH = Pattern.compile("^/ttv/([a-f0-9]{32})/master\\.m3u8$");
     private static final Pattern MEDIA_PATH = Pattern.compile("^/ttv/([a-f0-9]{32})/media/(\\d+)\\.m3u8$");
+    private static final Pattern PRIMARY_MEDIA_PATH = Pattern.compile("^/media/[A-Za-z0-9_]{1,25}/(\\d{1,3})\\.m3u8$");
     private static final Pattern CHANNEL_PATTERN = Pattern.compile("^[a-z0-9_]{1,25}$");
     private static final Pattern URI_ATTR_PATTERN = Pattern.compile("URI=\"(https://[^\"]+)\"");
+    private static final Pattern URI_ATTR_HTTP_PATTERN = Pattern.compile("URI=\"(https?://[^\"]+)\"");
     private static final Pattern RESOLUTION_PATTERN = Pattern.compile("RESOLUTION=\\d+x(\\d+)");
     private static final Pattern CODECS_PATTERN = Pattern.compile("CODECS=\"([^\"]+)\"");
 
@@ -98,6 +103,19 @@ final class TwitchTurboFallback {
     }
 
     static String createSession(String channel, String usherUrl) {
+        return createSessionInternal(channel, usherUrl, false);
+    }
+
+    /**
+     * Creates a session for the ad guard front relay. While the primary proxy serves ad-free
+     * playlists the relay passes them through; as soon as an ad marker/segment is found (or the
+     * primary fails), it switches to the alternate path and swaps the ad out on-device.
+     */
+    static String createGuardSession(String channel, String usherUrl) {
+        return createSessionInternal(channel, usherUrl, true);
+    }
+
+    private static String createSessionInternal(String channel, String usherUrl, boolean guard) {
         if (channel == null || usherUrl == null) return null;
         String normalizedChannel = channel.toLowerCase(Locale.ROOT);
         if (!CHANNEL_PATTERN.matcher(normalizedChannel).matches()) return null;
@@ -111,12 +129,22 @@ final class TwitchTurboFallback {
             synchronized (SESSIONS) {
                 long now = System.currentTimeMillis();
                 Session existing = SESSIONS.get(id);
-                if (existing != null && now - existing.createdAt < SESSION_MAX_AGE_MS) {
+                if (existing != null && existing.guard == guard && now - existing.createdAt < SESSION_MAX_AGE_MS) {
                     existing.lastUsed = now;
                     existing.masterUrl = usherUrl;
                     return localBase(s.port) + "/ttv/" + id + "/master.m3u8";
                 }
-                Session session = new Session(id, normalizedChannel, usherUrl, now);
+                boolean initialAlt = guard ? TwitchTurboProxy.isPrimaryKnownDown() : true;
+                Session session = new Session(id, normalizedChannel, usherUrl, now, guard,
+                        initialAlt ? MODE_ALT : MODE_PRIMARY);
+                if (guard) {
+                    if (initialAlt) {
+                        session.altMarked = true;
+                        TwitchTurboProxy.markRelayFallback(normalizedChannel, "primary unavailable");
+                    } else {
+                        TwitchTurboProxy.markGuardPrimary(normalizedChannel);
+                    }
+                }
                 SESSIONS.put(id, session);
                 trimSessionsLocked(now);
                 return localBase(s.port) + "/ttv/" + id + "/master.m3u8";
@@ -257,19 +285,27 @@ final class TwitchTurboFallback {
     private static final class Session {
         final String id;
         final String channel;
+        final boolean guard;
+        volatile int mode;
+        volatile boolean altMarked;
         volatile String masterUrl;
         final long createdAt;
         volatile long lastUsed;
-        final List<String> mediaUrls = new ArrayList<>();
+        final List<String> mediaUrls = new ArrayList<>();       // Twitch media playlists (alt mode)
         final List<String> variantCodecs = new ArrayList<>();
         final Map<Integer, SwapState> swaps = new HashMap<>();
+        final Map<Integer, String> primaryMediaUrls = new HashMap<>();  // primary proxy media playlists
+        final Map<Integer, String> lastPrimaryPlaylists = new HashMap<>(); // clean primary outputs for seamless numbering
+        final Map<Integer, String> lastServed = new HashMap<>(); // last ad-free playlist returned to the player per variant
 
-        Session(String id, String channel, String masterUrl, long now) {
+        Session(String id, String channel, String masterUrl, long now, boolean guard, int mode) {
             this.id = id;
             this.channel = channel;
             this.masterUrl = masterUrl;
             this.createdAt = now;
             this.lastUsed = now;
+            this.guard = guard;
+            this.mode = mode;
         }
     }
 
@@ -307,6 +343,16 @@ final class TwitchTurboFallback {
                     writeResponse(client, 404, "text/plain", "Unknown session".getBytes(StandardCharsets.UTF_8), head);
                     return;
                 }
+                if (session.guard) {
+                    String body = handleGuardMaster(session);
+                    if (body == null) {
+                        writeResponse(client, 502, "text/plain", "Upstream error".getBytes(StandardCharsets.UTF_8), head);
+                        return;
+                    }
+                    writeResponse(client, 200, "application/vnd.apple.mpegurl",
+                            body.getBytes(StandardCharsets.UTF_8), head);
+                    return;
+                }
                 // Primary recovered: hand the stream back immediately.
                 if (TwitchTurboProxy.isPrimaryHealthyForReturn()) {
                     TwitchTurboProxy.markPrimaryRestored(session.channel);
@@ -336,6 +382,16 @@ final class TwitchTurboFallback {
                 } catch (Throwable ignored) {
                     index = -1;
                 }
+                if (session.guard) {
+                    String body = fetchGuardMedia(session, index);
+                    if (body == null) {
+                        writeResponse(client, 502, "text/plain", "Upstream error".getBytes(StandardCharsets.UTF_8), head);
+                        return;
+                    }
+                    writeResponse(client, 200, "application/vnd.apple.mpegurl",
+                            body.getBytes(StandardCharsets.UTF_8), head);
+                    return;
+                }
                 // Primary recovered mid-stream: redirect this variant's media playlist to the primary server.
                 if (index >= 0 && TwitchTurboProxy.isPrimaryHealthyForReturn()) {
                     TwitchTurboProxy.markPrimaryRestored(session.channel);
@@ -343,7 +399,7 @@ final class TwitchTurboFallback {
                             + "/media/" + session.channel + "/" + index + ".m3u8", head);
                     return;
                 }
-                String body = fetchMedia(session, index);
+                String body = fetchAltMedia(session, index);
                 if (body == null) {
                     writeResponse(client, 502, "text/plain", "Upstream error".getBytes(StandardCharsets.UTF_8), head);
                     return;
@@ -417,6 +473,269 @@ final class TwitchTurboFallback {
         FetchOutcome(String body, String viaHost) {
             this.body = body;
             this.viaHost = viaHost;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Ad guard: transparently front the primary proxy and switch to the
+    // alternate on-device ad-swap path as soon as an ad is about to show.
+    // ---------------------------------------------------------------------
+
+    private static String handleGuardMaster(Session session) {
+        // Once a session has switched to the alternate path, keep it there until the session ends.
+        if (session.mode == MODE_ALT) {
+            FetchOutcome alt = fetchMaster(session);
+            return alt.body;
+        }
+        String body = null;
+        if (!TwitchTurboProxy.isPrimaryKnownDown()) {
+            body = fetchPrimaryMaster(session);
+        }
+        if (body != null) {
+            synchronized (session) {
+                session.mode = MODE_PRIMARY;
+                session.lastPrimaryPlaylists.clear();
+                session.lastServed.clear();
+                session.swaps.clear();
+                session.altMarked = false;
+            }
+            TwitchTurboProxy.markGuardPrimary(session.channel);
+            return body;
+        }
+        FetchOutcome out = fetchMaster(session);
+        if (out.body == null) return null;
+        activateAlt(session, "primary unavailable");
+        return out.body;
+    }
+
+    private static String fetchGuardMedia(Session session, int index) {
+        if (index < 0) return null;
+        if (session.mode == MODE_PRIMARY) {
+            String upstream;
+            synchronized (session) {
+                upstream = session.primaryMediaUrls.get(index);
+            }
+            if (upstream == null) {
+                String refreshed = fetchPrimaryMaster(session);
+                if (refreshed != null) {
+                    synchronized (session) {
+                        upstream = session.primaryMediaUrls.get(index);
+                    }
+                }
+            }
+            if (upstream != null) {
+                FetchResult res = fetchPrimary(upstream);
+                if (res.code == 200 && isMediaPlaylist(res.text)) {
+                    if (!hasAdSignals(res.text)) {
+                        synchronized (session) {
+                            session.lastPrimaryPlaylists.put(index, res.text);
+                            session.lastServed.put(index, res.text);
+                        }
+                        return res.text;
+                    }
+                    // The primary is about to serve an ad: switch to the alternate path now and
+                    // swap the break out before the player ever sees the ad segments.
+                    ensureTwitchMapping(session);
+                    activateAlt(session, "ad");
+                    // Prefer the alternate path (Twitch via the fallback proxies + on-device swap);
+                    // if that fetch fails, still scrub the primary playlist we already have.
+                    String alt = fetchAltMedia(session, index);
+                    if (alt != null) return alt;
+                    return processAltPlaylist(session, index, codecFor(session, index), res.text, true);
+                }
+            }
+            ensureTwitchMapping(session);
+            activateAlt(session, "primary error");
+        }
+        String alt = fetchAltMedia(session, index);
+        if (alt != null) return alt;
+        // Keep the player on the last clean playlist rather than surfacing an error or an ad.
+        return lastServedFor(session, index);
+    }
+
+    private static String lastServedFor(Session session, int index) {
+        synchronized (session) {
+            String last = session.lastServed.get(index);
+            if (last == null) last = session.lastPrimaryPlaylists.get(index);
+            return last;
+        }
+    }
+
+    private static boolean isMediaPlaylist(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        return trimmed.startsWith("#EXTM3U") && trimmed.contains("#EXTINF:");
+    }
+
+    private static void ensureTwitchMapping(Session session) {
+        boolean empty;
+        synchronized (session) {
+            empty = session.mediaUrls.isEmpty();
+        }
+        if (empty) fetchMaster(session);
+    }
+
+    private static String codecFor(Session session, int index) {
+        synchronized (session) {
+            return index >= 0 && index < session.variantCodecs.size()
+                    ? session.variantCodecs.get(index) : "";
+        }
+    }
+
+    private static void activateAlt(Session session, String reason) {
+        boolean first;
+        synchronized (session) {
+            session.mode = MODE_ALT;
+            first = !session.altMarked;
+            session.altMarked = true;
+        }
+        if (!first) return;
+        seedAlignersFromPrimary(session);
+        if ("ad".equals(reason)) {
+            TwitchTurboProxy.markAdSwitchActivated(session.channel);
+        } else {
+            TwitchTurboProxy.markRelayFallback(session.channel, reason);
+        }
+    }
+
+    /**
+     * Continues segment numbering from the last clean playlist the primary served so the switch
+     * to the on-device ad swap is seamless for the player.
+     */
+    private static void seedAlignersFromPrimary(Session session) {
+        Map<Integer, String> snapshots;
+        synchronized (session) {
+            snapshots = new HashMap<>(session.lastPrimaryPlaylists);
+        }
+        for (Map.Entry<Integer, String> e : snapshots.entrySet()) {
+            ParsedMedia prim = parseMedia(e.getValue());
+            if (prim.segments.isEmpty()) continue;
+            SwapState state;
+            synchronized (session) {
+                if (session.swaps.containsKey(e.getKey())) continue;
+                state = new SwapState();
+                session.swaps.put(e.getKey(), state);
+            }
+            synchronized (state) {
+                if (state.aligner == null) {
+                    state.aligner = new Aligner();
+                    state.aligner.seed(prim);
+                    state.lastSource = "site";
+                }
+            }
+        }
+    }
+
+    /** Detects ad segments or ad markers (e.g. twitch-stitched-ad dateranges) in a media playlist. */
+    private static boolean hasAdSignals(String text) {
+        if (text == null) return false;
+        String[] lines = text.split("\n", -1);
+        for (String raw : lines) {
+            String l = raw.endsWith("\r") ? raw.substring(0, raw.length() - 1) : raw;
+            if (l.startsWith("#EXT-X-DATERANGE:")) {
+                String cls = attr(l, "CLASS=\"", "\"").toLowerCase(Locale.ROOT);
+                if (cls.contains("ad")) return true;
+            } else if (l.startsWith("#EXTINF:")) {
+                int comma = l.indexOf(',');
+                if (comma >= 0) {
+                    String title = l.substring(comma + 1).trim();
+                    if (!title.isEmpty() && !"live".equalsIgnoreCase(title)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static FetchResult fetchPrimary(String url) {
+        if (url == null) return new FetchResult(0, null, null);
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            return new FetchResult(0, null, null);
+        }
+        return httpRequest(url, Proxy.NO_PROXY, false, null, null);
+    }
+
+    private static String fetchPrimaryMaster(Session session) {
+        String serverUrl = TwitchTurboProxy.primaryServerUrl();
+        if (serverUrl == null || serverUrl.isEmpty()) return null;
+        FetchResult res = fetchPrimary(serverUrl + "/master/" + session.channel + ".m3u8");
+        if (res.code != 200 || res.text == null) return null;
+        String trimmed = res.text.trim();
+        if (!trimmed.startsWith("#EXTM3U") || !trimmed.contains("#EXT-X-STREAM-INF")) return null;
+        return rewritePrimaryMaster(session, res.text);
+    }
+
+    private static String rewritePrimaryMaster(Session session, String body) {
+        int port = server != null ? server.port : 0;
+        Map<Integer, String> newUrls = new HashMap<>();
+        int nextAuto = 0;
+        StringBuilder out = new StringBuilder(body.length() + 256);
+        String[] lines = body.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String raw = lines[i];
+            String line = raw.endsWith("\r") ? raw.substring(0, raw.length() - 1) : raw;
+            boolean cr = raw.endsWith("\r");
+            String trimmed = line.trim();
+            if (line.startsWith("#EXT-X-STREAM-INF:")) {
+                out.append(line);
+            } else if (!trimmed.isEmpty() && !trimmed.startsWith("#")
+                    && (trimmed.startsWith("https://") || trimmed.startsWith("http://"))) {
+                int idx = primaryMediaIndex(trimmed, newUrls, nextAuto);
+                if (idx >= nextAuto) nextAuto = idx + 1;
+                newUrls.put(idx, trimmed);
+                out.append(localBase(port)).append("/ttv/").append(session.id)
+                        .append("/media/").append(idx).append(".m3u8");
+            } else {
+                Matcher um = URI_ATTR_HTTP_PATTERN.matcher(line);
+                StringBuffer sb = new StringBuffer();
+                while (um.find()) {
+                    String url = um.group(1);
+                    if (isPrimaryServerUrl(url)) {
+                        int idx = primaryMediaIndex(url, newUrls, nextAuto);
+                        if (idx >= nextAuto) nextAuto = idx + 1;
+                        newUrls.put(idx, url);
+                        String replacement = "URI=\"" + localBase(port) + "/ttv/" + session.id
+                                + "/media/" + idx + ".m3u8\"";
+                        um.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+                    }
+                }
+                um.appendTail(sb);
+                out.append(sb.toString());
+            }
+            if (cr) out.append('\r');
+            if (i < lines.length - 1) out.append('\n');
+        }
+        synchronized (session) {
+            session.primaryMediaUrls.clear();
+            session.primaryMediaUrls.putAll(newUrls);
+        }
+        return out.toString();
+    }
+
+    private static int primaryMediaIndex(String url, Map<Integer, String> urls, int nextAuto) {
+        try {
+            URL u = new URL(url);
+            String path = u.getPath();
+            if (path != null) {
+                Matcher m = PRIMARY_MEDIA_PATH.matcher(path);
+                if (m.matches()) return parseIntSafe(m.group(1), nextAuto);
+            }
+        } catch (Throwable ignored) {
+        }
+        int idx = Math.max(0, nextAuto);
+        while (urls.containsKey(idx)) idx++;
+        return idx;
+    }
+
+    private static boolean isPrimaryServerUrl(String url) {
+        if (url == null) return false;
+        try {
+            URL u = new URL(url);
+            URL serverUrl = new URL(TwitchTurboProxy.primaryServerUrl());
+            String host = u.getHost();
+            String serverHost = serverUrl.getHost();
+            return host != null && serverHost != null && host.equalsIgnoreCase(serverHost);
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -498,14 +817,23 @@ final class TwitchTurboFallback {
         return urls.size() - 1;
     }
 
-    private static String fetchMedia(Session session, int index) {
+    private static String fetchAltMedia(Session session, int index) {
         if (index < 0) return null;
-        String mediaUrl;
-        String codec;
+        String mediaUrl = null;
+        String codec = "";
         synchronized (session) {
-            if (index >= session.mediaUrls.size()) return null;
-            mediaUrl = session.mediaUrls.get(index);
-            codec = index < session.variantCodecs.size() ? session.variantCodecs.get(index) : "";
+            if (index < session.mediaUrls.size()) {
+                mediaUrl = session.mediaUrls.get(index);
+                codec = index < session.variantCodecs.size() ? session.variantCodecs.get(index) : "";
+            }
+        }
+        if (mediaUrl == null) {
+            fetchMaster(session);
+            synchronized (session) {
+                if (index >= session.mediaUrls.size()) return null;
+                mediaUrl = session.mediaUrls.get(index);
+                codec = index < session.variantCodecs.size() ? session.variantCodecs.get(index) : "";
+            }
         }
         FetchResult res = fetchTwitch(mediaUrl, true, false, null, null);
         if (res.code != 200 || res.text == null) {
@@ -519,22 +847,19 @@ final class TwitchTurboFallback {
             res = fetchTwitch(mediaUrl, true, false, null, null);
             if (res.code != 200 || res.text == null) return null;
         }
-        String text = scrub(res.text);
+        return processAltPlaylist(session, index, codec, res.text, session.guard);
+    }
+
+    private static String processAltPlaylist(Session session, int index, String codec, String rawText,
+                                             boolean strict) {
+        String text = scrub(rawText);
         String lowerCodec = codec == null ? "" : codec.toLowerCase(Locale.ROOT);
         boolean videoCodec = lowerCodec.isEmpty()
                 || lowerCodec.startsWith("avc1")
                 || lowerCodec.startsWith("hev1")
                 || lowerCodec.startsWith("hvc1")
                 || lowerCodec.startsWith("av01");
-        if (!videoCodec) return text;
-
         ParsedMedia site = parseMedia(text);
-        if (site.segments.isEmpty()) return text;
-        ParsedMedia pbp = null;
-        if (hasAd(site)) {
-            String pbpText = getPbp(session.channel);
-            if (pbpText != null) pbp = parseMedia(pbpText);
-        }
         SwapState state;
         synchronized (session) {
             state = session.swaps.get(index);
@@ -544,9 +869,49 @@ final class TwitchTurboFallback {
             }
         }
         synchronized (state) {
-            String out = blockAds(state, site, pbp);
-            return out != null ? out : text;
+            if (!videoCodec || site.segments.isEmpty()) {
+                if (!strict) return text;
+                if (isMediaPlaylist(text) && !hasAdSignals(text)) {
+                    state.lastSafe = text;
+                    rememberServed(session, index, text);
+                    return text;
+                }
+                return strictFallback(session, index, state, site);
+            }
+            ParsedMedia pbp = null;
+            if (hasAd(site)) {
+                String pbpText = getPbp(session.channel);
+                if (pbpText != null) pbp = parseMedia(pbpText);
+            }
+            String out = blockAds(state, site, pbp, !strict);
+            if (out != null && !(strict && hasAdSignals(out))) {
+                state.lastSafe = out;
+                if (strict) rememberServed(session, index, out);
+                return out;
+            }
+            if (!strict) return out != null ? out : text;
+            // Strict (ad guard) mode: never hand an ad-carrying playlist to the player. Serve the
+            // last clean playlist until the on-device swap succeeds or the break ends.
+            return strictFallback(session, index, state, site);
         }
+    }
+
+    private static void rememberServed(Session session, int index, String text) {
+        synchronized (session) {
+            session.lastServed.put(index, text);
+        }
+    }
+
+    private static String strictFallback(Session session, int index, SwapState state, ParsedMedia site) {
+        if (state != null && state.lastSafe != null) return state.lastSafe;
+        String last = lastServedFor(session, index);
+        if (last != null) return last;
+        // Nothing clean has been served yet for this variant (e.g. a preroll right at the start):
+        // return an empty live playlist so the player keeps polling instead of receiving ads.
+        int td = site != null && site.targetDuration != null ? site.targetDuration : 6;
+        int seq = site != null ? Math.max(0, site.mediaSeq) : 0;
+        return "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:" + td
+                + "\n#EXT-X-MEDIA-SEQUENCE:" + seq + "\n";
     }
 
     // ---------------------------------------------------------------------
@@ -923,6 +1288,8 @@ final class TwitchTurboFallback {
         Aligner aligner = null;
         Integer sentTo = null;
         Integer discAt = null;
+        String lastSafe = null; // last ad-free playlist handed to the player in strict (ad guard) mode
+        String lastSource = null; // "site" or "pbp": source of the last segment handed to the player
     }
 
     private static final class Aligner {
@@ -1187,14 +1554,22 @@ final class TwitchTurboFallback {
         return c;
     }
 
-    private static String blockAds(SwapState state, ParsedMedia site, ParsedMedia pbp) {
+    private static void markSent(SwapState state, ParsedMedia site) {
+        int sent = site.mediaSeq + site.segments.size();
+        state.sentTo = state.sentTo == null ? sent : Math.max(state.sentTo, sent);
+    }
+
+    private static String blockAds(SwapState state, ParsedMedia site, ParsedMedia pbp,
+                                   boolean advanceOnFailure) {
         if (site.segments.isEmpty()) return null;
         boolean ad = hasAd(site);
         if (!ad && state.aligner == null) return null;
         List<Segment> merged = (ad && pbp != null) ? swapAds(site, pbp) : null;
         if (ad && merged == null) {
-            int sent = site.mediaSeq + site.segments.size();
-            state.sentTo = state.sentTo == null ? sent : Math.max(state.sentTo, sent);
+            // Non-strict mode serves the untouched playlist, so the player receives these numbers
+            // and later swaps must continue after them. In strict mode nothing was served: keep
+            // numbering continuous so the player can resume cleanly after the break.
+            if (advanceOnFailure) markSent(state, site);
             return null;
         }
         // Lazily create aligner state.
@@ -1225,10 +1600,17 @@ final class TwitchTurboFallback {
             numbered.add(s);
         }
         if (numbered.isEmpty()) {
-            int sent = site.mediaSeq + site.segments.size();
-            state.sentTo = state.sentTo == null ? sent : Math.max(state.sentTo, sent);
+            if (advanceOnFailure) markSent(state, site);
             return null;
         }
+        // Mark a source switch that happens across a playlist boundary (e.g. the first new
+        // segment after switching from the live stream to the picture-by-picture feed).
+        String firstSrc = numbered.get(0).src;
+        if (firstSrc != null && state.lastSource != null && !state.lastSource.equals(firstSrc)
+                && !state.aligner.served.containsKey(numbered.get(0).seq)) {
+            numbered.get(0).forceDisc = true;
+        }
+        state.lastSource = numbered.get(numbered.size() - 1).src;
         for (Segment s : numbered) {
             Served first = state.aligner.served.get(s.seq);
             if (first != null) {
@@ -1246,8 +1628,7 @@ final class TwitchTurboFallback {
         }
         String text = render(site, pbp, numbered);
         if (text == null) {
-            int sent = site.mediaSeq + site.segments.size();
-            state.sentTo = state.sentTo == null ? sent : Math.max(state.sentTo, sent);
+            if (advanceOnFailure) markSent(state, site);
             return null;
         }
         return text;

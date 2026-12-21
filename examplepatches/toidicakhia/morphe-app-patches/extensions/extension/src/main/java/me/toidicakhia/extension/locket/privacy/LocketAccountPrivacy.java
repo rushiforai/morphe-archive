@@ -1,231 +1,63 @@
-// Covers email / phone number values on the stock settings
-// screen with opaque rects, driven by the accessibility semantics tree.
-// Best effort: Compose only exposes semantics nodes while an
-// accessibility service is attached, so this may be a no-op on some
-// devices. Never throws.
+// Masks display name, email address, and phone number display values on Locket's stock Compose
+// settings screen without touching underlying user model fields or click-routing paths.
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.os.Build;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.FrameLayout;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Pattern;
-
 import me.toidicakhia.extension.locket.LocketSettings;
-import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 @SuppressWarnings("unused")
 public final class LocketAccountPrivacy {
 
-    private static final Object TAG = new Object();
-    private static final long SCAN_DEBOUNCE_MS = 150L;
-    private static final Pattern EMAIL =
-            Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
-    private static final Pattern PHONE =
-            Pattern.compile("(\\+?\\d[\\d\\s().-]{6,}\\d)");
+    static final String MASKED_PLACEHOLDER = "\u2022\u2022\u2022\u2022\u2022\u2022";
 
-    private LocketAccountPrivacy() {
+    private LocketAccountPrivacy() {}
+
+    static boolean isSensitiveRowKind(Object rowKind) {
+        if (!(rowKind instanceof Enum<?>)) {
+            return false;
+        }
+        String name = ((Enum<?>) rowKind).name();
+        return "PHONE".equals(name) || "EMAIL".equals(name) || "EDIT_NAME".equals(name);
     }
 
-    public static void apply(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null
-                || !LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
-            return;
+    private static String maskNonBlank(String value, boolean active) {
+        if (!active || value == null) {
+            return value;
         }
-        View decorView = activity.getWindow().getDecorView();
-        if (!(decorView instanceof FrameLayout)) {
-            return;
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isWhitespace(value.charAt(i))) {
+                return MASKED_PLACEHOLDER;
+            }
         }
-        FrameLayout decor = (FrameLayout) decorView;
-        decor.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
-                return;
-            }
-            attachOrScan(activity, decor);
-        });
+        return value;
+    }
+
+    static String maskSettingsRowValue(Object rowKind, String value, boolean active) {
+        if (!isSensitiveRowKind(rowKind)) {
+            return value;
+        }
+        return maskNonBlank(value, active);
+    }
+
+    public static String maskSettingsRowValue(Object rowKind, String value) {
+        if (!isSensitiveRowKind(rowKind)) {
+            return value;
+        }
+        LocketComposeBridge.observeSettingsTick();
+        return maskNonBlank(value, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
+    }
+
+    static String maskProfileHeaderName(String name, boolean active) {
+        return maskNonBlank(name, active);
+    }
+
+    public static String maskProfileHeaderName(String name) {
+        LocketComposeBridge.observeSettingsTick();
+        return maskNonBlank(name, LocketSettings.HIDE_ACCOUNT_DETAILS.isActive());
     }
 
     public static void invalidate(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
-            return;
-        }
-        View decor = activity.getWindow().getDecorView();
-        if (decor == null) {
-            return;
-        }
-        decor.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            if (LocketSettings.HIDE_ACCOUNT_DETAILS.isActive()) {
-                if (decor instanceof FrameLayout) {
-                    attachOrScan(activity, (FrameLayout) decor);
-                }
-            } else {
-                View existing = decor.findViewWithTag(TAG);
-                if (existing instanceof CoverView) {
-                    ((CoverView) existing).clearCoversAndCancel();
-                } else if (existing != null) {
-                    existing.invalidate();
-                }
-            }
-        });
-    }
-
-    private static void attachOrScan(Activity activity, FrameLayout decor) {
-        View existing = decor.findViewWithTag(TAG);
-        if (existing instanceof CoverView) {
-            ((CoverView) existing).scheduleScan();
-        } else if (existing == null) {
-            CoverView cover = new CoverView(activity);
-            cover.setTag(TAG);
-            decor.addView(cover, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            existing.invalidate();
-        }
-    }
-
-    private static final class CoverView extends View {
-        private final Paint paint = new Paint();
-        private final List<Rect> covers = new ArrayList<>();
-        private final Runnable scanRunnable = this::runScan;
-        private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::scheduleScan;
-        private ViewTreeObserver observedTree;
-
-        CoverView(Activity activity) {
-            super(activity);
-            paint.setColor(0xFF000000);
-            setClickable(false);
-            setFocusable(false);
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            ViewTreeObserver vto = getViewTreeObserver();
-            if (vto != null && vto.isAlive()) {
-                vto.addOnGlobalLayoutListener(layoutListener);
-                observedTree = vto;
-            }
-            scheduleScan();
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            removeCallbacks(scanRunnable);
-            ViewTreeObserver vto = observedTree != null && observedTree.isAlive()
-                    ? observedTree : getViewTreeObserver();
-            if (vto != null && vto.isAlive()) {
-                vto.removeOnGlobalLayoutListener(layoutListener);
-            }
-            observedTree = null;
-            super.onDetachedFromWindow();
-        }
-
-        void scheduleScan() {
-            removeCallbacks(scanRunnable);
-            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || Build.VERSION.SDK_INT < 21) {
-                if (!covers.isEmpty()) {
-                    covers.clear();
-                    invalidate();
-                }
-                return;
-            }
-            postDelayed(scanRunnable, SCAN_DEBOUNCE_MS);
-        }
-
-        void clearCoversAndCancel() {
-            removeCallbacks(scanRunnable);
-            if (!covers.isEmpty()) {
-                covers.clear();
-            }
-            invalidate();
-        }
-
-        private void runScan() {
-            if (!isAttachedToWindow()) {
-                return;
-            }
-            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || Build.VERSION.SDK_INT < 21) {
-                if (!covers.isEmpty()) {
-                    covers.clear();
-                    invalidate();
-                }
-                return;
-            }
-            covers.clear();
-            try {
-                View root = getRootView();
-                if (root != null) {
-                    AccessibilityNodeInfo info = root.createAccessibilityNodeInfo();
-                    int[] location = new int[2];
-                    getLocationOnScreen(location);
-                    collect(info, location[0], location[1]);
-                }
-            } catch (Throwable error) {
-                LocketLogger.d("AccountPrivacy", "Semantics scan failed: " + error.getMessage());
-            }
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            if (!LocketSettings.HIDE_ACCOUNT_DETAILS.isActive() || covers.isEmpty()) {
-                return;
-            }
-            for (Rect rect : covers) {
-                canvas.drawRect(rect, paint);
-            }
-        }
-
-        private void collect(AccessibilityNodeInfo node, int offsetX, int offsetY) {
-            if (node == null) {
-                return;
-            }
-            try {
-                CharSequence text = node.getText();
-                if (text != null && isSensitive(text.toString())) {
-                    Rect bounds = new Rect();
-                    node.getBoundsInScreen(bounds);
-                    bounds.offset(-offsetX, -offsetY);
-                    if (!bounds.isEmpty()) {
-                        covers.add(bounds);
-                    }
-                }
-                for (int i = 0; i < node.getChildCount(); i++) {
-                    collect(node.getChild(i), offsetX, offsetY);
-                }
-            } catch (Throwable ignored) {
-            } finally {
-                node.recycle();
-            }
-        }
-
-        private boolean isSensitive(String text) {
-            if (EMAIL.matcher(text).find()) {
-                return true;
-            }
-            // Phone-shaped text that is not just a date or a version.
-            if (PHONE.matcher(text).find() && text.contains("+")) {
-                return true;
-            }
-            return false;
-        }
+        LocketComposeBridge.notifySettingsChanged();
     }
 }

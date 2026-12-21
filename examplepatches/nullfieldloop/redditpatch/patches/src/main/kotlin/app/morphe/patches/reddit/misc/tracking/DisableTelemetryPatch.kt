@@ -60,6 +60,7 @@ val disableTelemetryPatch = patch(
         "because MorpheApp/morphe-patches has its own version.",
     default = false,
 ) {
+    category("Privacy and ads")
     compatibleWith(AppCompatibility.Reddit)
 
     execute {

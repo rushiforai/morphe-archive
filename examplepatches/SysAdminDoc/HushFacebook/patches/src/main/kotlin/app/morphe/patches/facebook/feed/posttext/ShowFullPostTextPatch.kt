@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.feed.posttext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -30,7 +29,6 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.containsLiteralInstruction
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
@@ -140,7 +138,7 @@ val showFullPostTextPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val builder = findPostTextBuilder(PATCH)
         val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
         // Translate posts adds to this method too, and may have run first, so the place is read from it as it is now.
@@ -334,7 +332,7 @@ internal fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $de
  * register, and either patch may run first: here the text goes in after Translate's own hook at the
  * builder's top, and right before each step call, so a post is translated, then made plain.
  */
-internal fun BytecodePatchContext.addPlainText(builder: Method) {
+internal fun addPlainText(builder: Method) {
     val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
     val first = method.implementation!!.instructions.firstOrNull()
     val translated = (first as? ReferenceInstruction)?.reference?.toString() == TRANSLATION_TEXT
@@ -405,11 +403,39 @@ internal fun styledSize(method: Method): StyledSize? {
  * size goes through the extension right before it's stored, and an answer of 0 leaves the post at
  * the size every other post's text has. Jumps onto the store land on the hook.
  */
-internal fun BytecodePatchContext.addPlainSize() {
-    val found = methodsWithString(STYLED_FONT).mapNotNull(::styledSize)
+internal fun addPlainSize() {
+    applyPlainSize(methodsWithString(STYLED_FONT).mapNotNull(::styledSize), "styled")
+    applyPlainSize(methodsWithString("rich_text_custom_background").mapNotNull(::richPostSize), "rich text")
+}
+
+// StoryRichTextComponent bypasses both render() and the boxed background size. A
+// custom size comes from a Float override or the fallback int, then goes into the
+// text component beside its alignment and Typeface. Zero selects the feed default.
+private fun richPostSize(method: Method): StyledSize? {
+    if (!loadsString(method, "com.facebook.feed.rows.sections.text.StoryRichTextComponentSpec")) return null
+    val code = method.readOnly().implementation?.instructions?.toList() ?: return null
+    val candidates = code.indices.filter { i ->
+        if (code[i].opcode != Opcode.IPUT) return@filter false
+        val field = (code[i] as ReferenceInstruction).reference as FieldReference
+        if (field.type != "I") return@filter false
+        val store = code[i] as TwoRegisterInstruction
+        val writers = method.writersReaching(i, store.registerA)
+        if (writers.size != 2 || writers.any { it < 0 } ||
+            writers.map { code[it].opcode }.toSet() != setOf(Opcode.FLOAT_TO_INT, Opcode.IGET)) return@filter false
+        val adjacent = code.subList(i + 1, minOf(i + 10, code.size)).filter { op ->
+            op.opcode == Opcode.IPUT_OBJECT && (op as TwoRegisterInstruction).registerB == store.registerB
+        }.map { (it as ReferenceInstruction).reference as FieldReference }
+        adjacent.any { it.definingClass == field.definingClass && it.type == TYPEFACE } &&
+            adjacent.any { it.definingClass == field.definingClass && it.type == "Landroid/text/Layout\$Alignment;" }
+    }
+    val at = candidates.singleOrNull() ?: return null
+    return StyledSize(method, at, (code[at] as TwoRegisterInstruction).registerA)
+}
+
+private fun applyPlainSize(found: List<StyledSize>, layout: String) {
     val size = found.singleOrNull()
     if (size == null) {
-        patchLog.warning("$PATCH: found ${found.size} places a styled post's size is set, so Plain post text leaves its size as it is")
+        patchLog.warning("$PATCH: found ${found.size} places a $layout post's size is set, so Plain post text leaves its size as it is")
         return
     }
     val method = mutableClassDefBy(size.method.definingClass).findMutableMethodOf(size.method)
@@ -472,13 +498,13 @@ internal fun backgroundSize(method: Method, text: FieldReference): BackgroundSiz
  * an answer of null leaves the text at the size every other post's text has. Jumps onto the hand-over
  * land on the hook.
  */
-internal fun BytecodePatchContext.addPlainBackgroundSize() {
+internal fun addPlainBackgroundSize() {
     fun textFields(classDef: ClassDef) = classDef.fields.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == CHAR_SEQUENCE
     }
     val components = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(IMMERSIVE_POST)) { classDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES) && textFields(classDef).size == 1) components += classDef
+        if (isPostComponent(classDef, IMMERSIVE_POST) && textFields(classDef).size == 1) components += classDef
     }
     val component = components.distinctBy { it.type }.singleOrNull()
     if (component == null) {
@@ -507,6 +533,11 @@ internal fun BytecodePatchContext.addPlainBackgroundSize() {
         """,
     )
 }
+
+// The reference index narrows the scan with 16-bit keys. A hit alone can be a hash
+// collision, and without the index every class reaches the visitor.
+internal fun isPostComponent(owner: ClassDef, name: String) =
+    !owner.type.startsWith(EXTENSION_CLASSES) && owner.methods.any { loadsString(it, name) }
 
 /** The name Facebook's component for a text post in its immersive look gives itself. */
 internal const val IMMERSIVE_TEXT_POST = "FDSImmersivePostTextPost"
@@ -555,10 +586,10 @@ internal fun textPostStyles(method: Method, isEnum: (String) -> Boolean): List<T
  * Each style it loads goes through the extension right before it's sized, and the extension answers
  * the body style for a headline one, the style the same component gives a longer post.
  */
-internal fun BytecodePatchContext.addPlainTextPostStyle() {
+internal fun addPlainTextPostStyle() {
     val components = mutableListOf<ClassDef>()
     classDefForEachReferencing(strings = listOf(IMMERSIVE_TEXT_POST)) { classDef ->
-        if (!classDef.type.startsWith(EXTENSION_CLASSES)) components += classDef
+        if (isPostComponent(classDef, IMMERSIVE_TEXT_POST)) components += classDef
     }
     val component = components.distinctBy { it.type }.singleOrNull()
     if (component == null) {
@@ -639,7 +670,7 @@ internal fun wrappedCut(method: Method, resolve: (MethodReference) -> Method?): 
 }
 
 /** [wrappedCut] in this build: the virtual call [builder] cuts its text through, or null where it cuts it itself. */
-internal fun BytecodePatchContext.wrappedCutOf(builder: Method): MethodReference? =
+internal fun wrappedCutOf(builder: Method): MethodReference? =
     wrappedCut(builder) { call -> classDefByOrNull(call.definingClass)?.let { resolveCalled(it, call) } }
 
 /** Whether [instruction] writes [register]. */
@@ -777,7 +808,7 @@ internal fun textCut(method: Method, wrapper: MethodReference? = null): TextCut 
  * The one method shaped like the cut's caller that reads the line limit: Facebook's builder of a post's text.
  * Where none reads it, the one that cuts through a method reading it ([wrappedCut], 588's Android 9 build).
  */
-internal fun BytecodePatchContext.findPostTextBuilder(patch: String): Method {
+internal fun findPostTextBuilder(patch: String): Method {
     val methods = mutableListOf<Method>()
     val callers = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(CHARACTER_STYLE)) { classDef ->
@@ -791,7 +822,7 @@ internal fun BytecodePatchContext.findPostTextBuilder(patch: String): Method {
 }
 
 /** The method that cuts [builder]'s text: the builder itself, or the method it hands the text to ([wrappedCut]). */
-internal fun BytecodePatchContext.postTextCutter(builder: Method, patch: String): Method {
+internal fun postTextCutter(builder: Method, patch: String): Method {
     val call = wrappedCutOf(builder) ?: return builder
     return classDefByOrNull(call.definingClass)?.let { resolveCalled(it, call) }
         ?: throw PatchException("$patch: ${call.definingClass} isn't in this build")
@@ -840,7 +871,7 @@ private fun flipsOf(method: Method, field: FieldReference, propsType: String): L
  * string's load or, where it asks a string table for it as 586 also does (`LX/040m;->A19` arm64),
  * straight after the table's answer is moved into its register.
  */
-internal fun BytecodePatchContext.toggled(method: Method, toggle: String = TOGGLE): List<String> {
+internal fun toggled(method: Method, toggle: String = TOGGLE): List<String> {
     val code = method.implementation!!.instructions.toList()
     val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     return code.indices.mapNotNull { index ->
@@ -861,7 +892,7 @@ internal fun BytecodePatchContext.toggled(method: Method, toggle: String = TOGGL
  * The methods sending [toggle]: those loading it and, once Redex moves it into a string table as 586
  * does with [TOGGLE] (`LX/01AE;->A00` arm64), those asking the table for it, never the table itself.
  */
-internal fun BytecodePatchContext.sendersOf(toggle: String) = methodsNaming(toggle) { !isStringTable(it) }
+internal fun sendersOf(toggle: String) = methodsNaming(toggle) { !isStringTable(it) }
 
 /**
  * Whether [method] loads [string]. Facebook 585 loads both of [TOGGLE]'s with const-string/jumbo,
@@ -872,7 +903,7 @@ internal fun loadsString(method: Method, string: String) = method.readOnly().imp
 } == true
 
 /** Methods outside the extension that load [string]. */
-internal fun BytecodePatchContext.methodsWithString(string: String): List<Method> {
+internal fun methodsWithString(string: String): List<Method> {
     val methods = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(string)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -888,7 +919,7 @@ internal fun BytecodePatchContext.methodsWithString(string: String): List<Method
  * stores it) is the one. The props cast is the only write of its register but for the read right
  * before it, so it still holds the props at the store, and the hook goes after the store.
  */
-internal fun BytecodePatchContext.findFold(storyField: FieldReference): Fold {
+internal fun findFold(storyField: FieldReference): Fold {
     val components = sendersOf(TOGGLE).flatMap { toggled(it) }.toSet()
     val component = components.singleOrNull()
         ?: refuse("expected one component named after \"$TOGGLE\", found ${components.size}")
@@ -1018,7 +1049,7 @@ private fun flipsBoxed(instruction: Instruction, outlined: (MethodReference) -> 
  * `Boolean.valueOf` of one boolean parameter into that holder. The prop is the component field the
  * component reads into the argument it hands there, through the moves in between.
  */
-internal fun BytecodePatchContext.findCaptionStart(): CaptionStart {
+internal fun findCaptionStart(): CaptionStart {
     val components = sendersOf(CAPTION_TOGGLE).flatMap { toggled(it, CAPTION_TOGGLE) }.toSet()
     val component = components.singleOrNull()
         ?: refuse("expected one component named after \"$CAPTION_TOGGLE\", found ${components.size}")
@@ -1086,7 +1117,7 @@ internal fun BytecodePatchContext.findCaptionStart(): CaptionStart {
  * `LX/07hp;->A1T`): a static `(holder)Z` that reads the holder's one object, casts it to Boolean and
  * answers its `booleanValue()`. Null for any other instruction. [seen] keeps each callee's answer.
  */
-private fun BytecodePatchContext.outlinedUnboxing(instruction: Instruction, seen: MutableMap<String, FieldReference?>): FieldReference? {
+private fun outlinedUnboxing(instruction: Instruction, seen: MutableMap<String, FieldReference?>): FieldReference? {
     if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return null
     val call = (instruction as ReferenceInstruction).reference as MethodReference
     if (call.returnType != "Z" || call.parameterTypes.size != 1) return null
@@ -1113,7 +1144,7 @@ private fun BytecodePatchContext.outlinedUnboxing(instruction: Instruction, seen
  * `Boolean.valueOf` of one of its boolean parameters into [holderField], and the argument the
  * component hands for that parameter comes, through moves only, from one boolean field of [component].
  */
-private fun BytecodePatchContext.outlinedCaptionProp(
+private fun outlinedCaptionProp(
     method: Method,
     code: List<Instruction>,
     unbox: Int,
@@ -1312,7 +1343,7 @@ internal class CaptionBuild(
  * handing that builder a [CALLER_CONTEXT] (585 `LX/0IoR;->A1y`). The caption goes into the builder's
  * one text field in between.
  */
-internal fun BytecodePatchContext.findCaptionBuild(): CaptionBuild {
+internal fun findCaptionBuild(): CaptionBuild {
     val builders = methodsWithString(CAPTION_COMPONENT).filter {
         AccessFlags.STATIC.isSet(it.accessFlags) && loadsString(it, CAPTION_ROLE) && loadsString(it, CAPTION_DESCRIPTION)
     }
@@ -1373,7 +1404,7 @@ internal fun BytecodePatchContext.findCaptionBuild(): CaptionBuild {
  * Finds where an open reel caption gets its dark box: where its text is built ([findCaptionBuild]),
  * with the box going on through the builder's background style ([findBoxStyle]).
  */
-internal fun BytecodePatchContext.findCaptionBackdrop(): Backdrop {
+internal fun findCaptionBackdrop(): Backdrop {
     val caption = findCaptionBuild()
     val builder = caption.builder
     val builderType = caption.builderType
@@ -1426,7 +1457,7 @@ internal fun BytecodePatchContext.findCaptionBackdrop(): Backdrop {
  * loads [TEXT_LAYOUT_BUILDER], checks BoringLayout.isBoring and takes the width from [DESIRED_WIDTH]
  * (588 `LX/01ae;->A00`, which Litho's text and the newer text component both build through).
  */
-internal fun BytecodePatchContext.findFoldFit(builderType: String, text: FieldReference): FoldFit {
+internal fun findFoldFit(builderType: String, text: FieldReference): FoldFit {
     val builderClass = classDefByOrNull(builderType) ?: refuse("$builderType isn't in this build")
     val truncateAtEnd = "Landroid/text/TextUtils\$TruncateAt;->END:Landroid/text/TextUtils\$TruncateAt;"
     fun reads(method: Method, field: String) = method.implementation?.instructions?.any {
@@ -1466,7 +1497,7 @@ internal fun BytecodePatchContext.findFoldFit(builderType: String, text: FieldRe
  * in a public class as a public field so the box's helper can read it too (588 `LX/01G6;`). Null
  * otherwise, and the extension then leaves the folded caption room for either cut (#490).
  */
-internal fun BytecodePatchContext.findEllipsisOffsetFix(): String? {
+internal fun findEllipsisOffsetFix(): String? {
     val fields = mutableSetOf<String>()
     classDefForEachReferencing(names = listOf(ELLIPSIS_OFFSET_FIX)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -1489,7 +1520,7 @@ internal fun BytecodePatchContext.findEllipsisOffsetFix(): String? {
  * keeps its registers and only names the extension, which answers the same for every text but a
  * folded caption [FOLDED_TEXT] marked (#490).
  */
-internal fun BytecodePatchContext.fitFoldedCaptions(fold: FoldFit) {
+internal fun fitFoldedCaptions(fold: FoldFit) {
     val method = mutableClassDefBy(fold.measurer.definingClass).findMutableMethodOf(fold.measurer)
     for (index in fold.calls) {
         val registers = when (val call = method.getInstruction(index)) {
@@ -1508,7 +1539,7 @@ internal fun BytecodePatchContext.fitFoldedCaptions(fold: FoldFit) {
  * that shape calling another is a wrapper and doesn't count. Refuses when [host] can't call it or
  * read FLEX_START.
  */
-internal fun BytecodePatchContext.findAlignSelf(styleType: String, host: String): AlignSelf {
+internal fun findAlignSelf(styleType: String, host: String): AlignSelf {
     val shaped = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(styleType)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -1561,7 +1592,7 @@ internal class BoxStyle(
 )
 
 /** Refuses a [host] class that can't call [style]'s setter or background style, or read its empty style. */
-internal fun BytecodePatchContext.requireReachable(style: BoxStyle, host: String) {
+internal fun requireReachable(style: BoxStyle, host: String) {
     fun reachable(owner: String, flags: Int): Boolean {
         val ownerClass = classDefByOrNull(owner) ?: return false
         val near = owner.substringBeforeLast('/') == host.substringBeforeLast('/')
@@ -1580,7 +1611,7 @@ internal fun BytecodePatchContext.requireReachable(style: BoxStyle, host: String
  * `LX/02Hx;->A03`). The empty style is that style type's one static field of a subclass of it (585
  * `LX/01Tv;->A02`).
  */
-internal fun BytecodePatchContext.findBoxStyle(builderType: String): BoxStyle {
+internal fun findBoxStyle(builderType: String): BoxStyle {
     val chain = generateSequence(classDefByOrNull(builderType)) { it.superclass?.let(::classDefByOrNull) }.toList()
     if (chain.isEmpty()) refuse("$builderType isn't in this build")
     val setters = chain.flatMap { owner ->
@@ -1626,7 +1657,7 @@ internal fun BytecodePatchContext.findBoxStyle(builderType: String): BoxStyle {
  * drawable. An open caption is the one built with no line limit. A drawable comes back as a background
  * style on the builder, and null leaves Facebook's caption as it is.
  */
-internal fun BytecodePatchContext.addCaptionBackdrop(backdrop: Backdrop) {
+internal fun addCaptionBackdrop(backdrop: Backdrop) {
     val host = backdrop.builder.definingClass
     val helper = ImmutableMethod(
         host,

@@ -298,6 +298,8 @@ Videos and reels over two minutes pick up where you left off. Seek to start else
 # context: a switch under Resume long videos (#874). A feed video you scroll past and come back to keeps playing from where it was, only until Instagram closes. The Reels tab is Instagram's own tab.
 Keep your place in feed videos	Akış videolarında kaldığın yeri hatırla
 A feed video you scroll away from picks up where you left it when you scroll back, until you close Instagram. Reels in the Reels tab start over as usual.	Kaydırıp geçtiğin bir akış videosu, geri döndüğünde kaldığın yerden devam eder. Bu, Instagram'ı kapatana kadar sürer. Reels sekmesindeki reels videoları her zamanki gibi baştan başlar.
+Keep your place in reels	Reels'te kaldığın yeri koru
+The reel you were watching goes on from where you left it when you come back from Messages or another tab. A reel you swipe back to starts over as usual.	İzlediğin reel, Mesajlar'dan veya başka bir sekmeden döndüğünde kaldığın yerden devam eder. Kaydırarak geri döndüğün bir reel her zamanki gibi baştan başlar.
 Default playback quality	Varsayılan oynatma kalitesi
 # context: description of the Default playback quality switch on the Playback page, with the list of qualities below it
 Videos, reels and stories play at the quality below, starting with the next one you open.	Videolar, reels ve hikayeler, açacağın bir sonrakinden itibaren aşağıdaki kalitede oynatılır.

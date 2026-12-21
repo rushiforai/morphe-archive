@@ -8,6 +8,8 @@
 package app.southstar21.extension.instagram.liquidglass;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -22,22 +24,34 @@ import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.Window;
+import app.southstar21.extension.shared.liquidglass.BackdropSampler;
+import app.southstar21.extension.shared.liquidglass.GlassShaders;
+import app.southstar21.extension.shared.liquidglass.GlassTouchRouter;
+import app.southstar21.extension.shared.liquidglass.GlassyCapsule;
+import app.southstar21.extension.shared.liquidglass.Spring;
+import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
+import app.southstar21.extension.shared.settings.ColorMath;
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.instagram.Health;
 
 /**
  * The iOS 26 selection "droplet", drawn in a view stacked above the tab bar.
  * <p>
  * At rest it's a soft capsule behind the selected tab. When pressed it swells within the pill
  * as clear glass; dragging glides it across the tabs (stretching with speed)
- * and releasing snaps it to the nearest tab and opens it. Plain taps, double taps and
- * long presses go to the real tab bar untouched.
+ * and releasing snaps it to the nearest tab and opens it. Taps on the selected tab, double
+ * taps and long presses go to the real tab bar untouched. With Switch after the glide, a quick
+ * tap on another tab is held back from Instagram and opened with a click once the drop arrives.
  */
 @SuppressLint({"NewApi", "ViewConstructor"})
-final class LiquidGlassLens extends View {
+final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     private static final String LENS_SHADER =
             "uniform shader content;\n" +
@@ -58,10 +72,7 @@ final class LiquidGlassLens extends View {
             "uniform float4 glint;\n" + // tilt glint: anchor x, y from the center (px), sigma (px), peak (0 = off)
             "uniform float2 glintOpp;\n" + // the weaker glint opposite it
 
-            "float sdRoundRect(float2 p, float2 b, float r) {\n" +
-            "  float2 q = abs(p) - b + r;\n" +
-            "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n" +
-            "}\n" +
+            GlassShaders.SD_ROUND_RECT +
 
             "half4 main(float2 coord) {\n" +
             "  float2 p = coord - center;\n" +
@@ -77,7 +88,10 @@ final class LiquidGlassLens extends View {
             "  n = n / max(length(n), 1e-4);\n" +
 
             "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +
-            "  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));\n" +
+            // The bar's bend profile, t^5 * (4 - 3t) (see LiquidGlassDrawable): a finite slope at
+            // the rim, where the quarter circle's vertical one stretched fine detail into a line.
+            "  float t2 = t * t;\n" +
+            "  float bend = t2 * t2 * t * (4.0 - 3.0 * t);\n" +
             // Bend the rim outwards like a thick convex droplet (mag scales the middle, 1 = none).
             "  float2 src = center + p / mag + n * bend * strength;\n" +
             // Red and blue split apart towards the rim, like the dispersion of thick glass.
@@ -141,30 +155,7 @@ final class LiquidGlassLens extends View {
             "uniform float4 glint;\n" +             // tilt glint: anchor x, y from the center (px), sigma (px), peak (0 = off)
             "uniform float2 glintOpp;\n" +          // the weaker glint opposite it
 
-            "float sdRoundedRect(float2 coord, float2 halfSize, float radius) {\n" +
-            "  float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n" +
-            "  float outside = length(max(cornerCoord, 0.0)) - radius;\n" +
-            "  float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);\n" +
-            "  return outside + inside;\n" +
-            "}\n" +
-
-            // As Kyant's, but never zero length: on the drop's center row (coord.y == 0) Kyant's
-            // normalizes a zero vector and sign(0) is 0, and the NaN drew a black line.
-            "float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {\n" +
-            "  float2 s = float2(coord.x < 0.0 ? -1.0 : 1.0, coord.y < 0.0 ? -1.0 : 1.0);\n" +
-            "  float2 cornerCoord = abs(coord) - (halfSize - float2(radius));\n" +
-            "  float2 outside = max(cornerCoord, 0.0);\n" +
-            "  float len = length(outside);\n" +
-            "  if ((cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) && len > 1e-4) {\n" +
-            "    return s * (outside / len);\n" +
-            "  }\n" +
-            "  float gradX = step(cornerCoord.y, cornerCoord.x);\n" +
-            "  return s * float2(gradX, 1.0 - gradX);\n" +
-            "}\n" +
-
-            "float circleMap(float x) {\n" +
-            "  return 1.0 - sqrt(1.0 - x * x);\n" +
-            "}\n" +
+            GlassShaders.KYANT_ROUNDED_RECT +
 
             "half4 main(float2 coord) {\n" +
             "  float2 c = coord - center;\n" +
@@ -176,29 +167,7 @@ final class LiquidGlassLens extends View {
             "  float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));\n" +
             "  float2 grad = normalize(gradSdRoundedRect(c, halfSize, gradRadius));\n" +
 
-            "  half4 color = half4(0.0);\n" +
-            "  if (-sd >= band) {\n" +
-            "    color = content.eval(base);\n" +
-            "  } else {\n" +
-            "    float d = circleMap(1.0 - -min(sd, 0.0) / band) * amount;\n" +
-            "    float2 refracted = base + d * grad;\n" +
-            "    float intensity = chromaticAberration * ((c.x * c.y) / (halfSize.x * halfSize.y));\n" +
-            "    float2 dispersed = d * grad * intensity;\n" +
-            "    half4 red = content.eval(refracted + dispersed);\n" +
-            "    color.r += red.r / 3.5; color.a += red.a / 7.0;\n" +
-            "    half4 orange = content.eval(refracted + dispersed * (2.0 / 3.0));\n" +
-            "    color.r += orange.r / 3.5; color.g += orange.g / 7.0; color.a += orange.a / 7.0;\n" +
-            "    half4 yellow = content.eval(refracted + dispersed * (1.0 / 3.0));\n" +
-            "    color.r += yellow.r / 3.5; color.g += yellow.g / 3.5; color.a += yellow.a / 7.0;\n" +
-            "    half4 green = content.eval(refracted);\n" +
-            "    color.g += green.g / 3.5; color.a += green.a / 7.0;\n" +
-            "    half4 cyan = content.eval(refracted - dispersed * (1.0 / 3.0));\n" +
-            "    color.g += cyan.g / 3.5; color.b += cyan.b / 3.0; color.a += cyan.a / 7.0;\n" +
-            "    half4 blue = content.eval(refracted - dispersed * (2.0 / 3.0));\n" +
-            "    color.b += blue.b / 3.0; color.a += blue.a / 7.0;\n" +
-            "    half4 purple = content.eval(refracted - dispersed);\n" +
-            "    color.r += purple.r / 7.0; color.b += purple.b / 3.0; color.a += purple.a / 7.0;\n" +
-            "  }\n" +
+            GlassShaders.KYANT_REFRACTION +
 
             // Surface: a touch of black over the glass.
             "  color.rgb = mix(color.rgb, half3(0.0), darken);\n" +
@@ -241,6 +210,44 @@ final class LiquidGlassLens extends View {
     private final Spring press = new Spring(560f, 0.62f, 0.002f);
     /** 0 = full bar, 1 = shrunk while scrolling. */
     private final Spring minimize = new Spring(260f, 0.86f, 0.002f);
+    /** 0 = bar in place, 1 = slid off the bottom (Hide). Same stiffness family as {@link #minimize}. */
+    private final Spring hide = new Spring(260f, 0.86f, 0.002f);
+    /** Translation Hide itself added. Other writers of the bar's translationY are not part of this. */
+    private float appliedHide;
+    /**
+     * Hide is driving the shrunk amount. Stays set while that spring returns to rest after
+     * Hide is no longer the choice, so the bar grows back on the same spring.
+     */
+    private boolean hideDrivesShrink;
+    /** The translationY Hide last wrote, NaN until the first apply. */
+    private float lastHideWrite = Float.NaN;
+    /** When {@link #hide} last stepped, and how many times, so pre-draw can step if drawing did not. */
+    private long hideSteppedAt;
+    private int hideStepSerial;
+    private int hideAppliedSerial = -1;
+    /** A settings preview. Scroll there keeps shrinking, so the bar never leaves the card. */
+    private boolean preview;
+    /** Status bar hidden with the bar. One instance, so show and hide share one restore path. */
+    private final StatusBarHider statusBar = new StatusBarHider();
+    /**
+     * This hide edge already ran {@code hide()} on an attached, focused window.
+     * A frame that cannot hide yet leaves this false, so the next frame retries.
+     */
+    private boolean statusHideArmed;
+    /** Latched while the bar is hidden, so a missed scroll edge cannot show the status bar early. */
+    private boolean statusLatched;
+    /** syncStatusBar threw. Further calls wait out this uptime before trying again. */
+    private long statusSyncCooldown;
+    /** A delayed draw is already queued so an idle window can finish the status-bar ladder. */
+    private boolean statusWakePosted;
+    /** Idle retries while a hide has not started. Capped so a window that never focuses does not draw forever. */
+    private int statusWakes;
+    private Application statusWatchApp;
+    private Activity statusWatchActivity;
+    private Application.ActivityLifecycleCallbacks statusWatch;
+    /** Pixels of system navigation bar below the bar's parent. The controller fills this in. */
+    private java.util.function.IntSupplier belowScreen = () -> 0;
+    private int reelsTabId = Integer.MIN_VALUE;
     private float appliedMinimize = -1f;
     /** iOS style: 1 while a finger is on the bar, for its zoom and liquid glass. */
     private final Spring hold = new Spring(300f, 0.6f, 0.002f);
@@ -286,6 +293,16 @@ final class LiquidGlassLens extends View {
 
     /** Set when this view accepted a touch-down, read by {@link TouchRouter}. */
     boolean claimedDown;
+
+    @Override
+    public boolean claimedDown() {
+        return claimedDown;
+    }
+
+    @Override
+    public void clearClaimedDown() {
+        claimedDown = false;
+    }
     private boolean tracking;
     private boolean dragging;
     private View lastSelected;
@@ -303,6 +320,14 @@ final class LiquidGlassLens extends View {
     private RuntimeShader shader;
     private RuntimeShader dropShader;
     private boolean dropShaderFailed;
+    private boolean lensShaderFailed;
+    /** Where the selection's glass records that it stopped working. */
+    private static final Health.Feature SELECTION_GLASS = Health.feature("Navigation bar", "Glass selection");
+
+    /** The tab bar this lens is over. */
+    View barView() {
+        return bar;
+    }
 
     LiquidGlassLens(Context context, ViewGroup bar, LiquidGlassDrawable glass, float density,
                     NavbarStyle.Source styleSource) {
@@ -310,8 +335,9 @@ final class LiquidGlassLens extends View {
         this.styleSource = styleSource;
         this.bar = bar;
         this.glass = glass;
+        glass.setCapsule(this);
         this.density = density;
-        this.extraTop = Math.round(32 * density);
+        this.extraTop = Dims.dp(density, 32);
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setWillNotDraw(false);
@@ -336,7 +362,8 @@ final class LiquidGlassLens extends View {
     }
 
     /** Finger down on the pill: pop the lens towards it. */
-    void beginPress(float localX) {
+    @Override
+    public void beginPress(float localX) {
         // Pressed again before the drop got there: open the tab now, then handle this press.
         if (pendingClick != null) openPending(pendingClick);
         tracking = true;
@@ -365,12 +392,16 @@ final class LiquidGlassLens extends View {
     }
 
     /** Whether a move to {@code localX} should turn the gesture into a lens drag. */
-    boolean shouldStartDrag(float downLocalX, float localX) {
+    @Override
+    public boolean shouldStartDrag(float downLocalX, float localX) {
         return Math.abs(localX - downLocalX) > touchSlop;
     }
 
-    void dragTo(float localX) {
+    @Override
+    public void dragTo(float localX) {
         dragging = true;
+        // A drag along the bar is not a content scroll. Bring a hiding bar back.
+        if (hide.target != 0f) hide.target = 0f;
         if (southstar21) {
             x.target = clampX(dragAnchor + localX);
             lean.snap(lean.value + localX - dragLastX);
@@ -393,7 +424,8 @@ final class LiquidGlassLens extends View {
     }
 
     /** Finger lifted after a drag: snap onto the nearest tab and open it. */
-    void endDrag(float localX) {
+    @Override
+    public void endDrag(float localX) {
         if (southstar21) {
             // Snap to the tab nearest the drop and open it once the drop has nearly arrived, so
             // Instagram's page switch doesn't stutter the drop on its way. The last crossing
@@ -419,7 +451,11 @@ final class LiquidGlassLens extends View {
     }
 
     /** Tap finished or gesture cancelled: Instagram handles the tap, the lens settles back. */
-    void release() {
+    @Override
+    public void release() {
+        // A tap on the selected tab brings a shrunk bar back to full size, like on iOS. A tap on
+        // another one does as its selection changes (see sync).
+        if (!dragging && pressedTab != null && pressedTab == lastSelected) expand();
         tracking = false;
         dragging = false;
         if (southstar21) {
@@ -501,25 +537,363 @@ final class LiquidGlassLens extends View {
         return lastSelected;
     }
 
-    boolean isDragging() {
-        return dragging;
-    }
-
     /**
      * Content was scrolled by a finger moving {@code dy} px (negative = content scrolls down).
      * Like iOS Instagram, scrolling down shrinks the bar and scrolling back up restores it.
+     * Hide, when that is the choice, shrinks the bar and slides it off on one spring.
      */
-    void onContentScroll(float dy) {
+    @Override
+    public void onContentScroll(float dy) {
+        if (scrollHides()) {
+            hideOnContentScroll(dy);
+            return;
+        }
         float target = dy < 0 && style().shrinkOnScroll ? 1f : 0f;
         if (minimize.target == target) return;
         minimize.target = target;
         startAnimating();
     }
 
+    /** Hide is the active choice: master switch on, not a preview. */
+    boolean scrollHides() {
+        return !preview && style().shrinkOnScroll && style().hideOnScroll;
+    }
+
+    /** Hide may move the bar. Reels swipes page reels, and a drag on the bar is the selection. */
+    private boolean hideAllowed() {
+        return scrollHides() && !reelsSelected() && !dragging;
+    }
+
+    private void hideOnContentScroll(float dy) {
+        // Shrink's own spring stays parked at 0. Hide's spring drives the shrunk amount.
+        float target = dy < 0 && !reelsSelected() && !dragging ? 1f : 0f;
+        if (hide.target == target) return;
+        hide.target = target;
+        startAnimating();
+    }
+
     void expand() {
+        if (hide.target != 0f) {
+            hide.target = 0f;
+            startAnimating();
+        }
         if (minimize.target == 0f) return;
         minimize.target = 0f;
         startAnimating();
+    }
+
+    /** The settings preview never slides its bar away, and never hides the status bar. */
+    void setPreview(boolean preview) {
+        this.preview = preview;
+        if (preview) statusBar.release("preview");
+    }
+
+    /** @param px system navigation bar inset under the bar's parent, in px */
+    void setBelowScreen(java.util.function.IntSupplier px) {
+        belowScreen = px != null ? px : () -> 0;
+    }
+
+    /** 0 = in place, 1 = fully slid off by Hide. */
+    float hideProgress() {
+        float v = hide.value;
+        if (v < 0f) return 0f;
+        return v > 1f ? 1f : v;
+    }
+
+    /** Translation Hide has applied, in px. Zero when Hide is not moving the bar. */
+    float hideTranslation() {
+        return appliedHide;
+    }
+
+    /**
+     * Moves the bar by Hide's own translation and nothing else. A translationY written by
+     * Instagram or another patch is left as they set it. Called from pre-draw, on the UI thread.
+     */
+    void applyScrollHide() {
+        try {
+            applyScrollHideBody();
+        } finally {
+            syncStatusBar();
+        }
+    }
+
+    private void applyScrollHideBody() {
+        // Hide is no longer the choice, or Reels or a drag forbids it: spring back.
+        if (hide.target != 0f && !hideAllowed()) {
+            hide.target = 0f;
+            startAnimating();
+        }
+        // Drawing steps the spring. If that did not happen since the last apply, step here.
+        if (!hide.isAtRest() && hideStepSerial == hideAppliedSerial) stepHide(hideDt());
+        hideAppliedSerial = hideStepSerial;
+        if (bar.getHeight() <= 0) {
+            if (!hide.isAtRest()) postInvalidateOnAnimation();
+            return;
+        }
+        float progress = hideProgress();
+        float want = progress > 0f ? hideDistance() * progress : 0f;
+        float current = bar.getTranslationY();
+        // Someone replaced translationY outright. Don't add our offset on top of theirs.
+        if (!Float.isNaN(lastHideWrite) && Math.abs(current - lastHideWrite) > 0.5f) {
+            appliedHide = 0f;
+            lastHideWrite = current;
+            if (hide.value != 0f || hide.target != 0f) hide.snap(0f);
+            return;
+        }
+        float foreign = current - appliedHide;
+        // Already slid off by something else, and we have not moved it. Leave it.
+        if (want > 0f && appliedHide == 0f && foreign >= bar.getHeight()) {
+            hide.snap(0f);
+            lastHideWrite = current;
+            return;
+        }
+        float next = foreign + want;
+        if (next != current) bar.setTranslationY(next);
+        appliedHide = want;
+        lastHideWrite = bar.getTranslationY();
+        // The lens follows the bar. sync() does this too; doing it here covers a step after sync.
+        float ty = bar.getTranslationY() + bar.getTop() - extraTop / 2f - getTop();
+        if (getTranslationY() != ty) setTranslationY(ty);
+        if (!hide.isAtRest()) postInvalidateOnAnimation();
+    }
+
+    /**
+     * The header keeps its top inset while a hide is really in effect, or for the first 600 ms
+     * of the request. A ladder that gave up with the bar still shown returns false.
+     */
+    boolean statusBarFrozenForHeader() {
+        return statusBar.freezeForHeader();
+    }
+
+    /** The hide ladder gave up and the status bar is still shown. */
+    boolean statusBarFreezeAbort() {
+        return statusBar.freezeAbort();
+    }
+
+    /** Show the status bar now. This hide edge stays spent until the bar scrolls back. */
+    void releaseStatusBar() {
+        statusBar.release("paused");
+    }
+
+    /**
+     * Hide the status bar while the floating bar is hidden on the feed, and show it when the
+     * bar is back or the feed no longer owns the window. Runs from pre-draw. The decision
+     * follows the spring, so a missed scroll sample cannot leave the status bar shown.
+     * {@code hide()} still runs only on an attached, focused window; later frames keep it.
+     */
+    private void syncStatusBar() {
+        long now = SystemClock.uptimeMillis();
+        if (now < statusSyncCooldown) {
+            wakeStatusBar();
+            return;
+        }
+        try {
+            syncStatusBarBody();
+        } catch (Throwable ignored) {
+            statusSyncCooldown = now + 5000;
+        }
+        wakeStatusBar();
+    }
+
+    /**
+     * The ladder times out by frame time. If the feed stops drawing, queue one draw so the
+     * next step still runs. At most one wakeup is posted.
+     */
+    private void wakeStatusBar() {
+        if (preview || statusWakePosted || !statusLatched) return;
+        boolean waiting = !statusHideArmed && !statusBlocked() && feedShowsBar();
+        if (waiting && statusWakes >= 40) waiting = false;
+        if (!waiting && !statusBar.needsFrame()) return;
+        statusWakePosted = true;
+        statusWakes++;
+        bar.postDelayed(() -> {
+            statusWakePosted = false;
+            if (!isAttachedToWindow() || !statusLatched) return;
+            bar.invalidate();
+        }, 250);
+    }
+
+    /**
+     * Hide follows the bar on screen, not the last scroll sample. A scroll that starts at the
+     * top can miss that sample; the bar being off screen does not.
+     */
+    private boolean wantStatusHidden() {
+        if (preview || !scrollHides() || reelsSelected() || dragging) {
+            statusLatched = false;
+            return false;
+        }
+        if (statusBlocked()) {
+            statusLatched = false;
+            return false;
+        }
+        float progress = hideProgress();
+        float dist = bar.getHeight() > 0 ? hideDistance() : 0f;
+        boolean mostly = progress >= 0.5f || (dist > 0f && appliedHide >= dist * 0.5f);
+        boolean back = progress <= 0.05f && (dist <= 0f || appliedHide <= dist * 0.05f);
+        if (statusLatched) {
+            if (back) statusLatched = false;
+        } else if (mostly) {
+            statusLatched = true;
+        }
+        return statusLatched;
+    }
+
+    private void syncStatusBarBody() {
+        if (preview) return;
+        if (!wantStatusHidden()) {
+            statusHideArmed = false;
+            statusWakes = 0;
+            statusBar.release("target");
+            return;
+        }
+        // Not measured yet: wait. Do not show or hide, and do not consume this edge.
+        if (bar.getVisibility() == VISIBLE && bar.getHeight() <= 0
+                && isAttachedToWindow() && getWindowVisibility() == VISIBLE) {
+            if (statusHideArmed) statusBar.tick(bar, statusWindow());
+            return;
+        }
+        if (!feedShowsBar()) {
+            statusBar.release("feed");
+            // Not attached yet: the next frame retries. A bar that has left the screen spends
+            // the edge so a hidden status bar is not left up over another page.
+            statusHideArmed = isAttachedToWindow();
+            return;
+        }
+        Window window = statusWindow();
+        if (statusBar.holdHidden(window, bar)) statusHideArmed = true;
+    }
+
+    /**
+     * The activity window that hosts the bar. The bar's own context is tried first, then the
+     * root view's context: Instagram sometimes wraps the context the view was built with.
+     */
+    private Window statusWindow() {
+        Activity activity = LiquidGlassController.activityOf(bar.getContext());
+        if (activity == null) {
+            View root = bar.getRootView();
+            if (root != null) activity = LiquidGlassController.activityOf(root.getContext());
+        }
+        if (activity != null) return activity.getWindow();
+        return BackdropSampler.windowOf(bar.getContext());
+    }
+
+    /** True when this scroll must leave the status bar shown. */
+    private boolean statusBlocked() {
+        NavbarStyle style = style();
+        if (!style.shrinkOnScroll) return true;
+        if (!style.hideOnScroll) return true;
+        if (!style.hideStatusBar) return true;
+        if (reelsSelected()) return true;
+        if (dragging) return true;
+        return false;
+    }
+
+    /** The feed bar is attached, visible, and its window is on screen. */
+    private boolean feedShowsBar() {
+        return isAttachedToWindow() && getWindowVisibility() == VISIBLE
+                && bar.getVisibility() == VISIBLE && bar.getHeight() > 0;
+    }
+
+    private void watchStatusBarActivity() {
+        if (preview || statusWatch != null) return;
+        Activity activity = LiquidGlassController.activityOf(getContext());
+        if (activity == null) return;
+        statusWatchActivity = activity;
+        statusWatchApp = activity.getApplication();
+        statusWatch = new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityCreated(Activity activity, android.os.Bundle savedInstanceState) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity activity) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+                if (activity == statusWatchActivity) statusBar.release("activity");
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+                if (activity == statusWatchActivity) statusBar.release("stopped");
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, android.os.Bundle outState) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+                if (activity != statusWatchActivity) return;
+                statusBar.release("destroyed");
+                unwatchStatusBarActivity();
+            }
+        };
+        statusWatchApp.registerActivityLifecycleCallbacks(statusWatch);
+    }
+
+    private void unwatchStatusBarActivity() {
+        if (statusWatchApp != null && statusWatch != null) {
+            statusWatchApp.unregisterActivityLifecycleCallbacks(statusWatch);
+        }
+        statusWatch = null;
+        statusWatchApp = null;
+        statusWatchActivity = null;
+    }
+
+    private void stepHide(float dt) {
+        hide.step(dt);
+        hideSteppedAt = System.nanoTime();
+        hideStepSerial++;
+    }
+
+    private float hideDt() {
+        long now = System.nanoTime();
+        return hideSteppedAt == 0 ? 1f / 120f : Math.min((now - hideSteppedAt) / 1e9f, 1f / 30f);
+    }
+
+    /** The drop isn't drawn (no tab yet, or the pill isn't measured). Hide still has to finish. */
+    private void stepHideWhileUndrawn() {
+        if (hide.isAtRest()) return;
+        stepHide(hideDt());
+        applyScrollHide();
+    }
+
+    /**
+     * How far the unscaled bar must travel to clear the screen: its layout height (the Bottom
+     * gap is part of it, see LiquidGlassController), the system navigation inset, and the lens
+     * and shadow that hang past the view.
+     * Shrink scales around the bottom center and does not change {@code getHeight()}, so the
+     * shorter visual bar still ends past {@code translationY >= height}.
+     */
+    private float hideDistance() {
+        int margin = 0;
+        ViewGroup.LayoutParams lp = bar.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            margin = Math.max(0, ((ViewGroup.MarginLayoutParams) lp).bottomMargin);
+        }
+        float inset = Math.max(0, belowScreen.getAsInt());
+        float overhang = extraTop + 6f * density;
+        float dist = bar.getHeight() + margin + inset + overhang;
+        return Math.max(bar.getHeight() + 1f, dist);
+    }
+
+    /** The Reels tab is selected. Vertical swipes there page reels, they don't scroll a feed. */
+    private boolean reelsSelected() {
+        if (reelsTabId == Integer.MIN_VALUE) {
+            reelsTabId = LiquidGlassController.reelsTabId(bar);
+        }
+        if (reelsTabId == 0) return false;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child.getId() == reelsTabId && (child.isSelected() || child.isActivated())) return true;
+        }
+        return false;
     }
 
     /** This view's x of the center of the {@code index}th visible tab, or NaN if there's none. */
@@ -657,6 +1031,7 @@ final class LiquidGlassLens extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         updateTilt();
+        watchStatusBarActivity();
     }
 
     @Override
@@ -664,12 +1039,27 @@ final class LiquidGlassLens extends View {
         super.onDetachedFromWindow();
         // Still reads as attached here: let the sensor go regardless.
         updateTilt(GONE);
+        unwatchStatusBarActivity();
+        statusHideArmed = false;
+        statusBar.release("detached");
+        // Let go of the recorded page; recorded again the next time the drop or lens is drawn.
+        if (scene != null) scene.discardDisplayList();
+        if (clip != null) clip.discardDisplayList();
     }
 
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
         updateTilt(visibility);
+        // The window left the screen. Show the status bar even if the hide spring was already 0.
+        if (visibility != VISIBLE) statusBar.release("window");
+        // Pause and resume both come through here. Don't come back with the bar still slid off.
+        if (hide.value != 0f || hide.target != 0f || appliedHide != 0f) {
+            hide.snap(0f);
+            applyScrollHide();
+        } else if (visibility != VISIBLE) {
+            statusHideArmed = false;
+        }
     }
 
     /** Called by the controller every pre-draw to follow the bar around. */
@@ -743,9 +1133,17 @@ final class LiquidGlassLens extends View {
     /**
      * Scales the whole bar down around its bottom center while content scrolls, like iOS
      * Instagram: the pill and all five tabs shrink together and stay tappable.
+     * In Hide mode the amount is the hide spring, so the bar shrinks while it slides.
      */
     private void applyMinimize(View selected) {
-        float m = Math.max(0f, Math.min(1f, minimize.value));
+        boolean hides = scrollHides();
+        if (hides) hideDrivesShrink = true;
+        else if (hide.isAtRest()) hideDrivesShrink = false;
+        // Park Shrink's spring so it cannot race the hide spring. On the way out of Hide,
+        // keep following hide until it rests, then Shrink's own value (still 0) takes over.
+        if (hides && (minimize.value != 0f || minimize.target != 0f)) minimize.snap(0f);
+        float raw = hides || hideDrivesShrink ? hide.value : minimize.value;
+        float m = raw < 0f ? 0f : (raw > 1f ? 1f : raw);
         float swell = 1f;
         float leanPx = 0f;
         if (southstar21) {
@@ -809,6 +1207,7 @@ final class LiquidGlassLens extends View {
         x.tune(on ? 1000f : 420f, on ? 1f : 0.68f);
         press.tune(on ? 1000f : 560f, on ? 1f : 0.62f);
         minimize.tune(on ? 420f : 260f, 0.86f);
+        hide.tune(on ? 420f : 260f, 0.86f);
         dropScaleX.snap(1f);
         dropScaleY.snap(1f);
         squash.snap(0f);
@@ -880,8 +1279,8 @@ final class LiquidGlassLens extends View {
     private float currentRestWidth() {
         View ref = lastSelected != null ? lastSelected : (bar.getChildCount() > 0 ? bar.getChildAt(0) : null);
         float tab = ref != null ? ref.getWidth() * ref.getScaleX() : pill.height();
-        // iOS Instagram's selected capsule is about 10dp wider than its tab.
-        return Math.min(tab + style().selectionWidthDp * density, pill.width());
+        // iOS Instagram's selected capsule is about 10dp wider than its tab, shrinking with the bar.
+        return Math.min(tab + style().selectionWidthDp * density * glass.currentScale(), pill.width());
     }
 
     // endregion
@@ -889,7 +1288,8 @@ final class LiquidGlassLens extends View {
     // region Animation
 
     private boolean isAnimating() {
-        return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !width.isAtRest() || !minimize.isAtRest() || !hold.isAtRest()
+        return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !width.isAtRest()
+                || !minimize.isAtRest() || !hide.isAtRest() || !hold.isAtRest()
                 || !rubber.isAtRest() || pendingClick != null
                 || southstar21 && (!dropScaleX.isAtRest() || !dropScaleY.isAtRest() || !squash.isAtRest()
                 || !lean.isAtRest() || !glow.isAtRest() || settleOnArrival);
@@ -907,6 +1307,7 @@ final class LiquidGlassLens extends View {
         x.step(dt);
         press.step(dt);
         minimize.step(dt);
+        stepHide(dt);
         // iOS: the bar's zoom and liquid glass follow the finger, softly and a little springy.
         hold.target = tracking && !southstar21 ? 1f : 0f;
         hold.step(dt);
@@ -979,9 +1380,18 @@ final class LiquidGlassLens extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (bar.getVisibility() != VISIBLE || lastSelected == null && !tracking) return;
+        // The drop isn't drawn with no tab selected. Hide still has to finish its spring.
+        if (bar.getVisibility() != VISIBLE || lastSelected == null && !tracking) {
+            clearRestingCapsule();
+            stepHideWhileUndrawn();
+            return;
+        }
         updatePill();
-        if (pill.isEmpty()) return;
+        if (pill.isEmpty()) {
+            clearRestingCapsule();
+            stepHideWhileUndrawn();
+            return;
+        }
         step();
         if (southstar21) {
             drawDrop(canvas);
@@ -991,7 +1401,7 @@ final class LiquidGlassLens extends View {
         float p = Math.max(0f, press.value);
         // iOS Instagram's indicator stays capsule sized: it only swells a touch while moving.
         float scale = glass.currentScale();
-        // iOS Instagram's capsule sits ~4.5dp inside the bar.
+        // iOS Instagram's capsule sits a few dp inside the bar (Selection inset, 4dp by default).
         float inset = style().selectionInsetDp * density * scale;
         float maxW = pill.width() - 2 * inset;
         float maxH = pill.height() - 2 * inset;
@@ -1005,8 +1415,8 @@ final class LiquidGlassLens extends View {
         boolean droplet = style().glassWhileDragging;
         float stretch = droplet ? width.value : 1f;
         float grow = droplet ? Math.min(p, 1f) : 0f;
-        float w = Math.min(lerp(restW, pressedW, grow) * stretch, maxW);
-        float h = Math.min(lerp(restH, maxH, grow) / (float) Math.sqrt(stretch), maxH);
+        float w = Math.min(ColorMath.lerp(restW, pressedW, grow) * stretch, maxW);
+        float h = Math.min(ColorMath.lerp(restH, maxH, grow) / (float) Math.sqrt(stretch), maxH);
         float cx = Math.max(pill.left + inset + w / 2f, Math.min(pill.right - inset - w / 2f, x.value));
         float cy = pill.centerY();
         lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
@@ -1019,19 +1429,12 @@ final class LiquidGlassLens extends View {
         // "Glass while dragging" on does it fade into clear glass with a rim and fringes.
         boolean glassy = style().glassWhileDragging;
         float restAlpha = glassy ? 1f - Math.min(1f, p * 1.6f) : 1f;
-        if (restAlpha > 0f) {
-            if (style().glassyPill) {
-                drawGlassyCapsule(canvas, r, dark, restAlpha);
-            } else {
-                // iOS Instagram: white 21% on dark, black 16% on light.
-                int a = shadeAlpha(dark, restAlpha);
-                fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
-                canvas.drawRoundRect(lens, r, r, fill);
-            }
-        }
+        // Drawn by the bar, under the tab icons (see drawRestingCapsule).
+        setRestingCapsule(r, dark, restAlpha);
 
         if (!glassy) return;
-        if (p > 0.02f && canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (p > 0.02f && canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !lensShaderFailed) {
             drawLens(canvas, r, p, dark);
         } else if (p > 0.02f) {
             fill.setColor(dark ? Color.argb(Math.round(0x40 * p), 0xFF, 0xFF, 0xFF)
@@ -1074,42 +1477,10 @@ final class LiquidGlassLens extends View {
         rim.setShader(lensRimShader);
     }
 
-    private LinearGradient glassyBodyShader, glassyGlossShader, glassyRimShader;
-    private float glassyAlpha = -1f;
-    private boolean glassyDark;
-
-    /** Vertical unit gradients (0..1 down the shape) for the resting capsule, rebuilt when the fade or mode changes. */
-    private void ensureGlassyShaders(boolean dark, float alpha) {
-        if (glassyBodyShader != null && glassyAlpha == alpha && glassyDark == dark) return;
-        glassyAlpha = alpha;
-        glassyDark = dark;
-        int top = dark ? Color.argb(Math.round(0x48 * alpha), 0xFF, 0xFF, 0xFF)
-                : Color.argb(Math.round(0x70 * alpha), 0xFF, 0xFF, 0xFF);
-        int bottom = dark ? Color.argb(Math.round(0x14 * alpha), 0xFF, 0xFF, 0xFF)
-                : Color.argb(Math.round(0x22 * alpha), 0, 0, 0);
-        glassyBodyShader = new LinearGradient(0, 0, 0, 1, top, bottom, Shader.TileMode.CLAMP);
-        glassyGlossShader = new LinearGradient(0, 0, 0, 1,
-                Color.argb(Math.round((dark ? 0x38 : 0x60) * alpha), 0xFF, 0xFF, 0xFF),
-                Color.argb(0, 0xFF, 0xFF, 0xFF), Shader.TileMode.CLAMP);
-        glassyRimShader = new LinearGradient(0, 0, 0, 1,
-                new int[]{Color.argb(Math.round((dark ? 0x90 : 0xE0) * alpha), 0xFF, 0xFF, 0xFF),
-                        Color.argb(Math.round(0x10 * alpha), 0xFF, 0xFF, 0xFF),
-                        Color.argb(Math.round((dark ? 0x40 : 0x70) * alpha), 0xFF, 0xFF, 0xFF)},
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
-    }
-
-    /** Puts a unit vertical gradient over {@code top} to {@code bottom} on {@code paint}. */
-    private void placeVertical(Paint paint, LinearGradient g, float top, float bottom) {
-        shaderMatrix.setScale(1f, bottom - top);
-        shaderMatrix.postTranslate(0f, top);
-        g.setLocalMatrix(shaderMatrix);
-        paint.setShader(g);
-    }
-
     /**
-     * The southstar21 style selection: a flat grey pill at rest that, pressed,
-     * becomes a drop of clear glass about 1.4 times its size, poking out of the bar, magnifying
-     * the tab under it with a strong bend and colored fringes, and squashing as it's dragged.
+     * The southstar21 style selection: a flat grey pill at rest that, pressed, becomes a drop of
+     * clear glass Drop size times its size (130% by default), poking out of the bar, bending
+     * what's under its rim with colored fringes, and squashing as it's dragged.
      */
     private void drawDrop(Canvas canvas) {
         float p = Math.max(0f, Math.min(1f, press.value));
@@ -1119,8 +1490,8 @@ final class LiquidGlassLens extends View {
         // As in Kyant's LiquidBottomTabs: wider and flatter one way, narrower and taller
         // the other, from the drag velocity.
         float v = squash.value;
-        float sx = dropScaleX.value / (1f - clamp(v * 0.75f, -0.2f, 0.2f));
-        float sy = dropScaleY.value * (1f - clamp(v * 0.25f, -0.2f, 0.2f));
+        float sx = dropScaleX.value / (1f - ColorMath.clamp(v * 0.75f, -0.2f, 0.2f));
+        float sy = dropScaleY.value * (1f - ColorMath.clamp(v * 0.25f, -0.2f, 0.2f));
         float w = restW * sx;
         float h = restH * sy;
         float cx = x.value;
@@ -1144,7 +1515,7 @@ final class LiquidGlassLens extends View {
                 && !dropShaderFailed;
         if (open && shaded) {
             // Full-strength 3D sides the whole time it's open, at the drop's current size. The
-            // middle magnifies up to 1.2x and darkens a touch (5%) as it swells.
+            // middle stays clear, with no magnification (see drawKyantDrop).
             drawKyantDrop(canvas, r, p, dark, (dropScaleX.value + dropScaleY.value) / 2f, openAlpha);
         } else if (open) {
             fill.setColor(dark ? Color.argb(Math.round(0x40 * p), 0xFF, 0xFF, 0xFF)
@@ -1155,21 +1526,75 @@ final class LiquidGlassLens extends View {
         // At rest: iOS Instagram's grey selection (white 21% on dark, black 16% on light),
         // fading out over the glass as it opens.
         float rest = 1f - p;
-        if (rest > 0.001f) {
-            if (style().glassyPill) {
-                drawGlassyCapsule(canvas, r, dark, rest);
-            } else {
-                int a = shadeAlpha(dark, rest);
-                fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
-                canvas.drawRoundRect(lens, r, r, fill);
-            }
-        }
+        // Drawn by the bar, under the tab icons (see drawRestingCapsule).
+        setRestingCapsule(r, dark, rest > 0.001f ? rest : 0f);
 
         // With the shader, Kyant's highlight is drawn inside it; otherwise a lit rim stroke.
         if (!open || shaded && !dropShaderFailed) return;
         applyLensRim(openAlpha);
         canvas.drawRoundRect(lens, r, r, rim);
     }
+
+    // region Resting capsule
+
+    /**
+     * The selected tab's resting capsule, as last placed by this view: drawn by the bar's glass,
+     * so it sits behind the tab icons, the badges and the profile picture like on iOS, rather
+     * than over them. In the bar's coordinates; {@code restFade} 0 draws nothing.
+     */
+    private final RectF restRect = new RectF();
+    private float restRadius, restFade;
+    private boolean restDark, restGlassy;
+    private int restShade;
+    private final RectF savedLens = new RectF();
+
+    /** Places the resting capsule at {@link #lens} (this view's coordinates) for the bar to draw. */
+    private void setRestingCapsule(float r, boolean dark, float fade) {
+        float dx = bar.getLeft() - getLeft();
+        float dy = bar.getTop() + bar.getTranslationY() - getTop() - getTranslationY();
+        boolean glassy = style().glassyPill;
+        int shade = shadeAlpha(dark, 1f);
+        if (fade <= 0f && restFade <= 0f) return;
+        if (restFade == fade && restRadius == r && restDark == dark && restGlassy == glassy && restShade == shade
+                && restRect.left == lens.left - dx && restRect.top == lens.top - dy
+                && restRect.right == lens.right - dx && restRect.bottom == lens.bottom - dy) {
+            return;
+        }
+        restRect.set(lens.left - dx, lens.top - dy, lens.right - dx, lens.bottom - dy);
+        restRadius = r;
+        restFade = fade;
+        restDark = dark;
+        restGlassy = glassy;
+        restShade = shade;
+        glass.invalidateCapsule();
+    }
+
+    private void clearRestingCapsule() {
+        if (restFade <= 0f) return;
+        restFade = 0f;
+        glass.invalidateCapsule();
+    }
+
+    /** Called by the bar's glass between its material and the tabs, in the bar's coordinates. */
+    void drawRestingCapsule(Canvas canvas) {
+        if (restFade <= 0f || restRect.isEmpty()) return;
+        savedLens.set(lens);
+        lens.set(restRect);
+        try {
+            if (restGlassy) {
+                glassyCapsule.draw(canvas, lens, restRadius, restDark, restFade, density);
+            } else {
+                // iOS Instagram: white 21% on dark, black 16% on light.
+                int a = shadeAlpha(restDark, restFade);
+                fill.setColor(restDark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
+                canvas.drawRoundRect(lens, restRadius, restRadius, fill);
+            }
+        } finally {
+            lens.set(savedLens);
+        }
+    }
+
+    // endregion
 
     /**
      * The resting capsule's alpha: iOS Instagram's white 21% on dark or black 16% on light,
@@ -1185,47 +1610,7 @@ final class LiquidGlassLens extends View {
         return styleSource.get();
     }
 
-    private static float clamp(float v, float min, float max) {
-        return Math.max(min, Math.min(max, v));
-    }
-
-    private final Paint glassyShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glassyBody = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glassyGloss = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glassyRim = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF gloss = new RectF();
-
-    /**
-     * The resting pill as a small piece of glass: a soft shadow under it, a body lit from above,
-     * a gloss band over the upper half and a bright rim along the top edge.
-     */
-    private void drawGlassyCapsule(Canvas canvas, float r, boolean dark, float alpha) {
-        // Shadow, slightly below the pill.
-        glassyShadow.setColor(Color.argb(Math.round((dark ? 0x30 : 0x12) * alpha), 0, 0, 0));
-        glassyShadow.setShadowLayer(4f * density, 0f, 1.5f * density,
-                Color.argb(Math.round((dark ? 0x60 : 0x30) * alpha), 0, 0, 0));
-        canvas.drawRoundRect(lens, r, r, glassyShadow);
-
-        // Body: lighter at the top, a little darker at the bottom.
-        ensureGlassyShaders(dark, alpha);
-        placeVertical(glassyBody, glassyBodyShader, lens.top, lens.bottom);
-        canvas.drawRoundRect(lens, r, r, glassyBody);
-
-        // Gloss over the upper half.
-        float inset = Math.min(r * 0.45f, 6f * density);
-        gloss.set(lens.left + inset, lens.top + 1.5f * density, lens.right - inset, lens.centerY());
-        float gr = gloss.height() / 2f;
-        placeVertical(glassyGloss, glassyGlossShader, gloss.top, gloss.bottom);
-        canvas.drawRoundRect(gloss, gr, gr, glassyGloss);
-
-        // Rim: bright along the top, faint in the middle, a soft glint at the bottom.
-        glassyRim.setStyle(Paint.Style.STROKE);
-        glassyRim.setStrokeWidth(Math.max(1f, 1f * density));
-        placeVertical(glassyRim, glassyRimShader, lens.top, lens.bottom);
-        float half = glassyRim.getStrokeWidth() / 2f;
-        gloss.set(lens.left + half, lens.top + half, lens.right - half, lens.bottom - half);
-        canvas.drawRoundRect(gloss, r - half, r - half, glassyRim);
-    }
+    private final GlassyCapsule glassyCapsule = new GlassyCapsule();
 
     /** Records everything up to and including the tab bar under the lens, then draws it as glass. */
     private void drawLens(Canvas canvas, float r, float p, boolean dark) {
@@ -1235,8 +1620,16 @@ final class LiquidGlassLens extends View {
         float strength = 6f * density * p;
         float dispersion = 5f * density * p * style().edgeColors;
         if (shader == null) {
-            shader = new RuntimeShader(LENS_SHADER);
-            shader.setColorUniform("sdrWhite", Color.WHITE);
+            try {
+                shader = new RuntimeShader(LENS_SHADER);
+                shader.setColorUniform("sdrWhite", Color.WHITE);
+            } catch (RuntimeException e) {
+                // As with the drop: a shader the GPU driver rejects must not take Instagram down.
+                shader = null;
+                lensShaderFailed = true;
+                Health.report(SELECTION_GLASS, e);
+                return;
+            }
         }
         float bezel = Math.max(1f, Math.min(r, 16f * density));
         sig[0] = bezel;
@@ -1276,7 +1669,7 @@ final class LiquidGlassLens extends View {
             } catch (RuntimeException e) {
                 // A shader the GPU driver rejects must not take Instagram down: plain fill instead.
                 dropShaderFailed = true;
-                android.util.Log.e(LiquidGlassNavBarPatch.TAG, "Drop shader failed", e);
+                Health.report(SELECTION_GLASS, e);
                 return;
             }
         }
@@ -1316,11 +1709,6 @@ final class LiquidGlassLens extends View {
         drawThroughShader(canvas, r, dark, dropShader, Math.round(amount * (1f + ca) + 4 * density), alpha);
     }
 
-    /**
-     * Records everything up to and including the tab bar around {@link #lens}, with {@code pad}
-     * px to spare for samples outside it, and draws it through {@code effect} clipped to the lens.
-     * Sets the {@code center}, {@code halfSize} and {@code radius} uniforms.
-     */
     /** Uniform inputs of the effect being drawn, written by the caller, and those last applied. */
     private final float[] sig = new float[15];
     private final float[] appliedSig = new float[15];
@@ -1365,6 +1753,14 @@ final class LiquidGlassLens extends View {
         return !sigDirty;
     }
 
+    /**
+     * Records everything up to and including the tab bar around {@link #lens}, with {@code pad}
+     * px to spare for samples outside it, and draws it through {@code effect} clipped to the lens.
+     * Sets the {@code center}, {@code halfSize} and {@code radius} uniforms.
+     */
+    /** What the drop recorded, so it never draws itself (see {@link RenderLoop}). */
+    private final RenderLoop.Recording loop = new RenderLoop.Recording("bar lens");
+
     private void drawThroughShader(Canvas canvas, float r, boolean dark, RuntimeShader effect, int pad, float alpha) {
         if (!(bar.getParent() instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) bar.getParent();
@@ -1379,6 +1775,7 @@ final class LiquidGlassLens extends View {
             scene = new RenderNode("LiquidGlassLensScene");
             scene.setUseCompositingLayer(true, null);
             clip = new RenderNode("LiquidGlassLensClip");
+            loop.nodes(scene, clip);
         }
 
         float originX = getLeft() + lens.left - pad;
@@ -1386,19 +1783,23 @@ final class LiquidGlassLens extends View {
 
         scene.setPosition(0, 0, w, h);
         RecordingCanvas rc = scene.beginRecording(w, h);
+        loop.begin();
         try {
             rc.translate(-originX, -originY);
             // The bar is recorded too (i <= barIndex), on purpose: the drop is opaque and sits over
             // the real tab icons and the bar's glass, so it has to refract those to show them
             // (the selected icon inside the drop, the bar's edge curving into its rim). Recording
             // only the content below would make the drop a window onto the page with the icons
-            // missing. The cost is the bar's own backdrop being re-recorded under the drop.
+            // missing. The cost is the bar's own backdrop being re-recorded under the drop. The
+            // band behind the bar is drawn as it is, not recorded again (see drawRecorded).
             for (int i = 0; i <= barIndex; i++) {
                 View child = parent.getChildAt(i);
                 if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
                 int save = rc.save();
                 rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
-                child.draw(rc);
+                RenderLoop.recorded(child);
+                if (child instanceof EdgeBlurView) ((EdgeBlurView) child).drawRecorded(rc);
+                else child.draw(rc);
                 rc.restoreToCount(save);
             }
             // Videos under the bar are holes in the recording: fill them, then the base.
@@ -1412,8 +1813,11 @@ final class LiquidGlassLens extends View {
                 rc.drawColor(dark ? Color.BLACK : Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER);
             }
         } finally {
+            loop.end();
             scene.endRecording();
         }
+        // Inside a view it recorded, the drop would draw itself until the renderer crashes.
+        if (!loop.drawIn(this)) return;
 
         // A RenderEffect only picks up changed uniforms when recreated, so do that only when an
         // input moved since the last frame; a static drop keeps its effect.
@@ -1459,57 +1863,5 @@ final class LiquidGlassLens extends View {
         canvas.restoreToCount(save);
     }
 
-    private static float lerp(float a, float b, float t) {
-        return a + (b - a) * t;
-    }
-
     // endregion
-
-    /** Damped spring, integrated with small fixed sub-steps for stability. */
-    private static final class Spring {
-        float stiffness;
-        float damping;
-        final float epsilon;
-        float value, velocity, target;
-
-        /** Switches to another stiffness and damping ratio, keeping the current motion. */
-        void tune(float stiffness, float dampingRatio) {
-            this.stiffness = stiffness;
-            this.damping = 2f * dampingRatio * (float) Math.sqrt(stiffness);
-        }
-
-        Spring(float stiffness, float dampingRatio, float epsilon) {
-            this.stiffness = stiffness;
-            this.epsilon = epsilon;
-            this.damping = 2f * dampingRatio * (float) Math.sqrt(stiffness);
-        }
-
-        void step(float dt) {
-            float remaining = dt;
-            while (remaining > 0f) {
-                float h = Math.min(remaining, 1f / 240f);
-                float force = -stiffness * (value - target) - damping * velocity;
-                velocity += force * h;
-                value += velocity * h;
-                remaining -= h;
-            }
-            if (isAtRest()) {
-                value = target;
-                velocity = 0f;
-            }
-        }
-
-        void snap(float v) {
-            value = target = v;
-            velocity = 0f;
-        }
-
-        void kick(float v) {
-            velocity += v;
-        }
-
-        boolean isAtRest() {
-            return Math.abs(velocity) < epsilon * 10f && Math.abs(value - target) < epsilon;
-        }
-    }
 }

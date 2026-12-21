@@ -15,7 +15,7 @@ private const val MANIFEST = "AndroidManifest.xml"
  * `FirebaseInstanceIdReceiver`, `FirebaseMessagingService`) are deliberately
  * **untouched** — push notifications are a feature, not telemetry.
  */
-private val ANALYTICS_COMPONENTS = listOf(
+internal val HUTCH_ANALYTICS_COMPONENTS = listOf(
     "com.google.android.gms.measurement.AppMeasurementReceiver",
     "com.google.android.gms.measurement.AppMeasurementService",
     "com.google.android.gms.measurement.AppMeasurementJobService",
@@ -26,7 +26,7 @@ private val ANALYTICS_COMPONENTS = listOf(
  * default `true` values. Setting `firebase_analytics_collection_enabled=false`
  * is the SDK's own kill switch: collection stops before any event is uploaded.
  */
-private val OPT_OUTS = mapOf(
+internal val HUTCH_ANALYTICS_OPT_OUTS = mapOf(
     "firebase_analytics_collection_enabled" to "false",
     "firebase_analytics_collection_deactivated" to "true",
     "google_analytics_adid_collection_enabled" to "false",
@@ -42,7 +42,7 @@ private val OPT_OUTS = mapOf(
  * Advertising-ID permissions. Removing them is the documented way to make Play
  * services hand back a zeroed advertising ID to any SDK that asks.
  */
-private val AD_ID_PERMISSIONS = listOf(
+internal val HUTCH_AD_ID_PERMISSIONS = listOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
@@ -70,7 +70,7 @@ val hutchDisableTrackersPatch = resourcePatch(
             for (i in 0 until elements.length) {
                 val el = elements.item(i) as? Element ?: continue
                 val name = el.attributes?.getNamedItem("android:name")?.nodeValue ?: continue
-                if (name in ANALYTICS_COMPONENTS) {
+                if (name in HUTCH_ANALYTICS_COMPONENTS) {
                     el.setAttribute("android:enabled", "false")
                     if (el.tagName == "provider" || el.tagName == "receiver") {
                         el.setAttribute("android:exported", "false")
@@ -85,12 +85,12 @@ val hutchDisableTrackersPatch = resourcePatch(
             for (i in 0 until metas.length) {
                 val el = metas.item(i) as? Element ?: continue
                 val name = el.attributes?.getNamedItem("android:name")?.nodeValue ?: continue
-                if (name in OPT_OUTS) {
-                    el.setAttribute("android:value", OPT_OUTS.getValue(name))
+                if (name in HUTCH_ANALYTICS_OPT_OUTS) {
+                    el.setAttribute("android:value", HUTCH_ANALYTICS_OPT_OUTS.getValue(name))
                     handled += name
                 }
             }
-            for ((name, value) in OPT_OUTS) {
+            for ((name, value) in HUTCH_ANALYTICS_OPT_OUTS) {
                 if (name in handled) continue
                 val meta = doc.createElement("meta-data")
                 meta.setAttribute("android:name", name)
@@ -104,7 +104,7 @@ val hutchDisableTrackersPatch = resourcePatch(
             for (i in 0 until permissions.length) {
                 val el = permissions.item(i) as? Element ?: continue
                 val name = el.attributes?.getNamedItem("android:name")?.nodeValue ?: continue
-                if (name in AD_ID_PERMISSIONS) toRemove += el
+                if (name in HUTCH_AD_ID_PERMISSIONS) toRemove += el
             }
             toRemove.forEach { it.parentNode.removeChild(it) }
         }

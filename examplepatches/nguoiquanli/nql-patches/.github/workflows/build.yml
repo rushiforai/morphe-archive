@@ -1,0 +1,47 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Test Facebook viewer and pager transitions
+        run: |
+          src=extensions/extension/src/main/java/cv/nguoiquanli/fbbg
+          javac -d "$RUNNER_TEMP" "$src"/{PlaybackPolicy,PagerMotion}.java tests/Facebook{PlaybackPolicy,PagerMotion}Test.java
+          java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPlaybackPolicyTest
+          java -cp "$RUNNER_TEMP" cv.nguoiquanli.fbbg.FacebookPagerMotionTest
+      - name: Compile extensions and build unsigned patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:generatePatchesList :patches:prepareSmokeTest --no-daemon --stacktrace
+      - name: Check generated catalog
+        run: |
+          git diff --exit-code -- patches-list.json
+          python3 .github/scripts/check_catalog.py
+          python3 tests/test_tuya.py
+          javac -d "$RUNNER_TEMP" extensions/extension/src/main/java/cv/nguoiquanli/nqlpatches/extension/soundcloud/{VietnameseLabels,RussianLabels}.java tests/SoundCloudLabelsTest.java
+          java -cp "$RUNNER_TEMP" cv.nguoiquanli.nqlpatches.extension.soundcloud.SoundCloudLabelsTest
+          python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" main patches-list.json README.md
+          git diff --exit-code -- README.md PATCHES.md

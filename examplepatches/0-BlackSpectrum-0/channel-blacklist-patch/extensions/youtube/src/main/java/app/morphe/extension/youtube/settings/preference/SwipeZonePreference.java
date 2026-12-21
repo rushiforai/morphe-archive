@@ -11,7 +11,6 @@ import static app.morphe.extension.shared.StringRef.str;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
@@ -36,10 +35,10 @@ import java.util.function.Consumer;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.EnumSetting;
-import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.settings.preference.CustomDialogListPreference;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
+import app.morphe.extension.shared.settings.preference.SettingsChangeListener;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.youtube.settings.Settings;
@@ -80,8 +79,7 @@ public final class SwipeZonePreference extends Preference {
     private int lastZoneWidth = -1;
     private int lastSpeedZoneHeight = -1;
 
-    private final SharedPreferences.OnSharedPreferenceChangeListener listener =
-            (sharedPreferences, str) -> Utils.runOnMainThread(this::updateUI);
+    private final SettingsChangeListener listener = new SettingsChangeListener(this::updateUI);
 
     private void updateUI() {
         if (zoneView == null || !zoneView.isAttachedToWindow()) return;
@@ -140,13 +138,13 @@ public final class SwipeZonePreference extends Preference {
     protected void onAttachedToHierarchy(PreferenceManager preferenceManager) {
         super.onAttachedToHierarchy(preferenceManager);
         updateUI();
-        Setting.preferences.preferences.registerOnSharedPreferenceChangeListener(listener);
+        listener.register();
     }
 
     @Override
     protected void onPrepareForRemoval() {
         super.onPrepareForRemoval();
-        Setting.preferences.preferences.unregisterOnSharedPreferenceChangeListener(listener);
+        listener.unregister();
     }
 
     private void init() {
@@ -271,9 +269,9 @@ public final class SwipeZonePreference extends Preference {
 
         private int getActionColor(SwipeZoneAction action, int brightnessColor, int volumeColor, int speedColor) {
             return switch (action) {
-                case VOLUME -> withAlpha(volumeColor, ZONE_FILL_ALPHA);
-                case BRIGHTNESS -> withAlpha(brightnessColor, ZONE_FILL_ALPHA);
-                case SPEED -> withAlpha(speedColor, ZONE_FILL_ALPHA);
+                case VOLUME -> Utils.withAlpha(volumeColor, ZONE_FILL_ALPHA);
+                case BRIGHTNESS -> Utils.withAlpha(brightnessColor, ZONE_FILL_ALPHA);
+                case SPEED -> Utils.withAlpha(speedColor, ZONE_FILL_ALPHA);
                 case OFF -> ZONE_OFF_COLOR;
             };
         }
@@ -284,13 +282,13 @@ public final class SwipeZonePreference extends Preference {
             setClickable(true);
 
             fgColor = ThemeUtils.getAppForegroundColor();
-            final int separatorColor = withAlpha(fgColor, SEPARATOR_ALPHA);
+            final int separatorColor = Utils.withAlpha(fgColor, SEPARATOR_ALPHA);
 
             final int bgColor = ThemeUtils.getAppBackgroundColor();
             screenBgColor  = bgColor;
             edgeBgColor    = Utils.adjustColorBrightness(bgColor, Utils.isDarkModeEnabled() ? 0.90f : 0.97f);
-            dimTextColor   = withAlpha(fgColor, DIM_TEXT_ALPHA);
-            pressedColor   = withAlpha(fgColor, ZONE_PRESSED_ALPHA);
+            dimTextColor   = Utils.withAlpha(fgColor, DIM_TEXT_ALPHA);
+            pressedColor   = Utils.withAlpha(fgColor, ZONE_PRESSED_ALPHA);
 
             fillPaint.setStyle(Paint.Style.FILL);
 
@@ -595,11 +593,6 @@ public final class SwipeZonePreference extends Preference {
             final float g = Color.green(color) / 255f;
             final float b = Color.blue(color)  / 255f;
             return 0.2126f * r + 0.7152f * g + 0.0722f * b;
-        }
-
-        @ColorInt
-        private static int withAlpha(int color, int alpha) {
-            return (color & 0x00FFFFFF) | (alpha << 24);
         }
     }
 }

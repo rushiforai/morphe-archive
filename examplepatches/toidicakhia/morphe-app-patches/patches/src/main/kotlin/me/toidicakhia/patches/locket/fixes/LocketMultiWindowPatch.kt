@@ -31,17 +31,10 @@ import org.w3c.dom.Element
 internal val VALID_MULTI_WINDOW_ORIENTATIONS = setOf("portrait", "sensorPortrait", "unspecified")
 
 /** Config flags an activity must declare to survive multi-window resizes and fold/density changes without being recreated. */
-internal val MULTI_WINDOW_CONFIG_CHANGES = listOf(
-    "screenSize",
-    "smallestScreenSize",
-    "screenLayout",
-    "orientation",
-    "density",
-    "fontScale",
-)
+internal val MULTI_WINDOW_CONFIG_CHANGES = listOf("screenSize", "smallestScreenSize", "screenLayout", "orientation",
+    "density", "fontScale")
 
-internal fun isValidMultiWindowOrientation(value: String?): Boolean =
-    value?.trim() in VALID_MULTI_WINDOW_ORIENTATIONS
+internal fun isValidMultiWindowOrientation(value: String?): Boolean = value?.trim() in VALID_MULTI_WINDOW_ORIENTATIONS
 
 /** Unions [existing] configChanges with the multi-window flags, preserving order and dropping duplicates. */
 internal fun mergeMultiWindowConfigChanges(existing: String?): String {
@@ -76,17 +69,15 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
             val element = elements.item(i) as? Element ?: continue
             element.setAttribute("android:resizeableActivity", "true")
 
-            val isMain = isLocketMainActivity(element.getAttribute("android:name")) ||
-                    isLocketMainActivity(element.getAttribute("android:targetActivity"))
+            if (tag != "activity") continue
+            val isMain = isLocketMainActivity(element.getAttribute("android:name"))
             if (!isMain) continue
 
             element.setAttribute("android:screenOrientation", normalized)
             element.removeAttribute("android:maxAspectRatio")
             element.removeAttribute("android:minAspectRatio")
-            element.setAttribute(
-                "android:configChanges",
-                mergeMultiWindowConfigChanges(element.getAttribute("android:configChanges")),
-            )
+            element.setAttribute("android:configChanges",
+                mergeMultiWindowConfigChanges(element.getAttribute("android:configChanges")))
             updated = true
         }
     }
@@ -97,11 +88,11 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
 val locketMultiWindowPatch = resourcePatch(
     name = "Allow multi-window mode",
     description = "Enables split-screen and pop-up/freeform windows for Locket by marking the app " +
-            "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and " +
-            "handling resize and density configuration changes without restarting the activity. " +
-            "Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing " +
-            "(switch Orientation to follow system Auto-Rotate if you want landscape). Camera " +
-            "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
+        "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and " +
+        "handling resize and density configuration changes without restarting the activity. " +
+        "Keeps MainActivity in portrait by default while allowing split-screen/pop-up resizing " +
+        "(switch Orientation to follow system Auto-Rotate if you want landscape). Camera " +
+        "layouts may look cramped in very small windows. Applied at APK build time (not runtime-toggleable).",
     default = false,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

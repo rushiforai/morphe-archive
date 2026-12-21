@@ -1,5 +1,9 @@
 package app.southstar21.extension.instagram.settings;
 
+import android.text.TextUtils;
+
+import app.southstar21.extension.shared.settings.Icons;
+import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,7 +28,7 @@ public final class PatchSettings {
 
     /** Shown in the menu list and on the patch's page. */
     public Icons.Glyph glyph = Icons.Glyph.PATCH;
-    public int color = 0xFF0095F6;
+    public int color = SystemColors.INSTAGRAM_BLUE;
 
     /** Shown behind the "What is this?" link on the patch's page: what it does, and what it's for. */
     public String aboutWhat, aboutWhy;
@@ -55,6 +59,36 @@ public final class PatchSettings {
 
     /** Demos for the "?" buttons, or null to explain in words only. */
     public DemoFactory demo;
+
+    /** Builds a drawn scene that acts out the patch's options in each "?" sheet. */
+    public interface SceneFactory {
+        /**
+         * @param focus the option to act out, or null for the patch as a whole
+         * @param demo  a "?" sheet's looping demo of {@code focus}
+         */
+        android.view.View create(android.app.Activity activity, Setting focus, boolean demo);
+    }
+
+    /** The patch's scene, or null. */
+    public SceneFactory scene;
+
+    /** Builds the top of the patch's page: the object that stands for it and moves as options change. */
+    public interface HeroFactory {
+        android.view.View create(android.app.Activity activity);
+    }
+
+    /** The patch's page header, or null for the plain title. */
+    public HeroFactory hero;
+
+    /** A short line on what the patch is for, under its name in the header. */
+    public String tagline;
+
+    /** Sets the top of the patch's page: {@code hero} over its name and {@code tagline}. */
+    public PatchSettings heroes(HeroFactory hero, String tagline) {
+        this.hero = hero;
+        this.tagline = tagline;
+        return this;
+    }
 
     /** An extra page of settings with a live preview, opened from a row on the patch's page. */
     public static final class CustomizePage {
@@ -152,6 +186,8 @@ public final class PatchSettings {
     public PatchSettings about(String what, String why) {
         this.aboutWhat = what;
         this.aboutWhy = why;
+        // The patch's own switch gets the same words behind its "?".
+        if (!TextUtils.isEmpty(what)) enabled.help = what;
         return this;
     }
 
@@ -239,6 +275,15 @@ public final class PatchSettings {
         return this;
     }
 
+    /**
+     * Sets the patch's scene: the demo behind every "?" of its settings and of its own switch.
+     */
+    public PatchSettings scenes(SceneFactory scene) {
+        this.scene = scene;
+        if (demo == null) demo = (activity, setting) -> scene.create(activity, setting, true);
+        return this;
+    }
+
     /** Sets the demos shown behind the settings' "?" buttons. */
     public PatchSettings demos(DemoFactory demo) {
         this.demo = demo;
@@ -253,6 +298,20 @@ public final class PatchSettings {
         for (Setting s : unlisted) if (!all.contains(s)) all.add(s);
         for (Setting s : customizeSettings) if (!all.contains(s)) all.add(s);
         return all;
+    }
+
+    /**
+     * What the patch's row says: Off, On, or "Nothing picked" when it is on but every setting is a
+     * plain switch and none of them is, so it changes nothing yet.
+     */
+    public String stateWord() {
+        if (!enabled.get()) return "Off";
+        List<Setting> inside = pageSettings();
+        if (inside.isEmpty()) return "On";
+        for (Setting s : inside) {
+            if (!(s instanceof BooleanSetting) || ((BooleanSetting) s).get()) return "On";
+        }
+        return "Nothing picked";
     }
 
     /**

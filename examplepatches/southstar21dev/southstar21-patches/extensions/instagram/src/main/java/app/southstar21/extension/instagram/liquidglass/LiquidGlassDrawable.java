@@ -28,13 +28,17 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import app.southstar21.extension.shared.liquidglass.GlassShaders;
+import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
+import app.southstar21.extension.instagram.Health;
 
 /**
  * Background drawable for the tab bar that renders a floating Liquid Glass pill.
  * <p>
- * Android can't sample what is behind a view, so each frame the siblings drawn below the
- * tab bar are re-recorded into a RenderNode (cheap: their display lists are reused), then
- * drawn back through a blur and an AGSL refraction shader.
+ * Android can't sample what is behind a view, so on each frame where something behind the bar
+ * changed (see LiquidGlassController) the siblings drawn below the tab bar are re-recorded into
+ * a RenderNode (cheap: their display lists are reused), then drawn back through a blur and an
+ * AGSL refraction shader.
  * The selection droplet lives in {@link LiquidGlassLens}, stacked above the bar.
  * <ul>
  *   <li>Android 13+: blur + edge refraction, chromatic fringe, specular rim (shader).</li>
@@ -67,10 +71,7 @@ final class LiquidGlassDrawable extends Drawable {
             "uniform float4 glint;\n" +     // tilt glint: anchor x, y from the center (px), sigma (px), peak (0 = off)
             "uniform float2 glintOpp;\n" +  // the weaker glint opposite it
 
-            "float sdRoundRect(float2 p, float2 b, float r) {\n" +
-            "  float2 q = abs(p) - b + r;\n" +
-            "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n" +
-            "}\n" +
+            GlassShaders.SD_ROUND_RECT +
 
             // Bend profile, 0 at t=0 and 1 at t=1: t^5 * (4 - 3t). Flat in the middle and
             // bending hardest near the rim like a convex squircle edge, but with a finite slope
@@ -177,6 +178,8 @@ final class LiquidGlassDrawable extends Drawable {
     private float tint = -1f;
     /** Frame time of the last {@link #stepTint()}, for a frame-rate independent ease. */
     private long tintTime;
+    /** This draw has to record what's behind the bar (see {@link #backdropStale}). */
+    private boolean recordAgain = true;
     /** The tint last handed to {@link #glassEffect}, to recreate only that wrapper when it moves. */
     private float appliedTint = -1f;
     private float tintR, tintG, tintB;
@@ -189,6 +192,10 @@ final class LiquidGlassDrawable extends Drawable {
     private RenderNode refracted;
     private RenderNode clipped;
     private RuntimeShader shader;
+    /** The refraction shader didn't compile: the glass is the blur and a tint layer from then on. */
+    private boolean shaderFailed;
+    /** Where the refraction records that it stopped working. */
+    private static final Health.Feature REFRACTION = Health.feature("Navigation bar", "Refraction");
     private RenderEffect blurEffect;
     private RenderEffect glassEffect;
     /** Inputs of the last {@link #updateEffects} build; compared field by field so no key is allocated. */
@@ -220,6 +227,36 @@ final class LiquidGlassDrawable extends Drawable {
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
         glowPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD));
+    }
+
+    /**
+     * Draws what's behind a pill of this glass that isn't the tab bar (a chat's floating header
+     * and message field), whose content isn't its siblings: the window's ({@code x}, {@code y})
+     * goes at the canvas origin.
+     */
+    interface Behind {
+        void draw(RecordingCanvas canvas, int x, int y);
+    }
+
+    private Behind behind;
+    /** What the backdrop recorded, so the glass never draws itself (see {@link RenderLoop}). */
+    private final RenderLoop.Recording loop = new RenderLoop.Recording("bar");
+
+    /** The glass's name in a crash report: "bar" unless set. */
+    void setLoopPart(String part) {
+        loop.named(part);
+    }
+    /** Added to the host's place in the window to find the bounds' origin (a pill drawn by another view's drawable). */
+    private int behindDx, behindDy;
+    private final int[] hostLoc = new int[2];
+
+    /** Records {@code behind} as the backdrop instead of the host's siblings (see {@link Behind}). */
+    void setBehind(Behind behind, int dx, int dy) {
+        if (this.behind == behind && behindDx == dx && behindDy == dy) return;
+        this.behind = behind;
+        behindDx = dx;
+        behindDy = dy;
+        invalidateSelf();
     }
 
     /** Copies of the video surfaces under the bar, drawn into its holes; null for none. */
@@ -343,11 +380,6 @@ final class LiquidGlassDrawable extends Drawable {
         }
     }
 
-    /** How much the glass is tinted right now, 0..1 (see {@link #tintTarget()}). */
-    float currentTint() {
-        return tint < 0f ? tintTarget() : tint;
-    }
-
     boolean isDark() {
         return dark;
     }
@@ -408,25 +440,37 @@ final class LiquidGlassDrawable extends Drawable {
         invalidateSelf();
     }
 
+    /** Lets go of the recorded page (switched to Solid, or the bar detached). Made again on the next draw. */
+    void discardRecordings() {
+        if (backdrop == null) return;
+        backdrop.discardDisplayList();
+        refracted.discardDisplayList();
+        clipped.discardDisplayList();
+        backdrop = refracted = clipped = null;
+        loop.clear();
+        effectsValid = false;
+        // The new clip node needs its outline set again.
+        outlineW = outlineH = -1;
+    }
+
     @Override
     public void draw(Canvas canvas) {
+        // Cleared first: a draw that invalidates again (an easing tint) records again next time.
+        boolean stale = backdropStale;
+        backdropStale = false;
+        recordAgain = stale;
         style = styleSource.get();
         getPill();
         if (pill.width() <= 0 || pill.height() <= 0) return;
         float radius = cornerRadius();
         if (style.solid) {
             // Nothing behind the bar is recorded: an opaque pill, then the same glow and rim.
-            if (backdrop != null) {
-                // Let go of the last recording; made again if the glass comes back.
-                backdrop.discardDisplayList();
-                refracted.discardDisplayList();
-                clipped.discardDisplayList();
-                backdrop = refracted = clipped = null;
-                effectsValid = false;
-            }
+            // Let go of the last recording; made again if the glass comes back.
+            discardRecordings();
             tintPaint.setColor(materialColor(255));
             canvas.drawRoundRect(pill, radius, radius, tintPaint);
             drawGlow(canvas, radius);
+            drawCapsule(canvas);
             drawRim(canvas, radius);
             return;
         }
@@ -437,15 +481,55 @@ final class LiquidGlassDrawable extends Drawable {
             glassDrawn = drawBackdrop(canvas, radius);
         }
         if (!glassDrawn || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || style.refraction <= 0f
-                || style.demoVideoHole) {
-            // The shader tints on its own; every other path needs a tint layer.
-            int alpha = glassDrawn ? Math.round(255 * Math.min(0.9f, 0.22f + tint)) : (dark ? 0xD9 : 0xD0);
+                || style.demoVideoHole || shaderFailed) {
+            // The shader tints on its own; every other path needs a tint layer, at the same
+            // Opacity. Without a blur (Android 11 and older) what's behind is sharp, so the layer
+            // stays at least this opaque (85% dark, 82% light) to keep the icons readable.
+            int alpha = Math.round(255 * tint);
+            if (!glassDrawn) alpha = Math.max(alpha, dark ? 0xD9 : 0xD0);
             tintPaint.setColor(materialColor(alpha));
             canvas.drawRoundRect(pill, radius, radius, tintPaint);
         }
 
         drawGlow(canvas, radius);
+        drawCapsule(canvas);
         drawRim(canvas, radius);
+    }
+
+    /** The selection's resting capsule, from the lens: under the tab icons, which the bar draws after this. */
+    private LiquidGlassLens capsule;
+
+    void setCapsule(LiquidGlassLens lens) {
+        capsule = lens;
+    }
+
+    private void drawCapsule(Canvas canvas) {
+        if (capsule != null) capsule.drawRestingCapsule(canvas);
+    }
+
+    /**
+     * What's behind the bar has to be recorded again on the next draw. Every invalidation of this
+     * drawable sets it, and the bar's controller invalidates it whenever something behind the bar
+     * changed; only the capsule moving (see {@link #invalidateCapsule}) leaves it as it is.
+     */
+    private boolean backdropStale = true;
+    /** The size and place the backdrop was last recorded for. */
+    private int recordedW = -1, recordedH = -1;
+    private float recordedX = Float.NaN, recordedY = Float.NaN;
+
+    @Override
+    public void invalidateSelf() {
+        backdropStale = true;
+        super.invalidateSelf();
+    }
+
+    /**
+     * Draws the bar again for the resting capsule only. Nothing behind the bar changed, so the
+     * last recording of it is drawn again rather than recorded anew: the capsule gliding from tab
+     * to tab doesn't blur the page again on every frame.
+     */
+    void invalidateCapsule() {
+        super.invalidateSelf();
     }
 
     /**
@@ -483,16 +567,15 @@ final class LiquidGlassDrawable extends Drawable {
      * through the glass effect. Returns false if there was nothing to record.
      */
     private boolean drawBackdrop(Canvas canvas, float radius) {
-        if (!(host.getParent() instanceof ViewGroup)) return false;
-        ViewGroup parent = (ViewGroup) host.getParent();
-        int hostIndex = parent.indexOfChild(host);
-        if (hostIndex <= 0) return false;
+        ViewGroup parent = host.getParent() instanceof ViewGroup ? (ViewGroup) host.getParent() : null;
+        int hostIndex = parent != null ? parent.indexOfChild(host) : -1;
+        if (behind == null && hostIndex <= 0) return false;
 
         float refraction = style.refraction;
         // A demo of a video the glass can't see: it shows through as it is, neither blurred nor bent.
         int blurRadiusPx = style.demoVideoHole ? 0 : Math.round(style.blurDp * density);
         boolean refract = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && refraction > 0f
-                && !style.demoVideoHole;
+                && !style.demoVideoHole && !shaderFailed;
         // iOS Instagram bends only a thin band at the rim, outward. The southstar21 style pulls
         // 28dp inward at the default strength (60%), the negative sign samples inside the pill.
         float strength = !refract ? 0f
@@ -509,14 +592,63 @@ final class LiquidGlassDrawable extends Drawable {
             backdrop.setUseCompositingLayer(true, null);
             refracted = new RenderNode("LiquidGlassRefraction");
             clipped = new RenderNode("LiquidGlassClip");
+            loop.nodes(backdrop, refracted, clipped);
         }
         backdrop.setPosition(0, 0, w, h);
 
-        // Pill origin in the parent's coordinate space.
-        float originX = host.getLeft() + host.getTranslationX() + pill.left;
-        float originY = host.getTop() + host.getTranslationY() + pill.top;
+        // Pill origin in the parent's coordinate space, or in the window's for a pill with a
+        // backdrop of its own.
+        float originX, originY;
+        if (behind != null) {
+            host.getLocationInWindow(hostLoc);
+            originX = hostLoc[0] + behindDx + pill.left;
+            originY = hostLoc[1] + behindDy + pill.top;
+        } else {
+            originX = host.getLeft() + host.getTranslationX() + pill.left;
+            originY = host.getTop() + host.getTranslationY() + pill.top;
+        }
 
+        boolean reuse = !recordAgain && backdrop.hasDisplayList() && recordedW == w && recordedH == h
+                && recordedX == originX && recordedY == originY;
+        if (!reuse) {
+            if (behind != null) {
+                recordBehind(w, h, pad, originX, originY);
+            } else {
+                recordBackdrop(parent, hostIndex, w, h, pad, originX, originY);
+            }
+        }
+
+        // Its own view inside what it recorded would make a loop the renderer walks until it crashes.
+        if (!loop.drawIn(host)) return false;
+        drawRecorded(canvas, w, h, pad, radius, strength, refract, blurRadiusPx);
+        return true;
+    }
+
+    /** Records {@link #behind} around the pill, {@code pad} px to spare on each side. */
+    private void recordBehind(int w, int h, int pad, float originX, float originY) {
+        recordedW = w;
+        recordedH = h;
+        recordedX = originX;
+        recordedY = originY;
         RecordingCanvas rc = backdrop.beginRecording(w, h);
+        loop.begin();
+        try {
+            rc.drawColor(dark ? Color.BLACK : Color.WHITE);
+            behind.draw(rc, Math.round(originX) - pad, Math.round(originY) - pad);
+        } finally {
+            loop.end();
+            backdrop.endRecording();
+        }
+    }
+
+    /** Records the siblings below the bar around the pill, {@code pad} px to spare on each side. */
+    private void recordBackdrop(ViewGroup parent, int hostIndex, int w, int h, int pad, float originX, float originY) {
+        recordedW = w;
+        recordedH = h;
+        recordedX = originX;
+        recordedY = originY;
+        RecordingCanvas rc = backdrop.beginRecording(w, h);
+        loop.begin();
         try {
             rc.translate(pad - originX, pad - originY);
             for (int i = 0; i < hostIndex; i++) {
@@ -527,6 +659,7 @@ final class LiquidGlassDrawable extends Drawable {
                 if (!intersects(child, originX - pad, originY - pad, w, h)) continue;
                 int save = rc.save();
                 rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
+                RenderLoop.recorded(child);
                 child.draw(rc);
                 rc.restoreToCount(save);
             }
@@ -540,9 +673,14 @@ final class LiquidGlassDrawable extends Drawable {
                 rc.drawColor(dark ? Color.BLACK : Color.WHITE, android.graphics.PorterDuff.Mode.DST_OVER);
             }
         } finally {
+            loop.end();
             backdrop.endRecording();
         }
+    }
 
+    /** Draws the recorded backdrop through the blur and the refraction, clipped to the pill. */
+    private void drawRecorded(Canvas canvas, int w, int h, int pad, float radius, float strength, boolean refract,
+                              int blurRadiusPx) {
         updateEffects(w, h, pad, radius, strength, refract, blurRadiusPx);
         backdrop.setRenderEffect(blurEffect);
 
@@ -585,7 +723,6 @@ final class LiquidGlassDrawable extends Drawable {
         canvas.translate(pill.left, pill.top);
         canvas.drawRenderNode(clipped);
         canvas.restoreToCount(save);
-        return true;
     }
 
     private static boolean intersects(View v, float x, float y, int w, int h) {
@@ -636,8 +773,17 @@ final class LiquidGlassDrawable extends Drawable {
         }
 
         if (shader == null) {
-            shader = new RuntimeShader(GLASS_SHADER);
-            shader.setColorUniform("sdrWhite", Color.WHITE);
+            try {
+                shader = new RuntimeShader(GLASS_SHADER);
+                shader.setColorUniform("sdrWhite", Color.WHITE);
+            } catch (RuntimeException e) {
+                // A shader the GPU driver rejects must not take Instagram down: blur and tint only.
+                shader = null;
+                shaderFailed = true;
+                glassEffect = null;
+                Health.report(REFRACTION, e);
+                return;
+            }
         }
         shader.setFloatUniform("origin", pad, pad);
         shader.setFloatUniform("size", w - 2f * pad, h - 2f * pad);
@@ -645,8 +791,8 @@ final class LiquidGlassDrawable extends Drawable {
         // Pressed, the iOS bar's rim bends over a wider band too.
         shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : 22f + 12f * liquid) * density));
         shader.setFloatUniform("strength", strength);
-        // Subtle fringe, a few px at the very rim at most; negative with strength so it follows
-        // the same direction.
+        // Subtle fringe at the very rim, 3dp at most; negative with strength so it follows the
+        // same direction.
         shader.setFloatUniform("dispersion", Math.max(-3f * density, Math.min(3f * density, strength * 0.12f)));
         // Vibrancy (125% by default); the southstar21 style's glass is a fifth more saturated.
         shader.setFloatUniform("saturation", style.vibrancy * (southstar21 ? 1.2f : 1f));

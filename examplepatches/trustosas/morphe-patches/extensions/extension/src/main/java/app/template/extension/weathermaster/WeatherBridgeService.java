@@ -28,6 +28,12 @@ public class WeatherBridgeService extends Service {
             enforceCaller();
             return WeatherMasterBridge.readPayload(WeatherBridgeService.this);
         }
+
+        @Override
+        public String refreshAndGetWeatherJson(long minAgeMillis) {
+            enforceCaller();
+            return WeatherMasterBridge.refreshIfStale(WeatherBridgeService.this, minAgeMillis);
+        }
     };
 
     @Override

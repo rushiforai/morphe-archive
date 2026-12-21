@@ -179,7 +179,6 @@ class LocketCoverRailTest {
     void noCameraOverlayStaticFieldHoldsStrongActivityOrViewReference() throws Exception {
         Class<?>[] overlayClasses = {
                 LocketCoverRail.class,
-                LocketMicrophone.class,
                 LocketZoomPicker.class,
                 LocketTimer.class,
                 LocketDisableHaptics.class,
@@ -206,8 +205,7 @@ class LocketCoverRailTest {
                 }
                 assertFalse(
                         holdsActivityOrView(field.getType(), new HashSet<>()),
-                        overlayClass.getSimpleName() + "." + field.getName()
-                                + " (" + field.getType().getSimpleName()
+                        overlayClass.getSimpleName() + "." + field.getName() + " (" + field.getType().getSimpleName()
                                 + ") must not strongly hold an Activity, View, Window, Dialog, or View-holder");
             }
         }
@@ -216,8 +214,7 @@ class LocketCoverRailTest {
     @Test
     void overlayEntryPointsIgnoreNullActivitySafely() {
         assertDoesNotThrow(() -> LocketCoverRail.install(null));
-        assertDoesNotThrow(() -> LocketMicrophone.installButton(null));
-        assertDoesNotThrow(() -> LocketZoomPicker.install(null));
+        assertDoesNotThrow(() -> LocketZoomPicker.refresh());
         assertDoesNotThrow(() -> LocketTimer.apply(null));
         assertDoesNotThrow(() -> LocketTimer.refresh(null));
         assertDoesNotThrow(() -> LocketDisableHaptics.apply(null));
@@ -230,7 +227,6 @@ class LocketCoverRailTest {
         assertDoesNotThrow(() -> LocketKeepAwake.apply(null));
         assertDoesNotThrow(() -> LocketHighRefreshRate.apply(null));
         assertDoesNotThrow(() -> LocketFlashlight.apply(null));
-        assertDoesNotThrow(() -> LocketAccountPrivacy.apply(null));
         assertDoesNotThrow(() -> LocketAccountPrivacy.invalidate(null));
         assertDoesNotThrow(() -> LocketScreenshotPrivacy.apply(null));
         assertDoesNotThrow(() -> LocketHideFromRecents.apply(null));
@@ -260,8 +256,7 @@ class LocketCoverRailTest {
             };
             for (StubActivity activity : activities) {
                 assertDoesNotThrow(() -> LocketCoverRail.install(activity));
-                assertDoesNotThrow(() -> LocketMicrophone.installButton(activity));
-                assertDoesNotThrow(() -> LocketZoomPicker.install(activity));
+                assertDoesNotThrow(() -> LocketZoomPicker.refresh());
                 assertDoesNotThrow(() -> LocketTimer.apply(activity));
                 assertDoesNotThrow(() -> LocketTimer.refresh(activity));
                 assertDoesNotThrow(() -> LocketDisableHaptics.apply(activity));
@@ -275,7 +270,6 @@ class LocketCoverRailTest {
                 if (activity.isFinishing() || activity.isDestroyed()) {
                     assertDoesNotThrow(() -> LocketFlashlight.apply(activity));
                 }
-                assertDoesNotThrow(() -> LocketAccountPrivacy.apply(activity));
                 assertDoesNotThrow(() -> LocketAccountPrivacy.invalidate(activity));
                 assertDoesNotThrow(() -> LocketScreenshotPrivacy.apply(activity));
                 assertDoesNotThrow(() -> LocketBiometricLock.apply(activity));
@@ -504,6 +498,11 @@ class LocketCoverRailTest {
         assertFalse(
                 src.contains("pickedThumbnailUri"),
                 "LocketCoverRail must not keep a separate pickedThumbnailUri volatile field");
+
+        String videoToggleBody = extractMethodBody(src, "private static boolean invokeShutterToggleStart(Runnable onDeferredStart)");
+        assertTrue(
+                videoToggleBody.contains("LocketTimer.interceptShutterAction"),
+                "Cover-rail tap-to-record video start must route through LocketTimer.interceptShutterAction");
     }
 
     @Test

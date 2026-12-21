@@ -87,7 +87,7 @@ class BbcNewsSmokeTest {
     }
 
     @Test
-    fun `Disable ads, Disable telemetry and Spoof signature change the real code`() {
+    fun `Disable ads, Disable telemetry, Disable rating prompts and Spoof signature change the real code`() {
         val root = repoRoot()
         val apk = File(root, "apks/bbcnews/base.apk")
 
@@ -100,7 +100,7 @@ class BbcNewsSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2026.12.0",
-            patchNames = setOf("Disable ads", "Disable telemetry", "Spoof signature"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Spoof signature"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -262,6 +262,26 @@ class BbcNewsSmokeTest {
             classes.type("Lio/invertase/firebase/crashlytics/ReactNativeFirebaseCrashlyticsModule;")
                 .method("sendUnsentReports", emptyList()),
             "sendUnsentReports",
+        )
+
+        // Disable rating prompts: AppRatingManager.requestInAppReview (the RN module's Play review
+        // request) returns at once with its stock body intact behind the return; requestReview, which
+        // opens the Play Store page, is not changed.
+        val rating = classes.type("Lcom/mobile/apprating/AppRatingManager;")
+        val inAppReview = rating.method("requestInAppReview", emptyList())
+        assertReturnsEarlyVoid(inAppReview, "AppRatingManager.requestInAppReview")
+        val stockInAppReview = StockMethods.find(inAppReview) ?: error("stock requestInAppReview not found")
+        assertEquals(
+            stockInAppReview.instructions().map { it.opcode },
+            inAppReview.instructions().drop(1).map { it.opcode },
+            "requestInAppReview: the stock body behind the early return changed",
+        )
+        val requestReview = rating.method("requestReview", emptyList())
+        val stockRequestReview = StockMethods.find(requestReview) ?: error("stock requestReview not found")
+        assertEquals(
+            stockRequestReview.instructions().map { it.opcode },
+            requestReview.instructions().map { it.opcode },
+            "AppRatingManager.requestReview must stay stock",
         )
 
         // Spoof signature: the extension carries the package and the BBC Worldwide certificate

@@ -2,15 +2,15 @@ name: App Version Check
 
 # Watches the stores for the apps this bundle patches and reports the ones that
 # published something newer than the newest supported version. Each such app
-# gets its own issue (label `app-version-report`) that is updated daily and
-# closed once the app is current again. Results also land in the job summary and
-# an uploaded JSON artifact. Nothing in the repository is modified.
+# gets its own issue (label `app-version-report`) that is refreshed on every
+# run and closed once the app is current again. Results also land in the job
+# summary and an uploaded JSON artifact. Nothing in the repository is modified.
 
 on:
   schedule:
-    # Daily at 03:17 UTC. The off-hour minute keeps it clear of the weekly
-    # CodeQL run (Mondays 04:31) and the release workflow.
-    - cron: '17 3 * * *'
+    # Every 6 hours at 00:17, 06:17, 12:17, and 18:17 UTC. The off-hour minute
+    # keeps it clear of the release workflow.
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       packages:

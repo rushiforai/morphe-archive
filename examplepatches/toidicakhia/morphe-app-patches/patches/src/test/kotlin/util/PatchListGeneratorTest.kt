@@ -14,10 +14,22 @@ class PatchListGeneratorTest {
     fun `selectPatchArchive picks newest mpp ignoring sources and javadoc`() {
         val dir = Files.createTempDirectory("mpp-test").toFile()
         try {
-            File(dir, "patches-1.0.0.mpp").apply { writeBytes(byteArrayOf(1)); setLastModified(1_000L) }
-            File(dir, "patches-1.0.1-sources.mpp").apply { writeBytes(byteArrayOf(2)); setLastModified(3_000L) }
-            File(dir, "patches-1.0.1-javadoc.mpp").apply { writeBytes(byteArrayOf(4)); setLastModified(4_000L) }
-            val newMpp = File(dir, "patches-1.0.1.mpp").apply { writeBytes(byteArrayOf(3)); setLastModified(2_000L) }
+            File(dir, "patches-1.0.0.mpp").apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(1_000L)
+            }
+            File(dir, "patches-1.0.1-sources.mpp").apply {
+                writeBytes(byteArrayOf(2))
+                setLastModified(3_000L)
+            }
+            File(dir, "patches-1.0.1-javadoc.mpp").apply {
+                writeBytes(byteArrayOf(4))
+                setLastModified(4_000L)
+            }
+            val newMpp = File(dir, "patches-1.0.1.mpp").apply {
+                writeBytes(byteArrayOf(3))
+                setLastModified(2_000L)
+            }
             assertEquals(newMpp.name, selectPatchArchive(dir).name)
         } finally {
             dir.deleteRecursively()

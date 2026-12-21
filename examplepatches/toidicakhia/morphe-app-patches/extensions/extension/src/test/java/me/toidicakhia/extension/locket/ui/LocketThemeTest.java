@@ -201,8 +201,7 @@ class LocketThemeTest {
                 "LocketBaseSheetDialog must guard Activity with WeakReference");
         assertTrue(baseSrc.contains("isFinishing()") && baseSrc.contains("isDestroyed()"),
                 "LocketBaseSheetDialog must guard against finishing/destroyed host activities");
-        assertTrue(baseSrc.contains("private boolean dismissed;")
-                        && baseSrc.contains("private boolean isDismissing;"),
+        assertTrue(baseSrc.contains("private boolean dismissed;") && baseSrc.contains("private boolean isDismissing;"),
                 "LocketBaseSheetDialog must guard against duplicate dismiss and touch races");
 
         String toggleSrc = readSource("LocketToggleView.java");
@@ -369,13 +368,14 @@ class LocketThemeTest {
         assertFalse(extraSrc.contains("Typeface.DEFAULT"),
                 "LocketExtraDialog must use LocketFonts.resolveUiTypeface/theme fonts, never Roboto");
 
-        // MASTER -> Viewfinder icons + 4 drawer toggles
+        // MASTER -> Viewfinder icons + 3 drawer toggles
         assertTrue(extraSrc.contains("isViewfinderDrawerPatchApplied()"));
         assertTrue(extraSrc.contains("VIEWFINDER_ICONS_VISIBLE"));
         assertFalse(extraSrc.contains("DRAWER_SHOW_EXPOSURE"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_GRID"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_TIMER"));
-        assertTrue(extraSrc.contains("DRAWER_SHOW_MIC"));
+        assertFalse(extraSrc.contains("DRAWER_SHOW_MIC"));
+        assertFalse(extraSrc.contains("LocketMicrophone"));
         assertTrue(extraSrc.contains("DRAWER_SHOW_DRAFTS"));
         assertTrue(extraSrc.contains("LocketViewfinderDrawer.refresh()"));
 

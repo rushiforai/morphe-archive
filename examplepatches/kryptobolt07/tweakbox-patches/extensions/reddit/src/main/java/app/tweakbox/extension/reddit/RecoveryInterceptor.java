@@ -53,6 +53,7 @@ final class RecoveryInterceptor implements Interceptor {
     }
 
     static boolean isolatedRead(String op) {
+        if ("DynamicSearch".equals(op) && (PersonalSearch.enabled() || PersonalSearch.ordering())) return true;
         if (ThreadRecovery.OPERATIONS.contains(op))
             return archiveOn(ExtraFeatures.RECOVER_THREADS) || archiveOn(ExtraFeatures.DISCOVER);
         return ActivityRecovery.enabled(op);
@@ -289,7 +290,22 @@ final class RecoveryInterceptor implements Interceptor {
         if (spec != null && spec.isReplayCursor()) {
             return searchContinuation(chain, request, owner, spec, profilesOn);
         }
-        if (!profilesOn && !communitiesOn) return chain.proceed(request);
+        if (PersonalSearch.local(spec)) {
+            try {
+                JSONObject page = PersonalSearch.page(chain, request, spec);
+                return new Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+                        .header("Cache-Control", "no-store").body(ResponseBody.create(page.toString(), JSON)).build();
+            } catch (Exception failure) {
+                if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+                throw new IOException("Personal search unavailable", failure);
+            }
+        }
+        boolean profileTabs = PersonalSearch.eligible(spec) || PersonalSearch.orderEligible(spec);
+        if (!profilesOn && !communitiesOn && !profileTabs) return chain.proceed(request);
+        if (mergedCursor == null || mergedCursor.isEmpty()) {
+            String pending = SearchStreams.pending((JSONObject) read[1], owner, profilesOn, communitiesOn);
+            if (pending != null) return mergedPage(chain, request, owner, (JSONObject) read[1], spec, pending);
+        }
         Response original = chain.proceed(request);
         if (owner != Archive.session() || (spec == null && !owner.activity.hasSearchData())) return original;
         try {
@@ -298,7 +314,13 @@ final class RecoveryInterceptor implements Interceptor {
             if (Diagnostics.RECORDING) Diagnostics.event("DynamicSearch HTTP " + original.code()
                     + (search == null ? " unchanged" : search.comments ? " comments" : search.media ? " media" : " posts")
                     + " spec=" + (spec != null));
-            if (search == null || !search.enabled()) return original;
+            boolean firstPage = mergedCursor == null || mergedCursor.isEmpty();
+            boolean ribbon = profileTabs && search != null && !search.community && search.name.equalsIgnoreCase(spec.author)
+                    && PersonalSearch.ribbon(reply, spec);
+            if (search == null || !search.enabled()) {
+                boolean emptyFixed = search != null && firstPage && NativeSearchReplay.ensureEmptyState(reply);
+                return (ribbon || emptyFixed) ? withBody(original, reply.toString()) : original;
+            }
             if (spec != null && (spec.hasOtherScope || search.community
                     || !search.name.equalsIgnoreCase(spec.author))) return original;
             boolean replayed = false;
@@ -347,11 +369,11 @@ final class RecoveryInterceptor implements Interceptor {
             boolean publicLookup = target != null && !target.community && !liveHandled && scoped != null
                     && !scoped.unavailable && (scoped.filtered || owner.activity.searchesSignedOut(target.name));
             SearchStreams.Live live = liveSource(chain, request, owner, (JSONObject) read[1], spec);
-            boolean firstPage = mergedCursor == null || mergedCursor.isEmpty();
             boolean supplemented = target != null && target.enabled() && read[1] != null && firstPage
                     && icons.run(() -> SearchStreams.first(reply, target, owner, live, liveHandled, publicLookup,
-                    target.nsfwAllowed()));
-            if ((replayed || supplemented) && owner == Archive.session() && search.enabled()) {
+                    target.nsfwAllowed(), (JSONObject) read[1]));
+            boolean emptyFixed = NativeSearchReplay.ensureEmptyState(reply, firstPage);
+            if ((ribbon || replayed || supplemented || emptyFixed) && owner == Archive.session() && search.enabled()) {
                 if (Diagnostics.RECORDING && supplemented) Diagnostics.event("DynamicSearch supplemented");
                 return withBody(original, reply.toString());
             } else if (Diagnostics.RECORDING && search.media) {
@@ -519,7 +541,7 @@ final class RecoveryInterceptor implements Interceptor {
         }
     }
 
-    private static Request jsonRequest(Request base, String json) {
+    static Request jsonRequest(Request base, String json) {
         return base.newBuilder()
                 .removeHeader("Content-Encoding")
                 .removeHeader("Content-Length")
@@ -829,7 +851,7 @@ final class RecoveryInterceptor implements Interceptor {
     }
 
     static String label(String suffix) {
-        Context context = SignedOutSession.appContext();
+        Context context = AppContext.get();
         if (context != null) {
             int id = context.getResources().getIdentifier(
                     "tweakbox_reddit_" + suffix, "string", context.getPackageName());

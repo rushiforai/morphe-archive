@@ -12,11 +12,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 @Suppress("unused")
-val vtvgoDisableAnalyticsPatch = bytecodePatch(
-    name = "Disable analytics / telemetry",
-    description = "Disables Firebase, Sentry and Facebook analytics and telemetry.",
-    default = true
-) {
+val vtvgoDisableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry",
+    description = "Disables Firebase, Sentry and Facebook analytics and telemetry.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     dependsOn(vtvgoAnalyticsManifestPatch)
     dependsOn(vtvgoSentryDsnHexPatch)
@@ -29,9 +26,9 @@ val vtvgoDisableAnalyticsPatch = bytecodePatch(
         FirebaseCollectionToggleFingerprint.matchSingle().method.apply {
             val flagIndex = indexOfFirstInstructionOrThrow {
                 opcode == Opcode.IGET_BOOLEAN &&
-                        getReference<FieldReference>()?.let { reference ->
-                            reference.definingClass == "Las1;" && reference.name == "I"
-                        } == true
+                    getReference<FieldReference>()?.let { reference ->
+                        reference.definingClass == "Las1;" && reference.name == "I"
+                    } == true
             }
             val flagRegister = getInstruction<OneRegisterInstruction>(flagIndex).registerA
             val instruction = if (flagRegister < 16) {

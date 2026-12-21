@@ -69,6 +69,11 @@ public class HevalSettingsListTest {
     @Test
     public void picksArePersistedAsAStringSetAndApplyAtOnce() {
         HevalSettings.initForTests(store);
+        HevalSettings.resetUseForTests();
+        HevalSettings.setHidden("countries", set("ES"));
+        HevalSettings.stateOf(Registry.get().feature("countries"));
+        assertEquals("the settings screen's stateOf must not count as hook reach", "not_reached",
+                HevalSettings.useOf("countries"));
         assertTrue(HevalSettings.setHidden("countries", set("ES", "IT")));
         assertEquals(set("ES", "IT"), store.values.get("l.countries"));
         assertEquals(set("ES", "IT"), HevalSettings.getHidden("countries"));

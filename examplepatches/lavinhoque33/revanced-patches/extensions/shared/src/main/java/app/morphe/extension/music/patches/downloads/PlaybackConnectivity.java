@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-27.
@@ -150,6 +151,7 @@ public final class PlaybackConnectivity {
                     QueueAddTail.wentOffline();
                 }
                 OfflineWatchMetadata.networkChanged(online);
+                LibraryLanding.networkChanged(online);
             }
             if (playbackOffline) PENDING.disconnected(PlayerFallback::owns,
                     request -> request instanceof PlayerFallback.Request replay

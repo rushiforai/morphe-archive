@@ -797,4 +797,219 @@ public class SettingsActivityTest {
             verify(savedState).putBoolean(eq("preview_collapsed"), any(Boolean.class));
         }
     }
+
+    @Test
+    public void proxyHealthCardAndSmartDropDownProtectSelectionAndRunLiveChecksWithoutAutoNetworkOnOpen() throws Exception {
+        io.github.sabopura.violatv.Fields.proxyUnchecked();
+        setField(screen, "root", mock(android.widget.FrameLayout.class));
+        setField(screen, "page", mock(LinearLayout.class));
+        setField(screen, "patched", io.github.sabopura.violatv.core.Patched.parse(
+                "{\"twitch\":\"32.5.0\",\"applied\":{\"ads.playlist_proxy\":[\"x\"]},\"skipped\":{}}"));
+        Field startSwitches = SettingsActivity.class.getDeclaredField("startSwitches");
+        startSwitches.setAccessible(true);
+        startSwitches.set(null, Features.DEFAULT_ON.clone());
+
+        // Intercept Handler.post so async UI callbacks run deterministically on the test thread.
+        android.os.Handler mockHandler = mock(android.os.Handler.class);
+        when(mockHandler.post(any(Runnable.class))).thenAnswer(inv -> {
+            ((Runnable) inv.getArgument(0)).run();
+            return true;
+        });
+        setField(screen, "handler", mockHandler);
+
+        try (org.mockito.MockedStatic<io.github.sabopura.violatv.ads.PlaylistProxy> proxy =
+                     org.mockito.Mockito.mockStatic(io.github.sabopura.violatv.ads.PlaylistProxy.class, org.mockito.Mockito.CALLS_REAL_METHODS);
+             org.mockito.MockedStatic<io.github.sabopura.violatv.core.Report> report =
+                     org.mockito.Mockito.mockStatic(io.github.sabopura.violatv.core.Report.class);
+             MockedConstruction<LinearLayout> layouts = mockConstruction(LinearLayout.class);
+             MockedConstruction<TextView> texts = mockConstruction(TextView.class, (tv, c) -> {
+                 CharSequence[] held = {""};
+                 doAnswer(inv -> {
+                     held[0] = inv.getArgument(0);
+                     return null;
+                 }).when(tv).setText(any());
+                 when(tv.getText()).thenAnswer(inv -> held[0]);
+             });
+             MockedConstruction<android.widget.ListPopupWindow> popups = mockConstruction(android.widget.ListPopupWindow.class)) {
+
+            int[] networkCalls = {0};
+            java.util.concurrent.CountDownLatch holdProbes = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.CountDownLatch checkFinished = new java.util.concurrent.CountDownLatch(1);
+            Class<?> httpProbe = Class.forName("io.github.sabopura.violatv.ads.PlaylistProxy$HttpProbe");
+            Object realTransport = io.github.sabopura.violatv.Fields.read(httpProbe, "transport");
+            io.github.sabopura.violatv.Fields.write(httpProbe, "transport", (java.util.function.Function<String, Object>) u -> {
+                networkCalls[0]++;
+                try {
+                    holdProbes.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                }
+                return null;
+            });
+
+            List<Runnable> shows = new ArrayList<>();
+            int layoutsBefore = layouts.constructed().size();
+            int textsBefore = texts.constructed().size();
+            try {
+                // 1. Opening proxyHealthCard in Japanese & English makes ZERO network calls; refreshes banner, presets, and buttons.
+                setField(screen, "japanese", true);
+                View firstWrap = screen.proxyHealthCard(shows);
+                assertNotNull(firstWrap);
+                assertEquals("opening settings must never probe third-party hosts", 0, networkCalls[0]);
+                assertEquals(1, shows.size());
+
+                ArgumentCaptor<View.OnAttachStateChangeListener> attachCap1 =
+                        ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+                verify(layouts.constructed().get(layoutsBefore)).addOnAttachStateChangeListener(attachCap1.capture());
+                attachCap1.getValue().onViewAttachedToWindow(firstWrap);
+
+                // Simulate temporary outage on selected preset (perfprod_europe).
+                Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "perfprod_europe");
+                proxy.when(() -> io.github.sabopura.violatv.ads.PlaylistProxy.optionInfo(any(), eq("luminous_asia"), any(Boolean.class)))
+                        .thenReturn(new io.github.sabopura.violatv.ads.PlaylistProxy.OptionInfo(
+                                io.github.sabopura.violatv.ads.PlaylistProxy.STATE_ONLINE, true, "稼働中（420 ms）"));
+                proxy.when(() -> io.github.sabopura.violatv.ads.PlaylistProxy.optionInfo(any(), eq("perfprod_europe"), any(Boolean.class)))
+                        .thenReturn(new io.github.sabopura.violatv.ads.PlaylistProxy.OptionInfo(
+                                io.github.sabopura.violatv.ads.PlaylistProxy.STATE_DOWN_TEMP, false, "一時応答なし • 普段は稼働"));
+                shows.get(0).run();
+
+                // Find checkBtn and historyBtn (the two clickable TextViews inside firstWrap).
+                List<View.OnClickListener> cardClicks = new ArrayList<>();
+                List<TextView> cardButtons = new ArrayList<>();
+                for (int i = textsBefore; i < texts.constructed().size(); i++) {
+                    ArgumentCaptor<View.OnClickListener> cap = ArgumentCaptor.forClass(View.OnClickListener.class);
+                    verify(texts.constructed().get(i), org.mockito.Mockito.atMost(1)).setOnClickListener(cap.capture());
+                    if (!cap.getAllValues().isEmpty() && cap.getValue() != null) {
+                        cardButtons.add(texts.constructed().get(i));
+                        cardClicks.add(cap.getValue());
+                    }
+                }
+                assertEquals(2, cardClicks.size());
+                // Start real async check -> CHECKING becomes true ("稼働を確認中…"), double-tap while running is ignored.
+                cardClicks.get(0).onClick(cardButtons.get(0));
+                assertTrue(io.github.sabopura.violatv.ads.PlaylistProxy.isChecking());
+                assertEquals("稼働を確認中…", cardButtons.get(0).getText().toString());
+                cardClicks.get(0).onClick(cardButtons.get(0));
+
+                // Rebuild proxyHealthCard mid-check (simulating rotation / folding / On-only filter toggle): detach card 1, attach card 2,
+                // then release probes -> card 2 receives completion and re-enables its button ("今の稼働を確認") while detached card 1 stays untouched!
+                attachCap1.getValue().onViewDetachedFromWindow(firstWrap);
+                List<Runnable> shows2 = new ArrayList<>();
+                int layoutsBefore2 = layouts.constructed().size();
+                int textsBefore2 = texts.constructed().size();
+                View secondWrap = screen.proxyHealthCard(shows2);
+                ArgumentCaptor<View.OnAttachStateChangeListener> attachCap2 =
+                        ArgumentCaptor.forClass(View.OnAttachStateChangeListener.class);
+                verify(layouts.constructed().get(layoutsBefore2)).addOnAttachStateChangeListener(attachCap2.capture());
+                attachCap2.getValue().onViewAttachedToWindow(secondWrap);
+                io.github.sabopura.violatv.ads.PlaylistProxy.addListener(checkFinished::countDown);
+                TextView secondCheckBtn = null;
+                for (int i = textsBefore2; i < texts.constructed().size(); i++) {
+                    if ("稼働を確認中…".equals(String.valueOf(texts.constructed().get(i).getText()))) {
+                        secondCheckBtn = texts.constructed().get(i);
+                        break;
+                    }
+                }
+                assertNotNull("newly built card shows in-progress state while check runs", secondCheckBtn);
+                holdProbes.countDown();
+                assertTrue(checkFinished.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                assertTrue(networkCalls[0] >= 5);
+                assertEquals("今の稼働を確認", secondCheckBtn.getText().toString());
+                assertEquals("detached card must not receive completion after detach", "稼働を確認中…", cardButtons.get(0).getText().toString());
+                attachCap2.getValue().onViewDetachedFromWindow(secondWrap);
+
+                // Clicking historyBtn opens PerfProd's public uptime dashboard in the browser.
+                cardClicks.get(1).onClick(cardButtons.get(1));
+                report.verify(() -> io.github.sabopura.violatv.core.Report.open(
+                        screen, io.github.sabopura.violatv.ads.PlaylistProxy.PUBLIC_STATUS_URL));
+            } finally {
+                holdProbes.countDown();
+                io.github.sabopura.violatv.Fields.write(httpProbe, "transport", realTransport);
+            }
+
+            // English mode rendering of proxyHealthCard (both idle and checking states).
+            setField(screen, "japanese", false);
+            shows.get(0).run();
+            ((java.util.concurrent.atomic.AtomicBoolean) io.github.sabopura.violatv.Fields.read(
+                    io.github.sabopura.violatv.ads.PlaylistProxy.class, "CHECKING")).set(true);
+            shows.get(0).run();
+            ((java.util.concurrent.atomic.AtomicBoolean) io.github.sabopura.violatv.Fields.read(
+                    io.github.sabopura.violatv.ads.PlaylistProxy.class, "CHECKING")).set(false);
+
+            // 2. Smart dropDown: regular choices enable all items; proxy server choice disables unreachable/deprecated presets
+            // while keeping healthy presets & Custom URL selectable, formatting 2-line status spans, and blocking disabled clicks.
+            View anchor = mock(View.class);
+            when(anchor.getWidth()).thenReturn(600);
+            TextView picked = texts.constructed().get(textsBefore);
+            int[] changedCalls = {0};
+
+            // 2a. Non-proxy choice (CHOICE_ADS_PLAYLIST_PROXY_WHEN).
+            screen.dropDown(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, anchor, picked, () -> changedCalls[0]++);
+            android.widget.ListPopupWindow regularPopup = popups.constructed().get(popups.constructed().size() - 1);
+            ArgumentCaptor<android.widget.ListAdapter> regAdapterCap = ArgumentCaptor.forClass(android.widget.ListAdapter.class);
+            verify(regularPopup).setAdapter(regAdapterCap.capture());
+            assertTrue(regAdapterCap.getValue().areAllItemsEnabled());
+            assertTrue(regAdapterCap.getValue().isEnabled(0));
+            assertNotNull(regAdapterCap.getValue().getView(0, null, mock(android.view.ViewGroup.class)));
+
+            // 2b. Proxy server choice (CHOICE_ADS_PLAYLIST_PROXY_SERVER): 6 items (luminous_asia, luminous_europe, perfprod_asia,
+            // perfprod_europe [STATE_DOWN_TEMP, disabled], custom [selectable], perfprod_north_america [STATE_DOWN_LONG, disabled]).
+            Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+            screen.dropDown(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, anchor, picked, () -> changedCalls[0]++);
+            android.widget.ListPopupWindow proxyPopup = popups.constructed().get(popups.constructed().size() - 1);
+            ArgumentCaptor<android.widget.ListAdapter> proxyAdapterCap = ArgumentCaptor.forClass(android.widget.ListAdapter.class);
+            ArgumentCaptor<android.widget.AdapterView.OnItemClickListener> clickCap =
+                    ArgumentCaptor.forClass(android.widget.AdapterView.OnItemClickListener.class);
+            verify(proxyPopup).setAdapter(proxyAdapterCap.capture());
+            verify(proxyPopup).setOnItemClickListener(clickCap.capture());
+
+            android.widget.ListAdapter adapter = proxyAdapterCap.getValue();
+            org.junit.Assert.assertFalse(adapter.areAllItemsEnabled());
+            assertTrue("luminous_asia is selectable", adapter.isEnabled(0));
+            org.junit.Assert.assertFalse("temporarily unreachable perfprod_europe is locked", adapter.isEnabled(3));
+            assertTrue("Custom URL is always selectable", adapter.isEnabled(4));
+            org.junit.Assert.assertFalse("long-term dead perfprod_north_america is locked", adapter.isEnabled(5));
+
+            int optionCount = Features.CHOICE_VALUES[Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER].length;
+            for (int pos = 0; pos < optionCount; pos++) {
+                assertNotNull(adapter.getView(pos, null, mock(android.view.ViewGroup.class)));
+            }
+            // Also verify proxyOptionSpan when STATE_DOWN_TEMP IS selectable (e.g. Custom URL or stale check).
+            CharSequence selectableTemp = screen.proxyOptionSpan("Custom URL…",
+                    new io.github.sabopura.violatv.ads.PlaylistProxy.OptionInfo(
+                            io.github.sabopura.violatv.ads.PlaylistProxy.STATE_DOWN_TEMP, true, "Unreachable"));
+            assertNotNull(selectableTemp);
+
+            // Clicking disabled items (3 = perfprod_europe, 5 = perfprod_north_america) does not change choice or dismiss popup.
+            clickCap.getValue().onItemClick(null, mock(View.class), 3, 3);
+            clickCap.getValue().onItemClick(null, mock(View.class), 5, 5);
+            assertEquals("luminous_asia", Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER));
+            assertEquals(0, changedCalls[0]);
+
+            // Clicking selectable Custom URL (position 4) saves it, updates picked label, and Undo restores luminous_asia (EN & JA).
+            int textsBeforePick = texts.constructed().size();
+            clickCap.getValue().onItemClick(null, mock(View.class), 4, 4);
+            assertEquals("custom", Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER));
+            assertEquals(1, changedCalls[0]);
+            // Trigger Undo on the confirmation snackbar.
+            for (int i = textsBeforePick; i < texts.constructed().size(); i++) {
+                ArgumentCaptor<View.OnClickListener> undoCap = ArgumentCaptor.forClass(View.OnClickListener.class);
+                verify(texts.constructed().get(i), org.mockito.Mockito.atMost(1)).setOnClickListener(undoCap.capture());
+                if (!undoCap.getAllValues().isEmpty() && undoCap.getValue() != null) {
+                    undoCap.getValue().onClick(texts.constructed().get(i));
+                }
+            }
+            assertEquals("luminous_asia", Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER));
+
+            setField(screen, "japanese", true);
+            screen.dropDown(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, anchor, picked, () -> changedCalls[0]++);
+            android.widget.ListPopupWindow jaPopup = popups.constructed().get(popups.constructed().size() - 1);
+            ArgumentCaptor<android.widget.AdapterView.OnItemClickListener> jaClick =
+                    ArgumentCaptor.forClass(android.widget.AdapterView.OnItemClickListener.class);
+            verify(jaPopup).setOnItemClickListener(jaClick.capture());
+            jaClick.getValue().onItemClick(null, mock(View.class), 4, 4);
+            assertEquals("custom", Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER));
+        } finally {
+            io.github.sabopura.violatv.Fields.proxyUnchecked();
+        }
+    }
 }

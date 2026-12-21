@@ -23,7 +23,7 @@ public final class HomeOrientation {
     public static void request(Activity activity, int requested) {
         int result = requested;
         try {
-            if (Tweaks.homeLandscape && isHome(activity) && isPortraitLock(requested)) {
+            if (Tweaks.homeLandscape && Settings.on(Settings.HOME_LANDSCAPE) && isHome(activity) && isPortraitLock(requested)) {
                 result = ActivityInfo.SCREEN_ORIENTATION_USER;
             }
         } catch (Throwable t) {
@@ -34,7 +34,7 @@ public final class HomeOrientation {
 
     /** Frees a portrait lock the home activity already has, such as one from its manifest entry. */
     static void release(Activity activity) {
-        if (isHome(activity) && isPortraitLock(activity.getRequestedOrientation())) {
+        if (Settings.on(Settings.HOME_LANDSCAPE) && isHome(activity) && isPortraitLock(activity.getRequestedOrientation())) {
             activity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
         }
     }

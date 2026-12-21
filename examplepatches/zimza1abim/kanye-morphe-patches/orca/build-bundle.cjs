@@ -48,6 +48,24 @@ if (propertyValue(properties, 'originalSha256') !== originalSha256)
 
 require('./prepare-source.cjs')(source)
 
+// Metro strips types without checking them, so a name Orca removed from its theme or settings
+// frame (e.g. `colors`, `settingsScreenStyles`) would silently turn into `undefined` and crash
+// the injected screen at runtime. Type-check what the build injects before bundling it.
+const tsc = path.join(mobile, 'node_modules', 'typescript', 'bin', 'tsc')
+const injectedNames = ['morphe-font', 'bot-avatar-files', 'bot-avatar-homes']
+let tscOutput = ''
+try {
+  tscOutput = execFileSync(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.json'],
+    { cwd: mobile, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+} catch (failure) {
+  tscOutput = `${failure.stdout ?? ''}${failure.stderr ?? ''}`
+}
+const injectedErrors = tscOutput.split('\n').filter(
+  (line) => /error TS\d+/.test(line) && injectedNames.some((name) => line.includes(name))
+)
+if (injectedErrors.length > 0)
+  throw Error(`Injected Orca files do not type-check:\n${injectedErrors.join('\n')}`)
+
 // Home draws the uploaded pictures itself since 0.0.70; the patch adds the device copy behind
 // that read, so a launch paints the picture instead of the initial.
 // Home's bot tests moved out of src/home/bots in 0.0.70; the avatar reads live under src/bots.

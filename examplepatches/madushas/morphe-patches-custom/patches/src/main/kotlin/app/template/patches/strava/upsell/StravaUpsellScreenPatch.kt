@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.template.patches.strava.shared.*
 
@@ -19,5 +21,5 @@ internal fun BytecodePatchContext.applyStravaUpsellScreenGates() {
             .addActivityFinishPrefGateAfterSuper("morphe.hide.upsell_screens")
     }
 
-    println("Morphe settings: upsell screen gates wired (3 activities)")
+    patchLog("Morphe settings: upsell screen gates wired (3 activities)")
 }

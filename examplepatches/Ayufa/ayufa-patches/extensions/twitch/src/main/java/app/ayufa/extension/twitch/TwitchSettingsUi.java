@@ -217,6 +217,16 @@ public final class TwitchSettingsUi {
                     }
                 }));
         proxyCard.addView(cardDivider(ctx));
+        proxyCard.addView(switchRow(ctx, TwitchI18n.t(TwitchI18n.OPT_AD_SWITCH),
+                TwitchI18n.t(TwitchI18n.OPT_AD_SWITCH_DESC), TwitchSettings.isAdSwitchEnabled(),
+                new SwitchListener() {
+                    @Override
+                    public void onChanged(boolean checked) {
+                        TwitchSettings.setEnabled(TwitchSettings.KEY_AD_SWITCH, checked);
+                        updateStatusViews(ctx, statusViews);
+                    }
+                }));
+        proxyCard.addView(cardDivider(ctx));
         final TextView[] serverValueHolder = new TextView[1];
         proxyCard.addView(actionRow(ctx, TwitchI18n.t(TwitchI18n.OPT_SERVER_URL),
                 TwitchI18n.t(TwitchI18n.OPT_SERVER_URL_DESC), TwitchSettings.getServerUrl(),
@@ -686,7 +696,7 @@ public final class TwitchSettingsUi {
     }
 
     public static String ttvShortStatus() {
-        boolean autoFallback = TwitchSettings.isAutoFallbackEnabled();
+        boolean autoFallback = TwitchSettings.isAutoFallbackEnabled() || TwitchSettings.isAdSwitchEnabled();
         int ttvStatus = TwitchTurboProxy.getTtvStatus();
         int status = TwitchTurboProxy.getHealthStatus();
         if (!autoFallback) {

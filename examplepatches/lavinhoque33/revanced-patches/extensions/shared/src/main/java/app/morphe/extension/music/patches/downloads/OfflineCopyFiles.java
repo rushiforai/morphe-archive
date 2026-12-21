@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
@@ -138,8 +139,8 @@ final class OfflineCopyFiles {
         File pendingResponse = file(id, RESPONSE + PENDING);
         File pendingThumbnail = file(id, THUMBNAIL + PENDING);
         File pendingCommit = file(id, COMMIT + PENDING);
-        // Invalidate the previous commit before replacing any bytes, even if the new write later fails.
-        responseSources.remove(id);
+        // A quality replacement restores the old transaction on failure; retain its in-memory readiness too.
+        if (!StreamTransfers.replacing()) responseSources.remove(id);
         Files.deleteIfExists(commitFile.toPath());
         try {
             Files.write(pendingResponse.toPath(), response);

@@ -47,5 +47,11 @@ val ZONA_COMPATIBILITY = Compatibility(
             minSdk = 21,
             description = "APK: https://github.com/julay123/mobi.zona/releases",
         ),
+        AppTarget(
+            version = "3.0.82",
+            versionCode = 1082,
+            minSdk = 21,
+            description = "APK: https://github.com/julay123/mobi.zona/releases",
+        ),
     ),
 )

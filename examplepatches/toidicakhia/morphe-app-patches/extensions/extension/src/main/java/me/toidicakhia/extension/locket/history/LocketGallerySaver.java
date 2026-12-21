@@ -28,7 +28,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
-
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -38,7 +37,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -66,8 +64,7 @@ public final class LocketGallerySaver {
         boolean copy(OutputStream out) throws IOException;
     }
 
-    private LocketGallerySaver() {
-    }
+    private LocketGallerySaver() {}
 
     /**
      * Normalizes a user-configured base directory and optional subfolder into a safe Android
@@ -182,9 +179,8 @@ public final class LocketGallerySaver {
      * with automatic fallback in {@link #saveViaMediaStoreApi29}.
      */
     public static String resolveVideoMediaStoreRelativeDir(String normalizedDir, int sdkInt) {
-        String dir = (normalizedDir == null || normalizedDir.trim().isEmpty())
-                ? DEFAULT_BASE_DIR
-                : normalizedDir.trim();
+        String dir =
+                (normalizedDir == null || normalizedDir.trim().isEmpty()) ? DEFAULT_BASE_DIR : normalizedDir.trim();
         if (sdkInt <= 29) {
             if (dir.startsWith("Pictures/")) {
                 return "Movies/" + dir.substring("Pictures/".length());
@@ -339,8 +335,7 @@ public final class LocketGallerySaver {
     }
 
     private static boolean isIllegalPathChar(char c) {
-        return c == '/' || c == '\\' || c == ':' || c == '*' || c == '?'
-                || c == '"' || c == '<' || c == '>' || c == '|'
+        return c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|'
                 || c < 0x20 || c == 0x7F;
     }
 
@@ -352,70 +347,38 @@ public final class LocketGallerySaver {
      * Saves an {@link InputStream} into the normalized relative directory (e.g.
      * {@code "Pictures/image/Lmao"} or {@code "DCIM/Locket/Bookmarks"}).
      */
-    public static boolean saveStreamToRelativePath(
-            Context context,
-            InputStream in,
-            String relativePath,
-            String fileName,
-            String mimeType,
-            boolean isVideo,
-            long timestampMs,
-            long maxBytes,
-            String logTag
-    ) throws IOException {
-        return saveStreamToRelativePath(
-                context, in, relativePath, fileName, mimeType, isVideo, timestampMs,
-                maxBytes, false, true, null, logTag
-        );
+    public static boolean saveStreamToRelativePath(Context context, InputStream in, String relativePath,
+            String fileName, String mimeType, boolean isVideo, long timestampMs, long maxBytes, String logTag)
+            throws IOException {
+        return saveStreamToRelativePath(context, in, relativePath, fileName, mimeType, isVideo, timestampMs, maxBytes,
+                false, true, null, logTag);
     }
 
-    public static boolean saveStreamToRelativePath(
-            Context context,
-            InputStream in,
-            String relativePath,
-            String fileName,
-            String mimeType,
-            boolean isVideo,
-            long timestampMs,
-            long maxBytes,
-            boolean requireLegacyStoragePermission,
-            boolean resolveUniqueOnLegacy,
-            StreamCopier customCopier,
-            String logTag
-    ) throws IOException {
+    public static boolean saveStreamToRelativePath(Context context, InputStream in, String relativePath,
+            String fileName, String mimeType, boolean isVideo, long timestampMs, long maxBytes,
+            boolean requireLegacyStoragePermission, boolean resolveUniqueOnLegacy,
+            StreamCopier customCopier, String logTag)
+            throws IOException {
         if (context == null || (in == null && customCopier == null)) {
             return false;
         }
         String normalizedDir = normalizeSaveDir(relativePath);
         String safeFileName = sanitizeFileName(fileName);
         if (Build.VERSION.SDK_INT >= 29) {
-            return saveViaMediaStoreApi29(
-                    context, in, normalizedDir, safeFileName, mimeType, isVideo, timestampMs,
-                    maxBytes, customCopier, logTag
-            );
+            return saveViaMediaStoreApi29(context, in, normalizedDir, safeFileName, mimeType, isVideo, timestampMs,
+                    maxBytes, customCopier, logTag);
         }
-        return saveViaLegacyPublicDir(
-                context, in, normalizedDir, safeFileName, mimeType, timestampMs, maxBytes,
-                requireLegacyStoragePermission, resolveUniqueOnLegacy, customCopier, logTag
-        );
+        return saveViaLegacyPublicDir(context, in, normalizedDir, safeFileName, mimeType, timestampMs, maxBytes,
+                requireLegacyStoragePermission, resolveUniqueOnLegacy, customCopier, logTag);
     }
 
-    private static boolean saveViaMediaStoreApi29(
-            Context context,
-            InputStream in,
-            String normalizedRelativeDir,
-            String fileName,
-            String mimeType,
-            boolean isVideo,
-            long timestampMs,
-            long maxBytes,
-            StreamCopier customCopier,
-            String logTag
-    ) throws IOException {
+    private static boolean saveViaMediaStoreApi29(Context context, InputStream in, String normalizedRelativeDir,
+            String fileName, String mimeType, boolean isVideo, long timestampMs, long maxBytes,
+            StreamCopier customCopier, String logTag)
+            throws IOException {
         ContentResolver resolver = context.getContentResolver();
-        Uri collection = isVideo
-                ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        Uri collection =
+                isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
 
         List<String> candidateDirs = new ArrayList<>(3);
         if (isVideo) {
@@ -481,9 +444,7 @@ public final class LocketGallerySaver {
                 if (out == null) {
                     return false;
                 }
-                copied = customCopier != null
-                        ? customCopier.copy(out)
-                        : copyBoundedNonEmpty(in, out, maxBytes, false);
+                copied = customCopier != null ? customCopier.copy(out) : copyBoundedNonEmpty(in, out, maxBytes, false);
                 out.flush();
             }
             if (!copied) {
@@ -507,22 +468,13 @@ public final class LocketGallerySaver {
     }
 
     @SuppressWarnings("deprecation")
-    private static boolean saveViaLegacyPublicDir(
-            Context context,
-            InputStream in,
-            String normalizedRelativeDir,
-            String fileName,
-            String mimeType,
-            long timestampMs,
-            long maxBytes,
-            boolean requireLegacyStoragePermission,
-            boolean resolveUniqueOnLegacy,
-            StreamCopier customCopier,
-            String logTag
-    ) throws IOException {
+    private static boolean saveViaLegacyPublicDir(Context context, InputStream in, String normalizedRelativeDir,
+            String fileName, String mimeType, long timestampMs, long maxBytes, boolean requireLegacyStoragePermission,
+            boolean resolveUniqueOnLegacy, StreamCopier customCopier, String logTag)
+            throws IOException {
         if (requireLegacyStoragePermission
                 && context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
+                        != PackageManager.PERMISSION_GRANTED) {
             logWarn(logTag, "WRITE_EXTERNAL_STORAGE not granted on API " + Build.VERSION.SDK_INT);
             return false;
         }
@@ -542,17 +494,13 @@ public final class LocketGallerySaver {
         if (!targetDir.exists() && !targetDir.mkdirs() && !targetDir.isDirectory()) {
             return false;
         }
-        File partFile = new File(
-                targetDir,
-                fileName + ".part." + Thread.currentThread().getId() + "." + PART_SEQ.incrementAndGet()
-        );
+        File partFile = new File(targetDir,
+                fileName + ".part." + Thread.currentThread().getId() + "." + PART_SEQ.incrementAndGet());
         boolean committed = false;
         try {
             boolean copied;
             try (FileOutputStream fos = new FileOutputStream(partFile, false)) {
-                copied = customCopier != null
-                        ? customCopier.copy(fos)
-                        : copyBoundedNonEmpty(in, fos, maxBytes, false);
+                copied = customCopier != null ? customCopier.copy(fos) : copyBoundedNonEmpty(in, fos, maxBytes, false);
                 fos.flush();
                 fos.getFD().sync();
             }
@@ -561,15 +509,26 @@ public final class LocketGallerySaver {
             }
             File finalFile;
             synchronized (LEGACY_FILE_LOCK) {
-                finalFile = resolveUniqueOnLegacy
-                        ? resolveUniqueFile(targetDir, fileName)
-                        : new File(targetDir, fileName);
+                finalFile =
+                        resolveUniqueOnLegacy ? resolveUniqueFile(targetDir, fileName) : new File(targetDir, fileName);
                 if (!partFile.renameTo(finalFile)) {
-                    if (finalFile.exists() && !finalFile.delete()) {
-                        return false;
+                    File backup = null;
+                    if (finalFile.exists()) {
+                        backup = new File(targetDir, fileName + ".bak." + PART_SEQ.incrementAndGet());
+                        if (!finalFile.renameTo(backup)) {
+                            return false;
+                        }
                     }
                     if (!partFile.renameTo(finalFile)) {
+                        if (backup != null && backup.exists()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            backup.renameTo(finalFile);
+                        }
                         return false;
+                    }
+                    if (backup != null && backup.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        backup.delete();
                     }
                 }
             }
@@ -579,11 +538,7 @@ public final class LocketGallerySaver {
                 finalFile.setLastModified(timestampMs);
             }
             MediaScannerConnection.scanFile(
-                    context,
-                    new String[]{finalFile.getAbsolutePath()},
-                    new String[]{mimeType},
-                    null
-            );
+                    context, new String[] {finalFile.getAbsolutePath()}, new String[] {mimeType}, null);
             return true;
         } finally {
             if (!committed && partFile.exists()) {
@@ -593,12 +548,8 @@ public final class LocketGallerySaver {
         }
     }
 
-    public static boolean copyBoundedNonEmpty(
-            InputStream in,
-            OutputStream out,
-            long maxBytes,
-            boolean throwOnOverflow
-    ) throws IOException {
+    public static boolean copyBoundedNonEmpty(InputStream in, OutputStream out, long maxBytes, boolean throwOnOverflow)
+            throws IOException {
         byte[] buf = new byte[IO_BUFFER_BYTES];
         long total = 0L;
         int n;

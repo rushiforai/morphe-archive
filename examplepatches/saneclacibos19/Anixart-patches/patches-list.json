@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.1",
+  "version": "2.3.0",
   "patches": [
     {
       "name": "Always show other sources",
@@ -18,7 +18,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "10.5",
+              "version": "11.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -45,7 +45,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "10.5",
+              "version": "11.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -83,6 +83,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Отключает сбор аналитики и телеметрии: AppMetrica, Firebase Analytics, телеметрию просмотров и инициализацию рекламного SDK.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.swiftsoft.anixartd",
+          "name": "Anixart",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF4D6D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "11.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     }
   ]
 }

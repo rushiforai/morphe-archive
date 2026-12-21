@@ -1,13 +1,7 @@
 package app.pyflat.patches.kicker
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.patch
-import app.pyflat.util.injectEnumReturnByString
-
-internal object GetPlusAboStateFingerprint : Fingerprint(
-    definingClass = "KUserImpl;",
-    returnType = "KPlusAboState;",
-)
+import app.pyflat.util.injectEnumFieldStoreByConstants
 
 @Suppress("unused")
 val unlockPlusPatch = patch(
@@ -16,6 +10,6 @@ val unlockPlusPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_KICKER)
     execute {
-        injectEnumReturnByString(GetPlusAboStateFingerprint.method, "PLUS")
+        injectEnumFieldStoreByConstants("KUserImpl;", "PLUS", "PLUS", "NON_PLUS", "PLUS_LIMIT_HIT")
     }
 }

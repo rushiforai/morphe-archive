@@ -18,7 +18,7 @@ internal object NativePatcher {
             }
         }
         val build = candidates.singleOrNull()
-            ?: throw PatchException("Unsupported or already modified libapp.so (SHA-256: $digest). Select an original build listed in this patch's compatible versions.")
+            ?: throw PatchException("Unsupported or already modified native library (SHA-256: $digest). Select an original build listed in this patch's compatible versions.")
         return applyBuild(original, build)
     }
 

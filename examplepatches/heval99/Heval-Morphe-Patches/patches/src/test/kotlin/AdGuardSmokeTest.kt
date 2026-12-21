@@ -100,6 +100,20 @@ internal fun assertAdGuardFilterUpdateLogging(root: File, workDir: File, apk: Fi
     assertEquals(listOf(errorRegisters - 2, 2), listOf(errorHook.startRegister, errorHook.registerCount), "the logging call does not pass exactly p1 (message) and p2 (throwable)")
     assertEquals(stockError.instructions().map(::adGuardSig), errorInsns.drop(1).map(::adGuardSig), "FlmLogger.error's stock body changed behind the hook")
 
+    // 1b. FlmLogger.warn: one invoke-static/range of warn(String) over exactly p1, stock body behind it.
+    val logWarn = logger.method("warn\$flm_release", listOf("Ljava/lang/String;"))
+    val stockWarn = StockMethods.find(logWarn) ?: error("stock FlmLogger.warn not found")
+    val warnRegisters = logWarn.implementation!!.registerCount
+    assertEquals(stockWarn.implementation!!.registerCount, warnRegisters, "FlmLogger.warn register count changed")
+    val warnInsns = logWarn.instructions()
+    val warnHook = warnInsns.first()
+    assertEquals(Opcode.INVOKE_STATIC_RANGE, warnHook.opcode, "FlmLogger.warn does not start with the logging call")
+    assertEquals("$FLM_LOG_EXTENSION->warn(Ljava/lang/String;)V", ((warnHook as ReferenceInstruction).reference as MethodReference).key())
+    assertTrue(!AccessFlags.STATIC.isSet(logWarn.accessFlags), "FlmLogger.warn is static now; the p-register check below assumes p0 = this")
+    warnHook as RegisterRangeInstruction
+    assertEquals(listOf(warnRegisters - 1, 1), listOf(warnHook.startRegister, warnHook.registerCount), "the warn logging call does not pass exactly p1 (message)")
+    assertEquals(stockWarn.instructions().map(::adGuardSig), warnInsns.drop(1).map(::adGuardSig), "FlmLogger.warn's stock body changed behind the hook")
+
     // 2. The three update methods.
     val adapter = byType.getValue("Lcom/adguard/flm/FlmAdapterImpl;")
     val updates = adapter.methods.filter { it.returnType == "Lcom/adguard/flm/protobuf/UpdateResult;" && it.implementation != null }
@@ -110,7 +124,25 @@ internal fun assertAdGuardFilterUpdateLogging(root: File, workDir: File, apk: Fi
         val stock = StockMethods.find(method) ?: error("stock $label not found")
         assertEquals(stock.implementation!!.registerCount, method.implementation!!.registerCount, "$label register count changed")
         val insns = method.instructions()
-        val hooks = insns.withIndex().filter { (it.value as? ReferenceInstruction)?.reference.let { r -> r is MethodReference && r.definingClass == FLM_LOG_EXTENSION } }
+        // The start line comes first: updateStart(List) over exactly p1 (the id list; p0 = this) for
+        // the by-ids calls, updateStart() for updateFilters.
+        val start = insns.first()
+        val startRef = (start as? ReferenceInstruction)?.reference as? MethodReference
+        val byIds = method.parameterTypes.firstOrNull()?.toString() == "Ljava/util/List;"
+        assertEquals(method.name != "updateFilters", byIds, "$label: unexpected first parameter ${method.parameterTypes}")
+        if (byIds) {
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, start.opcode, "$label does not start with the start line")
+            assertEquals("$FLM_LOG_EXTENSION->updateStart(Ljava/util/List;)V", startRef?.key())
+            // No wide parameters (List, Z, I, Z / List, I): p1 = registerCount - parameter count.
+            assertTrue(method.parameterTypes.none { p -> p.toString() == "J" || p.toString() == "D" }, "$label takes a wide parameter now")
+            val firstParam = method.implementation!!.registerCount - method.parameterTypes.size
+            start as RegisterRangeInstruction
+            assertEquals(listOf(firstParam, 1), listOf(start.startRegister, start.registerCount), "$label: the start line does not pass exactly p1 (the id list)")
+        } else {
+            assertEquals(Opcode.INVOKE_STATIC, start.opcode, "$label does not start with the start line")
+            assertEquals("$FLM_LOG_EXTENSION->updateStart()V", startRef?.key())
+        }
+        val hooks = insns.withIndex().drop(1).filter { (it.value as? ReferenceInstruction)?.reference.let { r -> r is MethodReference && r.definingClass == FLM_LOG_EXTENSION } }
         val stockReturns = stock.instructions().count { it.opcode == Opcode.RETURN_OBJECT }
         assertTrue(stockReturns > 0, "$label has no stock return-object")
         assertEquals(stockReturns, hooks.size, "$label: expected one logging call per return-object")
@@ -126,7 +158,7 @@ internal fun assertAdGuardFilterUpdateLogging(root: File, workDir: File, apk: Fi
                 "$label: the logging call does not pass exactly the returned register",
             )
         }
-        val hookIndexes = hooks.map { it.index }.toSet()
+        val hookIndexes = hooks.map { it.index }.toSet() + 0
         assertEquals(
             stock.instructions().map(::adGuardSig),
             insns.filterIndexed { i, _ -> i !in hookIndexes }.map(::adGuardSig),
@@ -139,7 +171,10 @@ internal fun assertAdGuardFilterUpdateLogging(root: File, workDir: File, apk: Fi
     assertTrue(extension != null, "the FilterUpdateLog extension class is missing from the patched APK")
     val extensionMethods = extension!!.methods.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
     assertTrue(
-        extensionMethods.containsAll(setOf("error(Ljava/lang/String;Ljava/lang/Throwable;)V", "updateResult(Ljava/lang/Object;)V")),
+        extensionMethods.containsAll(setOf(
+            "error(Ljava/lang/String;Ljava/lang/Throwable;)V", "warn(Ljava/lang/String;)V", "updateResult(Ljava/lang/Object;)V",
+            "updateStart()V", "updateStart(Ljava/util/List;)V",
+        )),
         "FilterUpdateLog lacks the hooked methods: $extensionMethods",
     )
 }

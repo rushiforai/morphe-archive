@@ -14,16 +14,10 @@ internal object GooglePlayUtilityFingerprint : Fingerprint(
     ),
 )
 
-internal object ServiceCheckFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "I"),
-    strings = listOf("GooglePlayServices not available due to error "),
-)
+internal object ServiceCheckFingerprint : Fingerprint(accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V", parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf("GooglePlayServices not available due to error "))
 
 internal object TryCreatePostUProviderFingerprint : Fingerprint(
-    definingClass = "Landroidx/credentials/CredentialProviderFactory;",
-    name = "tryCreatePostUProvider",
-    returnType = "Landroidx/credentials/CredentialProvider;",
-    parameters = listOf(),
-)
+    definingClass = "Landroidx/credentials/CredentialProviderFactory;", name = "tryCreatePostUProvider",
+    returnType = "Landroidx/credentials/CredentialProvider;", parameters = listOf())

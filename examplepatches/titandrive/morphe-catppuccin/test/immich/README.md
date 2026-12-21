@@ -71,3 +71,29 @@ original APK; font/icon/manifest and exact native edit checks pass. A modified
 native binary is rejected by the patch rather than accepting version alone.
 No new phone installation or account access was needed for this compatibility
 update; 3.3.6 post-install visual verification remains a user test.
+
+## 4.0.0 compatibility (0.14.0)
+
+The official `v4.0.0/app-arm64-v8a-release.apk` (version code 4000099, Flutter
+3.47.9, Dart 3.13.7) is supported alongside 3.3.5 and 3.3.6. Upstream
+`mobile/lib/theme/theme_data.dart` and `color_scheme.dart` are unchanged from
+v3.3.6 and the eight text fonts keep their layout, but every native address and
+object-pool offset moved, so 4.0.0 has its own hash-checked recipe.
+
+4.0.0 native SHA256:
+`8cf5b9a00f96786f4465286a8f71bfa525bce2cd2d63de32780e2a66073648a1`.
+
+`tools/immich/build_palette_recipe.py` no longer hard-codes addresses. It reads
+the five patched functions, the 49 colour-role calls, `Brightness.dark` and the
+label style constant from the Blutter analysis, and refuses a build where a
+patched function changed size or the original instructions differ. Run with
+the 3.3.6 analysis it reproduces the committed 3.3.5 and 3.3.6 recipes byte for
+byte. `verify_palette.py` now takes its addresses from the recipe.
+
+In the Dart 3.13.7 analysis the five functions match 3.3.6 instruction for
+instruction apart from relocated addresses, pool offsets and class ids, and
+`ColorScheme` keeps its field layout. All three versions pass the native
+lookup, label resolver and Mantle dock emulation. Stock Blutter cannot read
+Dart 3.13 unified snapshots; the analysis used the patched checkout in
+`.cache/immich-blutter`. 4.0.0 post-install visual verification remains a user
+test.

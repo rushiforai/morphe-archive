@@ -29,46 +29,27 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
 }
 
 @Suppress("unused")
-val teraboxBypassSslPinningPatch = bytecodePatch(
-    name = PATCH,
-    description = "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
-    default = false
-) {
+val teraboxBypassSslPinningPatch = bytecodePatch(name = PATCH,
+    description = "Bypasses certificate pinning and trusts user certificates for TLS inspection.", default = false) {
     compatibleWith(TERABOX_COMPATIBILITY)
     dependsOn(trustUserCertificatesPatch)
 
     execute {
-        listOf(
-            OkHttpCertificatePinnerCheckFingerprint,
-            OkHttpCertificatePinnerCheckOkHttpFingerprint,
-            ApplovinCertificatePinnerCheckFingerprint,
-            ApplovinCertificatePinnerCheckOkHttpFingerprint,
+        listOf(OkHttpCertificatePinnerCheckFingerprint, OkHttpCertificatePinnerCheckOkHttpFingerprint,
+            ApplovinCertificatePinnerCheckFingerprint, ApplovinCertificatePinnerCheckOkHttpFingerprint,
             BaiduCertificatePinnerCheckFingerprint,
-            TencentTrustManagerFingerprint,
-            TencentPinnedTrustManagerFingerprint,
-        ).forEach { fingerprint ->
+            TencentTrustManagerFingerprint, TencentPinnedTrustManagerFingerprint).forEach { fingerprint ->
             fingerprint.match().method.returnEarly()
         }
 
-        listOf(
-            OkHttpHostnameVerifierCertificateFingerprint,
-            OkHttpHostnameVerifierSessionFingerprint,
-            ApplovinHostnameVerifierCertificateFingerprint,
-            ApplovinHostnameVerifierSessionFingerprint,
-            BaiduHostnameVerifierCertificateFingerprint,
-            BaiduHostnameVerifierSessionFingerprint,
-            TencentHostnameVerifierFingerprint,
-            TencentLoginHostnameVerifierFingerprint,
-            TencentDownloadHostnameVerifierFingerprint,
-            ObfuscatedHostnameVerifierFingerprint,
-            NcHostnameVerifierFingerprint,
-            FeHostnameVerifierFingerprint,
-            QdHostnameVerifierFingerprint,
-            HttpDnsHostnameVerifierFingerprint,
-            MintegralHostnameVerifierFingerprint,
-            MintegralOkHttpHostnameVerifierFingerprint,
-            GrpcHostnameVerifierFingerprint,
-        ).forEach { fingerprint ->
+        listOf(OkHttpHostnameVerifierCertificateFingerprint, OkHttpHostnameVerifierSessionFingerprint,
+            ApplovinHostnameVerifierCertificateFingerprint, ApplovinHostnameVerifierSessionFingerprint,
+            BaiduHostnameVerifierCertificateFingerprint, BaiduHostnameVerifierSessionFingerprint,
+            TencentHostnameVerifierFingerprint, TencentLoginHostnameVerifierFingerprint,
+            TencentDownloadHostnameVerifierFingerprint, ObfuscatedHostnameVerifierFingerprint,
+            NcHostnameVerifierFingerprint, FeHostnameVerifierFingerprint, QdHostnameVerifierFingerprint,
+            HttpDnsHostnameVerifierFingerprint, MintegralHostnameVerifierFingerprint,
+            MintegralOkHttpHostnameVerifierFingerprint, GrpcHostnameVerifierFingerprint).forEach { fingerprint ->
             fingerprint.match().method.returnEarly(true)
         }
 
@@ -81,7 +62,7 @@ val teraboxBypassSslPinningPatch = bytecodePatch(
                 invoke-virtual {p2}, Landroid/webkit/SslErrorHandler;->proceed()V
                 :proceed
                 return-void
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

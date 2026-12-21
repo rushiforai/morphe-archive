@@ -1,0 +1,79 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.3",
+  "patches": [
+    {
+      "name": "GmsCore support",
+      "description": "Allow sign-in via MicroG-RE.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aurora.store",
+          "name": "Aurora Store",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6C63FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.aurora.store.nightly",
+          "name": "Aurora Store (Nightly)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6C63FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.aurora.store.debug",
+          "name": "Aurora Store (Debug)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6C63FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "The vendor's group ID for GmsCore. Do not change this option, if you do not know what you are doing.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

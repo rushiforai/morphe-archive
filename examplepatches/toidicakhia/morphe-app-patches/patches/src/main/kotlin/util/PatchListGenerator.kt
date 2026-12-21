@@ -18,21 +18,16 @@ fun main() {
     generatePatchList(readBundleVersion(patchFile), loadedPatches)
 }
 
-internal fun selectPatchArchive(libsDir: File): File =
-    libsDir.listFiles { file ->
-        val fileName = file.name
-        file.isFile &&
-                !fileName.contains("javadoc") &&
-                !fileName.contains("sources") &&
-                fileName.endsWith(".mpp")
-    }?.maxByOrNull { it.lastModified() }
-        ?: error("No .mpp patch archive found in ${libsDir.absolutePath}")
+internal fun selectPatchArchive(libsDir: File): File = libsDir.listFiles { file ->
+    val fileName = file.name
+    file.isFile && !fileName.contains("javadoc") && !fileName.contains("sources") && fileName.endsWith(".mpp")
+}?.maxByOrNull { it.lastModified() }
+    ?: error("No .mpp patch archive found in ${libsDir.absolutePath}")
 
-internal fun readBundleVersion(archive: File): String =
-    JarFile(archive).use { jar ->
-        jar.manifest?.mainAttributes?.getValue("Version")
-            ?: error("Missing Version attribute in manifest of ${archive.absolutePath}")
-    }
+internal fun readBundleVersion(archive: File): String = JarFile(archive).use { jar ->
+    jar.manifest?.mainAttributes?.getValue("Version")
+        ?: error("Missing Version attribute in manifest of ${archive.absolutePath}")
+}
 
 @Suppress("DEPRECATION")
 private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
@@ -77,7 +72,7 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
                     default = option.default,
                     values = option.values,
                 )
-            }
+            },
         )
     }
 
@@ -91,8 +86,8 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
     jsonObject.addProperty(
         "NOTE",
         "Do NOT manually edit this file. This file is automatically updated when " +
-                "semantic release (release.yml) runs. Manually editing this file can break " +
-                "your releases and break third party tools that use this file."
+            "semantic release (release.yml) runs. Manually editing this file can break " +
+            "your releases and break third party tools that use this file.",
     )
     jsonObject.addProperty("version", version)
     jsonObject.add("patches", gson.toJsonTree(patchesMap))

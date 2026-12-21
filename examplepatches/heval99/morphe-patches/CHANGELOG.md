@@ -1,3 +1,485 @@
+## 3.6.0 (2026-12-20)
+
+In this release: 1 new app, 71 new patches for existing apps, 25 apps with patch changes, 6 compatibility updates.
+
+### New apps
+- **Lemur Browser:** `2.7.6.049` · Disable ads, Disable telemetry
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Disable nags — Stops the rating, tournament promotion and onboarding pop-ups
+- **365Scores - Added:** Hide main tabs — Adds switches to hide tabs from the bottom bar
+- **365Scores - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Aqua Mail · 2.8.3
+
+- **Aqua Mail - Added:** Clean tracking links — Removes tracking parameters from links you open in emails
+
+### BBC News · 2026.12.0
+
+- **BBC News - Added:** Disable rating prompts — Disables the rating prompt
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Hide betting content — Hides odds and betting content
+- **Bold - Added:** Keep screen on — Keeps the screen on while a match page is open
+
+### Brave Browser · 1.101.67
+
+**Compatibility:** `1.101.66` → `1.101.67`
+
+- **Brave Browser - Added:** Allow incognito screenshots — Allows screenshots, screen recording and recent-apps previews of incognito tabs
+- **Brave Browser - Added:** Auto-hide toolbar with accessibility services — Lets the toolbars hide while you scroll when an accessibility app other than a screen reader is on
+- **Brave Browser - Added:** Custom new tab wallpaper — Shows an image you choose as the new tab page background
+- **Brave Browser - Added:** Four-column new tab tiles — Shows the new tab page tiles as a four-column grid instead of one scrolling row
+- **Brave Browser - Improved:** Add incognito screenshots, four-column tiles, custom wallpaper and accessibility auto-hide patches
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - Added:** Disable rating prompts — Disables the rating prompt
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable rating prompts — Disables the rating prompt
+
+### DRTV · 4.40.6
+
+- **DRTV - Added:** Keep autoplaying episodes — Keeps playing the next episode when you have not touched the player for a while
+- **DRTV - Added:** Next episode countdown — Sets how many seconds the countdown to the next episode lasts
+
+### Forza Football · 7.0.1
+
+- **Forza Football - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Hyperion Launcher · 2.2.22
+
+- **Hyperion Launcher - Added:** Extend grid and icon size ranges — Allows smaller and larger grids, docks and icon sizes
+
+### Listonic · 9.27.1
+
+- **Listonic - Added:** Disable in-app messages — Hides the marketing pop-ups shown inside the app
+- **Listonic - Added:** Disable rating prompts — Disables the rating prompt and the rating card on the profile screen
+- **Listonic - Added:** Disable update prompts — Stops Listonic from asking you to update the app
+- **Listonic - Added:** Hide Assistant suggestions — Hides the Assistant suggestions below your lists
+- **Listonic - Added:** Hide Broccoli coins — Hides the Broccoli coins button and the coins card
+- **Listonic - Added:** Hide partner offers — Hides the shop leaflets and partner offers on the lists screen and inside lists
+- **Listonic - Added:** Hide Premium buttons — Hides the Premium buttons, cards and sections
+- **Listonic - Added:** Hide Premium offers — Hides the Premium sale campaigns on the lists screen
+- **Listonic - Added:** Remove location access — Removes the location permissions; nearby shops and offers stop using your location
+- **Listonic - Added:** Remove unneeded permissions — Removes the advertising, ad attribution and phone state permissions
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Disable nags — Stops the rating, sign-in, what's new and education pop-ups
+- **Livescore - Added:** Disable update prompts — Disables the optional update prompts
+
+### Niagara Launcher · 1.16.41
+
+- **Niagara Launcher - Added:** Custom weather provider — Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account
+- **Niagara Launcher - Added:** Open Breezy Weather — Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather
+
+### OneCricket · 26.10.01
+
+- **OneCricket - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### OneFootball · 15.155.0
+
+- **OneFootball - Added:** Clean shared links — Removes tracking from shared links
+- **OneFootball - Added:** Default match tab — Opens match pages on the tab you choose
+- **OneFootball - Added:** Disable rating prompts — Disables the rating prompt
+- **OneFootball - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable rating prompts — Disables the rating and share prompts
+- **Podcast Republic - Added:** Skip launch splash screen — Opens the app without the launch splash screen
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** Bigger emoji history — Keeps more emojis in the Recent tab
+- **Samsung Keyboard - Added:** Bigger size range — Lets the keyboard be resized smaller and taller
+- **Samsung Keyboard - Added:** Faster backspace — Backspace deletes twice as fast at every speed
+- **Samsung Keyboard - Added:** Faster suggestion animations — Halves the suggestion bar's animation time
+- **Samsung Keyboard - Added:** Frosted glass — Makes the keyboard background see-through and blurred
+- **Samsung Keyboard - Added:** Hide Bitmoji — Removes the Bitmoji sticker service
+- **Samsung Keyboard - Added:** Hide Galaxy AI — Removes Galaxy AI from the toolbar, stickers and settings
+- **Samsung Keyboard - Added:** Hide new badges — Removes the "new" dots from the toolbar and emoji tabs
+- **Samsung Keyboard - Added:** Hide predictive text download prompt — Stops asking to download predictive text on phones other than Galaxy
+- **Samsung Keyboard - Added:** Hide Samsung Pass — Removes the Samsung Pass button from the toolbar
+- **Samsung Keyboard - Added:** Hide space bar label — Removes the language name from the space bar
+- **Samsung Keyboard - Added:** Hide store links — Removes the Galaxy Store sticker button and Contact us
+- **Samsung Keyboard - Added:** Hide tips — Stops the keyboard's pop-up tips
+- **Samsung Keyboard - Added:** Hide Translate — Removes the Translate button from the toolbar
+- **Samsung Keyboard - Added:** Key vibration length — Adds a key vibration length slider to Key-tap feedback
+- **Samsung Keyboard - Added:** Keyboard Lab — Unlocks Samsung's hidden Keyboard Lab: tap the app name in About Samsung Keyboard six times
+- **Samsung Keyboard - Added:** No contacts access — Removes the contacts permission (names in suggestions)
+- **Samsung Keyboard - Added:** Pure black theme — Makes the Dark and Solid dark themes pure black
+- **Samsung Keyboard - Added:** Voice input without navigation bar button — Starts voice input without asking for the keyboard button on the navigation bar
+- **Samsung Keyboard - Improved:** Add hide, look and feel and Keyboard Lab patches
+
+### Smart Launcher · 6.6 build 031
+
+**Compatibility:** `6.6 build 030` → `6.6 build 031`
+
+- **Smart Launcher - Added:** Longer calendar look-ahead — Lets the calendar widget show events up to 13 weeks ahead
+- **Smart Launcher - Added:** Shorter random wallpaper interval — Lets the random wallpaper change as often as every 15 minutes
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - Added:** Disable nags — Hides onboarding screens, tooltips, nudge cards, promo offers and the review request
+
+### The Wall Street Journal · 15.15.0.46456
+
+- **The Wall Street Journal - Added:** Disable nags — Hides marketing pop-ups, the campaign bar and the welcome tour
+- **The Wall Street Journal - Added:** Disable rating prompts — Disables the rating prompt
+- **The Wall Street Journal - Added:** Hide prediction markets — Removes prediction market odds from story cards
+- **The Wall Street Journal - Added:** Incognito reading — Experimental: leaves your reader ID out of the related-articles request
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable nags — Hides the support-the-developer heart and prompt
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Hide typing status — Stops chats showing others that you are typing
+- **Truecaller - Added:** Plain caller announcement — Announce caller ID says "Call from <name>" without mentioning Truecaller
+- **Truecaller - Added:** Private read receipts — Stops sending read receipts but still shows when others read yours
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Added:** Turn off video autoplay — Videos wait for a tap instead of playing on their own
+
+### Viaplay · 26.50.0
+
+**Compatibility:** `26.49.0` → `26.50.0`
+
+- **Viaplay - Added:** Allow free rotation — Lets the video player turn to portrait as well as landscape
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable rating prompts — Disables the rating prompt
+
+### Compatibility updates
+- **Hevy:** `3.5.0` → `3.6.0`
+- **NotiAlarm:** `1.3.51` → `1.3.52`
+- **Pro Launcher:** `v2.4.5` → `v2.4.6`
+- **Taskito:** `26.12.2` → `26.12.3`
+- **Wink:** `3.22.5` → `3.24.5`
+- **Yahoo Sports:** `12.30.0` → `12.31.0`
+
+### Shared patches
+- **Fixed:** File Truecaller, FotMob and Samsung Keyboard rows under the right categories
+- **Added:** Change version code — Raises the app's version code so the Play Store stops offering updates
+
+### Other changes
+- **Improved:** Redesign Patch settings and add themed icons for 365Scores, Forza Football and OneCricket
+- **Improved:** Show selection switch for the floating navigation bar in FotMob and Truecaller
+- **Improved:** Narrower bar widths and an icon-sized pill in FotMob and Truecaller ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Improved:** Update 9 apps to their latest verified versions; fix Truecaller Drive backup and AdGuard filter-update logging
+- **Improved:** Add a universal Change version code patch ([#280](https://github.com/heval99/Heval-Morphe-Patches/issues/280))
+- **Improved:** Add 23 patches across 15 apps
+- **Improved:** Add patches for Listonic, Moon+ Reader, BBC News, WSJ, Truecaller and Niagara Launcher
+- **Improved:** Add Smart Launcher calendar look-ahead and wallpaper interval patches, Samsung Keyboard emoji history and space bar label
+
+### Download and verify
+
+[patches-3.6.0.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0/patches-3.6.0.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0/SHA256SUMS.txt) · [All changes since v3.5.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0...v3.6.0)
+
+Build provenance: `gh attestation verify patches-3.6.0.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.9 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.8. Stable users get these changes with the next stable release.
+
+### New apps
+- **Lemur Browser:** `2.7.6.049` · Disable ads, Disable telemetry
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Hide typing status — Stops chats showing others that you are typing
+- **Truecaller - Added:** Private read receipts — Stops sending read receipts but still shows when others read yours
+
+### Download and verify
+
+[patches-3.6.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.9/patches-3.6.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.9/SHA256SUMS.txt) · [All changes since v3.6.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.8...v3.6.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.8 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.7. Stable users get these changes with the next stable release.
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** Bigger emoji history — Keeps more emojis in the Recent tab
+- **Samsung Keyboard - Added:** Hide space bar label — Removes the language name from the space bar
+
+### Smart Launcher · 6.6 build 031
+
+- **Smart Launcher - Added:** Longer calendar look-ahead — Lets the calendar widget show events up to 13 weeks ahead
+- **Smart Launcher - Added:** Shorter random wallpaper interval — Lets the random wallpaper change as often as every 15 minutes
+
+### Other changes
+- **Improved:** Add Smart Launcher calendar look-ahead and wallpaper interval patches, Samsung Keyboard emoji history and space bar label
+
+### Download and verify
+
+[patches-3.6.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.8/patches-3.6.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.8/SHA256SUMS.txt) · [All changes since v3.6.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.7...v3.6.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.7 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.6. Stable users get these changes with the next stable release.
+
+### BBC News · 2026.12.0
+
+- **BBC News - Added:** Disable rating prompts — Disables the rating prompt
+
+### Brave Browser · 1.101.67
+
+- **Brave Browser - Added:** Allow incognito screenshots — Allows screenshots, screen recording and recent-apps previews of incognito tabs
+- **Brave Browser - Added:** Auto-hide toolbar with accessibility services — Lets the toolbars hide while you scroll when an accessibility app other than a screen reader is on
+- **Brave Browser - Added:** Custom new tab wallpaper — Shows an image you choose as the new tab page background
+- **Brave Browser - Added:** Four-column new tab tiles — Shows the new tab page tiles as a four-column grid instead of one scrolling row
+- **Brave Browser - Improved:** Add incognito screenshots, four-column tiles, custom wallpaper and accessibility auto-hide patches
+
+### Listonic · 9.27.1
+
+- **Listonic - Added:** Disable in-app messages — Hides the marketing pop-ups shown inside the app
+- **Listonic - Added:** Disable rating prompts — Disables the rating prompt and the rating card on the profile screen
+- **Listonic - Added:** Disable update prompts — Stops Listonic from asking you to update the app
+- **Listonic - Added:** Hide Assistant suggestions — Hides the Assistant suggestions below your lists
+- **Listonic - Added:** Hide Broccoli coins — Hides the Broccoli coins button and the coins card
+- **Listonic - Added:** Hide partner offers — Hides the shop leaflets and partner offers on the lists screen and inside lists
+- **Listonic - Added:** Hide Premium buttons — Hides the Premium buttons, cards and sections
+- **Listonic - Added:** Hide Premium offers — Hides the Premium sale campaigns on the lists screen
+- **Listonic - Added:** Remove location access — Removes the location permissions; nearby shops and offers stop using your location
+- **Listonic - Added:** Remove unneeded permissions — Removes the advertising, ad attribution and phone state permissions
+
+### Niagara Launcher · 1.16.41
+
+- **Niagara Launcher - Added:** Custom weather provider — Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account
+- **Niagara Launcher - Added:** Open Breezy Weather — Long-pressing the hourly weather opens Breezy Weather instead of OpenWeather
+
+### Samsung Keyboard · 5.9.50.48
+
+- **Samsung Keyboard - Added:** Bigger size range — Lets the keyboard be resized smaller and taller
+- **Samsung Keyboard - Added:** Faster backspace — Backspace deletes twice as fast at every speed
+- **Samsung Keyboard - Added:** Faster suggestion animations — Halves the suggestion bar's animation time
+- **Samsung Keyboard - Added:** Frosted glass — Makes the keyboard background see-through and blurred
+- **Samsung Keyboard - Added:** Hide Bitmoji — Removes the Bitmoji sticker service
+- **Samsung Keyboard - Added:** Hide Galaxy AI — Removes Galaxy AI from the toolbar, stickers and settings
+- **Samsung Keyboard - Added:** Hide new badges — Removes the "new" dots from the toolbar and emoji tabs
+- **Samsung Keyboard - Added:** Hide predictive text download prompt — Stops asking to download predictive text on phones other than Galaxy
+- **Samsung Keyboard - Added:** Hide Samsung Pass — Removes the Samsung Pass button from the toolbar
+- **Samsung Keyboard - Added:** Hide store links — Removes the Galaxy Store sticker button and Contact us
+- **Samsung Keyboard - Added:** Hide tips — Stops the keyboard's pop-up tips
+- **Samsung Keyboard - Added:** Hide Translate — Removes the Translate button from the toolbar
+- **Samsung Keyboard - Added:** Key vibration length — Adds a key vibration length slider to Key-tap feedback
+- **Samsung Keyboard - Added:** Keyboard Lab — Unlocks Samsung's hidden Keyboard Lab: tap the app name in About Samsung Keyboard six times
+- **Samsung Keyboard - Added:** No contacts access — Removes the contacts permission (names in suggestions)
+- **Samsung Keyboard - Added:** Pure black theme — Makes the Dark and Solid dark themes pure black
+- **Samsung Keyboard - Added:** Voice input without navigation bar button — Starts voice input without asking for the keyboard button on the navigation bar
+- **Samsung Keyboard - Improved:** Add hide, look and feel and Keyboard Lab patches
+
+### The Wall Street Journal · 15.15.0.46456
+
+- **The Wall Street Journal - Added:** Disable nags — Hides marketing pop-ups, the campaign bar and the welcome tour
+- **The Wall Street Journal - Added:** Disable rating prompts — Disables the rating prompt
+- **The Wall Street Journal - Added:** Hide prediction markets — Removes prediction market odds from story cards
+- **The Wall Street Journal - Added:** Incognito reading — Experimental: leaves your reader ID out of the related-articles request
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Added:** Plain caller announcement — Announce caller ID says "Call from <name>" without mentioning Truecaller
+
+### Other changes
+- **Improved:** Add patches for Listonic, Moon+ Reader, BBC News, WSJ, Truecaller and Niagara Launcher
+
+### Download and verify
+
+[patches-3.6.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.7/patches-3.6.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.7/SHA256SUMS.txt) · [All changes since v3.6.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.6...v3.6.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.6 (2026-12-20)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.5. Stable users get these changes with the next stable release.
+
+In this release: 23 new patches for existing apps, 15 apps with patch changes.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Disable nags — Stops the rating, tournament promotion and onboarding pop-ups
+- **365Scores - Added:** Hide main tabs — Adds switches to hide tabs from the bottom bar
+
+### Aqua Mail · 2.8.3
+
+- **Aqua Mail - Added:** Clean tracking links — Removes tracking parameters from links you open in emails
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Hide betting content — Hides odds and betting content
+- **Bold - Added:** Keep screen on — Keeps the screen on while a match page is open
+
+### Business Calendar 2 · 2.56.0
+
+- **Business Calendar 2 - Added:** Disable rating prompts — Disables the rating prompt
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable rating prompts — Disables the rating prompt
+
+### DRTV · 4.40.6
+
+- **DRTV - Added:** Keep autoplaying episodes — Keeps playing the next episode when you have not touched the player for a while
+- **DRTV - Added:** Next episode countdown — Sets how many seconds the countdown to the next episode lasts
+
+### Hyperion Launcher · 2.2.22
+
+- **Hyperion Launcher - Added:** Extend grid and icon size ranges — Allows smaller and larger grids, docks and icon sizes
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Disable nags — Stops the rating, sign-in, what's new and education pop-ups
+- **Livescore - Added:** Disable update prompts — Disables the optional update prompts
+
+### OneFootball · 15.155.0
+
+- **OneFootball - Added:** Clean shared links — Removes tracking from shared links
+- **OneFootball - Added:** Default match tab — Opens match pages on the tab you choose
+- **OneFootball - Added:** Disable rating prompts — Disables the rating prompt
+- **OneFootball - Added:** Hide main tabs — Hides the tabs you choose from the bottom bar
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable rating prompts — Disables the rating and share prompts
+- **Podcast Republic - Added:** Skip launch splash screen — Opens the app without the launch splash screen
+
+### The Guardian · 6.244.23717
+
+- **The Guardian - Added:** Disable nags — Hides onboarding screens, tooltips, nudge cards, promo offers and the review request
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable nags — Hides the support-the-developer heart and prompt
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Added:** Turn off video autoplay — Videos wait for a tap instead of playing on their own
+
+### Viaplay · 26.50.0
+
+- **Viaplay - Added:** Allow free rotation — Lets the video player turn to portrait as well as landscape
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable rating prompts — Disables the rating prompt
+
+### Other changes
+- **Improved:** Add 23 patches across 15 apps
+
+### Download and verify
+
+[patches-3.6.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.6/patches-3.6.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.6/SHA256SUMS.txt) · [All changes since v3.6.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.5...v3.6.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.5 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.4. Stable users get these changes with the next stable release.
+
+### Shared patches
+- **Added:** Change version code — Raises the app's version code so the Play Store stops offering updates
+
+### Other changes
+- **Improved:** Add a universal Change version code patch ([#280](https://github.com/heval99/Heval-Morphe-Patches/issues/280))
+
+### Download and verify
+
+[patches-3.6.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.5/patches-3.6.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.5/SHA256SUMS.txt) · [All changes since v3.6.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.4...v3.6.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.4 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.3. Stable users get these changes with the next stable release.
+
+In this release: 9 compatibility updates.
+
+### Compatibility updates
+- **Brave Browser:** `1.101.66` → `1.101.67`
+- **Hevy:** `3.5.0` → `3.6.0`
+- **NotiAlarm:** `1.3.51` → `1.3.52`
+- **Pro Launcher:** `v2.4.5` → `v2.4.6`
+- **Smart Launcher:** `6.6 build 030` → `6.6 build 031`
+- **Taskito:** `26.12.2` → `26.12.3`
+- **Viaplay:** `26.49.0` → `26.50.0`
+- **Wink:** `3.22.5` → `3.24.5`
+- **Yahoo Sports:** `12.30.0` → `12.31.0`
+
+### Other changes
+- **Improved:** Narrower bar widths and an icon-sized pill in FotMob and Truecaller ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Improved:** Update 9 apps to their latest verified versions; fix Truecaller Drive backup and AdGuard filter-update logging
+
+### Download and verify
+
+[patches-3.6.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.4/patches-3.6.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.4/SHA256SUMS.txt) · [All changes since v3.6.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.3...v3.6.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.3 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.2. Stable users get these changes with the next stable release.
+
+### Shared patches
+- **Fixed:** File Truecaller, FotMob and Samsung Keyboard rows under the right categories
+
+### Download and verify
+
+[patches-3.6.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.3/patches-3.6.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.3/SHA256SUMS.txt) · [All changes since v3.6.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.2...v3.6.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.2 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.6.0-dev.1. Stable users get these changes with the next stable release.
+
+### Other changes
+- **Improved:** Show selection switch for the floating navigation bar in FotMob and Truecaller
+
+### Download and verify
+
+[patches-3.6.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.2/patches-3.6.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.2/SHA256SUMS.txt) · [All changes since v3.6.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.6.0-dev.1...v3.6.0-dev.2)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.6.0-dev.1 (2026-12-19)
+
+> Pre-release on the dev channel. Changes since v3.5.0. Stable users get these changes with the next stable release.
+
+### 365Scores · 15.0.4
+
+- **365Scores - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Forza Football · 7.0.1
+
+- **Forza Football - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### OneCricket · 26.10.01
+
+- **OneCricket - Added:** Themed icon — Lets the app icon follow Android's themed icons
+
+### Other changes
+- **Improved:** Redesign Patch settings and add themed icons for 365Scores, Forza Football and OneCricket
+
+### Download and verify
+
+[patches-3.6.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.1/patches-3.6.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.6.0-dev.1/SHA256SUMS.txt) · [All changes since v3.5.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0...v3.6.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.6.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.5.0 (2026-12-18)
 
 In this release: 2 new apps, 55 new patches for existing apps, 49 apps with patch changes, 19 compatibility updates.

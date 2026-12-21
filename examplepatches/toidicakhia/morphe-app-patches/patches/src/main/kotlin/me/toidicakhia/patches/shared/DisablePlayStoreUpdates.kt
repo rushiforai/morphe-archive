@@ -107,30 +107,19 @@ internal fun buildSpoofVersionCodeLongSmali(packageName: String, versionCodeHex:
         return-wide v0
     """.trimIndent()
 
-internal fun injectVersionSpoofHelperIfAbsent(
-    mainActivityClass: MutableClass,
-    name: String,
-    returnType: String,
-    smali: String,
-) {
+internal fun injectVersionSpoofHelperIfAbsent(mainActivityClass: MutableClass, name: String,
+    returnType: String, smali: String) {
     val exists = mainActivityClass.methods.any { m ->
         m.name == name &&
-                m.parameterTypes.size == 1 &&
-                m.parameterTypes[0].toString() == PACKAGE_INFO_TYPE &&
-                m.returnType == returnType
+            m.parameterTypes.size == 1 &&
+            m.parameterTypes[0].toString() == PACKAGE_INFO_TYPE &&
+            m.returnType == returnType
     }
     if (exists) return
 
-    val helperMethod = ImmutableMethod(
-        mainActivityClass.type,
-        name,
-        listOf(ImmutableMethodParameter(PACKAGE_INFO_TYPE, null, null)),
-        returnType,
-        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-        null,
-        null,
-        MutableMethodImplementation(3),
-    ).toMutable()
+    val helperMethod = ImmutableMethod(mainActivityClass.type, name,
+        listOf(ImmutableMethodParameter(PACKAGE_INFO_TYPE, null, null)), returnType,
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(3)).toMutable()
 
     helperMethod.addInstructions(0, smali)
     mainActivityClass.methods.add(helperMethod)
@@ -143,48 +132,41 @@ internal fun applyMaxVersionCode(root: Element, guardPackageName: String? = null
     }
 }
 
-internal fun disablePlayStoreUpdatesResourcePatch(
-    session: PlayStoreUpdatesSession,
-    guardPackageName: String? = null,
-): ResourcePatch =
-    resourcePatch {
-        execute {
-            session.reset()
+internal fun disablePlayStoreUpdatesResourcePatch(session: PlayStoreUpdatesSession,
+    guardPackageName: String? = null): ResourcePatch = resourcePatch {
+    execute {
+        session.reset()
+
+        document("AndroidManifest.xml").use { manifest ->
+            val root = manifest.documentElement
+                ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
+            val raw = root.getAttribute("android:versionCode")
+            val parsed = raw.toIntOrNull()
+                ?: throw PatchException("Invalid android:versionCode '$raw' in AndroidManifest.xml.")
+            if (parsed <= 0) {
+                throw PatchException("Expected positive android:versionCode in AndroidManifest.xml, found $parsed.")
+            }
+            session.originalVersionCode = parsed
+        }
+    }
+
+    finalize {
+        try {
+            if (!session.bytecodeSucceeded) return@finalize
 
             document("AndroidManifest.xml").use { manifest ->
                 val root = manifest.documentElement
                     ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-                val raw = root.getAttribute("android:versionCode")
-                val parsed = raw.toIntOrNull()
-                    ?: throw PatchException("Invalid android:versionCode '$raw' in AndroidManifest.xml.")
-                if (parsed <= 0) {
-                    throw PatchException("Expected positive android:versionCode in AndroidManifest.xml, found $parsed.")
-                }
-                session.originalVersionCode = parsed
+                applyMaxVersionCode(root, guardPackageName)
             }
-        }
-
-        finalize {
-            try {
-                if (!session.bytecodeSucceeded) return@finalize
-
-                document("AndroidManifest.xml").use { manifest ->
-                    val root = manifest.documentElement
-                        ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-                    applyMaxVersionCode(root, guardPackageName)
-                }
-            } finally {
-                session.reset()
-            }
+        } finally {
+            session.reset()
         }
     }
+}
 
-internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
-    session: PlayStoreUpdatesSession,
-    packageName: String,
-    mainActivityType: String,
-    helperMethodPrefix: String,
-) {
+internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(session: PlayStoreUpdatesSession,
+    packageName: String, mainActivityType: String, helperMethodPrefix: String) {
     val capturedVersionCode = session.originalVersionCode
     if (capturedVersionCode <= 0) {
         throw PatchException("Original android:versionCode was not captured.")
@@ -192,24 +174,15 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
 
     val spoofVersionCodeMethod = "${helperMethodPrefix}SpoofVersionCode"
     val spoofVersionCodeLongMethod = "${helperMethodPrefix}SpoofVersionCodeLong"
-    fun isSpoofHelper(classType: String, methodName: String): Boolean =
-        classType == mainActivityType &&
-                (methodName == spoofVersionCodeMethod || methodName == spoofVersionCodeLongMethod)
+    fun isSpoofHelper(classType: String, methodName: String): Boolean = classType == mainActivityType &&
+        (methodName == spoofVersionCodeMethod || methodName == spoofVersionCodeLongMethod)
 
     val versionCodeHex = "0x%x".format(capturedVersionCode)
     val mainActivityClass = mutableClassDefBy(mainActivityType)
-    injectVersionSpoofHelperIfAbsent(
-        mainActivityClass = mainActivityClass,
-        name = spoofVersionCodeMethod,
-        returnType = "I",
-        smali = buildSpoofVersionCodeSmali(packageName, versionCodeHex),
-    )
-    injectVersionSpoofHelperIfAbsent(
-        mainActivityClass = mainActivityClass,
-        name = spoofVersionCodeLongMethod,
-        returnType = "J",
-        smali = buildSpoofVersionCodeLongSmali(packageName, versionCodeHex),
-    )
+    injectVersionSpoofHelperIfAbsent(mainActivityClass = mainActivityClass, name = spoofVersionCodeMethod,
+        returnType = "I", smali = buildSpoofVersionCodeSmali(packageName, versionCodeHex))
+    injectVersionSpoofHelperIfAbsent(mainActivityClass = mainActivityClass, name = spoofVersionCodeLongMethod,
+        returnType = "J", smali = buildSpoofVersionCodeLongSmali(packageName, versionCodeHex))
 
     val targetTypes = ArrayList<String>()
     classDefForEach { classDef ->
@@ -220,15 +193,16 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                 when (ins.opcode) {
                     Opcode.IGET -> {
                         val f = (ins as? ReferenceInstruction)?.reference as? FieldReference
-                        f != null && f.definingClass == PACKAGE_INFO_TYPE &&
-                                f.name == "versionCode" && f.type == "I"
+                        f != null && f.definingClass == PACKAGE_INFO_TYPE && f.name == "versionCode" && f.type == "I"
                     }
 
                     Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> {
                         val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                        mr != null && mr.definingClass == PACKAGE_INFO_TYPE &&
-                                mr.name == "getLongVersionCode" &&
-                                mr.parameterTypes.isEmpty() && mr.returnType == "J"
+                        mr != null &&
+                            mr.definingClass == PACKAGE_INFO_TYPE &&
+                            mr.name == "getLongVersionCode" &&
+                            mr.parameterTypes.isEmpty() &&
+                            mr.returnType == "J"
                     }
 
                     else -> false
@@ -265,7 +239,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                         method.replaceInstruction(
                             idx,
                             "invoke-static/range {v$objReg .. v$objReg}, " +
-                                    "$mainActivityType->$spoofVersionCodeMethod($PACKAGE_INFO_TYPE)I",
+                                "$mainActivityType->$spoofVersionCodeMethod($PACKAGE_INFO_TYPE)I",
                         )
                         rewrittenSites++
                     }
@@ -273,8 +247,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                     val mr = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                     if (mr.definingClass == PACKAGE_INFO_TYPE &&
                         mr.name == "getLongVersionCode" &&
-                        mr.parameterTypes.isEmpty() &&
-                        mr.returnType == "J"
+                        mr.parameterTypes.isEmpty() && mr.returnType == "J"
                     ) {
                         if (idx + 1 < insns.size && insns[idx + 1].opcode == Opcode.MOVE_RESULT_WIDE) {
                             val objReg = when (ins) {
@@ -285,7 +258,7 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
                             method.replaceInstruction(
                                 idx,
                                 "invoke-static/range {v$objReg .. v$objReg}, " +
-                                        "$mainActivityType->$spoofVersionCodeLongMethod($PACKAGE_INFO_TYPE)J",
+                                    "$mainActivityType->$spoofVersionCodeLongMethod($PACKAGE_INFO_TYPE)J",
                             )
                             rewrittenSites++
                         }
@@ -302,29 +275,15 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(
     session.bytecodeSucceeded = true
 }
 
-internal fun disablePlayStoreUpdatesPatch(
-    name: String,
-    description: String,
-    default: Boolean,
-    compatibilities: List<Compatibility>,
-    packageName: String,
-    mainActivityType: String,
-    helperMethodPrefix: String,
+internal fun disablePlayStoreUpdatesPatch(name: String, description: String, default: Boolean,
+    compatibilities: List<Compatibility>, packageName: String, mainActivityType: String, helperMethodPrefix: String,
     category: String? = null,
-    extraDependencies: List<Patch<*>> = emptyList(),
-    onlyWhenPackageMatches: Boolean = false,
-): BytecodePatch {
+    extraDependencies: List<Patch<*>> = emptyList(), onlyWhenPackageMatches: Boolean = false): BytecodePatch {
     val session = PlayStoreUpdatesSession()
-    val resourceDependency = disablePlayStoreUpdatesResourcePatch(
-        session = session,
-        guardPackageName = if (onlyWhenPackageMatches) packageName else null,
-    )
+    val resourceDependency = disablePlayStoreUpdatesResourcePatch(session = session,
+        guardPackageName = if (onlyWhenPackageMatches) packageName else null)
 
-    return bytecodePatch(
-        name = name,
-        description = description,
-        default = default,
-    ) {
+    return bytecodePatch(name = name, description = description, default = default) {
         compatibleWith(*compatibilities.toTypedArray())
         if (category != null) {
             category(category)
@@ -332,12 +291,8 @@ internal fun disablePlayStoreUpdatesPatch(
         dependsOn(*(extraDependencies + resourceDependency).toTypedArray())
 
         execute {
-            applyDisablePlayStoreUpdatesBytecode(
-                session = session,
-                packageName = packageName,
-                mainActivityType = mainActivityType,
-                helperMethodPrefix = helperMethodPrefix,
-            )
+            applyDisablePlayStoreUpdatesBytecode(session = session, packageName = packageName,
+                mainActivityType = mainActivityType, helperMethodPrefix = helperMethodPrefix)
         }
     }
 }

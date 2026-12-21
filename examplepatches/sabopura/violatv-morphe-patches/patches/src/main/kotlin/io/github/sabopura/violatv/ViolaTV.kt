@@ -233,6 +233,7 @@ val violaTvPatch = bytecodePatch(name = Group.CORE.patchName, description = Grou
             bridge(Ext(PIP_LINKS, "tell"), tell)
             hook(shrinkPlayer, Hook.ReplaceCalls(shrink, Ext(PIP_LINKS, "shrink")))
             hook(listener, Hook.ReplaceCalls(tell, Ext(PIP_LINKS, "pictureInPictureChanged")))
+            startWithApp()
         }
         applyFeature(Registry.updatePrompts) {
             // Play's answer is read once, out of its Bundle; every in-app update prompt starts from it.

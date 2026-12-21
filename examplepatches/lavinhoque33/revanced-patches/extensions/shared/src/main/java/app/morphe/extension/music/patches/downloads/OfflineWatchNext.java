@@ -120,6 +120,10 @@ final class OfflineWatchNext {
         return build(playlistId, items, currentIndex, false, null);
     }
 
+    static byte[] buildSongs(String playlistId, List<Item> items, int currentIndex, String title) {
+        return build(playlistId, items, currentIndex, false, title);
+    }
+
     /** The exact saved source of the fresh shuffled queue, not the header retained from the previous session. */
     static byte[] buildSavedShuffle(String playlistId, List<Item> items, String sourceTitle) {
         return build(playlistId, items, 0, true, sourceTitle);

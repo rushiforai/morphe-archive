@@ -23,6 +23,7 @@ private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscr
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 private const val AUDIO_BYPASS_CLASS = "Lapp/template/extension/xswipe/AudioFocusBypass;"
+private const val AUDIO_DUCK_CLASS = "Lapp/template/extension/xswipe/AudioDuck;"
 private const val AUDIO_MANAGER = "Landroid/media/AudioManager;"
 private const val SETTINGS_CLASS = "Lapp/template/extension/xswipe/SwipeSettings;"
 private const val PIKO_SETTINGS_REGISTRY = "Lapp/morphe/extension/crimera/settings/SettingsRegistry;"
@@ -148,6 +149,7 @@ private fun disableVideoPlayerScrolling() {
     )
 }
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val swipeFullscreenPatch = patch(
     name = "Swipe to fullscreen",
@@ -195,11 +197,14 @@ val swipeFullscreenPatch = patch(
         disableVideoPlayerScrolling()
     }
 }
+*/
 
+// Back on 2026-12-20 (issue #7): it only needs XApplication.onCreate, so it works on X 12.53 without the
+// retired swipe patch. Reach and blur are set in Piko settings > Swipe Patches > Video viewer.
 @Suppress("unused")
 val ambientModePatch = patch(
     name = "Ambient mode",
-    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch.",
+    description = "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch. Switch it on or off, and set how far it reaches and how soft it is, in Piko settings > Swipe Patches > Video viewer.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -214,6 +219,7 @@ val ambientModePatch = patch(
     }
 }
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val followRotationPatch = patch(
     name = "Follow device rotation",
@@ -231,6 +237,7 @@ val followRotationPatch = patch(
         )
     }
 }
+*/
 
 /** One AudioManager audio-focus call that is redirected to AudioFocusBypass. */
 private class AudioFocusCall(
@@ -275,11 +282,12 @@ private fun audioFocusCallOf(instruction: Any): AudioFocusCall? {
     return AUDIO_FOCUS_CALLS.firstOrNull { it.name == reference.name && it.parameters == parameters }
 }
 
+/* Disabled 2026-12-21 at user request: removed from Morphe list; kept for possible revival.
 @Suppress("unused")
 val keepAudioPlayingPatch = patch(
     name = "Keep audio playing",
-    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio.",
-    default = true
+    description = "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. Enabling it together with Duck other audio breaks ducking completely.",
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_X)
 
@@ -295,7 +303,7 @@ val keepAudioPlayingPatch = patch(
 
         classDefForEach { classDef ->
             // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
-            if (classDef.type == AUDIO_BYPASS_CLASS) return@classDefForEach
+            if (classDef.type == AUDIO_BYPASS_CLASS || classDef.type == AUDIO_DUCK_CLASS) return@classDefForEach
             val hasCall = classDef.methods.any { method ->
                 method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
             }
@@ -332,12 +340,102 @@ val keepAudioPlayingPatch = patch(
     }
 }
 
+*/
+
+private object LeaseAcquireFingerprint : Fingerprint(
+    definingClass = "Lcom/x/audiofocus/e;",
+    name = "b",
+    returnType = "Z",
+    parameters = listOf("Lkotlin/jvm/functions/Function1;"),
+)
+
+private object LeaseReleaseFingerprint : Fingerprint(
+    definingClass = "Lcom/x/audiofocus/e;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+@Suppress("unused")
+val duckOtherAudioPatch = patch(
+    name = "Duck other audio",
+    description = "When an X video plays with sound, other apps (music, YouTube) are lowered instead of stopped, and come back up when the video pauses or closes. Keep audio playing must be OFF for this to work: enabling both breaks ducking completely.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // Every call to AudioManager.requestAudioFocus / abandonAudioFocus in the whole app is
+        // redirected to AudioDuck, which re-issues them as ducking requests (matched by the framework call, never obfuscated), so no
+        // player, ad or library path can still ask the system for focus. Each call is replaced in
+        // place by an invoke-static with the same registers (the receiver becomes the first
+        // argument), so the code after it is untouched.
+        var replaced = 0
+
+        classDefForEach { classDef ->
+            // AudioFocusBypass makes the real calls itself when its switch is off; never rewrite those.
+            // Only the central lease manager: Spaces fallback, voice notes and Grok
+            // keep their own untouched focus calls.
+            if (classDef.type != "Lcom/x/audiofocus/e;" && classDef.type != "Lcom/x/audiofocus/f;") return@classDefForEach
+            val hasCall = classDef.methods.any { method ->
+                method.implementation?.instructions?.any { audioFocusCallOf(it) != null } == true
+            }
+            if (!hasCall) return@classDefForEach
+
+            for (method in mutableClassDefBy(classDef).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val call = audioFocusCallOf(instruction) ?: continue
+                    val target = "$AUDIO_DUCK_CLASS->${call.staticSignature}"
+                    val replacement = when (instruction) {
+                        is FiveRegisterInstruction -> {
+                            val registers = listOf(
+                                instruction.registerC, instruction.registerD, instruction.registerE,
+                                instruction.registerF, instruction.registerG,
+                            ).take(instruction.registerCount)
+                            "invoke-static { ${registers.joinToString(", ") { "v$it" }} }, $target"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val first = instruction.startRegister
+                            val last = first + instruction.registerCount - 1
+                            "invoke-static/range { v$first .. v$last }, $target"
+                        }
+                        else -> continue
+                    }
+                    method.replaceInstruction(index, replacement)
+                    replaced++
+                }
+            }
+        }
+
+        // Fail loudly instead of producing an APK where nothing changed.
+        // Tell the extension which surface holds a lease, so it ducks only for
+        // video alone and leaves Spaces completely alone.
+        LeaseAcquireFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0}, $AUDIO_DUCK_CLASS->onLeaseAcquire(Ljava/lang/Object;)V
+            """
+        )
+        LeaseReleaseFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0}, $AUDIO_DUCK_CLASS->onLeaseRelease(Ljava/lang/Object;)V
+            """
+        )
+
+        check(replaced > 0) { "Duck other audio: no AudioManager audio-focus call found in this X version" }
+    }
+}
+
 /** Strings of the "Swipe Patches" section. Piko reads them by resource name. */
 private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_category_title" to "Swipe Patches",
-    "swipepatches_category_summary" to "Fullscreen swipe, ambient glow, rotation and audio",
+    "swipepatches_category_summary" to "Ambient mode, keep audio playing, export and import login token",
     "swipepatches_group_video_title" to "Video viewer",
-    "swipepatches_group_video_summary" to "Gestures and looks of the video viewer",
+    "swipepatches_group_video_summary" to "Ambient glow around the video",
     "swipepatches_group_audio_title" to "Audio",
     "swipepatches_group_audio_summary" to "How X video sound behaves with other apps",
     "swipepatches_swipe_title" to "Swipe to fullscreen",
@@ -346,6 +444,17 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_haptic_summary" to "Vibrate while swiping",
     "swipepatches_ambient_title" to "Ambient mode",
     "swipepatches_ambient_summary" to "Soft glow around the video, using its own colours",
+    "swipepatches_ambient_reach_title" to "Ambient reach",
+    "swipepatches_ambient_reach_summary" to "How far the glow spreads around the video",
+    "swipepatches_ambient_blur_title" to "Ambient blur",
+    "swipepatches_ambient_blur_summary" to "How soft the glow is",
+    "swipepatches_reach_short" to "Short",
+    "swipepatches_reach_medium" to "Medium",
+    "swipepatches_reach_long" to "Long",
+    "swipepatches_reach_xlong" to "Extra long",
+    "swipepatches_blur_low" to "Low",
+    "swipepatches_blur_medium" to "Medium",
+    "swipepatches_blur_high" to "High",
     "swipepatches_rotation_title" to "Follow device rotation",
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_audio_title" to "Keep audio playing",
@@ -377,8 +486,8 @@ private val swipeSettingsStringsPatch = resourcePatch {
 
 @Suppress("unused")
 val swipePatchesSettingsPatch = patch(
-    name = "Swipe Patches settings",
-    description = "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
+    name = "Patch settings",
+    description = "Mission accomplished: X 12.53 added native swipe to dismiss, so our swipe patches retired. Adds a settings section to Piko's settings (Piko NewX) with the Ambient mode switch (plus its reach and blur), the keep-audio-playing switch and the login token export/import rows. Needs the Piko NewX settings patch in the same build.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_X)
@@ -511,6 +620,7 @@ private object PipParamsFingerprint : Fingerprint(
     ),
 )
 
+/* Disabled 2026-12-20: X 12.53 added native swipe to dismiss; kept for possible revival.
 @Suppress("unused")
 val pipShortVideosPatch = patch(
     name = "PiP for short videos",
@@ -542,6 +652,7 @@ val pipShortVideosPatch = patch(
         )
     }
 }
+*/
 
 /** Adds the LoginTokenActivity launcher entry. Not selectable on its own. */
 private val loginTokenManifestPatch = resourcePatch {

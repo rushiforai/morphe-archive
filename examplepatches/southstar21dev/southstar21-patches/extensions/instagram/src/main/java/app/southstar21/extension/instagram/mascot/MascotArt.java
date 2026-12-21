@@ -7,6 +7,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
+import app.southstar21.extension.shared.settings.IconArt;
+
 /**
  * Draws the five characters with Canvas paths: no bitmaps, sharp at any size, nothing
  * allocated per frame. CONTRACT (owned by the art work): keep these signatures.
@@ -543,31 +545,31 @@ public final class MascotArt {
             case BEAN:
                 l = new Look(character, 50, 50, 10, 4, 5.2f, 0xFF213A24, 0xB3FF9696, 17, 29, 90.5f, 15,
                         new int[]{0xFF86C28B, 0xFF5E9C64});
-                l.armLeft = SvgPath.parse("M22 60 Q10 62 13 72");
-                l.armRight = SvgPath.parse("M78 60 Q90 62 87 72");
-                l.body = SvgPath.parse("M30 20 C46 10 72 16 76 40 C80 62 78 88 52 90 C28 92 20 74 22 54 C23 40 20 26 30 20Z");
+                l.armLeft = IconArt.SvgPath.parse("M22 60 Q10 62 13 72");
+                l.armRight = IconArt.SvgPath.parse("M78 60 Q90 62 87 72");
+                l.body = IconArt.SvgPath.parse("M30 20 C46 10 72 16 76 40 C80 62 78 88 52 90 C28 92 20 74 22 54 C23 40 20 26 30 20Z");
                 l.knit = knit(l.body);
                 break;
             case BOO:
                 l = new Look(character, 50, 50, 10, 4.2f, 6, 0xFF2D2550, 0xBFFFAACD, 17, 30, 92, 16,
                         new int[]{0xFFFFFFFF, 0xFFD3CDF0, 0xFFEEEAFF});
-                l.body = SvgPath.parse("M20 88 L20 46 A30 30 0 0 1 80 46 L80 88 Q72 80 65 88 Q57 96 50 88 "
+                l.body = IconArt.SvgPath.parse("M20 88 L20 46 A30 30 0 0 1 80 46 L80 88 Q72 80 65 88 Q57 96 50 88 "
                         + "Q43 80 35 88 Q28 96 20 88Z");
                 l.shine = oval(34, 33, 4.5f, 8, 30);
                 break;
             case LOAF:
                 l = new Look(character, 50, 58, 12, 4, 5.2f, 0xFF3B2B1E, 0x99FF9682, 33, 36, 90, 20,
                         new int[]{0xFFF3E3CB, 0xFFD5BE9C, 0xFFF2B9A8, 0xFFD8B88E, 0xFFC9AE88});
-                l.body = SvgPath.parse("M18 46 L22 20 L38 34 L62 34 L78 20 L82 46 Q88 56 86 72 Q84 90 50 90 "
+                l.body = IconArt.SvgPath.parse("M18 46 L22 20 L38 34 L62 34 L78 20 L82 46 Q88 56 86 72 Q84 90 50 90 "
                         + "Q16 90 14 72 Q12 56 18 46Z");
-                l.ears = SvgPath.parse("M25 28 L34 36 L26 40Z M75 28 L66 36 L74 40Z");
-                l.stripes = SvgPath.parse("M44 37 L46 45 M50 36 L50 45 M56 37 L54 45");
-                l.whiskers = SvgPath.parse("M26 66 L12 63 M26 70 L12 72 M74 66 L88 63 M74 70 L88 72");
+                l.ears = IconArt.SvgPath.parse("M25 28 L34 36 L26 40Z M75 28 L66 36 L74 40Z");
+                l.stripes = IconArt.SvgPath.parse("M44 37 L46 45 M50 36 L50 45 M56 37 L54 45");
+                l.whiskers = IconArt.SvgPath.parse("M26 66 L12 63 M26 70 L12 72 M74 66 L88 63 M74 70 L88 72");
                 break;
             default:
                 l = new Look(character, 50, 64, 11, 4.2f, 5.4f, 0xFF3A2A2A, 0xB3FFA0AA, 33, 34, 90, 32,
                         new int[]{0xFFFFF8F1, 0xFFE6D2C0, 0xFFFFFFFF});
-                l.body = SvgPath.parse("M14 70 C14 44 30 32 50 32 C70 32 86 44 86 70 C86 84 72 90 50 90 "
+                l.body = IconArt.SvgPath.parse("M14 70 C14 44 30 32 50 32 C70 32 86 44 86 70 C86 84 72 90 50 90 "
                         + "C28 90 14 84 14 70Z");
                 l.shine = oval(34, 45, 8, 3.5f, -20);
                 break;
@@ -757,172 +759,6 @@ public final class MascotArt {
     // endregion
 
     // region SVG path data
-
-    /** Reads the sheets' path data (M L H V C Q A Z, absolute or relative) into a {@link Path}. */
-    private static final class SvgPath {
-        private final String d;
-        private int i;
-
-        private SvgPath(String d) {
-            this.d = d;
-        }
-
-        static Path parse(String d) {
-            Path path = new Path();
-            new SvgPath(d).run(path);
-            return path;
-        }
-
-        private void skip() {
-            while (i < d.length()) {
-                char c = d.charAt(i);
-                if (c == ' ' || c == ',' || c == '\n' || c == '\t') i++;
-                else break;
-            }
-        }
-
-        private float num() {
-            skip();
-            int start = i;
-            if (i < d.length() && (d.charAt(i) == '-' || d.charAt(i) == '+')) i++;
-            boolean dot = false;
-            while (i < d.length()) {
-                char c = d.charAt(i);
-                if (c >= '0' && c <= '9') {
-                    i++;
-                } else if (c == '.' && !dot) {
-                    dot = true;
-                    i++;
-                } else {
-                    break;
-                }
-            }
-            return Float.parseFloat(d.substring(start, i));
-        }
-
-        private boolean flag() {
-            skip();
-            return d.charAt(i++) == '1';
-        }
-
-        private void run(Path p) {
-            float x = 0, y = 0, sx = 0, sy = 0;
-            char cmd = 0;
-            while (true) {
-                skip();
-                if (i >= d.length()) break;
-                char c = d.charAt(i);
-                if (Character.isLetter(c)) {
-                    cmd = c;
-                    i++;
-                } else if (cmd == 'M') {
-                    cmd = 'L';
-                } else if (cmd == 'm') {
-                    cmd = 'l';
-                }
-                boolean rel = Character.isLowerCase(cmd);
-                float ox = rel ? x : 0, oy = rel ? y : 0;
-                switch (Character.toUpperCase(cmd)) {
-                    case 'M':
-                        x = ox + num();
-                        y = oy + num();
-                        p.moveTo(x, y);
-                        sx = x;
-                        sy = y;
-                        break;
-                    case 'L':
-                        x = ox + num();
-                        y = oy + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'H':
-                        x = ox + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'V':
-                        y = oy + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'C': {
-                        float x1 = ox + num(), y1 = oy + num(), x2 = ox + num(), y2 = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.cubicTo(x1, y1, x2, y2, x, y);
-                        break;
-                    }
-                    case 'Q': {
-                        float x1 = ox + num(), y1 = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.quadTo(x1, y1, x, y);
-                        break;
-                    }
-                    case 'A': {
-                        float rx = num(), ry = num(), rot = num();
-                        boolean large = flag(), sweep = flag();
-                        float nx = ox + num(), ny = oy + num();
-                        arc(p, x, y, nx, ny, rx, ry, rot, large, sweep);
-                        x = nx;
-                        y = ny;
-                        break;
-                    }
-                    case 'Z':
-                        p.close();
-                        x = sx;
-                        y = sy;
-                        break;
-                    default:
-                        return;
-                }
-            }
-        }
-
-        /** An SVG elliptical arc as cubic curves (SVG spec, appendix F.6). */
-        private static void arc(Path p, float x0, float y0, float x, float y, float rx, float ry, float angle,
-                                boolean large, boolean sweep) {
-            // Same start and end: the spec draws nothing (and the center would come out NaN).
-            if (x0 == x && y0 == y) return;
-            if (rx == 0 || ry == 0) {
-                p.lineTo(x, y);
-                return;
-            }
-            rx = Math.abs(rx);
-            ry = Math.abs(ry);
-            double phi = Math.toRadians(angle);
-            double cos = Math.cos(phi), sin = Math.sin(phi);
-            double dx = (x0 - x) / 2.0, dy = (y0 - y) / 2.0;
-            double x1 = cos * dx + sin * dy, y1 = -sin * dx + cos * dy;
-            double l = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
-            if (l > 1) {
-                rx *= (float) Math.sqrt(l);
-                ry *= (float) Math.sqrt(l);
-            }
-            double num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
-            double den = rx * rx * y1 * y1 + ry * ry * x1 * x1;
-            double k = Math.sqrt(Math.max(0, num / den)) * (large == sweep ? -1 : 1);
-            double cxp = k * rx * y1 / ry, cyp = -k * ry * x1 / rx;
-            double cx = cos * cxp - sin * cyp + (x0 + x) / 2.0, cy = sin * cxp + cos * cyp + (y0 + y) / 2.0;
-            double t1 = Math.atan2((y1 - cyp) / ry, (x1 - cxp) / rx);
-            double t2 = Math.atan2((-y1 - cyp) / ry, (-x1 - cxp) / rx);
-            double dt = t2 - t1;
-            if (sweep && dt < 0) dt += 2 * Math.PI;
-            else if (!sweep && dt > 0) dt -= 2 * Math.PI;
-            int segments = (int) Math.ceil(Math.abs(dt) / (Math.PI / 2) - 1e-6);
-            if (segments < 1) segments = 1;
-            double step = dt / segments;
-            double alpha = 4.0 / 3.0 * Math.tan(step / 4);
-            double t = t1;
-            for (int s = 0; s < segments; s++) {
-                double c1 = Math.cos(t), s1 = Math.sin(t), c2 = Math.cos(t + step), s2 = Math.sin(t + step);
-                double ex1 = c1 - alpha * s1, ey1 = s1 + alpha * c1;
-                double ex2 = c2 + alpha * s2, ey2 = s2 - alpha * c2;
-                p.cubicTo((float) (cx + rx * (cos * ex1) - ry * (sin * ey1)), (float) (cy + rx * (sin * ex1) + ry * (cos * ey1)),
-                        (float) (cx + rx * (cos * ex2) - ry * (sin * ey2)), (float) (cy + rx * (sin * ex2) + ry * (cos * ey2)),
-                        (float) (cx + rx * (cos * c2) - ry * (sin * s2)), (float) (cy + rx * (sin * c2) + ry * (cos * s2)));
-                t += step;
-            }
-        }
-    }
 
     // endregion
 }

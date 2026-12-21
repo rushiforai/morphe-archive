@@ -1,5 +1,7 @@
 package app.template.patches.strava.upsell
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.template.patches.strava.shared.*
 
@@ -41,5 +43,5 @@ internal fun BytecodePatchContext.applyStravaPredictionsGates() {
     raceClass.methods.remove(raceRepository)
     raceClass.methods.add(raceRepositoryClone)
 
-    println("Morphe settings: performance-predictions and RaceBanner gates wired")
+    patchLog("Morphe settings: performance-predictions and RaceBanner gates wired")
 }

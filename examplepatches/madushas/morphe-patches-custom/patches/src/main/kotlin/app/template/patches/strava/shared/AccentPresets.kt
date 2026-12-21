@@ -32,3 +32,10 @@ internal var morpheUnlockShareOverlays: Boolean = false
 // DEBUG-only: export + unlock the SuperUserTools console (read by the
 // bytecode patch from the suConsoleExport option).
 internal var morpheSuConsole: Boolean = false
+
+/** Reset per-run Strava settings globals so values never leak between apps/runs. */
+internal fun resetStravaSettingsState() {
+    morpheAccentSelection = null
+    morpheUnlockShareOverlays = false
+    morpheSuConsole = false
+}

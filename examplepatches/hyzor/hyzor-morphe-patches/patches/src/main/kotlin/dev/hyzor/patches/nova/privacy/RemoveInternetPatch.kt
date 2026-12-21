@@ -3,7 +3,7 @@
  * https://github.com/springfurst/morphe-patches
  *
  * Ported from the Nova Launcher 8.9.7 privacy patches in springfurst/morphe-patches (GPLv3)
- * and re-resolved for 9.0.7.
+ * and re-resolved for 9.0.8.
  */
 
 package dev.hyzor.patches.nova.privacy
@@ -79,10 +79,10 @@ private const val REQUIRED_PERMISSION = "android.permission.INTERNET"
  * Removes the `INTERNET` permission and the ad-tracking permissions, and disables the Branch,
  * Audience Network, FCM and GMS-measurement components.
  *
- * Off by default: it is an OS-enforced offline mode. The launcher itself keeps working (home
+ * On by default: it is an OS-enforced offline mode. The launcher itself keeps working (home
  * screen, drawer, gestures, widgets, local backup/restore, local search), but weather, Nova Now
- * promo cards, Sesame integrations, Nova AI and update checks can no longer reach their
- * servers, so this is an explicit opt-in rather than a default.
+ * promo cards, Sesame integrations, Nova AI and update checks cannot reach their servers. Users
+ * who need those online features can deselect this patch.
  */
 @Suppress("unused")
 val removeInternetPatch = patch(
@@ -90,7 +90,7 @@ val removeInternetPatch = patch(
     description = "Removes the INTERNET permission for an OS-enforced offline mode, together " +
         "with the ad-tracking and licence-check permissions, and disables the Branch Search, " +
         "Audience Network, FCM and Google Play Services measurement components.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(NOVA_LAUNCHER)
 

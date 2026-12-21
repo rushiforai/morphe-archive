@@ -30,6 +30,18 @@ public final class Community {
         return CommunityPatch.isIncluded();
     }
 
+    /**
+     * Whether the menu has a Health page: the Community patch is in this build and the privacy
+     * policy as it is now was agreed to.
+     */
+    public static boolean healthShown() {
+        try {
+            return CommunityPatch.isIncluded() && Api.consented();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Without the Community patch: GitHub's own form for a new issue, in the browser. */
     public static void openNewIssue(Activity activity) {
         open(activity, Bugs.newIssueUrl());

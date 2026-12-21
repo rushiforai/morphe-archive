@@ -3,9 +3,7 @@ package me.toidicakhia.extension.locket.widget;
 import android.content.Context;
 import android.os.BatteryManager;
 import android.os.PowerManager;
-
 import java.util.Calendar;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
@@ -16,8 +14,7 @@ import me.toidicakhia.extension.locket.LocketSettings;
 public final class LocketWidgetPause {
     private static final long PAUSED_INTERVAL_MS = 60L * 60L * 1000L; // 1 hour
 
-    private LocketWidgetPause() {
-    }
+    private LocketWidgetPause() {}
 
     public static boolean shouldPauseNow(Context context) {
         if (LocketSettings.isPaused()) {

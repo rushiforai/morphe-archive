@@ -36,13 +36,13 @@ import android.graphics.RectF;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Bundle;
-
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -54,9 +54,10 @@ public final class LocketNoCropPhoto {
     private static final String SQUARE_CROP_ACTIVITY = "com.locket.media.SquareCropActivity";
     private static final int MAX_EDGE_PX = 1440;
     private static final int MAX_CACHED_FILES = 5;
+    private static final int EXIF_MARK_BYTES = 512 * 1024;
+    private static final int BOUNDS_MARK_BYTES = 64 * 1024;
 
-    private LocketNoCropPhoto() {
-    }
+    private LocketNoCropPhoto() {}
 
     static boolean swapsDimensions(int orientation) {
         return orientation == ExifInterface.ORIENTATION_ROTATE_90
@@ -72,21 +73,21 @@ public final class LocketNoCropPhoto {
     static float[] exifTransform(int orientation) {
         switch (orientation) {
             case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
-                return new float[]{0f, -1f, 1f};
+                return new float[] {0f, -1f, 1f};
             case ExifInterface.ORIENTATION_ROTATE_180:
-                return new float[]{180f, 1f, 1f};
+                return new float[] {180f, 1f, 1f};
             case ExifInterface.ORIENTATION_FLIP_VERTICAL:
-                return new float[]{0f, 1f, -1f};
+                return new float[] {0f, 1f, -1f};
             case ExifInterface.ORIENTATION_TRANSPOSE:
-                return new float[]{90f, -1f, 1f};
+                return new float[] {90f, -1f, 1f};
             case ExifInterface.ORIENTATION_ROTATE_90:
-                return new float[]{90f, 1f, 1f};
+                return new float[] {90f, 1f, 1f};
             case ExifInterface.ORIENTATION_TRANSVERSE:
-                return new float[]{270f, -1f, 1f};
+                return new float[] {270f, -1f, 1f};
             case ExifInterface.ORIENTATION_ROTATE_270:
-                return new float[]{270f, 1f, 1f};
+                return new float[] {270f, 1f, 1f};
             default:
-                return new float[]{0f, 1f, 1f};
+                return new float[] {0f, 1f, 1f};
         }
     }
 
@@ -114,7 +115,7 @@ public final class LocketNoCropPhoto {
         int height = Math.max(1, Math.round(srcHeight * scale));
         int left = (canvasSize - width) / 2;
         int top = (canvasSize - height) / 2;
-        return new int[]{left, top, left + width, top + height};
+        return new int[] {left, top, left + width, top + height};
     }
 
     public static Uri replaceCropResult(Activity activity, Uri croppedUri) {
@@ -167,24 +168,19 @@ public final class LocketNoCropPhoto {
             }
             int orientation = ExifInterface.ORIENTATION_NORMAL;
             try {
-                orientation = new ExifInterface(source.getAbsolutePath()).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                orientation = new ExifInterface(source.getAbsolutePath())
+                        .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
             } catch (Throwable ignored) {
                 // Stock crop is the fallback when EXIF cannot be read.
             }
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(source.getAbsolutePath(), bounds);
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0
-                    || bounds.outWidth == bounds.outHeight) {
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth == bounds.outHeight) {
                 return source;
             }
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 1;
-            int longest = Math.max(bounds.outWidth, bounds.outHeight);
-            while (longest / options.inSampleSize > MAX_EDGE_PX * 2) {
-                options.inSampleSize *= 2;
-            }
+            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_EDGE_PX * 2);
             Bitmap decoded = BitmapFactory.decodeFile(source.getAbsolutePath(), options);
             if (decoded == null) {
                 return source;
@@ -200,47 +196,86 @@ public final class LocketNoCropPhoto {
         return source;
     }
 
-    private static Uri composeBlurFit(Activity activity, Uri sourceUri) throws Exception {
-        int orientation = ExifInterface.ORIENTATION_NORMAL;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in != null) {
+    static int computeInSampleSize(int width, int height, int maxEdgePx) {
+        int longest = Math.max(width, height);
+        int sampleSize = 1;
+        if (longest <= 0 || maxEdgePx <= 0) {
+            return sampleSize;
+        }
+        while (longest / sampleSize > maxEdgePx) {
+            sampleSize *= 2;
+        }
+        return sampleSize;
+    }
+
+    private static BufferedInputStream resetOrReopen(Activity activity, Uri sourceUri, BufferedInputStream current)
+            throws IOException {
+        if (current != null) {
+            try {
+                current.reset();
+                return current;
+            } catch (IOException ignored) {
                 try {
-                    orientation = new ExifInterface(in).getAttributeInt(
-                            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-                } catch (Throwable ignored) {
-                    // Stock crop is the fallback when EXIF cannot be read.
+                    current.close();
+                } catch (IOException closeIgnored) {
                 }
             }
         }
+        InputStream reopened = activity.getContentResolver().openInputStream(sourceUri);
+        return reopened != null ? new BufferedInputStream(reopened) : null;
+    }
+
+    private static Uri composeBlurFit(Activity activity, Uri sourceUri) throws Exception {
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in == null) {
+        Bitmap decoded = null;
+        BufferedInputStream bis = null;
+        try {
+            InputStream initial = activity.getContentResolver().openInputStream(sourceUri);
+            if (initial == null) {
                 return null;
             }
-            BitmapFactory.decodeStream(in, null, bounds);
-        }
-        int longest = Math.max(bounds.outWidth, bounds.outHeight);
-        if (longest <= 0) {
-            return null;
-        }
-        boolean rotated = swapsDimensions(orientation);
-        int dispW = rotated ? bounds.outHeight : bounds.outWidth;
-        int dispH = rotated ? bounds.outWidth : bounds.outHeight;
-        if (dispW == dispH) {
-            return null;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 1;
-        while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > MAX_EDGE_PX) {
-            options.inSampleSize *= 2;
-        }
-        Bitmap decoded;
-        try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
-            if (in == null) {
+            bis = new BufferedInputStream(initial);
+            bis.mark(EXIF_MARK_BYTES);
+            try {
+                orientation = new ExifInterface(bis)
+                        .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            } catch (Throwable ignored) {
+                // Stock crop is the fallback when EXIF cannot be read.
+            }
+
+            bis = resetOrReopen(activity, sourceUri, bis);
+            if (bis == null) {
                 return null;
             }
-            decoded = BitmapFactory.decodeStream(in, null, options);
+            bis.mark(BOUNDS_MARK_BYTES);
+            BitmapFactory.decodeStream(bis, null, bounds);
+            int longest = Math.max(bounds.outWidth, bounds.outHeight);
+            if (longest <= 0) {
+                return null;
+            }
+            boolean rotated = swapsDimensions(orientation);
+            int dispW = rotated ? bounds.outHeight : bounds.outWidth;
+            int dispH = rotated ? bounds.outWidth : bounds.outHeight;
+            if (dispW == dispH) {
+                return null;
+            }
+
+            bis = resetOrReopen(activity, sourceUri, bis);
+            if (bis == null) {
+                return null;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_EDGE_PX);
+            decoded = BitmapFactory.decodeStream(bis, null, options);
+        } finally {
+            if (bis != null) {
+                try {
+                    bis.close();
+                } catch (IOException ignored) {
+                }
+            }
         }
         if (decoded == null) {
             return null;
@@ -249,8 +284,7 @@ public final class LocketNoCropPhoto {
         return file != null ? Uri.fromFile(file) : null;
     }
 
-    private static File composeBlurFitFile(Context context, Bitmap decoded, int orientation)
-            throws Exception {
+    private static File composeBlurFitFile(Context context, Bitmap decoded, int orientation) throws Exception {
         Bitmap src = null;
         Bitmap out = null;
         Bitmap blur = null;
@@ -329,8 +363,7 @@ public final class LocketNoCropPhoto {
         if (scaleX != 1f || scaleY != 1f) {
             matrix.postScale(scaleX, scaleY);
         }
-        Bitmap rotated = Bitmap.createBitmap(
-                bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+        Bitmap rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
         return rotated != null ? rotated : bitmap;
     }
 }

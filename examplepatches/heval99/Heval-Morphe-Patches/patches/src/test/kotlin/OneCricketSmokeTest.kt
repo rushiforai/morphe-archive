@@ -30,9 +30,11 @@ class OneCricketSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "26.10.01",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Themed icon"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground",
+            "ic_launcher.xml", "ic_launcher_round.xml")
         val byType = classes.associateBy { it.type }
         fun klass(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
 

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.2",
+  "version": "1.8.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -84,7 +84,7 @@
     },
     {
       "name": "Developer role selector",
-      "description": "Keeps the Developer options entry visible in Settings and adds a Developer/Role dropdown to the Developer options screen. Options: Default = signed-in account roles; premium = Premium role; admin = Premium role (admin); a5 = ABRP 5 feature selector; tester = tester role; devel = developer role UI; auto = auto-tester role; referral = referral role. The override applies to the current app process and resets on cold start without overwriting any existing developer setting.",
+      "description": "Keeps the Developer options entry visible in Settings and adds a Developer/Role dropdown to the Developer options screen. Options: Default = signed-in account roles; premium = Premium role; admin = Premium role (admin); a5 = ABRP 5 feature selector; tester = tester role; devel = developer role UI; auto = auto-tester role; referral = referral role. The override applies to the current app process and resets on cold start without overwriting any existing developer setting. While the patch is enabled, route plan requests omit developerSettings for all accounts.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -188,6 +188,51 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics and Crashlytics",
+      "description": "Disables Firebase Analytics and Crashlytics collection through manifest defaults and turns off Chargeprice's custom ad-impression tracking. Push notifications and Firebase Messaging stay enabled; CRM device sync is left untouched.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "fr.chargeprice.app",
+          "name": "Chargeprice",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#007AFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 45100000,
+                "ARMEABI_V7A": 45100000,
+                "X86_64": 45100000,
+                "X86": 45100000
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "4.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 45200000,
+                "ARMEABI_V7A": 45200000,
+                "X86_64": 45200000,
+                "X86": 45200000
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -489,6 +534,49 @@
                 "ARMEABI_V7A": 6151,
                 "X86_64": 6151,
                 "X86": 6151
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium features",
+      "description": "Unlocks Chargeprice premium features (ad-free map, price filters, route planner, favourites, car mode and other client-side gates) without a login or Play purchase while preserving existing persisted products. Server-backed account features may still require a real account.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "fr.chargeprice.app",
+          "name": "Chargeprice",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#007AFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.5.1",
+              "versionCodes": {
+                "ARM64_V8A": 45100000,
+                "ARMEABI_V7A": 45100000,
+                "X86_64": 45100000,
+                "X86": 45100000
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "4.5.2",
+              "versionCodes": {
+                "ARM64_V8A": 45200000,
+                "ARMEABI_V7A": 45200000,
+                "X86_64": 45200000,
+                "X86": 45200000
               },
               "isExperimental": false,
               "minSdk": 32,

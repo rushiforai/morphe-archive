@@ -27,7 +27,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketHistoryCacheBoostPatch = locketConfigTogglePatch(
     name = "Larger History cache & pages",
     description = "Fetches 48 moments per History page, caches 12 months of journal " +
-            "and batches friend lookups. Applies after restart.",
+        "and batches friend lookups. Applies after restart.",
     category = LocketCategories.HISTORY,
     markMethod = "markHistoryCacheBoostPatchApplied",
 )

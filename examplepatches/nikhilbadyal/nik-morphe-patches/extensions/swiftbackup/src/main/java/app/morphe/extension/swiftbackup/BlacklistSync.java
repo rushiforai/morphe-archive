@@ -2,18 +2,13 @@ package app.morphe.extension.swiftbackup;
 
 import org.json.JSONObject;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Iterator;
-import java.util.Objects;
 
 /** Connects the native blacklist preferences and observers to the signed-in account's metadata. */
 public final class BlacklistSync {
-    // Resolve the app's 5.1.0 types lazily so loading the metadata journal doesn't initialize the blacklist repository.
+    // Resolve lazily so loading the metadata journal doesn't initialize the blacklist repository.
     private static final class Native {
-        static final String MODEL = "org.swiftapps.swiftbackup.blacklist.data.BlacklistData";
-        static final Class<?> REPO = type("gs0");
-        static final Class<?> DATA = type(MODEL);
+        static final Class<?> DATA = type("org.swiftapps.swiftbackup.blacklist.data.BlacklistData");
 
         private static Class<?> type(String name) {
             try {
@@ -32,7 +27,7 @@ public final class BlacklistSync {
 
     /** Never look up another account's list or treat the anonymous session as signed in. */
     private static String signedInUid() throws Exception {
-        Object user = Class.forName("d45").getMethod("a").invoke(null);
+        Object user = AppBridge.currentUser();
         if (user == null || Boolean.TRUE.equals(user.getClass().getMethod("isAnonymous").invoke(user))) return null;
         return (String) user.getClass().getMethod("getUid").invoke(user);
     }
@@ -40,9 +35,7 @@ public final class BlacklistSync {
     /** Use the same serializer as the native exporter, stripping the device's transient install status. */
     private static String encode(Object blacklist) throws Exception {
         if (blacklist == null) return "{}";
-        Object gson = Class.forName("w14").getMethod("d").invoke(null);
-        String json = (String) gson.getClass().getMethod("i", Object.class).invoke(gson, blacklist);
-        JSONObject value = new JSONObject(json);
+        JSONObject value = new JSONObject(AppBridge.toJson(blacklist));
         JSONObject entries = value.optJSONObject("dataMap");
         if (entries != null) {
             for (Iterator<String> keys = entries.keys(); keys.hasNext(); ) {
@@ -54,13 +47,8 @@ public final class BlacklistSync {
 
     /** Let the native setter normalize, persist and notify the UI without echoing a downloaded list to the cloud. */
     private static void apply(Object repo, String value) throws Exception {
-        Object blacklist = null;
-        if (value != null) {
-            Object gson = Class.forName("w14").getMethod("c").invoke(null);
-            Method parse = gson.getClass().getMethod("c", String.class, Class.class);
-            blacklist = parse.invoke(gson, value, Native.DATA);
-        }
-        Native.REPO.getMethod("d", Native.DATA, boolean.class).invoke(repo, blacklist, false);
+        Object blacklist = value == null ? null : AppBridge.fromJson(value, Native.DATA);
+        AppBridge.saveBlacklist(repo, blacklist);
     }
 
     /** Update the restore cursor only after native preferences and observers have accepted the new list. */
@@ -72,7 +60,7 @@ public final class BlacklistSync {
 
     /** Called at sign-in and after metadata sync, including when cloud connects after first-run setup. */
     public static boolean restore() throws Exception {
-        Object repo = Native.REPO.getField("a").get(null);
+        Object repo = AppBridge.blacklistRepo();
         synchronized (repo) {
             String uid = signedInUid();
             if (uid == null) {
@@ -95,15 +83,13 @@ public final class BlacklistSync {
         synchronized (repo) {
             String uid = signedInUid();
             if (uid == null) return false;
-            Field current = Native.REPO.getDeclaredField("c");
-            current.setAccessible(true);
-            Object normalized = Class.forName("es0").getMethod("a", Native.DATA).invoke(null, requested);
+            Object normalized = AppBridge.normalizeBlacklist(requested);
             if (normalized == null) {
                 // The native clear-all action intentionally replaces the entire list.
                 LocalDb.importBlacklist(uid, "{}");
                 publish(repo, uid, null);
             } else {
-                publish(repo, uid, LocalDb.editBlacklist(uid, encode(current.get(null)), encode(normalized)));
+                publish(repo, uid, LocalDb.editBlacklist(uid, encode(AppBridge.currentBlacklist()), encode(normalized)));
             }
             return true;
         }
@@ -114,11 +100,12 @@ public final class BlacklistSync {
         synchronized (repo) {
             String uid = signedInUid();
             if (uid == null) {
-                Native.REPO.getMethod("d", Native.DATA, boolean.class).invoke(repo, requested, false);
+                AppBridge.saveBlacklist(repo, requested);
                 return;
             }
             String name = (String) removed.getClass().getMethod("getPackageName").invoke(removed);
-            String key = (String) Class.forName("g00").getMethod("h", String.class).invoke(null, name);
+            // The app keys entries by package name without dots (Firebase keys cannot contain them).
+            String key = name.replace(".", "");
             publish(repo, uid, LocalDb.removeBlacklistApp(uid, key, encode(requested)));
         }
     }
@@ -128,10 +115,10 @@ public final class BlacklistSync {
         synchronized (repo) {
             String uid = signedInUid();
             if (uid != null) {
-                Object normalized = Class.forName("es0").getMethod("a", Native.DATA).invoke(null, requested);
+                Object normalized = AppBridge.normalizeBlacklist(requested);
                 LocalDb.importBlacklist(uid, encode(normalized));
             }
-            Native.REPO.getMethod("d", Native.DATA, boolean.class).invoke(repo, requested, false);
+            AppBridge.saveBlacklist(repo, requested);
             appliedUid = uid;
             appliedValue = uid == null ? null : LocalDb.accountBlacklist(uid);
         }

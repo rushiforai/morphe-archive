@@ -23,22 +23,19 @@ import com.android.tools.smali.dexlib2.Opcode
  */
 
 /**
- * `com.example.aikyam.AikyamApplication.onCreate()` - the only place `libnative-lib.so`
- * is loaded. That native SDK performs the anti-tamper check and calls
- * `clearApplicationUserData()` from C++ when it dislikes the build.
+ * `com.example.aikyam.AikyamApplication.onCreate()` - the entry point that starts the app's
+ * anti-tamper SDK. Older builds load `libnative-lib.so` there; 2.1.86 dropped that library
+ * and initialises the re-housed SDK (AppProtectt) from the same method instead.
  *
- * The application class name itself is *not* obfuscated, so it is safe to pin exactly.
+ * Matching on the class and method alone keeps this working across that switch; the
+ * application class name itself is *not* obfuscated, so it is safe to pin exactly.
  */
 object ApplicationOnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/example/aikyam/AikyamApplication;",
     name = "onCreate",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
-    parameters = listOf(),
-    filters = listOf(
-        string("native-lib"),
-        methodCall(smali = "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V")
-    )
+    parameters = listOf()
 )
 
 /**

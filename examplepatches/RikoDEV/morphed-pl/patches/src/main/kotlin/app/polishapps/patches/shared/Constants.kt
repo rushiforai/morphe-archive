@@ -224,6 +224,20 @@ object Constants {
         targets = listOf(AppTarget(version = OPEN_FM_4_5_1, versionCode = 2013813133)),
     )
 
+    const val WP_POCZTA_6_1_1 = "6.1.1"
+
+    /**
+     * WP Poczta is a native Kotlin app, distributed as an XAPK bundle (base + arm64 + language + density).
+     * The patches name classes of the app's own code, which R8 does not rename.
+     */
+    val COMPATIBILITY_WP_POCZTA = Compatibility(
+        name = "WP Poczta",
+        packageName = "pl.wp.wppoczta",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xDC0000,
+        targets = listOf(AppTarget(version = WP_POCZTA_6_1_1, versionCode = 1402082630)),
+    )
+
     const val VULCAN_26_08_00 = "26.08.00 (G)"
     const val VULCAN_26_09_00 = "26.09.00 (G)"
     const val VULCAN_26_09_01 = "26.09.01 (G)"
@@ -247,5 +261,19 @@ object Constants {
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1037),
             ),
         ),
+    )
+
+    const val ONET_4_1_0 = "4.1.0"
+
+    /**
+     * The Onet app (news and mail) keeps the package name of the old Onet Poczta. It is a Kotlin
+     * Multiplatform app, distributed as an APKS bundle (base + arm64 + language + density).
+     */
+    val COMPATIBILITY_ONET = Compatibility(
+        name = "Onet",
+        packageName = "pl.onet.poczta",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFFB800,
+        targets = listOf(AppTarget(version = ONET_4_1_0, versionCode = 2473)),
     )
 }

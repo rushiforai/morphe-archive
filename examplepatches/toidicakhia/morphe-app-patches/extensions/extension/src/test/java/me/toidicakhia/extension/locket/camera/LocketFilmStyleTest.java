@@ -416,8 +416,7 @@ class LocketFilmStyleTest {
                             height);
                     int expected = (orig & 0xFF000000) | (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
                     assertEquals(expected, actualGrade[idx],
-                            "gradePixelsInPlace mismatch for preset=" + preset.id
-                                    + " at (" + x + "," + y + ")");
+                            "gradePixelsInPlace mismatch for preset=" + preset.id + " at (" + x + "," + y + ")");
                 }
             }
 
@@ -440,5 +439,47 @@ class LocketFilmStyleTest {
                 assertEquals(base.length, actualWarp.length);
             }
         }
+    }
+
+    @Test
+    void sharpenAndPixelMathHandleEdgeDimensions1x1And3x5() {
+        int flatColor = 0xFF000000 | (120 << 16) | (150 << 8) | 180;
+        int[] oneByOne = new int[]{flatColor};
+        int[] oneOut = LocketFilmProcessor.sharpenPixels(oneByOne, 1, 1, 1.0, 0.6);
+        assertEquals(1, oneOut.length);
+        assertEquals(flatColor, oneOut[0]);
+
+        LocketFilmStyle.Preset preset = LocketFilmStyle.presetFor("fisheye");
+        int[] oneRgb = LocketFilmProcessor.applyToPixel(preset, 120, 150, 180, 0, 0, 1, 1);
+        for (int c : oneRgb) {
+            assertTrue(c >= 0 && c <= 255);
+        }
+        float[] onePos = LocketFilmProcessor.warpSamplePos(
+                0.5, 0.5, 1, 1, preset.barrel, preset.fisheyeK);
+        assertTrue(Float.isFinite(onePos[0]) && Float.isFinite(onePos[1]));
+
+        int width = 3;
+        int height = 5;
+        int[] rect = new int[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int v = y < 2 ? 90 : 170;
+                rect[y * width + x] = 0xFF000000 | (v << 16) | (v << 8) | v;
+                int[] rgb = LocketFilmProcessor.applyToPixel(preset, v, v, v, x, y, width, height);
+                for (int c : rgb) {
+                    assertTrue(c >= 0 && c <= 255);
+                }
+            }
+        }
+        int[] rectOut = LocketFilmProcessor.sharpenPixels(rect, width, height, 1.0, 0.6);
+        assertEquals(width * height, rectOut.length);
+        int aboveEdge = (rectOut[1 * width + 1] >> 16) & 0xFF;
+        int belowEdge = (rectOut[2 * width + 1] >> 16) & 0xFF;
+        assertTrue(aboveEdge < 90, "dark side should undershoot on 3x5, was " + aboveEdge);
+        assertTrue(belowEdge > 170, "bright side should overshoot on 3x5, was " + belowEdge);
+        float[] rectPos = LocketFilmProcessor.warpSamplePos(
+                1.5, 2.5, width, height, preset.barrel, preset.fisheyeK);
+        assertEquals(1.5f, rectPos[0], 0.001f);
+        assertEquals(2.5f, rectPos[1], 0.001f);
     }
 }

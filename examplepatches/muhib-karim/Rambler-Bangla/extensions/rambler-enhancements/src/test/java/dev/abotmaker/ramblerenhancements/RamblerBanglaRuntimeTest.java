@@ -150,7 +150,7 @@ public class RamblerBanglaRuntimeTest {
         String sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         String sums = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  patches-31.6.0.mpp\n" + sha + "  RamblerBangla-v31.6.0-gboard-18.5.4-arm64-v8a.apk\n";
         assertEquals(sha, RamblerAutoUpdater.parseExpectedSha256(sums, info.apkName)); assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
-        assertEquals("44.0.0", RamblerAutoUpdater.CURRENT_VERSION); assertTrue(RamblerAutoUpdater.isNewerVersion("v38.0.0", "37.4.0"));
+        assertEquals("44.0.3", RamblerAutoUpdater.CURRENT_VERSION); assertTrue(RamblerAutoUpdater.isNewerVersion("v38.0.0", "37.4.0"));
         assertEquals(RamblerEnhancementsActivity.SECTION_UPDATES, RamblerEnhancementsActivity.normalizeSection("updates"));
         assertEquals("App updates", RamblerEnhancementsActivity.titleForSection("updates"));
         for (RamblerHiddenFlagOverrideRuntime.Entry e : RamblerHiddenFlagOverrideRuntime.voiceEntries()) {

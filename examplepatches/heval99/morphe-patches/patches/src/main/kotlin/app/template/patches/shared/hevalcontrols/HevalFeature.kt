@@ -19,6 +19,10 @@ package app.template.patches.shared.hevalcontrols
  *        missing from the APK makes this feature "Unsupported" (stock) at runtime.
  * @param kind [HevalFeatureKind.SWITCH] (on/off) or [HevalFeatureKind.LIST] (pick items to hide);
  *        declare lists with [HevalListFeature].
+ * @param group Home-screen category the row's [category] section is listed under ([HevalGroup], 2026-12-19).
+ *        Empty takes the group of the section title from [HevalGroup.BY_CATEGORY]; the patch refuses a section missing
+ *        there, so add a new section to that table (or set this) when you introduce it.
+ * @param keywords Extra search words (synonyms users may type), space-separated, at most 120 chars.
  */
 data class HevalFeature(
     val id: String,
@@ -52,6 +56,8 @@ data class HevalFeature(
      * the page. Declare pages with [HevalPageFeature].
      */
     val page: String = "",
+    val group: String = "",
+    val keywords: String = "",
 ) {
     init {
         require(ID_REGEX.matches(id)) { "Invalid Patch settings feature id: $id" }
@@ -81,6 +87,10 @@ data class HevalFeature(
             require(!calm) { "Page feature $id cannot be part of Calm mode" }
         } else {
             require(page.isEmpty()) { "Feature $id names a page class but is not a page" }
+        }
+        require(group.isEmpty() || group in HevalGroup.ALL) { "Feature $id has an unknown group key: $group" }
+        require(keywords.length <= 120 && keywords.none { it == '\t' || it == '\n' || it == '\r' }) {
+            "Feature $id has invalid search keywords"
         }
         if (choice.isNotEmpty()) {
             require(kind == HevalFeatureKind.SWITCH) { "List feature $id cannot be a choice option" }
@@ -133,6 +143,8 @@ fun HevalPageFeature(
     page: String,
     dependencies: List<String> = emptyList(),
     icon: String = "",
+    group: String = "",
+    keywords: String = "",
 ) = HevalFeature(
     id = id,
     name = name,
@@ -143,6 +155,8 @@ fun HevalPageFeature(
     kind = HevalFeatureKind.PAGE,
     icon = icon,
     page = page,
+    group = group,
+    keywords = keywords,
 )
 
 /**
@@ -163,6 +177,8 @@ fun HevalListFeature(
     restartRequired: Boolean = false,
     dependencies: List<String> = emptyList(),
     icon: String = "",
+    group: String = "",
+    keywords: String = "",
 ) = HevalFeature(
     id = id,
     name = name,
@@ -173,6 +189,8 @@ fun HevalListFeature(
     dependencies = dependencies,
     kind = HevalFeatureKind.LIST,
     icon = icon,
+    group = group,
+    keywords = keywords,
 )
 
 /**
@@ -193,6 +211,9 @@ fun HevalListFeature(
  *
  * A page row ([HevalFeatureKind.PAGE], 2026-12-17) has the ninth field `page`, fields ten to twelve
  * as usual, and the page class as a thirteenth field. Registries without pages encode as before.
+ *
+ * 2026-12-19: field fourteen is the home group ([HevalFeature.group]) and fifteen the search keywords.
+ * Trailing empty fields are never written, so older records encode byte-for-byte as before.
  */
 object HevalRegistryCodec {
     const val HEADER_PREFIX = "hevalcontrols-registry:"
@@ -226,19 +247,19 @@ object HevalRegistryCodec {
                         HevalFeatureKind.PAGE -> KIND_PAGE
                         HevalFeatureKind.SWITCH -> ""
                     }
-                    when {
-                        // A page names its class in the thirteenth field.
-                        feature.kind == HevalFeatureKind.PAGE ->
-                            fields + kind + escape(feature.icon) + escape(feature.choice) + "" + escape(feature.page)
-                        // The calm flag is the twelfth field, the choice title the eleventh, the icon the
-                        // tenth and the kind the ninth; each earlier field is written empty when a later
-                        // one is present.
-                        feature.calm -> fields + kind + escape(feature.icon) + escape(feature.choice) + "1"
-                        feature.choice.isNotEmpty() -> fields + kind + escape(feature.icon) + escape(feature.choice)
-                        feature.icon.isNotEmpty() -> fields + kind + escape(feature.icon)
-                        kind.isNotEmpty() -> fields + kind
-                        else -> fields
-                    }
+                    // Fields 9-15: kind, icon, choice title, calm flag, page class, group, keywords. Trailing
+                    // empty fields are dropped, so a record that sets none of the later ones encodes exactly
+                    // as before each was added (pinned by registry-v1*.txt).
+                    val optional = listOf(
+                        kind,
+                        escape(feature.icon),
+                        escape(feature.choice),
+                        if (feature.calm) "1" else "",
+                        escape(feature.page),
+                        feature.group,
+                        escape(feature.keywords),
+                    )
+                    fields + optional.dropLastWhile { it.isEmpty() }
                 }.joinTo(this, "\t")
                 append('\n')
             }
@@ -258,4 +279,89 @@ object HevalRegistryCodec {
             }
         }
     }
+}
+
+/**
+ * Home-screen categories of Patch settings (2026-12-19). A feature's [HevalFeature.category] is the
+ * section inside its group's page. The extension's `Groups` holds the titles, icons and order; a group
+ * with no feature in this app is not shown, and an app with only a few features gets one flat page.
+ */
+object HevalGroup {
+    const val SPOILERS = "spoilers"
+    const val CONTENT = "content"
+    const val NAVIGATION = "navigation"
+    const val APPEARANCE = "appearance"
+    const val CALLS = "calls"
+    const val MESSAGES = "messages"
+    const val TYPING = "typing"
+    const val NOTIFICATIONS = "notifications"
+    const val PROMOTIONS = "promotions"
+    const val PRIVACY = "privacy"
+    const val PERFORMANCE = "performance"
+
+    /** Keys the extension's `Groups` knows; keep both lists equal. */
+    val ALL = setOf(
+        SPOILERS, CONTENT, NAVIGATION, APPEARANCE, CALLS, MESSAGES, TYPING, NOTIFICATIONS, PROMOTIONS, PRIVACY, PERFORMANCE,
+    )
+
+    /**
+     * The home group of every section title the bundle uses (2026-12-19). The Patch settings patch writes it into the
+     * registry for each feature that names no [HevalFeature.group], and refuses a feature whose section is missing here,
+     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly.
+     */
+    val BY_CATEGORY: Map<String, String> = mapOf(
+        "Scores and spoilers" to SPOILERS,
+        "Spoiler-free" to SPOILERS,
+
+        "Match page" to CONTENT,
+        "Match facts" to CONTENT,
+        "Competition and team pages" to CONTENT,
+        "Leagues and countries" to CONTENT,
+        "Leagues" to CONTENT,
+        "Sports" to CONTENT,
+        "News" to CONTENT,
+        "Lists" to CONTENT,
+
+        "Call screen" to CALLS,
+        "Call log & search" to CALLS,
+        "Contacts & business" to CALLS,
+
+        "Messages" to MESSAGES,
+
+        "Typing & gestures" to TYPING,
+        "Clipboard" to TYPING,
+        "Toolbar" to TYPING,
+        "GIFs" to TYPING,
+
+        "Bottom bar" to NAVIGATION,
+        "Bottom tabs" to NAVIGATION,
+        "Tabs & buttons" to NAVIGATION,
+        "Profile menu" to NAVIGATION,
+        "Start screen" to NAVIGATION,
+        "Behaviour" to NAVIGATION,
+        "Sign-in" to NAVIGATION,
+
+        "Display" to APPEARANCE,
+        "Look and feel" to APPEARANCE,
+        "Appearance" to APPEARANCE,
+
+        "Notifications" to NOTIFICATIONS,
+
+        "Pop-ups and banners" to PROMOTIONS,
+        "Pop-ups & promotions" to PROMOTIONS,
+        "Betting and promotions" to PROMOTIONS,
+        "Betting" to PROMOTIONS,
+        "Promotions & nags" to PROMOTIONS,
+
+        "Privacy" to PRIVACY,
+
+        "Performance" to PERFORMANCE,
+    )
+
+    /** The feature's home group: its own [HevalFeature.group], else its section's from [BY_CATEGORY], else empty. */
+    fun of(feature: HevalFeature): String = feature.group.ifEmpty { BY_CATEGORY[feature.category].orEmpty() }
+
+    /** [features] with every resolvable home group written into [HevalFeature.group]; what the registry stores. */
+    fun filed(features: List<HevalFeature>): List<HevalFeature> =
+        features.map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
 }

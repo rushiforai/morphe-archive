@@ -15,7 +15,7 @@
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-0B0B0F?style=flat&labelColor=30363d"></a>
   <br>
   <!-- APP_BADGES_START -->
-  <img alt="Instagram 457.0.0.55.73" src="https://img.shields.io/badge/457.0.0.55.73-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
+  <img alt="Instagram 459.0.0.47.68" src="https://img.shields.io/badge/459.0.0.47.68-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
   <img alt="YouTube Music 9.46.51" src="https://img.shields.io/badge/9.46.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <!-- APP_BADGES_END -->
 </p>
@@ -32,6 +32,7 @@
       <ul>
         <li>Liquid Glass tab bar in two styles</li>
         <li>Community: glass bar themes shared by other people, and bug reports from the app</li>
+        <li>Look: one accent color, font, shapes and glow across the app</li>
         <li>Conscious gate: a daily scroll budget</li>
         <li>Reels out of the feed and Explore</li>
         <li>No ads, full size profile pictures</li>
@@ -62,7 +63,7 @@
 > [!NOTE]
 > **YouTube Music** signs in to Google only through **GmsCore support** from Morphe Patches, which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without GmsCore support, patching stops with a message saying so.
 >
-> **Instagram with HushGram:** both can be patched in together, but a few HushGram settings break these patches (Glass tab bar, for one, makes the navigation bar disappear). **Compatibility** in the patches menu on your profile lists the ones you have on and turns them off for you. Turning one on in HushGram's settings shows a warning, and you can keep it on or turn it straight back off. While Glass tab bar hides the bar, a badge at the bottom of the screen takes you there.
+> **Instagram with HushGram or Piko:** both can be patched in together, but a few of their settings overlap with these patches (HushGram's Glass tab bar, for one, makes the navigation bar disappear). **Compatibility** in the patches menu lists the ones you have on, and for each one you pick whose to keep, yours or these. Turning one on in HushGram's settings shows a warning, and you can keep it or turn it straight back off. Where HushGram or Piko takes over something Look would change, like the font or the accent color, Look stands down and the page says so. While Glass tab bar hides the bar, a badge at the bottom of the screen takes you there. HushGram is tested on Instagram 457. Piko supports Instagram 456 and these patches 457, so on 457 Piko's own settings can't be added.
 
 > [!WARNING]
 > The terms of Instagram and YouTube Music don't allow modified clients. Use these patches at your own risk.
@@ -70,23 +71,24 @@
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.7.3](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.7.3)**, 19 patches. Click a patch for its settings and how it works.
+**[v1.8.0](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.8.0)**, 20 patches. Click a patch for its settings and how it works.
 
 <details open>
-<summary><b>Instagram</b>&nbsp;&nbsp;10 patches, 457.0.0.55.73</summary>
+<summary><b>Instagram</b>&nbsp;&nbsp;11 patches, 459.0.0.47.68</summary>
 <br>
 
 | Patch | What it does | Selected |
 |-------|--------------|:--------:|
 | [Bypass signature check](#bypass-signature-check) | Stops Instagram rejecting apps by their signature, which a patched app no longer matches. | Yes |
-| [Community](#community) | Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
-| [Conscious gate](#conscious-gate) | Gives the home feed, Reels, Explore and stories a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Searching for people, messages and profiles keep working. Off until you switch it on in the settings. | Yes |
-| [Disable Reels](#disable-reels) | Removes reels from the home feed and Explore, and stops scrolling from one reel to the next. Each part is off until you switch it on in the settings. | Yes |
-| [Hide ads](#hide-ads) | Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings. | Yes |
+| [Community](#community) | Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md | Yes |
+| [Conscious gate](#conscious-gate) | Gives the home feed, Reels, Explore, stories and post feeds a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Messages, searching for people and profiles keep working. Off until you switch it on in the settings. | Yes |
+| [Disable Reels](#disable-reels) | Removes reels from the home feed and Explore, stops scrolling from one reel to the next, and can keep reels from opening at all. Each part is off until you switch it on in the settings. | Yes |
+| [Hide ads](#hide-ads) | Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings. It can also hide the share sheet's group chat button. | Yes |
 | [Hide navigation buttons](#hide-navigation-buttons) | Adds settings to hide Search, Reels, Create, Messages and other tabs from the bottom bar. Every tab stays until you hide it in the settings. | Yes |
-| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-instagram) | Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live background blur and edge refraction. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill. | Yes |
+| [Liquid Glass navigation bar](#liquid-glass-navigation-bar-instagram) | Turns the bottom tab bar into a floating bar: a plain Solid pill, the default on a fresh install, or an iOS 26 style Liquid Glass pill with live background blur and edge refraction, picked in the settings. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill. | Yes |
+| [Look](#look) | Gives Instagram one accent color of your choice across its buttons, links and Compose screens, and your chat bubbles if you like. Pick a whole look in one tap, or set the font, button and picture shapes, spacing, Home header and a glow behind posts yourself. Needs Android 11 or newer, and a restart to apply. Each part is applied once as a screen or post appears. Off until you pick a look in the settings. | Yes |
 | [Mascot](#mascot) | Beta. Adds a little drawn friend to the tab bar. It follows your finger, naps when you stop, catches your likes and can be petted, thrown and tucked away. Off until you switch it on in the settings. | Yes |
-| [Remove build expired popup](#remove-build-expired-popup) | Removes the popup that appears after a while, when the app version ages. | Yes |
+| [Remove build expired popup](#remove-build-expired-popup) | Removes the popup Instagram shows once the installed version has aged, asking you to update. | Yes |
 | [View profile picture](#view-profile-picture) | Adds a button on the profile picture of profile pages that shows the profile picture in full resolution and saves it to the gallery. | Yes |
 
 </details>
@@ -100,11 +102,11 @@
 | [Disable dynamic player color](#disable-dynamic-player-color) | Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color (YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 | [Hide Ask Music button](#hide-ask-music-button) | Removes the Ask Music AI assistant button (the sparkle) from the top bar, the full player, the mini player, the video's fullscreen controls and the search bar, with its banner. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 | [Hide Home background](#hide-home-background) | Removes the colored picture behind the top of Home, so it's plain black like the rest of the app. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
-| [Hide Home shelves](#hide-home-shelves) | Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
+| [Hide Home shelves](#hide-home-shelves) | Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Only Home is touched, and the titles are in the app's language, so changing the language lists them again. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 | [Library tweaks](#library-tweaks) | Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. Both can be switched off in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 | [Liquid Glass navigation bar](#liquid-glass-navigation-bar-youtube-music) | Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | Yes |
 | [List cover size](#list-cover-size) | Makes the covers on the left of songs in playlists bigger, and in the other lists built the same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
-| [Notification tweaks](#notification-tweaks) | Puts the repeat button in the playback notification where the like button was, and can leave the album art out of the notification and the lock screen, with a plain color in its place. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
+| [Notification tweaks](#notification-tweaks) | Puts the repeat button in the playback notification where the like button was (Android 13 and up), can leave the album art out of the notification and the lock screen, with a plain color in its place, and adds a live wallpaper that shows the album art on the lock screen. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 | [Player tweaks](#player-tweaks) | Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, a thicker seek bar with bigger or bold times under it, fading songs in and out, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with GmsCore support, applied together in Expert mode. | No |
 
 </details>
@@ -115,44 +117,68 @@
 
 Instagram's iOS 26 Liquid Glass design on Android, matched against screen recordings of the iOS app.
 
-- **Two styles.** The *Navigation bar* entry in the settings menu opens with two cards: *Solid*, a plain pill floating over the page and the lightest on the phone (nothing behind it is recorded, blurred or bent), and *Liquid Glass*. Each has its own customize page.
+- **Two styles.** The *Navigation bar* entry in the settings menu opens with two cards: *Solid*, a plain pill floating over the page and the lightest on the phone (nothing behind it is recorded, blurred or bent), and *Liquid Glass*. Solid is the default on a fresh install; a phone that already had the glass keeps it. Each style has its own customize page, the *Glass garage* for the glass, but they share the tint, rim, shadow, shape and selection settings: changing the height for one changes it for the other.
 - **Floating glass tab bar.** A frosted pill with live background blur, a subtle refracting rim and a grey capsule behind the selected tab.
-- **Shrinks while scrolling.** Scrolling down scales the whole bar down (every tab stays visible and tappable), scrolling up brings it back.
+- **Shrinks or hides while scrolling.** Scrolling down scales the whole bar down (every tab stays visible and tappable), or, with *When scrolling* set to *Hide*, slides it off the screen (and, if you like, the status bar with it). Scrolling up or switching tab brings it back. Only a real scroll counts, not a drag on a page that doesn't move.
 - **Gliding selection.** Drag along the bar to slide the grey selection capsule between tabs, as on iOS, with a haptic tick per tab; let go to open the tab underneath. Switch on *Glass while dragging* to turn the capsule into clear glass while it moves.
-- **Switch after the glide.** A tapped tab opens once the selection has glided to it, so the moment Instagram spends building the page doesn't stutter the glide (on by default).
+- **Switch after the glide.** A tapped tab opens once the selection has glided to it, so the moment Instagram spends building the page doesn't stutter the glide (on by default). Instagram then gets the tap just after the glide.
 - **Adaptive tint.** The glass frosts more when what's behind it would make the icons hard to read, and turns dark on Reels and in dark mode.
-- **Frosted header.** On Home and Explore the feed runs up under the header and the status bar, blurred and faded towards the top edge of the screen, like the blur behind the bar at the bottom. When the header slides away the status bar stays frosted. As on iOS, the header's buttons (new post, notifications, saved, more) blend into it at rest and get glass circles while the feed scrolls fast. These and the glass sheets live in their own *Liquid Glass* entry of the settings menu (*Blur under the header*, *Glass header buttons* and *Glass share menu* are on by default; *Glass comments*, which turns the comments on Reels and posts into the same frosted glass sheet as the share menu, with a glass field to type in, is off until you switch it on).
+- **Frosted header.** On Home and Explore the feed runs up under the header and the status bar, blurred and faded towards the top edge of the screen, like the blur behind the bar at the bottom. When the header slides away the status bar stays frosted. As on iOS, the header's buttons (new post, notifications, saved, more) blend into it at rest and get glass circles while the feed scrolls fast. These and the glass sheets live in their own *Liquid Glass* entry of the settings menu. *Header glass*, *Glass buttons* and *White title* (the Home title turns white once posts scroll under it) are on by default, and so are *Reels glass* and *Glass share menu*. *Glass comments*, which turns the comments on Reels and posts into the same frosted glass sheet as the share menu, with a glass field to type in, is off until you switch it on.
+- **Reels.** With *Reels glass* each reel runs on behind the bar, and the strip under its caption is a frosted copy of the video that scrolls with it. *Full screen* zooms each reel to fill the screen, up behind the status bar like on iOS 26, *Clear glass* makes the bar clearer glass over Reels so the video shows through, and *Glass seek bar* turns the seek bar into a strip of glass whose thumb becomes a magnifying lens while you drag it. All four are on by default and need the Liquid Glass bar, *Blur videos behind the bar* and Android 12 or newer. With the Solid bar, *Reels behind solid bar* does the same plainly. *Seek bar on every reel* (on by default) gives short reels a seek bar too, where Instagram shows none or only while you hold the reel.
+- **Chats and screen edges.** *Glass chats* (off by default) makes a chat's top bar and message bar glass, with the messages scrolling on under them. On Instagram's newer chat screen the header and the message field float as pills of the navigation bar's glass over a soft blur at the top and bottom edges; *Blur messages* (on once Glass chats is) frosts those messages, and off it the bars are lighter, nearly solid glass. *Frosted screen edges* (off by default) blurs and fades Home and Explore as they scroll under the top of the screen and the bar, like iOS 26's scroll edge effect.
+- **Liquid Glass page.** It lists every place the glass can be, each with its switch: the tab bar (which opens the Glass garage), the header, Reels, the share menu, comments, chats and the screen edges. *Frost*, *Milk* and *Rim light* set how every place looks, and a place can have its own with *Own feel* on its page. The header has its *Reach* and *Edge only*, Reels its *Strip height*, the share menu and comments their *Roundness*, and the share menu's *Glass buttons* and the comments' *Glass text field* can be switched off. Reset to defaults asks first.
 - **Videos blur too.** Instagram normally plays videos in a separate layer apps can't see, which would leave the glass solid over them. *Blur videos behind the bar* (on by default) switches the player to Instagram's other way of drawing video, so the glass and the blur at the bottom of the screen blur videos like the rest of the feed.
 - **southstar21 style.** An optional switch in the settings menu (off by default) gives the bar thicker glass that bends what's behind it towards the edges. A press swells the selection into a drop of clear glass that bends what's under its rim outward, with rainbow fringes at the edge; it wobbles, stretches as you drag it and ticks over each tab. The bar shrinks back behind the drop, leans and glows under your finger.
-- **Customize pages.** Each style's page has a live preview of the bar pinned at the top: tap and drag along it, scroll the sample feed under it, and it changes as you move each slider.
+- **Customize pages.** Each style's page has a live preview of the bar pinned at the top, drawn with the tabs your bar really has: tap and drag along it, scroll the sample feed under it, and it changes as you move each slider.
   - **Under the preview:** light or dark, three backdrops (photos, text, colors), pause, hold to compare with the default look, and on the glass page one-tap presets (iOS, Clear, Frosted, Bold, Minimal, Neon).
   - **A "?" on every setting** opens a short demo of what it changes: the bar sweeping that setting while it acts out a drag, taps or scrolling, or a small mock screen for the header blur, header buttons, share menu, comments and videos. The demos are drawn live, so they add no files.
   - **Solid:** color, rim, shadow, shape and selection.
-  - **Liquid Glass:** blur, refraction, opacity, vibrancy, clear edge, rim, end glare, shadow, tint, tilt light, shape, selection (shade, width, inset, 3D pill, edge colors, drop size) and blur videos.
+  - **Liquid Glass:** blur, refraction, opacity, vibrancy, clear edge, rim, end glare, shadow, tint, tilt light, shape, selection (shade, width, inset, 3D pill, glass while dragging, edge colors, drop size) and the southstar21 style. *Blur videos behind the bar* is on the Navigation bar page itself, with the other behavior switches.
   - **Shape:** height, side margin, bottom gap, roundness and tab inset.
-- Taps, double taps and long presses on the tabs still go to Instagram untouched.
+- Taps on the tabs still reach Instagram, and so do long presses and taps on the selected tab.
 
 Android 13+ gets the full effect, Android 12 gets blur without refraction, and older versions get a translucent tinted pill.
 
 | Option | Default | |
 |---|---|---|
 | Blur radius | 4 dp | How frosted the glass is (0 to 40). iOS Instagram barely blurs. |
-| Refraction strength | 60 | How strongly the edge bends what's behind it (0 to 100). |
-| Extend content behind bar | on | Lets feeds scroll under the bar so there's something to see through the glass. |
+| Refraction | 60 | How strongly the edge bends what's behind it (0 to 100). |
+| Content behind bar | on | Lets feeds scroll under the bar so there's something to see through the glass. Turn it off if the last row of a list ends up under the bar. |
+
+The options only set where the in-app settings start. Once you have changed one in the app, patching again with another value leaves it as you set it.
 
 <details>
 <summary>How it works</summary>
 
-A hook in `InstagramMainActivity.onWindowFocusChanged` (an unobfuscated method, so it should survive app updates) starts the extension, which finds the tab bar by its resource name and gives it a background drawable that re-records the views behind it into a `RenderNode` each frame, then runs that through a blur and an AGSL refraction shader.
+A hook in `InstagramMainActivity.onWindowFocusChanged` (an unobfuscated method, so it should survive app updates) starts the extension, which finds the tab bar by its resource name and gives it a background drawable that re-records the views behind it into a `RenderNode` whenever something behind it changed, then runs that through a blur and an AGSL refraction shader.
+
+</details>
+
+### Look
+
+Included by default, and off until you pick a look. One accent color across Instagram, with the backgrounds, shapes, type and layout to match. It needs Android 11 or newer, and a change applies after Instagram restarts.
+
+- **Whole looks in one tap.** *Instagram* (as it ships), *Glass*, *Paper*, *Soft*, *Minimal*, *Neon*, *Calm* and *Bold*. Glass, Soft, Neon and Calm turn the Liquid Glass bar on too.
+- **Color.** Seven colors (Grape, Rose, Ember, Forest, Ocean, Sand and Mono), your wallpaper's or your own take the place of Instagram's blue on buttons, links, story rings, badges, the like heart, icons and your chat bubbles. Each place has its own switch. *Like heart and red dots* and *Icons* still apply in the Instagram style, in its blue.
+- **Backgrounds.** Dark mode as Instagram's gray, pure black or tinted; light mode white, paper or tinted.
+- **Shapes and type.** Rounder or squarer corners and buttons, rounded profile pictures, post corners and posts as cards, one font for the whole app (Inter, DM Sans, Nunito, Space Grotesk, Newsreader, your phone's, or a font file you pick) and a text size from 85% to 130%.
+- **Layout.** Compact or roomy spacing, larger stories, a thicker story bar, and a greeting or your own text at the top of Home.
+- **Glow.** A soft light behind each post in the colors of its own picture, or following the video, also on Reels and in chats. It pauses on Battery Saver.
+- **Next to HushGram and Piko.** Where one of them already changes the same thing, like the accent color, the font or Material You, Look stands down for that part and the studio says so.
+
+<details>
+<summary>How it works</summary>
+
+The colors and sizes are written into a small resource table once, and Instagram reads that table from then on, which is why a change takes a restart. The font and text size are applied once as the app starts. Rounded posts, cards and the glow are applied once per post as it appears.
 
 </details>
 
 ### Conscious gate
 
-A daily time budget for the parts of Instagram made for endless scrolling, so you can still check in every day but stop where you chose to. Off by default: select it in Morphe Manager to include it, then switch it on from its page in the [settings menu](#settings-menu).
+A daily time budget for the parts of Instagram made for endless scrolling, so you can still check in every day but stop where you chose to. It's included by default and stays off until you switch it on from its page in the [settings menu](#settings-menu).
 
 - **One shared budget.** The home feed, Reels, Explore, stories and post feeds share one daily budget, counted only while one of them is on screen. Messages, searching for people and profiles keep working the whole time.
-- **Frost, then the gate.** In the last 15 seconds the gated screens frost over and can only be scrolled, with a badge counting down. Then a gate closes them until the new day starts and pauses Reels and stories. The tab bar stays usable, and swiping to Create or Messages still works.
+- **Frost, then the gate.** In the last 15 seconds the gated screens frost over and can only be scrolled, with a badge counting down. Then a gate closes them until the new day starts and pauses their videos. The tab bar stays usable, and swiping to Create or Messages still works.
 - **Extra time, on purpose.** The gate can give you a few more minutes, but its button counts down first, so taking more time is a choice rather than a reflex.
 - **Schedules.** Quiet hours keep the screens closed overnight, and a morning start keeps them closed until a set time.
 
@@ -166,6 +192,8 @@ A daily time budget for the parts of Instagram made for endless scrolling, so yo
 | Extra minutes | 5 min, once a day | How much the gate's button adds and how often; 0 times turns it off. |
 | Wait before extending | 10 s | How long the button counts down before it can be used. |
 | Gate message | | Your own words on the gate, instead of "That's the feed for today". |
+
+The page also has a *Testing* group (*Start the frost now*, *Freeze now*, *Reset today*) for trying the gate without waiting for the budget.
 
 <details>
 <summary>How it works</summary>
@@ -182,8 +210,8 @@ Takes Reels out of Instagram. Each part has its own switch on the patch's page i
 |---|---|---|
 | Home feed | off | Drops reel posts and "Suggested reels" style units as the feed loads. |
 | Explore | off | Drops Explore grid sections that contain a reel. Whole sections go, since removing single tiles would break Instagram's grid layouts. |
-| Stop scrolling | off | A reel opened from a message or a profile plays alone, with swiping to the next one locked. |
-| Block Reels player | off | Reels don't open at all, including ones sent in messages. |
+| Stop scrolling | off | A reel opened outside the Reels tab (from a message, a profile, the home feed or Explore) plays alone, with swiping to the next one locked. The Reels tab itself still scrolls. |
+| Block Reels player | off | Reels don't open at all, including ones sent in messages, but the Reels tab still plays. |
 
 <details>
 <summary>How it works</summary>
@@ -200,8 +228,9 @@ Takes ads out of Instagram. Each part has its own switch on the patch's page in 
 |---|---|---|
 | Sponsored posts | on | Ads in the home feed, Stories, Reels and feeds opened from Explore. |
 | Ad units in the feed | on | Ad carousels and "Why am I seeing ads" prompts that come with the home feed. |
+| Group chat button | off | Hides "Send to new group chat" in the share sheet when you pick more than one person. |
 
-Ads Instagram had already loaded may still show once after switching it on.
+Changes apply to newly loaded posts, so ads Instagram had already loaded may still show once.
 
 <details>
 <summary>How it works</summary>
@@ -212,10 +241,10 @@ Feed, Stories, Reels and the other feeds share one sponsored content controller,
 
 ### View profile picture
 
-A small round button sits on the bottom left of the profile picture on every profile page, however it's opened: search, DMs, notifications or your own profile, where the story "+" stays on the bottom right.
+A small round button, the size of the story "+", sits on the bottom left of the profile picture on every profile page, however it's opened: search, DMs, notifications or your own profile, where the story "+" stays on the bottom right.
 
 - **Full resolution.** The picture opens fullscreen in its original size, growing out of the avatar and shrinking back into it when closed. The small picture shows straight away and the full size one replaces it once it's downloaded, with the resolution shown at the bottom.
-- **Zoom and close.** Pinch or double tap to zoom, swipe down or press Back to close, tap to hide the controls.
+- **Zoom and close.** Pinch or double tap to zoom, drag down or up, or press Back, to close, tap to hide the controls.
 - **Save it.** The download button saves the picture to **Pictures/Instagram**, exactly as Instagram serves it, without re-compressing.
 
 <details>
@@ -227,7 +256,7 @@ Profile pages (`UserDetailFragment`) are tracked from `onViewCreated`, and each 
 
 ### Hide navigation buttons
 
-Off by default; select it in Morphe Manager to include it. Adds a **Navigation buttons** page to the settings menu with a switch for each tab: Search, Reels, Create, Messages, Activity (the heart, also the one at the top of the home page) and the rotating tab some accounts get, all off at first. Home and Profile always stay, because the menu button lives on Profile. Changes apply after Instagram restarts.
+Included by default, with every tab still shown. Adds a **Navigation buttons** page to the settings menu with a switch for each tab: Reels, Messages, Search, Create, Activity (the heart, also the one at the top of the home page) and the rotating tab some accounts get, all off at first. Home and Profile always stay, because the menu button lives on Profile. Changes apply after Instagram restarts.
 
 Hidden tabs are removed from the list Instagram builds the bar from, so you can't swipe into them either. If the tab Instagram would open at launch is hidden, Home opens instead.
 
@@ -241,20 +270,20 @@ Removes the popup Instagram shows once the installed version has aged, asking yo
 
 ### Community
 
-Beta. Adds **Community**, a gallery of Liquid Glass bar themes that other people made in the glass garage, and **Report a bug**, both on the settings menu's Home. It's included by default, but nothing is sent anywhere until you open one of them and agree to the [privacy policy](https://github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md). Your Instagram account is never used.
+Beta. Adds **Community**, a gallery of Liquid Glass bar themes that other people made in the glass garage, and **Report a bug**, both on the settings menu's Home. It's included by default, and needs the Liquid Glass navigation bar patch, which it brings in. Nothing is sent anywhere until you open one of them and agree to the [privacy policy](https://github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md). Your Instagram account is never used.
 
 - **Browse.** Theme of the month, Trending this week, Most added and Just shared, a search, and leaderboards of themes and creators, this month or all time.
 - **Try on my bar.** A theme's page draws its bar live; *Try on my bar* opens it in the glass garage, where you can keep it or go back.
 - **Share and rate.** Share your own build from the garage's share sheet with *Share to Community*. New themes are checked before they show in the gallery, and your Profile shows each one as *In review*, *Live* or *Not accepted*. Sharing and rating need an account (Google or GitHub); browsing and trying don't.
-- **Profile.** Your handle, your avatar from a built-in set, your themes, and a *Danger zone* that deletes your account with everything you shared.
+- **Profile.** Your handle, your avatar from a built-in set, your themes, and a *Danger zone* that deletes your account with everything you shared, your ratings and your bug reports. *Stop using Community* is there too, and in *Report a bug*: it takes your agreement back and nothing more is sent.
 
 #### Report a bug
 
 Report a bug from the app, without a GitHub account. The *Report a bug* row is on the menu's Home, and every patch page ends with *Report a bug with* that patch and its known issues.
 
-- **The form** asks which patch it's about (or that you can't tell), what happened and the steps. Switches add the phone and app details, the patch's settings (choices and switches only, never typed text), up to 4 screenshots, and whether Piko or HushGram are installed. Before sending, it shows the issue exactly as it will read on GitHub.
-- **Checked first.** Reports are read before they become issues on this repo, posted by the project's bot account. Signed in with GitHub, *Mention me* adds your GitHub name so you're notified.
-- **Your reports** shows each one's state (being checked, open, fixed, closed) and the replies on GitHub, and *Open issues* lists the bugs already reported, so you can look there first. Deleting a report removes it from the server and blanks its issue's text.
+- **The form** asks which patch it's about (or that you can't tell), what happened and the steps. Switches add the phone and app details, the patch's settings (choices and switches only, never typed text) and the list of your other southstar21 patches that are on, and you can add up to 4 screenshots. Whether Piko or HushGram is installed always goes with it, so the issue says so, and their settings go only if you say yes. Before sending, it shows the issue as it will read on GitHub.
+- **Checked first.** Reports wait on the server until they are approved, then become issues on this repo, posted by the project's bot account. Signed in with GitHub, *Mention me* adds your GitHub name so you're notified.
+- **Your reports** shows each one's state (being checked, open, fixed, closed) and the replies on GitHub, and *Open issues* lists the bugs already reported, so you can look there first. Deleting a report removes it from the server and replaces its issue's text on GitHub; screenshots already there may stay at their links.
 
 <details>
 <summary>How it works</summary>
@@ -271,7 +300,7 @@ Beta. It's included by default, and stays out of sight until you switch it on in
 - **Three homes:** on the tab bar (it hops to the tab you open and rides the bar as it shrinks), a floating bubble tucked into the screen edge, or along the edges.
 - **Alive.** Its eyes follow your finger, it drifts towards taps, runs while you scroll, naps when you stop and catches the hearts of your likes. Pet it, throw it, tuck it into the bar, or long-press it for a menu (nap, hide for an hour, change mascot, settings). In Reels it dims and sits down into the bar, and after a long Reels run it yawns.
 - **Never in the way.** A tap meant for one of Instagram's buttons under it goes to the button.
-- **Mascot studio.** Its page has a live preview and a full-screen studio (Look, Home, Moves, Quiet) with Apply and Undo.
+- **Mascot studio.** Its page has a live preview and a full-screen studio (Look, Home, Moves, Quiet) with Apply and Reset to defaults.
 
 <details>
 <summary>How it works</summary>
@@ -289,7 +318,7 @@ YouTube Music's bottom tab bar and the mini player as Liquid Glass in the souths
 - **Content behind the glass.** Pages scroll on behind the bar and the mini player instead of stopping above them.
 - **Gliding selection.** Press the selected tab and it swells into a drop of clear glass you can drag between tabs; let go to open the tab underneath.
 
-The blur radius, refraction strength and southstar21 style come from the patch options in Morphe Manager. How the glass is drawn is switched inside the app: a sliders button in YouTube Music's top bar, next to the notifications bell, opens the **southstar21 Patches** menu, laid out like the Instagram one. Its *Liquid Glass* page has two style cards, which apply right away:
+The blur radius, refraction strength (60 by default; *Off* turns refraction off everywhere, on the bar, the drop and the player's buttons) and southstar21 style come from the patch options in Morphe Manager. How the glass is drawn is switched inside the app: a sliders button in YouTube Music's top bar, next to the notifications bell, opens the **southstar21 Patches** menu, laid out like the Instagram one. Its *Liquid Glass* page has two style cards, which apply right away:
 
 - **Lightweight** (the default) draws the glass the way Morphe Patches' own glass navigation bar does, and is much smoother on most phones. What's behind the glass goes through one blur with a little extra color, under a translucent fill, a sheen and a painted shadow. There's no refraction, no blurred band along the bottom of the screen, the player's buttons are painted glass circles that still swell under your finger, and the full player keeps YouTube Music's own background instead of the blurred album cover. Android 14+ gets the blur; older versions get a solid pill, since a blur redrawn while the player moves can crash the app on Android 12 and 13.
 - **Full Liquid Glass**: refraction on the bar, the selection drop and the player's liquid buttons, plus the blurred band along the bottom. Android 13+ gets the full effect, Android 12 gets blur without refraction, and older versions get a translucent tinted pill.
@@ -351,7 +380,7 @@ The buttons under the song are Litho components built from YouTube Music's serve
 
 The playback notification, which is also the media player on the lock screen and in quick settings, in the southstar21 Patches menu (*Notification tweaks*):
 
-- **Repeat instead of like** (on by default). YouTube Music's own repeat button takes the like button's place, so it cycles off, repeat all and repeat one as in the app.
+- **Repeat instead of like** (on by default, Android 13 and up: older versions build the notification's buttons another way and keep YouTube Music's own). YouTube Music's own repeat button takes the like button's place, so it cycles off, repeat all and repeat one as in the app.
 - **Hide album art.** The album art is left out of the notification and the lock screen's player. In its place, *Instead of the album art*: *Album color* (a plain background in the song's own color, the default), *Black*, *Dark grey*, or *System* (your phone's own pick, a bright green on some phones). The notification and the lock screen get the art from the same place, so they can't be set apart.
 
 The notification picks up a change the next time it updates, for example on the next song.
@@ -360,6 +389,25 @@ The notification picks up a change the next time it updates, for example on the 
 <summary>How it works</summary>
 
 YouTube Music gives its media session a list of custom buttons and the system shows the first ones that are switched on. The patch passes that list through the extension as it's read, which moves repeat (`loop_mode_action`) into like's (`thumbs_up_action`) place. The album art reaches the system twice: in the session's metadata, set in the support library's `setMetadata`, and as the notification's large icon. Both pass through the extension, which swaps the art for a small bitmap of the chosen color when asked.
+
+</details>
+
+### Lock screen art
+
+Part of *Notification tweaks*, with its own page in the southstar21 Patches menu (*Lock screen art*). The patch adds a live wallpaper to YouTube Music, *YouTube Music album art*, that shows the playing song's album art on your lock screen:
+
+- **Your lock screen follows your music.** Once a song plays, the lock screen shows its album art and changes with each song. While it's paused the art turns grey. A song YouTube Music only loads as it opens (the last one from before) doesn't count: the art waits until something plays.
+- **Your picture the rest of the time.** When nothing plays (the music stopped, or YouTube Music was swiped away), it shows a picture you pick, or black. Apps can't read your wallpaper, so pick the one your lock screen has now and it looks as it did. YouTube Music keeps its own copy of it.
+- **Set up in two steps** on the page: pick your picture, then tap *Set* and choose *Lock screen* in your phone's wallpaper preview. If your phone only offers both screens, pick that: the art then shows only while the phone is locked, and the home screen keeps your picture.
+- **Album art**: *Blurred backdrop* (the art in the middle, sharp, over a blurred and darkened copy of it, the default) or *Fill the screen*.
+- **Effect**: *Rain*, *Snow* or *Fireflies* over the album art (never over your picture), moving only while it's in sight.
+
+The page opens with a live preview of your lock screen. Your own wallpaper is never changed, so to stop, set another one in your phone's settings. While it's your wallpaper, YouTube Music keeps running in the background to draw it.
+
+<details>
+<summary>How it works</summary>
+
+The art comes from the metadata YouTube Music gives its media session, read before *Hide album art* swaps it, and the session's controller tells when the music plays, pauses or stops. The wallpaper is a `WallpaperService` the patch adds to YouTube Music's manifest, with a small activity for the photo picker. Each picture is drawn once for the screen's size on a background thread and kept on the GPU; on screen the wallpaper only crossfades between pictures and greys the art, and draws the effect at up to 30 frames a second while it's visible. Set on both screens, it tells the lock screen apart by whether the phone is locked (screen off, screen on and unlock broadcasts). When YouTube Music is closed, the system starts it again to draw the wallpaper, which then draws your picture before its first frame. Changing the wallpaper and putting it back instead doesn't work on every phone: on Samsung's, clearing a lock screen wallpaper leaves it black.
 
 </details>
 
@@ -376,7 +424,7 @@ No hooks in YouTube Music's code: the picture is one view, `background_image_con
 
 ### Hide Home shelves
 
-Home is a stack of shelves YouTube Music picks for you. In the southstar21 Patches menu (*Hide Home shelves*) every shelf Home has shown is listed by its title, like *Forgotten favorites*, *Podcasts for you*, *Music videos for you* or *Your downloads*: switch one on and it's hidden, wherever YouTube Music shows a shelf with that title. Titles are in your app's language, so this works in any language. *Hide speed dial* hides the grid of tiles at the top of Home; YouTube Music lays it out as a fixed grid, so it goes as a whole. Home keeps the shelves it has built, so these changes apply after YouTube Music restarts (the menu offers to restart it) or the next time Home loads (pull it down to refresh). *Hide smart downloads prompts* (on by default) hides Premium's prompts to turn on smart downloads: the banner in the *Your downloads* shelf on Home (when that's all the shelf has, it goes too) and the card in your downloads. Smart downloads can still be turned on in YouTube Music's settings.
+Home is a stack of shelves YouTube Music picks for you. In the southstar21 Patches menu (*Hide Home shelves*) every shelf Home has shown is listed by its title, like *Forgotten favorites*, *Podcasts for you*, *Music videos for you* or *Your downloads*: switch one on and it's hidden on Home. Other pages, like Search, keep their shelves. Titles are in your app's language, so this works in any language, but changing the app's language lists them again and the ones you hid have to be picked again. *Hide speed dial* hides the grid of tiles at the top of Home; YouTube Music lays it out as a fixed grid, so it goes as a whole. Home keeps the shelves it has built, so these changes apply after YouTube Music restarts (the menu offers to restart it) or the next time Home loads (pull it down to refresh). *Hide smart downloads prompts* (on by default) hides Premium's prompts to turn on smart downloads: the banner in the *Your downloads* shelf on Home (when that's all the shelf has, it goes too) and the card in your downloads. Smart downloads can still be turned on in YouTube Music's settings.
 
 <details>
 <summary>How it works</summary>
@@ -415,11 +463,11 @@ The rows are YouTube Music's own views (`music_two_column_item`), not Litho. Row
 
 ## Settings menu
 
-Every patched Instagram gets a **southstar21 Patches** button in the top bar of your own profile, next to Threads and ☰. It opens a menu listing every patch you included, each with its own page where it can be switched on and off and configured.
+Every patched Instagram gets a **southstar21 Patches** button in the top bar of your own profile, next to Threads and ☰, and a row of the same name in Instagram's own *Settings and activity* (under HushGram's, if you have it). It opens a menu listing every patch you included, each with its own page where it can be switched on and off and configured. A search at the top finds a setting by name or by what it does.
 
-Patches you didn't select in Morphe Manager aren't listed. With the Community patch included, Home also has **Community** and **Report a bug**. **Compatibility** lists settings of other patches you have, like HushGram's, that break these ones and turns them off for you, **Changelog** shows what's new in each release, **Restart Instagram** applies settings that only take effect at launch, and **Reset all settings** puts everything back to its defaults.
+Patches you didn't select in Morphe Manager aren't listed. **Community** and **Report a bug** are always on Home; without the Community patch their rows say so. **Compatibility** has a page each for HushGram and Piko, listing the settings of theirs that overlap with these patches and letting you pick whose to keep. **Changelog** shows what's new in each release, **Restart Instagram** applies settings that only take effect at launch, and **Reset all settings** puts everything back to its defaults.
 
-YouTube Music gets the same menu, in its dark colors, behind a sliders button next to the notifications bell in Home's top bar. It lists the included patches with settings (Liquid Glass's lightweight or full glass, Hide Ask Music, Neutral player color, Player tweaks, Notification tweaks, Hide Home background, Hide Home shelves, List cover size and Library tweaks), with **Restart YouTube Music** and **Reset all settings**. Most changes show right away or on the next song. Those that only show once YouTube Music starts again (Home's shelves and speed dial, searching your downloads) are collected in a bar at the bottom of the menu, whose **Restart** button shows a short southstar21.dev screen, opens YouTube Music again and confirms the changes are applied. A long press on the YouTube Music logo in the top left opens the menu too, so the sliders button can be switched off (*Button in the top bar*) to save room. The first time YouTube Music opens with the patches, a welcome card points at that button, thanks you for installing, and explains how to switch to the full Liquid Glass.
+YouTube Music gets the same menu, in its dark colors, behind a sliders button next to the notifications bell in Home's top bar. It lists the included patches with settings (Liquid Glass's lightweight or full glass, Hide Ask Music, Neutral player color, Player tweaks, Notification tweaks, Lock screen art, Hide Home background, Hide Home shelves, Library tweaks and List cover size), a **Compatibility** page for the settings of Morphe Patches' own YouTube Music patches that break these ones (it turns them off for you), and **Restart YouTube Music** and **Reset all settings**. Most changes show right away or on the next song. Those that only show once YouTube Music starts again (Home's shelves and speed dial, searching your downloads) are collected in a bar at the bottom of the menu, whose **Restart** button shows a short southstar21.dev screen, opens YouTube Music again and confirms the changes are applied. A long press on the YouTube Music logo in the top left opens the menu too, so the sliders button can be switched off (*Button in the top bar*) to save room. The first time YouTube Music opens with the patches, a welcome card points at that button, thanks you for installing, and explains how to switch to the full Liquid Glass.
 
 ## Contributing
 

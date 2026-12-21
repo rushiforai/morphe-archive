@@ -69,6 +69,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.split_keyboard";
     public static final String FEATURE_ACCESSIBILITY_LAYOUT =
             "dev.jason.gboardpatches.feature.accessibility_layout";
+    public static final String FEATURE_EMOJI_SIZE =
+            "dev.jason.gboardpatches.feature.emoji_size";
     public static final String FEATURE_ROUNDED_KEYBOARD_PANEL =
             "dev.jason.gboardpatches.feature.rounded_keyboard_panel";
     public static final String FEATURE_SPACEBAR_LOGO =

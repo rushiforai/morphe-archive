@@ -13,7 +13,7 @@ private const val HELPER = "Lme/toidicakhia/extension/netmonster/NetMonsterHelpe
 val netMonsterFixGoogleMapsPatch = bytecodePatch(
     name = "Fix Google Maps",
     description = "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
-    default = true
+    default = true,
 ) {
     compatibleWith(NETMONSTER_COMPATIBILITY)
     dependsOn(netMonsterBypassPairIpPatch)
@@ -25,7 +25,7 @@ val netMonsterFixGoogleMapsPatch = bytecodePatch(
         default = "",
         title = "Google Maps API key",
         description = "Optional. Google Maps API key; leave empty to keep the app's own key.",
-        validator = { it == null || it.none { ch -> ch == '\n' || ch == '\r' || ch.code < 0x20 } }
+        validator = { it == null || it.none { ch -> ch == '\n' || ch == '\r' || ch.code < 0x20 } },
     )
 
     execute {
@@ -38,11 +38,11 @@ val netMonsterFixGoogleMapsPatch = bytecodePatch(
             ?: throw PatchException("App.onCreate()V has no implementation.")
         val parameterRegisterCount =
             (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-                    method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+                method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
         val localRegisterCount = implementation.registerCount - parameterRegisterCount
         if (localRegisterCount < 1) {
             throw PatchException(
-                "App.onCreate()V needs >= 1 local register for Google Maps patch (found $localRegisterCount)."
+                "App.onCreate()V needs >= 1 local register for Google Maps patch (found $localRegisterCount).",
             )
         }
         val apiKey = mapsApiKey.orEmpty()
@@ -54,7 +54,7 @@ val netMonsterFixGoogleMapsPatch = bytecodePatch(
             """
             const-string v0, "$apiKey"
             invoke-static {v0}, $HELPER->init(Ljava/lang/String;)V
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

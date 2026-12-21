@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketAccountDataExportPatch = locketConfigTogglePatch(
     name = "Account data export",
-    description = "Enables Locket's built-in account data export in Privacy settings. " +
-            "Applies after restart.",
+    description = "Enables Locket's built-in account data export in Privacy settings. " + "Applies after restart.",
     category = LocketCategories.PRIVACY,
     markMethod = "markAccountDataExportPatchApplied",
 )

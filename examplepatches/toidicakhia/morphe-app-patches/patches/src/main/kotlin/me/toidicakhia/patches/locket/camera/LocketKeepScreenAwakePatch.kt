@@ -25,11 +25,8 @@ import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
 
 @Suppress("unused")
-val locketKeepScreenAwakePatch = locketActivityHookPatch(
-    name = "Keep screen awake",
+val locketKeepScreenAwakePatch = locketActivityHookPatch(name = "Keep screen awake",
     description = "Keeps the screen on while Locket is open. A Locket Extra switch can turn it off.",
-    category = LocketCategories.CAMERA,
-    markMethod = "markKeepScreenAwakePatchApplied",
+    category = LocketCategories.CAMERA, markMethod = "markKeepScreenAwakePatchApplied",
     helperClass = "Lme/toidicakhia/extension/locket/camera/LocketKeepAwake;",
-    extraDependencies = listOf(locketConfigConstantsPatch),
-)
+    extraDependencies = listOf(locketConfigConstantsPatch))

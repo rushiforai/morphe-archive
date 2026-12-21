@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
 
 import rvx.http.okhttp3.Call;
 
@@ -59,6 +60,21 @@ final class OfflineTransferControl {
         void check() throws IOException {
             checkCancelled();
             if (generation != OfflineTransferControl.this.generation) throw new IOException("Transfer suspended");
+        }
+
+        /** Reserve a share of the task's bandwidth before reading, never while holding a socket lock. */
+        int readLimit(int requested) throws IOException {
+            check();
+            if (speedLimit.getAsInt() <= 0) return requested;
+            synchronized (OfflineTransferControl.this) {
+                for (;;) {
+                    check();
+                    long now = System.nanoTime();
+                    int allowed = budget.take(requested, speedLimit.getAsInt(), now);
+                    if (allowed > 0) return allowed;
+                    waitForChange(budget.nextWindow - now);
+                }
+            }
         }
 
         /** Only validated media bytes can confirm recovery; metadata and network callbacks cannot. */
@@ -113,7 +129,34 @@ final class OfflineTransferControl {
     private long recoveryBackoff;
     private boolean sealed;
 
+    // One shared window across all DASH ranges and HLS segments. No credit accumulates while paused.
+    static final class Budget {
+        private long nextWindow;
+        private long remaining;
+        private int limit;
+
+        int take(int requested, int kbPerSecond, long now) {
+            if (kbPerSecond <= 0) return requested;
+            if (limit != kbPerSecond || now >= nextWindow) {
+                limit = kbPerSecond;
+                nextWindow = now + TimeUnit.MILLISECONDS.toNanos(100);
+                remaining = kbPerSecond * 100L;
+            }
+            int allowed = (int) Math.min(requested, remaining);
+            remaining -= allowed;
+            return allowed;
+        }
+    }
+
+    private final Budget budget = new Budget();
+    private final IntSupplier speedLimit;
+
     OfflineTransferControl(Runnable onChange, int attempts, long backoffMillis) {
+        this(onChange, attempts, backoffMillis, () -> 0);
+    }
+
+    OfflineTransferControl(Runnable onChange, int attempts, long backoffMillis, IntSupplier speedLimit) {
+        this.speedLimit = speedLimit;
         this.onChange = onChange;
         this.attempts = attempts;
         this.backoffNanos = TimeUnit.MILLISECONDS.toNanos(backoffMillis);

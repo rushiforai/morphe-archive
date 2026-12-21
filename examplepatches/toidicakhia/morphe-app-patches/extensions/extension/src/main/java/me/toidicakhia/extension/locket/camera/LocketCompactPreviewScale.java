@@ -6,11 +6,9 @@ import android.content.ComponentCallbacks2;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -48,8 +46,7 @@ public final class LocketCompactPreviewScale {
         }
         try {
             for (Field field : Unit.class.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers())
-                        && field.getType() == Unit.class) {
+                if (Modifier.isStatic(field.getModifiers()) && field.getType() == Unit.class) {
                     field.setAccessible(true);
                     unit = field.get(null);
                     cachedKotlinUnit = unit;
@@ -83,8 +80,7 @@ public final class LocketCompactPreviewScale {
     private static final float COVER_HISTORY_BYLINE_RESERVE_DP = 48.0f;
     private static final float COVER_HISTORY_MIN_CARD_DP = 120.0f;
 
-    private LocketCompactPreviewScale() {
-    }
+    private LocketCompactPreviewScale() {}
 
     /**
      * Captures the stock floating dock's Home/Camera callback (`oq7.c` arg 2)
@@ -118,11 +114,7 @@ public final class LocketCompactPreviewScale {
      * square photo and the sender byline below it fit inside the vertical
      * budget instead of squishing the photo and crushing the byline to 0px.
      */
-    public static float clampHistoryCardSize(
-            float cardSizeDp,
-            float statusBarDp,
-            float headerDp,
-            float navBarDp) {
+    public static float clampHistoryCardSize(float cardSizeDp, float statusBarDp, float headerDp, float navBarDp) {
         if (!coverLayout) {
             return cardSizeDp;
         }
@@ -175,8 +167,7 @@ public final class LocketCompactPreviewScale {
      * the given viewport metrics.
      */
     static boolean shouldApplyCompactDensity(int widthPx, int heightPx, int systemDensityDpi) {
-        return isCompactCoverViewport(widthPx, heightPx, systemDensityDpi)
-                && (heightPx / (float) widthPx) < 1.5f;
+        return isCompactCoverViewport(widthPx, heightPx, systemDensityDpi) && (heightPx / (float) widthPx) < 1.5f;
     }
 
     /**
@@ -219,7 +210,9 @@ public final class LocketCompactPreviewScale {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+        if (activity == null
+                || activity.isFinishing()
+                || activity.isDestroyed()
                 || !LocketSettings.COMPACT_PREVIEW.isApplied()) {
             return;
         }
@@ -235,19 +228,16 @@ public final class LocketCompactPreviewScale {
                 @Override
                 public void onConfigurationChanged(Configuration newConfig) {
                     Activity current = activityRef.get();
-                    if (current != null && !current.isFinishing() && !current.isDestroyed()
-                            && !LocketSettings.isPaused()) {
+                    if (current != null && !current.isFinishing() && !current.isDestroyed()) {
                         applyDensity(current);
                     }
                 }
 
                 @Override
-                public void onLowMemory() {
-                }
+                public void onLowMemory() {}
 
                 @Override
-                public void onTrimMemory(int level) {
-                }
+                public void onTrimMemory(int level) {}
             });
         }
     }
@@ -276,7 +266,7 @@ public final class LocketCompactPreviewScale {
         if (prevCoverLayout != coverLayout) {
             LocketCoverRail.onCoverLayoutChanged(activity);
         }
-        if (!shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
+        if (LocketSettings.isPaused() || !shouldApplyCompactDensity(widthPx, heightPx, systemDensityDpi)) {
             if (densityApplied) {
                 Configuration configuration = new Configuration(resources.getConfiguration());
                 configuration.densityDpi = systemDensityDpi;

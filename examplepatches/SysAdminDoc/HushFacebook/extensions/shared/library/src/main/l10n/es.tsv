@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Retener el procesamiento del carrete
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Detiene el procesamiento del carrete para las sugerencias para compartir, que revisa tus fotos y videos y sube fotos y datos sobre ellos, y el informe de cuántos tienes. Reinicia Facebook para ver el cambio.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Evita el análisis y la subida de archivos para la opción «Recibe ideas creativas para ti al permitir el procesamiento del carrete en la nube» de Facebook. También impide que Facebook informe de cuántas fotos y videos tienes. Reinicia Facebook para aplicar el cambio.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Retener los sensores de movimiento
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Ocultar publicaciones con personajes de IA
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Oculta las publicaciones con personajes de IA de Meta, los chatbots que la gente crea con Meta AI Studio. Apagado por defecto, porque aún no se ha probado en un feed real.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Oculta también las publicaciones que su creador marcó como hechas con IA, no solo las que detecta Facebook. Apagado por defecto, porque aún no se ha probado en un feed real.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Oculta las publicaciones que Facebook o su autor marcaron como hechas con IA. También oculta las de páginas que Facebook identifica como generadas por IA, aunque alguien las comparta. Desactivado de forma predeterminada.
 Return to regular Facebook	Volver a Facebook normal
 Restore the normal tabs at the next restart. Your other settings stay saved.	Restaura las pestañas normales al reiniciar. Tus otros ajustes se conservan.
 Marketplace and Events only are off. Restart Facebook.	Solo Marketplace/Eventos apagados. Reinicia Facebook.
@@ -1457,6 +1457,8 @@ Hide the Menu tab badge	Ocultar el indicador de la pestaña Menú
 Hide the Groups tab badge	Ocultar el indicador de la pestaña Grupos
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Ocultar los indicadores de otras pestañas
+Hide tab sparkles	Ocultar los destellos de las pestañas
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Oculta los destellos azules de Marketplace y otras pestañas. Se mantienen tus ajustes de puntos y contadores.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Ocultar el contador del ícono de la app
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3769,10 +3771,19 @@ Delete your posts in bulk	Borrar tus publicaciones en bloque
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Guarda una lista de tus publicaciones que muestra tu propio perfil mientras te desplazas, para que elijas algunas y las borres. No se borra nada hasta que tocas Borrar debajo de la lista.
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	Borrados al día
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	El máximo de publicaciones borradas en un día, de %1$s a %2$s. Déjalo en blanco para %3$s.
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	Hasta %1$s publicaciones al día, una cada 3 segundos.
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Las publicaciones y las revisiones de comentarios comparten un límite diario de %1$s a %2$s. Déjalo en blanco para usar %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Hasta %1$s al día, cada 3 segundos. Tras un error, un máximo de 25 al día, cada 5 segundos.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Tus comentarios
+Review archived stories	Revisar historias archivadas
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Abre el menú de cada historia archivada para añadirla aquí. Confirma cada eliminación en Facebook.
+Story archive	Archivo de historias
+Review next	Revisar siguiente
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Mantén pulsado tu comentario. Si Facebook ofrece Eliminar, aparecerá aquí. Confirma cada eliminación en Facebook.
+Couldn't open the story archive.	No se pudo abrir el archivo de historias.
+Daily limit reached.	Alcanzaste el límite diario.
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	Tus publicaciones para borrar
 # context: summary of the Your posts to delete row (#635)
@@ -3843,6 +3854,8 @@ Review sent requests	Revisar solicitudes enviadas
 On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	En Solicitudes enviadas, elige qué solicitudes de amistad quieres cancelar. Facebook recibe una cancelación cada 3 segundos, hasta 50 al día.
 Cancel selected	Cancelar seleccionadas
 Daily cancellation limit reached.	Alcanzaste el límite diario de cancelaciones.
-The list changed. Review sent requests again.	La lista cambió. Vuelve a revisar las solicitudes enviadas.
+The list changed. Review sent requests again.	La lista cambió. Revisa las solicitudes.
 Keep story order	Mantener el orden de las historias
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Las historias nuevas van al final hasta que deslices hacia abajo para actualizar Inicio o reinicies Facebook. Se siguen respetando tus prioridades.
+Local profile badge	Insignia local del perfil
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	La próxima vez que abras tu perfil verás una marca azul junto a tu nombre. Solo la ves tú en este teléfono. No verifica tu cuenta.

@@ -272,6 +272,162 @@ class LocketComposeBridgeTest {
         assertEquals(1, historyState.writeCount);
     }
 
+    @Test
+    void settingsTickIncrementsAndCoalescesOnNotifySettingsChanged() {
+        // 1. Pure-JVM fallback counter increments and stays isolated from camera/history
+        assertEquals(0, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifySettingsChanged();
+        assertEquals(1, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, LocketComposeBridge.observeCameraTick());
+        assertEquals(0, LocketComposeBridge.observeHistoryTick());
+
+        LocketComposeBridge.notifyCameraChanged();
+        LocketComposeBridge.notifyHistoryChanged();
+        LocketComposeBridge.notifyStateChanged();
+        assertEquals(1, LocketComposeBridge.observeSettingsTick());
+
+        LocketComposeBridge.resetForTest();
+        assertEquals(0, LocketComposeBridge.observeSettingsTick());
+
+        // 2. Invalid test tick state rejected cleanly
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> LocketComposeBridge.setSettingsTickStateForTest(new Object())
+        );
+
+        // 3. Independent Lv3b-shaped snapshot state + burst coalescing
+        FakeSnapshotIntState cameraState = new FakeSnapshotIntState(0);
+        FakeSnapshotIntState historyState = new FakeSnapshotIntState(0);
+        FakeSnapshotIntState settingsState = new FakeSnapshotIntState(5);
+        LocketComposeBridge.setCameraTickStateForTest(cameraState);
+        LocketComposeBridge.setHistoryTickStateForTest(historyState);
+        LocketComposeBridge.setSettingsTickStateForTest(settingsState);
+
+        assertEquals(5, LocketComposeBridge.observeSettingsTick());
+        assertEquals(1, settingsState.readCount);
+        assertEquals(0, settingsState.writeCount);
+
+        List<Runnable> postedQueue = new ArrayList<>();
+        LocketComposeBridge.setMainThreadPosterForTest(action -> {
+            postedQueue.add(action);
+            return true;
+        });
+
+        for (int i = 0; i < 12; i++) {
+            LocketComposeBridge.notifySettingsChanged();
+        }
+        assertEquals(5, settingsState.value);
+        assertEquals(0, settingsState.writeCount);
+        assertEquals(1, postedQueue.size());
+
+        postedQueue.remove(0).run();
+        assertEquals(6, settingsState.value);
+        assertEquals(1, settingsState.writeCount);
+        assertEquals(6, LocketComposeBridge.observeSettingsTick());
+        assertEquals(0, cameraState.writeCount);
+        assertEquals(0, historyState.writeCount);
+    }
+
+    @Test
+    void concurrentObserveSettingsTickWaitsForPublishedSnapshotState() throws Exception {
+        CountDownLatch enteredCtor = new CountDownLatch(1);
+        CountDownLatch releaseCtor = new CountDownLatch(1);
+        BlockingSnapshotIntState.entered = enteredCtor;
+        BlockingSnapshotIntState.release = releaseCtor;
+        BlockingSnapshotIntState.instancesCreated.set(0);
+
+        try {
+            FakeHandlesFixture fixture = new FakeHandlesFixture();
+            LocketComposeBridge.Handles h = fixture.handles;
+            LocketComposeBridge.Handles withSnapshot = new LocketComposeBridge.Handles(
+                    h.kotlinUnit,
+                    h.composerStartReplaceGroup,
+                    h.composerEndGroup,
+                    BlockingSnapshotIntState.class.getDeclaredConstructor(int.class),
+                    BlockingSnapshotIntState.class.getDeclaredMethod("h"),
+                    BlockingSnapshotIntState.class.getDeclaredMethod("i", int.class),
+                    h.modifierCompanion,
+                    h.boxScopeInstance,
+                    h.lp1Class,
+                    h.np1Class,
+                    h.lp1Align,
+                    h.mp1Align,
+                    h.mp1MatchParentSize,
+                    h.np1Align,
+                    h.np1MaxHeight,
+                    h.np1MaxWidth,
+                    h.alignTopCenter,
+                    h.alignCenter,
+                    h.alignBottomStart,
+                    h.alignBottomEnd,
+                    h.padding,
+                    h.sizeWh,
+                    h.sizeSquare,
+                    h.circleShape,
+                    h.roundedCornerShape,
+                    h.clip,
+                    h.drawBehind,
+                    h.clickable,
+                    h.clickableNoIndication,
+                    h.combinedClickable,
+                    h.emitBox,
+                    h.drawScopeContext,
+                    h.drawContextCanvas,
+                    h.drawContextSize,
+                    h.nativeCanvas,
+                    h.density,
+                    h.animateFloatAsState,
+                    h.tween,
+                    h.cubicEaseOut,
+                    h.stateGetValue,
+                    h.graphicsLayer,
+                    h.graphicsLayerSetAlpha
+            );
+            LocketComposeBridge.setHandlesForTest(withSnapshot);
+
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            try {
+                java.util.concurrent.Future<Integer> first = pool.submit(LocketComposeBridge::observeSettingsTick);
+                assertTrue(enteredCtor.await(5, TimeUnit.SECONDS));
+
+                // Second thread arrives while first thread is still inside snapshotIntCtor.newInstance(0):
+                // must block until settingsTickState is published, NOT fast-return to fallback 0.
+                java.util.concurrent.Future<Integer> second = pool.submit(LocketComposeBridge::observeSettingsTick);
+                Thread.sleep(50);
+                assertFalse(second.isDone(), "Second thread must wait for settingsTickState publication");
+
+                releaseCtor.countDown();
+                assertEquals(42, first.get(5, TimeUnit.SECONDS));
+                assertEquals(42, second.get(5, TimeUnit.SECONDS));
+                assertEquals(1, BlockingSnapshotIntState.instancesCreated.get());
+
+                // Camera channel uses the same TickChannel publication guarantee.
+                CountDownLatch camEntered = new CountDownLatch(1);
+                CountDownLatch camRelease = new CountDownLatch(1);
+                BlockingSnapshotIntState.entered = camEntered;
+                BlockingSnapshotIntState.release = camRelease;
+                java.util.concurrent.Future<Integer> camFirst = pool.submit(LocketComposeBridge::observeCameraTick);
+                assertTrue(camEntered.await(5, TimeUnit.SECONDS));
+                java.util.concurrent.Future<Integer> camSecond = pool.submit(LocketComposeBridge::observeCameraTick);
+                Thread.sleep(50);
+                assertFalse(camSecond.isDone(), "Second thread must wait for cameraTickState publication");
+                camRelease.countDown();
+                assertEquals(42, camFirst.get(5, TimeUnit.SECONDS));
+                assertEquals(42, camSecond.get(5, TimeUnit.SECONDS));
+                assertEquals(2, BlockingSnapshotIntState.instancesCreated.get());
+            } finally {
+                releaseCtor.countDown();
+                pool.shutdownNow();
+            }
+        } finally {
+            BlockingSnapshotIntState.entered = null;
+            BlockingSnapshotIntState.release = null;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Activity tracking & unavailability safety
     // -------------------------------------------------------------------------
@@ -385,6 +541,7 @@ class LocketComposeBridgeTest {
         assertSame(fixture.modifierCompanion, LocketComposeBridge.modifierCompanion());
         assertSame(fixture.alignTopCenter, LocketComposeBridge.alignmentTopCenter());
         assertSame(fixture.alignCenter, LocketComposeBridge.alignmentCenter());
+        assertSame(fixture.alignBottomStart, LocketComposeBridge.alignmentBottomStart());
         assertSame(fixture.alignBottomEnd, LocketComposeBridge.alignmentBottomEnd());
 
         // alignInBox: BoxWithConstraintsScope vs BoxScope vs null (BoxScopeInstance)
@@ -627,6 +784,33 @@ class LocketComposeBridgeTest {
         }
     }
 
+    public static final class BlockingSnapshotIntState {
+        static volatile CountDownLatch entered;
+        static volatile CountDownLatch release;
+        static final AtomicInteger instancesCreated = new AtomicInteger();
+        int value = 42;
+
+        public BlockingSnapshotIntState(int ignored) throws InterruptedException {
+            instancesCreated.incrementAndGet();
+            CountDownLatch e = entered;
+            if (e != null) {
+                e.countDown();
+            }
+            CountDownLatch r = release;
+            if (r != null) {
+                r.await(5, TimeUnit.SECONDS);
+            }
+        }
+
+        public int h() {
+            return value;
+        }
+
+        public void i(int newValue) {
+            value = newValue;
+        }
+    }
+
     public static final class FakeComposer {
         final List<String> events = new ArrayList<>();
         boolean failOnStart;
@@ -805,8 +989,7 @@ class LocketComposeBridgeTest {
                 Object fn0
         ) {
             lastNoIndFn = (java.util.concurrent.Callable<Object>) fn0;
-            return "clickableNoInd(" + mod + "," + interactionSource + "," + indication
-                    + "," + enabled + ")";
+            return "clickableNoInd(" + mod + "," + interactionSource + "," + indication + "," + enabled + ")";
         }
 
         @SuppressWarnings("unchecked")
@@ -850,6 +1033,7 @@ class LocketComposeBridgeTest {
         final Object modifierCompanion = "ModifierCompanion";
         final Object alignTopCenter = "TopCenter";
         final Object alignCenter = "Center";
+        final Object alignBottomStart = "BottomStart";
         final Object alignBottomEnd = "BottomEnd";
         final FakeBoxScopeInstance boxScopeInstance = new FakeBoxScopeInstance();
         final LocketComposeBridge.Handles handles;
@@ -927,6 +1111,7 @@ class LocketComposeBridgeTest {
                     np1MaxW,
                     alignTopCenter,
                     alignCenter,
+                    alignBottomStart,
                     alignBottomEnd,
                     padding,
                     sizeWh,

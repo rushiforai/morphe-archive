@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-28.
@@ -37,11 +38,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
  * (the content description the header gives it) and the check follows it on every layout. A button that is not
  * recognised by its label gets no check: a guess by size could put the check on another button.
  *
- * <p>A header whose tap removes the list lays a transparent tap view of our own over the whole button: its tap is
- * the Remove download of the list, so it never depends on the command the app sends for a button it believes is a
- * plain Download. A list saved whole shows the check on the stock arrow. Any other list that removes (a Stream
- * download that is running, was interrupted, or lost a copy) has the remove icon drawn on that tap view, covering
- * the arrow, so the button never shows a plain Download arrow whose tap removes. See {@link HeaderRemoveIcon}.
+ * The overlay follows the native button and handles stream controls independently of the stock command.
  */
 final class DownloadedHeaders {
     private static final String DOWNLOAD_LABEL = "Download";
@@ -60,8 +57,6 @@ final class DownloadedHeaders {
         WeakReference<View> host = new WeakReference<>(null);
         WeakReference<DownloadedCheck> badge = new WeakReference<>(null);
         WeakReference<View> removeTap = new WeakReference<>(null);
-        /** The downloaded list the tap view removes; read when it is tapped. */
-        volatile String removeSource;
         /** What the tap view shows over the button: its size and the theme; null when nothing is drawn. */
         String coverKey;
         boolean listening;
@@ -84,18 +79,18 @@ final class DownloadedHeaders {
         String downloadedSource = sourceLooking(state, streamCopy, HeaderDownloadState.Look.CHECK);
         if (downloadedSource == null) {
             if (badge != null) badge.setShown(false);
-            String removableSource = sourceLooking(state, streamCopy, HeaderDownloadState.Look.REMOVE_ICON);
+            String removableSource = sourceLooking(state, streamCopy, HeaderDownloadState.Look.CONTROL);
             View removeButton = removableSource == null ? null : downloadButton(container, state, badge);
             if (removeButton != null) {
                 placeRemoveTap(container, removeButton, null, state, removableSource, true);
-                logOnChange(state, () -> "remove icon at " + removeButton.getClass().getSimpleName()
+                logOnChange(state, () -> "stream control at " + removeButton.getClass().getSimpleName()
                         + " " + removeButton.getWidth() + "x" + removeButton.getHeight()
-                        + ", tap removes " + removableSource);
+                        + ", controls " + removableSource);
                 return;
             }
             hideRemoveTap(state);
             logOnChange(state, () -> removableSource == null ? "not downloaded"
-                    : "removable but no button labelled " + downloadLabels() + " in the header: stock arrow");
+                    : "no button labelled " + downloadLabels() + " in the header: stock arrow");
             return;
         }
 
@@ -124,12 +119,12 @@ final class DownloadedHeaders {
         badge.setShown(true);
         placeRemoveTap(container, button, badge, state, downloadedSource, false);
         logOnChange(state, () -> "check shown at " + button.getClass().getSimpleName()
-                + " " + button.getWidth() + "x" + button.getHeight() + ", tap removes " + downloadedSource);
+                + " " + button.getWidth() + "x" + button.getHeight() + ", manages " + downloadedSource);
     }
 
     /**
      * The first list of the header whose Download button shows the look, or null when there is none. The check
-     * and the remove icon are decided with the tap: {@link HeaderDownloadState#lookOf}.
+     * and the progress ring are decided with the tap: {@link HeaderDownloadState#lookOf}.
      */
     @Nullable
     private static String sourceLooking(State state, boolean streamCopy, HeaderDownloadState.Look look) {
@@ -148,30 +143,24 @@ final class DownloadedHeaders {
     private static void hideRemoveTap(State state) {
         View tap = state.removeTap.get();
         if (tap != null && tap.getVisibility() != View.GONE) tap.setVisibility(View.GONE);
-        state.removeSource = null;
         state.coverKey = null;
     }
 
     /**
      * Lays the tap view over the button, below the check, and points it at the list the header names.
      *
-     * @param covered Draw the remove icon over the button's arrow; otherwise the tap view is transparent.
+     * @param covered Mask the arrow beneath the progress ring; otherwise the tap view is transparent.
      */
     private static void placeRemoveTap(ViewGroup container, View button, @Nullable DownloadedCheck badge,
                                        State state, String sourceId, boolean covered) {
         View tap = state.removeTap.get();
         if (tap == null || tap.getParent() != container) {
-            tap = new View(container.getContext());
-            tap.setContentDescription(str("morphe_music_remove_download"));
-            tap.setOnClickListener(view -> {
-                String source = state.removeSource;
-                if (source != null) PlaylistDownloads.onDownloadButton(source);
-            });
+            tap = new StreamIndicators(container.getContext());
             container.addView(tap, new FrameLayout.LayoutParams(button.getWidth(), button.getHeight(),
                     Gravity.TOP | Gravity.LEFT));
             state.removeTap = new WeakReference<>(tap);
         }
-        state.removeSource = sourceId;
+        ((StreamIndicators) tap).bind(sourceId, true, true);
 
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) tap.getLayoutParams();
         if (params.width != button.getWidth() || params.height != button.getHeight()) {
@@ -185,7 +174,7 @@ final class DownloadedHeaders {
         container.getLocationInWindow(containerAt);
         tap.setTranslationX(buttonAt[0] - containerAt[0]);
         tap.setTranslationY(buttonAt[1] - containerAt[1]);
-        if (covered) drawCover(tap, button, state);
+        if (covered && !DownloadedMarkers.isSourceDownloaded(sourceId)) drawCover(tap, button, state);
         else clearCover(tap, state);
         tap.setVisibility(View.VISIBLE);
 
@@ -194,13 +183,13 @@ final class DownloadedHeaders {
         if (badge != null) badge.bringToFront();
     }
 
-    /** Draws the remove icon on the tap view; the button is looked at again until it has a fill to match. */
+    /** Match the stock button fill once it has been drawn. */
     private static void drawCover(View tap, View button, State state) {
         String key = button.getWidth() + "x" + button.getHeight() + (BaseThemeUtils.isDarkModeEnabled() ? "d" : "l");
         if (key.equals(state.coverKey) && tap.getBackground() != null) return;
 
         int fill = HeaderRemoveIcon.fillOf(button);
-        tap.setBackground(HeaderRemoveIcon.cover(tap.getContext(), button.getWidth(), button.getHeight(), fill));
+        tap.setBackground(HeaderRemoveIcon.cover(button.getWidth(), button.getHeight(), fill));
         state.coverKey = fill == 0 || tap.getBackground() == null ? null : key;
     }
 

@@ -120,162 +120,403 @@ public final class Steer {
 
     /** Google Maps TravelMode protobuf values (ckaj): 0=DRIVE, 1=BICYCLE, 2=WALK, 3=TRANSIT, 6=BEST, 9=TWO_WHEELER. */
     private static final int MODE_DRIVE = 0;
+    private static final int MODE_BICYCLE = 1;
+    private static final int MODE_WALK = 2;
     private static final int MODE_TRANSIT = 3;
+    private static final int MODE_BEST = 6;
     private static final int MODE_TWO_WHEELER = 9;
-    private static final String KEY_TRANSIT_MAP_LAYER = "ua_transit_map_layer_v2";
 
-    /** Public transport suppression flags across Directions, Navigation, and Main Map's Public transport layer. */
+    /** Authoritative native TravelMode state driven strictly by Google Maps' session/controller/request protobufs. */
+    private static volatile int directionsMode = -1;
     private static volatile boolean directionsTransitMode = false;
     private static volatile boolean navTransitMode = false;
-    private static volatile boolean transitMapLayerOn = false;
-    private static volatile boolean transitPrefLoaded = false;
-    private static volatile boolean directionsUiOpen = false;
-    private static volatile int lastUiModeHint = -1;
-    private static volatile long lastUiModeElapsed = 0L;
-    private static volatile long lastDriveSessionResponseElapsed = 0L;
-    private static volatile long lastDirectionsTransitElapsed = 0L;
-    private static volatile long lastDirectionsTransitResponseElapsed = 0L;
-    private static volatile int lastViasReqMode = -1;
-    private static volatile long lastViasReqElapsed = 0L;
-    private static volatile long sessionStartedElapsed = 0L;
+    private static volatile long lastTransitModeElapsed = 0L;
+    private static volatile long lastDriveModeElapsed = 0L;
+    private static volatile long lastSessionReadElapsed = 0L;
 
-    static void loadTransitMapLayer(Context c) {
-        if (transitPrefLoaded || c == null) return;
-        transitPrefLoaded = true;
+    // Parsed once from travelModeSpec() (populated by MobileSpeedCamerasPatch from Steer's rewritten bytecode).
+    private static volatile boolean specLoaded = false;
+    private static volatile Class<?> reqTravelModeClass;
+    private static volatile java.lang.reflect.Field reqTravelModeField;
+    private static volatile Class<?> tripTravelModeClass;
+    private static volatile java.lang.reflect.Field tripTravelModeField;
+    private static volatile Class<?> requestClass;
+    private static volatile java.lang.reflect.Field requestBodyField;
+    private static volatile Class<?> sessionClass;
+    private static volatile java.lang.reflect.Field controllerField;
+    private static volatile Class<?> controllerClass;
+    private static volatile java.lang.reflect.Field recordField;
+
+    private static final class ClassScan {
+        final java.lang.reflect.Field[] directModeFields;
+        final java.lang.reflect.Field[] nestedFields;
+        ClassScan(java.lang.reflect.Field[] direct, java.lang.reflect.Field[] nested) {
+            this.directModeFields = direct;
+            this.nestedFields = nested;
+        }
+    }
+
+    private static final Map<Class<?>, ClassScan> MODE_SCAN_CACHE = new HashMap<>();
+
+    private static void ensureSpecLoaded() {
+        if (specLoaded) return;
+        synchronized (MODE_SCAN_CACHE) {
+            if (specLoaded) return;
+            specLoaded = true;
+            try {
+                String spec = travelModeSpec();
+                if (spec == null || spec.isEmpty()) return;
+                for (String part : spec.split(";")) {
+                    int eq = part.indexOf('=');
+                    if (eq <= 0) continue;
+                    String key = part.substring(0, eq);
+                    String val = part.substring(eq + 1);
+                    String[] toks = val.split(":");
+                    if ("rtm".equals(key) && toks.length >= 2) {
+                        Class<?> c = loadDescriptorClass(toks[0]);
+                        java.lang.reflect.Field f = findField(c, toks[1]);
+                        if (c != null && f != null && f.getType() == int.class) {
+                            reqTravelModeClass = c;
+                            reqTravelModeField = f;
+                        }
+                    } else if ("ttm".equals(key) && toks.length >= 2) {
+                        Class<?> c = loadDescriptorClass(toks[0]);
+                        java.lang.reflect.Field f = findField(c, toks[1]);
+                        if (c != null && f != null && f.getType() == int.class) {
+                            tripTravelModeClass = c;
+                            tripTravelModeField = f;
+                        }
+                    } else if ("req".equals(key) && toks.length >= 2) {
+                        Class<?> c = loadDescriptorClass(toks[0]);
+                        java.lang.reflect.Field f = findField(c, toks[1]);
+                        if (c != null && f != null) {
+                            requestClass = c;
+                            requestBodyField = f;
+                        }
+                    } else if ("sess".equals(key) && toks.length >= 3) {
+                        Class<?> sc = loadDescriptorClass(toks[0]);
+                        java.lang.reflect.Field cf = findField(sc, toks[1]);
+                        Class<?> cc = loadDescriptorClass(toks[2]);
+                        if (sc != null && cf != null) {
+                            sessionClass = sc;
+                            controllerField = cf;
+                        }
+                        controllerClass = cc != null ? cc : (cf != null ? cf.getType() : null);
+                    } else if ("rec".equals(key) && toks.length >= 1) {
+                        if (controllerClass != null && !toks[0].isEmpty()) {
+                            recordField = findField(controllerClass, toks[0]);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static Class<?> loadDescriptorClass(String desc) {
+        if (desc == null || desc.length() < 3 || desc.charAt(0) != 'L' || desc.charAt(desc.length() - 1) != ';') {
+            return null;
+        }
         try {
-            transitMapLayerOn = c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
-                    .getBoolean(KEY_TRANSIT_MAP_LAYER, false);
+            return Class.forName(desc.substring(1, desc.length() - 1).replace('/', '.'), false, Steer.class.getClassLoader());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static java.lang.reflect.Field findField(Class<?> cls, String name) {
+        if (cls == null || name == null || name.isEmpty()) return null;
+        for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = cur.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static boolean isKnownSingleMode(int mode) {
+        return mode == MODE_DRIVE
+                || mode == MODE_BICYCLE
+                || mode == MODE_WALK
+                || mode == MODE_TRANSIT
+                || mode == MODE_TWO_WHEELER;
+    }
+
+    private static boolean isDriveMode(int mode) {
+        return mode == MODE_DRIVE || mode == MODE_TWO_WHEELER;
+    }
+
+    private static boolean isScannableAppClass(Class<?> t) {
+        if (t == null || t.isPrimitive() || t.isArray() || t.isEnum() || t.isInterface()) return false;
+        String n = t.getName();
+        return !(n.startsWith("java.")
+                || n.startsWith("javax.")
+                || n.startsWith("android.")
+                || n.startsWith("androidx.")
+                || n.startsWith("kotlin.")
+                || n.startsWith("dalvik.")
+                || n.startsWith("j$.")
+                || n.startsWith("org.ungoogled."));
+    }
+
+    private static ClassScan scanForClass(Class<?> cls) {
+        synchronized (MODE_SCAN_CACHE) {
+            ClassScan existing = MODE_SCAN_CACHE.get(cls);
+            if (existing != null) return existing;
+            List<java.lang.reflect.Field> direct = new ArrayList<>();
+            List<java.lang.reflect.Field> nested = new ArrayList<>();
+            Class<?> rtm = reqTravelModeClass;
+            Class<?> ttm = tripTravelModeClass;
+            for (Class<?> cur = cls; cur != null && cur != Object.class; cur = cur.getSuperclass()) {
+                java.lang.reflect.Field[] fs;
+                try {
+                    fs = cur.getDeclaredFields();
+                } catch (Throwable t) {
+                    continue;
+                }
+                for (java.lang.reflect.Field f : fs) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    Class<?> ft = f.getType();
+                    if ((rtm != null && ft == rtm) || (ttm != null && ft == ttm)) {
+                        try {
+                            f.setAccessible(true);
+                            direct.add(f);
+                        } catch (Throwable ignored) {}
+                    } else if (isScannableAppClass(ft)) {
+                        try {
+                            f.setAccessible(true);
+                            nested.add(f);
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            }
+            ClassScan created = new ClassScan(
+                    direct.toArray(new java.lang.reflect.Field[0]),
+                    nested.toArray(new java.lang.reflect.Field[0]));
+            MODE_SCAN_CACHE.put(cls, created);
+            return created;
+        }
+    }
+
+    private static int readModeEnum(Object obj) {
+        if (obj == null) return -1;
+        ensureSpecLoaded();
+        Class<?> c = obj.getClass();
+        try {
+            if (reqTravelModeClass != null && c == reqTravelModeClass && reqTravelModeField != null) {
+                return reqTravelModeField.getInt(obj);
+            }
+            if (tripTravelModeClass != null && c == tripTravelModeClass && tripTravelModeField != null) {
+                return tripTravelModeField.getInt(obj);
+            }
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    private static int extractTravelMode(Object root, int maxDepth) {
+        if (root == null) return -1;
+        ensureSpecLoaded();
+        if (reqTravelModeClass == null && tripTravelModeClass == null) return -1;
+        int direct = readModeEnum(root);
+        if (direct >= 0) return direct;
+        Object[] visited = new Object[48];
+        int[] visitedCount = new int[1];
+        return extractTravelModeInner(root, maxDepth, visited, visitedCount);
+    }
+
+    private static int extractTravelModeInner(Object obj, int depthLeft, Object[] visited, int[] visitedCount) {
+        if (obj == null || visitedCount[0] >= visited.length) return -1;
+        for (int i = 0; i < visitedCount[0]; i++) {
+            if (visited[i] == obj) return -1;
+        }
+        visited[visitedCount[0]++] = obj;
+
+        Class<?> c = obj.getClass();
+        if (!isScannableAppClass(c)) return -1;
+        ClassScan scan = scanForClass(c);
+        // Check direct TravelMode enum fields first at every level.
+        for (int i = 0; i < scan.directModeFields.length; i++) {
+            try {
+                Object val = scan.directModeFields[i].get(obj);
+                int m = readModeEnum(val);
+                if (isKnownSingleMode(m)) return m;
+            } catch (Throwable ignored) {}
+        }
+        if (depthLeft <= 0) return -1;
+        for (int i = 0; i < scan.nestedFields.length; i++) {
+            try {
+                Object child = scan.nestedFields[i].get(obj);
+                if (child == null) continue;
+                int m = extractTravelModeInner(child, depthLeft - 1, visited, visitedCount);
+                if (isKnownSingleMode(m)) return m;
+            } catch (Throwable ignored) {}
+        }
+        return -1;
+    }
+
+    private static Object controllerOf(Object s) {
+        if (s == null) return null;
+        ensureSpecLoaded();
+        java.lang.reflect.Field cf = controllerField;
+        if (cf == null) return null;
+        try {
+            return cf.get(s);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Object recordOf(Object ctrl) {
+        if (ctrl == null) return null;
+        ensureSpecLoaded();
+        java.lang.reflect.Field rf = recordField;
+        if (rf == null) return null;
+        try {
+            return rf.get(ctrl);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static boolean isCurrentController(Object ctrl) {
+        if (ctrl == null) return false;
+        Object s = session.get();
+        if (s == null) return true;
+        Object activeCtrl = controllerOf(s);
+        return activeCtrl == null || activeCtrl == ctrl;
+    }
+
+    /** Reads the live native TravelMode directly from the active Directions session's controller record. */
+    private static int readSessionMode(Object s) {
+        if (s == null) return -1;
+        Object ctrl = controllerOf(s);
+        if (ctrl != null) {
+            Object rec = recordOf(ctrl);
+            if (rec != null) {
+                int recMode = extractTravelMode(rec, 3);
+                if (isKnownSingleMode(recMode)) return recMode;
+            }
+            // Fallback: only check direct TravelMode fields on the controller itself (never deep helper recursion).
+            int ctrlMode = extractTravelMode(ctrl, 0);
+            if (isKnownSingleMode(ctrlMode)) return ctrlMode;
+        }
+        return extractTravelMode(s, 1);
+    }
+
+    /** Reads the requested TravelMode from a Directions request (Lcqef; -> c: Lcqdw;). */
+    private static int readRequestObjectMode(Object request) {
+        if (request == null) return -1;
+        ensureSpecLoaded();
+        java.lang.reflect.Field bf = requestBodyField;
+        if (bf != null && requestClass != null && requestClass.isInstance(request)) {
+            try {
+                Object body = bf.get(request);
+                int bm = extractTravelMode(body, 2);
+                if (bm >= 0) return bm;
+            } catch (Throwable ignored) {}
+        }
+        return extractTravelMode(request, 2);
+    }
+
+    private static void applyNativeMode(int mode, boolean fromNavContext) {
+        if (!isKnownSingleMode(mode)) return;
+        long nowEl = android.os.SystemClock.elapsedRealtime();
+        boolean transit = (mode == MODE_TRANSIT);
+        if (transit) {
+            lastTransitModeElapsed = nowEl;
+        } else if (isDriveMode(mode)) {
+            lastDriveModeElapsed = nowEl;
+        }
+        boolean nav = fromNavContext || MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
+        boolean changed = (directionsMode != mode) || (directionsTransitMode != transit);
+        directionsMode = mode;
+        directionsTransitMode = transit;
+        lastSessionReadElapsed = nowEl;
+        if (nav) {
+            if (!transit && navTransitMode) {
+                navTransitMode = false;
+                changed = true;
+            }
+        }
+        if (changed) {
+            notifyTransitStateChanged();
+        }
+    }
+
+    /** Hooked at entry of Directions controller submitMethod(Lwjw;)V. */
+    public static void onDirectionsSubmit(Object controller, Object req) {
+        try {
+            if (!isCurrentController(controller)) return;
+            int mode = extractTravelMode(req, 3);
+            if (!isKnownSingleMode(mode)) {
+                mode = extractTravelMode(recordOf(controller), 3);
+            }
+            if (!isKnownSingleMode(mode)) {
+                mode = extractTravelMode(controller, 0);
+            }
+            if (isKnownSingleMode(mode)) {
+                applyNativeMode(mode, false);
+            }
         } catch (Throwable ignored) {}
     }
 
-    static void setDirectionsTransitMode(boolean on) {
-        if (on) {
-            lastDirectionsTransitElapsed = android.os.SystemClock.elapsedRealtime();
-        }
-        if (directionsTransitMode == on) return;
-        directionsTransitMode = on;
-        if (!on) navTransitMode = false;
-        notifyTransitStateChanged();
+    /** Hooked immediately after every write to Directions controller recordField (Lwkw.k: Laxrl;). */
+    public static void onDirectionsRecord(Object controller, Object record) {
+        try {
+            if (!isCurrentController(controller)) return;
+            int mode = extractTravelMode(record, 3);
+            if (isKnownSingleMode(mode)) {
+                applyNativeMode(mode, false);
+            }
+        } catch (Throwable ignored) {}
     }
 
-    static void clearNavTransitMode() {
-        if (!navTransitMode && !directionsTransitMode) return;
-        navTransitMode = false;
-        directionsTransitMode = false;
-        notifyTransitStateChanged();
+    /** Hooked at entry of any Directions session/controller method accepting a TravelMode enum. */
+    public static void onModeUpdated(Object owner, Object modeObj) {
+        try {
+            Object s = session.get();
+            if (s != null && owner != s && !isCurrentController(owner)) return;
+            int mode = readModeEnum(modeObj);
+            if (isKnownSingleMode(mode)) {
+                applyNativeMode(mode, false);
+            }
+        } catch (Throwable ignored) {}
     }
 
-    static void setNavTransitMode(boolean on) {
-        if (on) {
-            lastDirectionsTransitElapsed = android.os.SystemClock.elapsedRealtime();
+    /** Re-checks the live native session TravelMode when route visibility changes. */
+    static void refreshTransitState() {
+        int liveMode = readSessionMode(session.get());
+        if (isKnownSingleMode(liveMode)) {
+            applyNativeMode(liveMode, false);
         }
-        boolean changed = (navTransitMode != on) || (on && !directionsTransitMode);
-        navTransitMode = on;
-        if (on) {
-            directionsTransitMode = true;
-        }
-        if (changed) notifyTransitStateChanged();
     }
 
-    static void setTransitMapLayer(Context c, boolean on) {
-        boolean changed = (transitMapLayerOn != on);
-        transitMapLayerOn = on;
-        if (c != null) {
-            try {
-                c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
-                        .edit().putBoolean(KEY_TRANSIT_MAP_LAYER, on).apply();
-            } catch (Throwable ignored) {}
-        }
-        if (changed) notifyTransitStateChanged();
-    }
-
-    /**
-     * Syncs live UI signals from MobileCameraOverlay:
-     *  - inDirections: Directions mode bar, transit options bar, or route preview is visibly open.
-     *  - uiModeHint: 1 = Public Transport screen/tab active, 0 = Car/non-Transit tab active, -1 = unknown.
-     *  - mapDetailsTransitState: 1 = Map Details Public transport layer ON, 0 = OFF, -1 = sheet not open.
-     */
-    static void syncTransitUiState(Context c, boolean inDirections, int uiModeHint, int mapDetailsTransitState) {
-        loadTransitMapLayer(c);
-        long nowEl = android.os.SystemClock.elapsedRealtime();
-        directionsUiOpen = inDirections;
-        lastUiModeHint = uiModeHint;
-        if (uiModeHint >= 0) {
-            lastUiModeElapsed = nowEl;
-        }
-        boolean changed = false;
-        if (mapDetailsTransitState >= 0) {
-            boolean layerOn = (mapDetailsTransitState == 1);
-            if (transitMapLayerOn != layerOn) {
-                transitMapLayerOn = layerOn;
-                changed = true;
-            }
-            if (c != null) {
-                try {
-                    c.getSharedPreferences(Shapes.PREFS, Context.MODE_PRIVATE)
-                            .edit().putBoolean(KEY_TRANSIT_MAP_LAYER, layerOn).apply();
-                } catch (Throwable ignored) {}
-            }
-        }
-        boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
-        if (uiModeHint == 1) {
-            lastDirectionsTransitElapsed = nowEl;
-            if (!directionsTransitMode) {
-                directionsTransitMode = true;
-                changed = true;
-            }
-            if (nav && !navTransitMode) {
-                navTransitMode = true;
-                changed = true;
-            }
-        } else if (uiModeHint == 0) {
-            if (directionsTransitMode || navTransitMode) {
-                directionsTransitMode = false;
-                navTransitMode = false;
-                changed = true;
-            }
-        } else if (inDirections && !nav) {
-            if (!directionsTransitMode && (nowEl - lastDirectionsTransitResponseElapsed) < 1_500L) {
-                directionsTransitMode = true;
-                lastDirectionsTransitElapsed = nowEl;
-                changed = true;
-            }
-        } else if (!inDirections && !nav) {
-            boolean recentTransitResp = (nowEl - lastDirectionsTransitResponseElapsed) < 1_500L;
-            if (!recentTransitResp && (directionsTransitMode || navTransitMode)) {
-                directionsTransitMode = false;
-                navTransitMode = false;
-                changed = true;
-            }
-        }
-        if (changed) notifyTransitStateChanged();
-    }
-
-    static boolean isRecentDirectionsTransit() {
-        if (directionsTransitMode) return true;
-        long nowEl = android.os.SystemClock.elapsedRealtime();
-        return (nowEl - lastDirectionsTransitElapsed) < 4_000L
-                || (nowEl - lastDirectionsTransitResponseElapsed) < 4_000L;
-    }
-
-    /** True whenever Google Maps is in a public transport mode (Transit Directions, Transit Nav, or Transit map layer). */
+    /** True strictly when Google Maps' native TravelMode state indicates Public Transport. */
     static boolean isPublicTransportSuppressed() {
         if (MobileSpeedCameras.isDebugNavActive()) return false;
         boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
         if (nav) {
             return navTransitMode;
         }
-        if (sessionOpen() || SavedOnMap.isRouteDrawn() || directionsUiOpen) {
+        if (sessionOpen() || SavedOnMap.isRouteDrawn()) {
+            long nowEl = android.os.SystemClock.elapsedRealtime();
+            if ((nowEl - lastSessionReadElapsed) >= 120L) {
+                lastSessionReadElapsed = nowEl;
+                int liveMode = readSessionMode(session.get());
+                if (isKnownSingleMode(liveMode)) {
+                    directionsMode = liveMode;
+                    directionsTransitMode = (liveMode == MODE_TRANSIT);
+                    if (liveMode == MODE_TRANSIT) {
+                        lastTransitModeElapsed = nowEl;
+                    } else if (isDriveMode(liveMode)) {
+                        lastDriveModeElapsed = nowEl;
+                    }
+                }
+            }
             return directionsTransitMode;
         }
-        if (directionsTransitMode) {
-            long nowEl = android.os.SystemClock.elapsedRealtime();
-            if ((nowEl - lastDirectionsTransitElapsed) < 3_000L
-                    || (nowEl - lastDirectionsTransitResponseElapsed) < 3_000L) {
-                return true;
-            }
-        }
-        return transitMapLayerOn;
+        return false;
     }
 
     private static void notifyTransitStateChanged() {
@@ -301,19 +542,9 @@ public final class Steer {
     public static Object vias(Object request, Object list) {
         try {
             int reqMode = requestMode(request);
-            long nowEl = android.os.SystemClock.elapsedRealtime();
-            if (reqMode >= 0) {
-                lastViasReqMode = reqMode;
-                lastViasReqElapsed = nowEl;
-            }
-            // Never clear or set directionsTransitMode from vias() outside active navigation:
-            // Maps fires background Driving and Transit ETA prefetches across tabs while viewing either mode.
-            if (reqMode == MODE_DRIVE || reqMode == MODE_TWO_WHEELER) {
-                if (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow()) {
-                    if (!(lastUiModeHint == 1 && (nowEl - lastUiModeElapsed) < 2_000L)) {
-                        clearNavTransitMode();
-                    }
-                }
+            if (isDriveMode(reqMode)
+                    && (MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
+                applyNativeMode(reqMode, true);
             }
             if (debug()) {
                 android.util.Log.d("UA", "avoid flock: request built here, with Maps' own "
@@ -380,23 +611,34 @@ public final class Steer {
         if (navActive == on) return;
         navActive = on;
         navTrip = on ? steered : null;
-        long nowEl = android.os.SystemClock.elapsedRealtime();
         if (on) {
             boolean prev = navTransitMode;
-            boolean uiConfirmedCar = (lastUiModeHint == 0 && (nowEl - lastUiModeElapsed) < 3_000L);
-            boolean recentTransit = !uiConfirmedCar && directionsTransitMode
-                    && (sessionOpen() || SavedOnMap.isRouteDrawn() || directionsUiOpen
-                        || (nowEl - lastDirectionsTransitElapsed) < 12_000L);
-            navTransitMode = recentTransit;
-            if (uiConfirmedCar) directionsTransitMode = false;
-            if (navTransitMode != prev || navTransitMode || uiConfirmedCar) {
+            int liveMode = readSessionMode(session.get());
+            if (isKnownSingleMode(liveMode)) {
+                directionsMode = liveMode;
+                directionsTransitMode = (liveMode == MODE_TRANSIT);
+                navTransitMode = (liveMode == MODE_TRANSIT);
+            } else {
+                long nowEl = android.os.SystemClock.elapsedRealtime();
+                boolean recentTransit = directionsMode == MODE_TRANSIT
+                        && (nowEl - lastTransitModeElapsed) < 60_000L
+                        && lastTransitModeElapsed > lastDriveModeElapsed;
+                navTransitMode = recentTransit;
+                if (!recentTransit) {
+                    directionsTransitMode = false;
+                }
+            }
+            if (navTransitMode != prev || navTransitMode) {
                 notifyTransitStateChanged();
             }
         } else {
-            boolean dirStillOpen = sessionOpen() || SavedOnMap.isRouteDrawn() || directionsUiOpen;
+            boolean dirStillOpen = sessionOpen() || SavedOnMap.isRouteDrawn();
             boolean changed = navTransitMode || (!dirStillOpen && directionsTransitMode);
             navTransitMode = false;
-            if (!dirStillOpen) directionsTransitMode = false;
+            if (!dirStillOpen) {
+                directionsMode = -1;
+                directionsTransitMode = false;
+            }
             if (changed) notifyTransitStateChanged();
         }
         if (on && navTrip != null) android.util.Log.i("UA", "avoid flock: navigating the steered route, " + navTrip.asked.size() + " points");
@@ -428,22 +670,23 @@ public final class Steer {
     /** From the directions screen, as it starts its request session [s] (prefetched directions too). */
     public static void session(Object s) {
         session = new java.lang.ref.WeakReference<>(s);
-        long nowEl = android.os.SystemClock.elapsedRealtime();
-        sessionStartedElapsed = nowEl;
-        boolean keepTransit = directionsTransitMode
-                && lastUiModeHint == 1
-                && (nowEl - lastUiModeElapsed) < 3_000L;
+        lastSessionReadElapsed = 0L;
+        int liveMode = readSessionMode(s);
         boolean wasSuppressed = isPublicTransportSuppressed();
-        if (!keepTransit && (directionsTransitMode || navTransitMode)) {
+        if (isKnownSingleMode(liveMode)) {
+            directionsMode = liveMode;
+            directionsTransitMode = (liveMode == MODE_TRANSIT);
+            long nowEl = android.os.SystemClock.elapsedRealtime();
+            if (liveMode == MODE_TRANSIT) lastTransitModeElapsed = nowEl;
+            else if (isDriveMode(liveMode)) lastDriveModeElapsed = nowEl;
+        } else {
+            directionsMode = -1;
             directionsTransitMode = false;
+        }
+        if (!(MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow())) {
             navTransitMode = false;
         }
-        lastViasReqMode = -1;
-        lastViasReqElapsed = 0L;
-        lastUiModeHint = keepTransit ? 1 : -1;
-        lastUiModeElapsed = keepTransit ? nowEl : 0L;
-        lastDriveSessionResponseElapsed = 0L;
-        if (wasSuppressed && !keepTransit) {
+        if (wasSuppressed != directionsTransitMode) {
             notifyTransitStateChanged();
         }
         if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
@@ -451,7 +694,6 @@ public final class Steer {
         }
         if (Shapes.mobileSpeedCamerasPatched() && MobileCameraOverlay.anyTrapFeatureActive()) {
             MobileCameraOverlay.onSettingsOrStateChanged();
-            MobileCameraOverlay.requestTransitUiSync();
         }
         final double[] route = waiting;
         waiting = null;
@@ -500,44 +742,30 @@ public final class Steer {
                     transitTrips++;
                 }
             }
-            long nowEl = android.os.SystemClock.elapsedRealtime();
+            int reqMode = readRequestObjectMode(request);
             boolean sessOpen = sessionOpen();
-            boolean dirOpen = sessOpen || directionsUiOpen || SavedOnMap.isRouteDrawn();
+            boolean dirOpen = sessOpen || SavedOnMap.isRouteDrawn();
             boolean nav = MobileSpeedCameras.isNavOrDebugActive() || SpeedCameras.navigatingNow();
-            int recentReqMode = (nowEl - lastViasReqElapsed) < 8_000L ? lastViasReqMode : -1;
-            if (driveTrips > 0 && transitTrips == 0) {
+            if (reqMode != MODE_BEST) {
                 if (nav) {
-                    boolean uiConfirmedTransitNav = (lastUiModeHint == 1 && (nowEl - lastUiModeElapsed) < 2_000L);
-                    if (!uiConfirmedTransitNav) {
-                        clearNavTransitMode();
+                    if (isDriveMode(reqMode) || (reqMode < 0 && driveTrips > 0 && transitTrips == 0)) {
+                        applyNativeMode(isDriveMode(reqMode) ? reqMode : MODE_DRIVE, true);
                     }
                 } else if (dirOpen) {
-                    boolean uiConfirmedTransit = (lastUiModeHint == 1 && (nowEl - lastUiModeElapsed) < 4_000L);
-                    boolean recentTransitResp = (nowEl - lastDirectionsTransitResponseElapsed) < 2_500L;
-                    if (!uiConfirmedTransit && recentReqMode != MODE_TRANSIT
-                            && (lastUiModeHint == 0 || !directionsTransitMode || !recentTransitResp)) {
-                        lastDriveSessionResponseElapsed = nowEl;
-                        setDirectionsTransitMode(false);
-                    }
-                }
-            } else if (!nav && transitTrips > 0 && driveTrips == 0) {
-                boolean uiConfirmedCar = (lastUiModeHint == 0 && (nowEl - lastUiModeElapsed) < 2_500L);
-                boolean veryRecentDriveResp = (nowEl - lastDriveSessionResponseElapsed) < 900L
-                        && recentReqMode != MODE_TRANSIT
-                        && lastUiModeHint != 1;
-                if (!veryRecentDriveResp) {
-                    lastDirectionsTransitResponseElapsed = nowEl;
-                    if (!uiConfirmedCar) {
-                        setDirectionsTransitMode(true);
+                    int liveMode = readSessionMode(session.get());
+                    if (isKnownSingleMode(liveMode)) {
+                        applyNativeMode(liveMode, false);
+                    } else if (isKnownSingleMode(reqMode)) {
+                        applyNativeMode(reqMode, false);
+                    } else if (transitTrips > 0 && driveTrips == 0) {
+                        applyNativeMode(MODE_TRANSIT, false);
+                    } else if (driveTrips > 0 && transitTrips == 0) {
+                        applyNativeMode(MODE_DRIVE, false);
                     }
                 }
             }
-            if (Shapes.mobileSpeedCamerasPatched() && MobileCameraOverlay.anyTrapFeatureActive()
-                    && (dirOpen || transitTrips > 0 || driveTrips > 0)) {
-                MobileCameraOverlay.requestTransitUiSync();
-            }
-            if (driveRoutes != null && !driveRoutes.isEmpty() && (!directionsTransitMode || nav || transitTrips == 0)) {
-                MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessOpen || directionsUiOpen);
+            if (driveRoutes != null && !driveRoutes.isEmpty() && (!isPublicTransportSuppressed() || nav)) {
+                MobileSpeedCameras.onDirectionsRoutes(driveRoutes, sessOpen);
             }
             if (!on() || n == null || n[0] != 2) {           // off, no trip, or one with stops
                 if (n != null && n[1] == 0 && !SpeedCameras.navigatingNow()) steered = null;
@@ -1018,4 +1246,7 @@ public final class Steer {
      * route option (an OPTIONS_CHANGED request); nothing when the session has ended.
      */
     static void refetch(Object session) {}
+
+    /** Rewritten by MobileSpeedCamerasPatch with exact TravelMode & Directions session descriptors. */
+    static String travelModeSpec() { return ""; }
 }

@@ -30,7 +30,7 @@ val universalUpdateCompatibilityPatch = bytecodePatch(
     finalize {
         val existing = classDefByOrNull(UNIVERSAL_VERSION)
         if (existing == null) {
-            println("[UpdateBlockingCompatibility] Optional universal patch not selected; no bytecode changes")
+            patchLogger.info("[UpdateBlockingCompatibility] Optional universal patch not selected; no bytecode changes")
         } else {
             val clazz = mutableClassDefBy(existing)
             val helperName = "morpheIsOwnPackage"
@@ -75,7 +75,7 @@ val universalUpdateCompatibilityPatch = bytecodePatch(
                 """, ExternalLabel("restore_own_version", method.getInstruction(0)))
                 check(method.implementation!!.registerCount == registers)
             }
-            println("[UpdateBlockingCompatibility] Version restoration scoped to $ownPackage")
+            patchLogger.info("[UpdateBlockingCompatibility] Version restoration scoped to $ownPackage")
         }
     }
 }

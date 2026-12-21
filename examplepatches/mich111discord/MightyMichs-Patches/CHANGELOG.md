@@ -1,3 +1,28 @@
+## [1.24.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.23.0...v1.24.0) (2026-12-20)
+
+### ✨ New Features
+
+* AddModsSettingsEntry.kt (com.whatsapp) ([c706931](https://github.com/mich111discord/MightyMichs-Patches/commit/c706931cc088c583226ea5feb70731dc6d3ea1ef))
+* com.captha.didymoi/RemoveRestrictions.kt ([84ccac9](https://github.com/mich111discord/MightyMichs-Patches/commit/84ccac9bae2207973eb62e93048003af51ed7c16))
+* com.captha.didymoi/UnlockVip.kt ([ee5ff8b](https://github.com/mich111discord/MightyMichs-Patches/commit/ee5ff8b3645abe5ca25b923faaee62b3f1616c02))
+* com.wakeup.howear/UnlockVip.kt ([6315657](https://github.com/mich111discord/MightyMichs-Patches/commit/6315657a7b73474d583d9f69ce7c886c4584d422))
+* com.whatsapp/HideTyping.kt ([7ee7aae](https://github.com/mich111discord/MightyMichs-Patches/commit/7ee7aae6965e3cdd96f2a76db75f38cb523b9089))
+
+## [1.23.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.22.0...v1.23.0) (2026-12-20)
+
+### ✨ New Features
+
+* HiTVCompatibility.kt ([2fee737](https://github.com/mich111discord/MightyMichs-Patches/commit/2fee737f9b470b0c0411aa1a1726050dc00a3cd5))
+* ModPrefs.kt ([d403dce](https://github.com/mich111discord/MightyMichs-Patches/commit/d403dce6bed33aa958ef0ad871677d97e8ba4dbe))
+* ScoreboardCompatibility.kt ([467607a](https://github.com/mich111discord/MightyMichs-Patches/commit/467607a4e48783f3d144e55ceafed65cbabec219))
+* WearfitProCompatibility.kt ([0c4e544](https://github.com/mich111discord/MightyMichs-Patches/commit/0c4e544f3b57663fc52ad108e37c02a3ed6809d4))
+
+## [1.22.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.21.1...v1.22.0) (2026-12-20)
+
+### ✨ New Features
+
+* release pending patches (WhatsApp, Wearfit, HiTV, Mangra, Scoreboard) ([325e047](https://github.com/mich111discord/MightyMichs-Patches/commit/325e047e8457fba5dcf3ebb318e51fee6990eb1c)), closes [#101](https://github.com/mich111discord/MightyMichs-Patches/issues/101) [#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79) [#107](https://github.com/mich111discord/MightyMichs-Patches/issues/107) [#105](https://github.com/mich111discord/MightyMichs-Patches/issues/105) [#87](https://github.com/mich111discord/MightyMichs-Patches/issues/87) [#100](https://github.com/mich111discord/MightyMichs-Patches/issues/100)
+
 ## [1.21.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.21.0...v1.21.1) (2026-12-15)
 
 ### 🐛 Bug Fixes

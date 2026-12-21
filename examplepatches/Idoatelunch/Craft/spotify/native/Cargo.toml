@@ -1,0 +1,97 @@
+[workspace]
+members = [
+    "vendor-mornye/crates/core",
+    "vendor-mornye/crates/network",
+    "vendor-mornye/crates/providers",
+    "vendor-mornye/crates/extensions",
+    "crates/filmcraft-mornye",
+]
+exclude = [
+    "vendor-mornye/vendor/rustix-1.1.6",
+    "vendor-mornye/vendor/cap-primitives-4.0.3",
+]
+resolver = "3"
+
+[patch.crates-io]
+# Keep Mornye's Android < 30 statx SIGSYS fix.
+rustix = { path = "vendor-mornye/vendor/rustix-1.1.6" }
+cap-primitives = { path = "vendor-mornye/vendor/cap-primitives-4.0.3" }
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99.0"
+license = "LGPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+mornye-core = { path = "vendor-mornye/crates/core" }
+mornye-extensions = { path = "vendor-mornye/crates/extensions" }
+mornye-network = { path = "vendor-mornye/crates/network" }
+mornye-providers = { path = "vendor-mornye/crates/providers" }
+rquickjs = "=0.15.0"
+base64 = "0.23"
+sha2 = "0.11"
+sha1 = "0.11"
+md-5 = "0.11"
+hmac = "0.13"
+aes-gcm = "=0.11.1"
+aes = { version = "=0.9.4", features = ["zeroize"] }
+blowfish = { version = "=0.10.0", features = ["zeroize"] }
+zeroize = "1.8"
+getrandom = "0.4"
+tempfile = "3.27"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip", "raw_value"] }
+thiserror = "2.0"
+tokio = { version = "=1.54.2", features = ["rt-multi-thread", "net", "time", "sync", "io-util", "macros"] }
+hyper-util = { version = "=0.1.22", features = ["client-legacy", "http1", "http2", "tokio"] }
+hyper-rustls = { version = "=0.27.11", default-features = false, features = ["http1", "http2", "ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "=0.8.5"
+rustls-platform-verifier = "=0.7.1"
+http = "1.4"
+http-body-util = "0.1"
+bytes = "1.11"
+futures-util = "0.3"
+tokio-util = { version = "0.7", features = ["io"] }
+async-compression = { version = "0.4", features = ["tokio", "gzip"] }
+tower-service = "0.3"
+hickory-proto = { version = "=0.26.4", default-features = false, features = ["std"] }
+cookie = "0.18"
+url = "2.5"
+regex = { version = "=1.13.2", default-features = false, features = ["std", "perf-cache", "perf-dfa", "perf-literal", "unicode-case", "unicode-perl"] }
+scraper = { version = "=0.29.0", default-features = false }
+html5ever = "=0.40.1"
+unicode-normalization = "=0.1.26"
+unicode-general-category = "=1.1.0"
+chardetng = "=1.0.0"
+encoding_rs = "=0.8.44"
+time = { version = "=0.3.55", features = ["parsing"] }
+claxon = "=0.4.3"
+chrono = { version = "=0.4.46", default-features = false, features = ["clock"] }
+tz-rs = "=0.7.3"
+httpdate = "=1.0.4"
+cap-std = "=4.0.3"
+rustix = { version = "=1.1.6", features = ["fs"] }
+roxmltree = "=0.21.3"
+libc = "=0.2.191"
+windows-sys = "0.101"
+rcgen = { version = "=0.14.12", default-features = false, features = ["crypto", "ring", "pem"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+[profile.release.package.mornye-core]
+opt-level = 3
+
+[profile.release.package.claxon]
+opt-level = 3

@@ -147,6 +147,7 @@ public final class PlaylistSync {
     private static synchronized void shown(Activity activity) {
         if (visible != activity) {
             visible = activity;
+            StreamTransfers.restore();
             schedule(START_DELAY);
         }
         checkedWithoutWifi = false;
@@ -167,6 +168,7 @@ public final class PlaylistSync {
     private static synchronized void wifiChanged(@Nullable Network network) {
         if (Objects.equals(wifi, network)) return;
         wifi = network;
+        if (visible != null && network != null) Utils.runOnMainThread(StreamTransfers::restore);
         cancelBrowsing();
         schedule(START_DELAY);
         checkedWithoutWifi = false;
@@ -550,6 +552,7 @@ public final class PlaylistSync {
             byte[] existing = OfflineBrowsePages.committed(source);
             if (existing != null) {
                 OfflineBrowsePages.rememberCover(id, existing, source.thumbnailUrl());
+                StreamTransfers.options().edit().putLong("sync:" + id, System.currentTimeMillis()).apply();
                 return;
             }
         }
@@ -587,6 +590,7 @@ public final class PlaylistSync {
         }
         if (!committed) return;
 
+        StreamTransfers.options().edit().putLong("sync:" + id, System.currentTimeMillis()).apply();
         Logger.printInfo(() -> "PlaylistSync: committed " + id + " tracks=" + fresh.tracks().size()
                 + " additions=" + additions.size());
         OfflineBrowsePages.rememberCover(id, response, header == null ? source.thumbnailUrl() : header.thumbnailUrl());
@@ -664,7 +668,7 @@ public final class PlaylistSync {
         return copyId;
     }
 
-    private static void reconcileCopies(String id, java.util.Collection<String> previous, List<String> tracks,
+    static void reconcileCopies(String id, java.util.Collection<String> previous, List<String> tracks,
                                         boolean aborted) {
         Map<String, List<String>> ownership = OfflineCopyStore.copyTrackLists();
         Set<String> own = RawAudioStore.copyIds();

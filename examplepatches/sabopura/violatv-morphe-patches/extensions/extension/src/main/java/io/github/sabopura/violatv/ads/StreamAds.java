@@ -27,7 +27,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -323,6 +326,77 @@ public final class StreamAds {
         return false;
     }
 
+    /**
+     * Hook (ReplaceCalls of HeldAdCueReplay.adopt inside PlaybackSlot.adoptWarmPlayer, withThis = true): mutes and covers
+     * stitched ad cues buffered during warm preload immediately even before React Native mounts and sets ownsAdState.
+     */
+    public static boolean rnAdoptCues(Object slot, Object replay, List<?> cues, boolean ownsAdState) {
+        boolean adopted = false;
+        boolean called = false;
+        try {
+            adopted = adoptHeldCues(replay, cues, ownsAdState);
+            called = true;
+            if (!ownsAdState && slot != null && (on() || StitchedAds.on())) {
+                noteRnSlotChannel(slot);
+                if (cues != null) {
+                    for (Object item : cues) {
+                        if (item instanceof String) rnEarlyCue(slot, (String) item);
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            if (!called) throw error;
+            Guard.failed(FEATURE, error);
+        }
+        return adopted;
+    }
+
+    /**
+     * Hook (SkipIf at the entry of PlaybackSlot.handleMetadata, which never skips): handles stitched ad cues arriving
+     * while ownsAdState is still false (before React Native finishes mounting), when Twitch otherwise holds or drops them.
+     */
+    public static boolean rnMetadata(Object slot, String type, ByteBuffer data) {
+        try {
+            if ((on() || StitchedAds.on()) && slot != null && data != null
+                    && ("text/plain".equals(type) || "text/json".equals(type) || "application/json".equals(type))
+                    && !Boolean.TRUE.equals(rnField(slot, "ownsAdState"))
+                    && rnField(slot, "lastSourceFence") == null) {
+                noteRnSlotChannel(slot);
+                int remaining = data.remaining();
+                if (remaining > 0 && remaining <= StitchedAds.MOST) {
+                    ByteBuffer copy = data.duplicate();
+                    byte[] bytes = new byte[remaining];
+                    copy.get(bytes);
+                    rnEarlyCue(slot, new String(bytes, StandardCharsets.UTF_8));
+                }
+            }
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+        }
+        return false;
+    }
+
+    private static void noteRnSlotChannel(Object slot) {
+        if (RN_CHANNELS.get(slot) != null) return;
+        Object loaded = rnField(slot, "loadedUrl");
+        if (loaded instanceof String) {
+            String channel = StitchedAds.channelOf(PlaylistProxy.usherOf((String) loaded));
+            if (channel != null) RN_CHANNELS.put(slot, channel);
+        }
+    }
+
+    private static void rnEarlyCue(Object slot, String cue) {
+        if (cue == null || !cue.contains("\"CLASS\"")) return;
+        JSONObject parsed;
+        try {
+            parsed = new JSONObject(cue);
+        } catch (JSONException notJson) {
+            return;
+        }
+        if (StitchedAds.on()) syncAdCue(slot, parsed, false);
+        if (on()) heard(slot, parsed);
+    }
+
     /** Hook (SkipIf at the entry of React Native PlaybackSlot.setStreamUrl, which never skips): notes the slot's live channel. */
     public static boolean rnLoading(Object slot, String url) {
         try {
@@ -372,6 +446,8 @@ public final class StreamAds {
         if (known != null) {
             main().removeCallbacks(known.timeout);
             wasMuted = known.wasMuted;
+            View video = rnVideo(player);
+            if (video != null && video.getForeground() == null) video.setForeground(new ColorDrawable(Color.BLACK));
         } else {
             Object media = media(player);
             if (media == null) {
@@ -775,5 +851,10 @@ public final class StreamAds {
     /** A bridge: the patch fills this with a read of the "an ad plays" state's countdown (a cast that fails for other states). */
     static Object countdownOf(Object state) {
         return null;
+    }
+
+    /** A bridge: the patch fills this with React Native HeldAdCueReplay.adopt(List, boolean). */
+    static boolean adoptHeldCues(Object replay, List<?> cues, boolean ownsAdState) {
+        return false;
     }
 }

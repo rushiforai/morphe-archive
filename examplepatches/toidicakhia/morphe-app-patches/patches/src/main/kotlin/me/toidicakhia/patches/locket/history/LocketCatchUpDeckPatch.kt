@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketCatchUpDeckPatch = locketConfigTogglePatch(
     name = "Unlock Catch Up deck",
-    description = "Shows the Catch Up swipe deck for moments you missed. " +
-            "Applies after restart.",
+    description = "Shows the Catch Up swipe deck for moments you missed. " + "Applies after restart.",
     category = LocketCategories.HISTORY,
     markMethod = "markCatchUpDeckPatchApplied",
 )

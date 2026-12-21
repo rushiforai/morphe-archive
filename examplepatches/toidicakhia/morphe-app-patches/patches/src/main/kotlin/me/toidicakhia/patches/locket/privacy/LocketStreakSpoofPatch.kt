@@ -15,12 +15,8 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // PastMomentStreak deserializer (field names "count" / "last_updated_yyyymmdd").
-private object PastMomentStreakSerializerFingerprint : Fingerprint(
-    definingClass = "Ll7b;",
-    name = "c",
-    parameters = listOf("Lwz3;"),
-    returnType = "Ljava/lang/Object;"
-)
+private object PastMomentStreakSerializerFingerprint : Fingerprint(definingClass = "Ll7b;", name = "c",
+    parameters = listOf("Lwz3;"), returnType = "Ljava/lang/Object;")
 
 private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -30,7 +26,7 @@ val locketStreakSpoofPatch = bytecodePatch(
     name = "Spoof streak",
     description = "Shows a custom streak day count instead of the real one, wherever streaks " +
         "are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -58,7 +54,7 @@ val locketStreakSpoofPatch = bytecodePatch(
             """
                 invoke-static/range {v$countRegister .. v${countRegister + 1}}, $SPOOFS->spoofStreakCount(D)D
                 move-result-wide v$countRegister
-            """.trimIndent()
+            """.trimIndent(),
         )
     }
 }

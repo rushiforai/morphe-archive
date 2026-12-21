@@ -35,6 +35,18 @@ final class SearchRows {
                 .put("behaviors", actions).put("telemetry", context));
     }
 
+    /** The same native action as a retry, with a continuation label and a saved scan position. */
+    static JSONObject loadMore(JSONObject layout) throws JSONException {
+        JSONObject edge = empty(layout);
+        JSONObject node = edge.getJSONObject("node");
+        node.put("id", "archive_continue");
+        node.getJSONObject("presentation")
+                .put("message", RecoveryInterceptor.label("search_older"))
+                .put("explanation", RecoveryInterceptor.label("search_continue"))
+                .put("ctaButtonText", RecoveryInterceptor.label("search_load_more"));
+        return edge;
+    }
+
     static JSONObject list(JSONArray rows, JSONObject layout) throws JSONException {
         String id = rows.getJSONObject(0).getString("id") + "_list";
         JSONObject component = typed("SearchListComponent").put("id", id)
@@ -139,7 +151,8 @@ final class SearchRows {
             }
         }
         if (post == null || !("t3_" + item.post).equals(post.optString("id"))
-                || (!allowNsfw && post.optBoolean("isNsfw")) || post.optBoolean("isSpoiler")
+                || (!allowNsfw && post.optBoolean("isNsfw"))
+                || (!allowNsfw && post.optBoolean("isSpoiler"))
                 || !ThreadRecovery.allowed(post)) return null;
         JSONObject sub = post.optJSONObject("subreddit");
         if (sub == null || sub.optBoolean("isQuarantined")) return null;
@@ -172,10 +185,14 @@ final class SearchRows {
 
     private static final int[] ICON_WIDTHS = {24, 32, 48, 64, 72, 96, 128, 144, 192, 288, 384};
 
-    /** Minimal searchPersonFragment for archived comments: real name and avatar, null karma/profile so nothing is invented. */
-    static Object searchPerson(JSONObject row, ArchiveModel.Icons icons) throws JSONException {
+    /**
+     * Minimal searchPersonFragment for archived and saved comments. Native SearchComment drops a child when
+     * authorInfo is missing (saved comments from the SDUI feed carry no author), so a deleted/empty author still
+     * gets Reddit's deleted-account placeholder instead of null.
+     */
+    static JSONObject searchPerson(JSONObject row, ArchiveModel.Icons icons) throws JSONException {
         String author = row.optString("author", "");
-        if (ArchiveModel.deletedName(author)) return JSONObject.NULL;
+        if (ArchiveModel.deletedName(author)) author = "[deleted]";
         String fullname = row.optString("author_fullname", "");
         String id = fullname.matches("t2_[a-z0-9]{1,13}") ? fullname : "t2_0";
         String avatar = ArchiveModel.avatar(author, icons);
@@ -186,7 +203,11 @@ final class SearchRows {
                 .put("isFollowed", false)
                 .put("isAcceptingFollowers", false)
                 .put("karma", JSONObject.NULL)
-                .put("profile", JSONObject.NULL)
+                .put("profile", new JSONObject()
+                        .put("isNsfw", false)
+                        .put("createdAt", ArchiveModel.iso(0))
+                        .put("styles", new JSONObject()
+                                .put("legacyIcon", new JSONObject().put("url", avatar))))
                 .put("attributes", new JSONObject()
                         .put("redditHandleInfo", new JSONObject()
                                 .put("displayName", author)

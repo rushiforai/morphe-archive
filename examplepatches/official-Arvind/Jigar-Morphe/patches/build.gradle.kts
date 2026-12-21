@@ -5,7 +5,7 @@ private val REPO = "https://github.com/official-Arvind/Jigar-Morphe"
 patches {
     about {
         name = "Jigar Morphe"
-        description = "LinkedIn, Splitwise, Truecaller, Doc Scanner, MX Player Pro, Google Photos, Tasker, 1DM, ADM, TrackChecker, IMO HD, ChatGPT, Gboard, Cricbuzz, Chess, Voidcaller patches, plus patches that work on any app, for use with Morphe"
+        description = "LinkedIn, Splitwise, Truecaller, Doc Scanner, MX Player Pro, Google Photos, Tasker, 1DM, ADM, TrackChecker, IMO HD, ChatGPT, Gboard, Cricbuzz, Chess, Voidcaller, TizenTube Cobalt patches, plus patches that work on any app, for use with Morphe"
         source = REPO
         author = "Arvind Ji"
         contact = "na"

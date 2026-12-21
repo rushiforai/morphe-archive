@@ -130,4 +130,28 @@ public class GlassConfigTest {
         assertFalse(GlassConfig.centeredIcon(0x11, 31, 0));
         assertEquals(2, GlassConfig.LABEL_VISIBILITY_UNLABELED);
     }
+    @Test
+    public void widthStepsGoFromCompactThroughNaturalToFull() {
+        // 0 is the natural fit; positive steps are the upstream range (unchanged).
+        assertEquals(400, GlassConfig.barWidth(0, 288, 400, 480));
+        assertEquals(440, GlassConfig.barWidth(25, 288, 400, 480));
+        assertEquals(480, GlassConfig.barWidth(GlassConfig.WIDTH_STEPS, 288, 400, 480));
+        // A natural fit above the cap never shrinks for positive steps.
+        assertEquals(488, GlassConfig.barWidth(GlassConfig.WIDTH_STEPS, 288, 488, 480));
+        // Negative steps shrink towards the compact bar (#279: the bar could not get narrower).
+        assertEquals(288, GlassConfig.barWidth(-GlassConfig.WIDTH_NARROW_STEPS, 288, 488, 480));
+        assertEquals(408, GlassConfig.barWidth(-10, 288, 488, 480));
+        assertEquals(288, GlassConfig.barWidth(-99, 288, 488, 480));
+    }
+
+    @Test
+    public void iconPillHugsTheIconInsideTheBar() {
+        assertEquals(40f, GlassConfig.iconPillHeight(64f, 40f), 0f);
+        assertEquals(40f, GlassConfig.iconPillHeight(40f, 64f), 0f);
+        // Centred icon, off-centre icon (followed), icon near the edge (moved, not cut).
+        assertEquals(16f, GlassConfig.iconPillTop(4f, 68f, 36f, 40f), 0f);
+        assertEquals(24f, GlassConfig.iconPillTop(4f, 68f, 44f, 40f), 0f);
+        assertEquals(28f, GlassConfig.iconPillTop(4f, 68f, 70f, 40f), 0f);
+        assertEquals(4f, GlassConfig.iconPillTop(4f, 44f, 20f, 40f), 0f);
+    }
 }

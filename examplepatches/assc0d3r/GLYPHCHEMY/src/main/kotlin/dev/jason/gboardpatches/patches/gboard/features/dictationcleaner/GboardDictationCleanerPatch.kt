@@ -16,7 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import dev.jason.gboardpatches.patches.shared.isPatchOwned
 
-private const val RESULT_CALLBACK = "Lwkc;"
+private const val RESULT_CALLBACK = "Lktf;"
 private const val HELPER_CLASS =
     "Ldev/jason/gboardpatches/extension/dictationcleaner/GboardDictationCleanerRuntime;"
 private const val IME_SERVICE = "Landroid/inputmethodservice/InputMethodService;"

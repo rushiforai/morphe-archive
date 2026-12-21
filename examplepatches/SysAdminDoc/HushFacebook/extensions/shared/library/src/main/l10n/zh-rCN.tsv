@@ -355,7 +355,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	限制相机胶卷处理
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	停止为分享建议而进行的相机胶卷处理（它会遍历你的照片和视频，并上传照片及其详细信息），同时停止上报你有多少张照片和视频。重启 Facebook 后可看到更改。
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	阻止 Facebook 为“允许在云端处理相机胶卷，获取专为你打造的创意灵感”扫描和上传文件。同时阻止 Facebook 上报照片和视频数量。重启 Facebook 后生效。
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	限制动作传感器
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -778,7 +778,7 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	隐藏 AI 角色帖子
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	隐藏包含 Meta AI 角色的帖子，即用户通过 Meta AI Studio 制作的聊天机器人。默认关闭，因为尚未在真实动态上试过。
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	同时隐藏创作者自行标注为 AI 制作的帖子，而不只是 Facebook 自己检测到的。默认关闭，因为尚未在真实动态上试过。
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	隐藏 Facebook 或作者标为由 AI 生成的帖子。对于被 Facebook 标为由 AI 生成的公共主页，也会隐藏其帖子，包括他人分享的帖子。默认关闭。
 Return to regular Facebook	恢复为普通 Facebook
 Restore the normal tabs at the next restart. Your other settings stay saved.	下次重启时恢复正常的标签页。你的其他设置仍会保存。
 Marketplace and Events only are off. Restart Facebook.	已关闭仅 Marketplace 和仅活动。请重启 Facebook。
@@ -1453,6 +1453,8 @@ Hide the Menu tab badge	隐藏“菜单”标签页角标
 Hide the Groups tab badge	隐藏“小组”标签页角标
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	隐藏其他标签页的角标
+Hide tab sparkles	隐藏标签页闪光
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	隐藏 Marketplace 和其他标签页周围的蓝色闪光。保留你对圆点和数字的设置。
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	隐藏应用图标上的数字
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -3764,10 +3766,19 @@ Delete your posts in bulk	批量删除你的帖子
 Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	在你滚动自己的主页时，记下其中显示的你的帖子，方便你挑选一些删除。在你点按列表下方的“删除”之前，不会删除任何内容。
 # context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
 Deletes a day	每天删除数
-# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 500), %3$s the number used when it's blank (50) (#635)
-The most posts deleted in one day, from %1$s to %2$s. Leave it blank for %3$s.	一天内最多删除的帖子数，%1$s 到 %2$s。留空则为 %3$s。
-# context: summary of the Deletes a day row; %1$s is the number of posts (#635)
-Up to %1$s posts a day, one every 3 seconds.	每天最多 %1$s 条，每 3 秒删除一条。
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	帖子和评论审核共用每天的限额，可设为 %1$s 到 %2$s。留空则为 %3$s。
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	每天最多 %1$s 次，间隔 3 秒。失败后每天最多 25 次，间隔 5 秒。
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	你的评论
+Review archived stories	查看已归档的快拍
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	打开每条已归档快拍的菜单，即可将其添加到这里。请在 Facebook 中逐条确认删除。
+Story archive	快拍存档
+Review next	查看下一条
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	长按自己的评论。如果 Facebook 菜单提供删除选项，评论就会显示在这里。请在 Facebook 中逐条确认删除。
+Couldn't open the story archive.	无法打开快拍存档。
+Daily limit reached.	已达每日上限。
 # context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
 Your posts to delete	要删除的你的帖子
 # context: summary of the Your posts to delete row (#635)
@@ -3841,3 +3852,5 @@ Daily cancellation limit reached.	已达到每日取消次数上限。
 The list changed. Review sent requests again.	列表已更改。请重新查看已发送的请求。
 Keep story order	保持快拍顺序
 New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	新快拍会排在末尾，直到你下拉刷新首页或重启 Facebook。你设置的快拍优先级仍然有效。
+Local profile badge	本机个人主页徽章
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	下次打开自己的个人主页时，姓名旁边会显示一个蓝色对勾。只有你能在这部手机上看到它。它不会让你的账号获得认证。

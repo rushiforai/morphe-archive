@@ -20,8 +20,6 @@ import java.lang.reflect.Proxy;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -67,10 +65,8 @@ public final class LocalDb {
     private static long lastPull;
     private static ScheduledExecutorService executor;
 
-    // Obfuscated app objects, handed over by the patched code and only used reflectively.
+    // The Firebase Repo, handed over by the patched code and only passed back to AppBridge.
     private static Object repo;
-    private static Class<?> helper;
-    private static String repoPostMethod;
 
     // Settings use one explicit node in the existing cloud document, independent of app-backup catalog paths.
     private static final String SETTINGS_BACKUP_NODE = "morphe_settings_backup";
@@ -282,15 +278,10 @@ public final class LocalDb {
     /**
      * Called once the database client is set up.
      *
-     * @param repo           the Firebase Repo.
-     * @param helper         class holding the injected static helpers
-     *                       (morpheLocalDbSeed, morpheCloudDownload, morpheCloudUpload).
-     * @param repoPostMethod name of the Repo method that posts a Runnable to its run loop.
+     * @param repo the Firebase Repo.
      */
-    public static synchronized void attach(Object repo, Class<?> helper, String repoPostMethod) {
+    public static synchronized void attach(Object repo) {
         LocalDb.repo = repo;
-        LocalDb.helper = helper;
-        LocalDb.repoPostMethod = repoPostMethod;
         ensureExecutor();
     }
 
@@ -355,9 +346,8 @@ public final class LocalDb {
             if (pending.isEmpty() && !bootstrap && lastPull != 0 && now - lastPull < PULL_INTERVAL_MS) return;
         }
 
-        // The patch injects this static transport independently of Repo initialization; no Cloud-tab visit is needed.
-        if (helper == null) helper = Class.forName("wz5");
-        byte[] remote = (byte[]) helper.getMethod("morpheCloudDownload").invoke(null);
+        // The bridge transport works independently of Repo initialization; no Cloud-tab visit is needed.
+        byte[] remote = AppBridge.cloudDownload();
         if (remote == null) remote = gDriveDownload();
         if (remote == null) return;
 
@@ -404,8 +394,7 @@ public final class LocalDb {
         }
         if (adopted) reseed();
         if (upload != null) {
-            boolean ok = Boolean.TRUE.equals(helper.getMethod("morpheCloudUpload", byte[].class)
-                    .invoke(null, (Object) upload));
+            boolean ok = AppBridge.cloudUpload(upload);
             if (!ok) ok = gDriveUpload(upload);
             if (!ok) return;
             synchronized (LocalDb.class) {
@@ -425,11 +414,11 @@ public final class LocalDb {
         final Object repo = LocalDb.repo;
         // An eventual Firebase initialization seeds from the committed journal; there is no UI tree to update yet.
         if (repo == null) return;
-        repo.getClass().getMethod(repoPostMethod, Runnable.class).invoke(repo, new Runnable() {
+        AppBridge.postToRepo(repo, new Runnable() {
             @Override
             public void run() {
                 try {
-                    helper.getMethod("morpheLocalDbSeed", repo.getClass()).invoke(null, repo);
+                    AppBridge.seedRepo(repo);
                 } catch (Throwable t) {
                     log("reseed failed", t);
                 }
@@ -558,7 +547,8 @@ public final class LocalDb {
             out.write(bytes);
             out.getFD().sync();
         }
-        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        // rename(2) atomically replaces the target within one directory; java.nio.file needs API 26 (lint NewApi).
+        if (!tmp.renameTo(target)) throw new java.io.IOException("Cannot replace " + target);
     }
 
     /** The self-contained journal is authoritative; JSON files are replaceable snapshots for inspection/recovery. */
@@ -692,88 +682,57 @@ public final class LocalDb {
      * Google Drive Cloud Sync Implementation
      * ------------------------------------------------------------------------- */
 
-    /**
-     * Holds reflective runtime references to Swift Backup's Google Drive client,
-     * the remote main backup folder ID, and the active OAuth access token.
-     */
+    /** Swift Backup's Google Drive REST client, the remote main backup folder ID, and the access token. */
     private static class DriveContext {
-        final Object d04;
+        final Object drive;
         final String folderId;
         String token;
 
-        DriveContext(Object d04, String folderId, String token) {
-            this.d04 = d04;
+        DriveContext(Object drive, String folderId, String token) {
+            this.drive = drive;
             this.folderId = folderId;
             this.token = token;
         }
     }
 
-    /**
-     * Resolves the Google Drive context reflectively from Swift Backup's obfuscated classes.
-     * Uses qb1 (cloud connection manager) and fu3 (Google Drive client) to extract d04 (Drive REST client)
-     * and the active OAuth Bearer token. Returns null if Google Drive is not currently connected/authorized.
-     */
+    /** Returns null unless Google Drive is the connected, authorized cloud and a token is available. */
     private static DriveContext getDriveContext() {
         try {
-            Class<?> qb1 = Class.forName("qb1");
-            Method isAuth = qb1.getMethod("d");
-            if (!Boolean.TRUE.equals(isAuth.invoke(null))) return null;
+            Object drive = AppBridge.driveRest();
+            if (drive == null) return null;
 
-            Object client = qb1.getMethod("c").invoke(null);
-            if (client == null) return null;
-
-            // Swift Backup 5.1.0: fu3 is the Google Drive GClient implementation
-            if (!"fu3".equals(client.getClass().getName())) {
-                return null;
-            }
-
-            Field hField = client.getClass().getField("h");
-            Object d04 = hField.get(client);
-            if (d04 == null) return null;
-
-            Method getFolderId = qb1.getMethod("j");
-            String folderId = (String) getFolderId.invoke(null);
+            String folderId = AppBridge.driveFolderId();
             if (folderId == null || folderId.trim().isEmpty()) return null;
 
-            String token = getDriveToken(d04);
+            String token = getDriveToken(drive);
             if (token == null || token.trim().isEmpty()) {
-                token = refreshDriveToken(d04);
+                token = refreshDriveToken(drive);
             }
             if (token == null || token.trim().isEmpty()) return null;
 
-            return new DriveContext(d04, folderId, token);
+            return new DriveContext(drive, folderId, token);
         } catch (Throwable t) {
             log("getDriveContext failed", t);
         }
         return null;
     }
 
-    /**
-     * Retrieves the current OAuth bearer token from d04's token provider function (d04.a).
-     */
-    private static String getDriveToken(Object d04) {
+    /** Current OAuth bearer token from the Drive client's token provider. */
+    private static String getDriveToken(Object drive) {
         try {
-            Field aField = d04.getClass().getField("a");
-            Object invokable = aField.get(d04);
-            Method m = invokable.getClass().getMethod("invoke");
-            return (String) m.invoke(invokable);
+            Object token = AppBridge.driveToken(drive);
+            return token == null ? null : token.toString();
         } catch (Throwable t) {
             log("getDriveToken failed", t);
         }
         return null;
     }
 
-    /**
-     * Refreshes the OAuth token via d04's refresh function (d04.b) and returns the updated token.
-     */
-    private static String refreshDriveToken(Object d04) {
+    /** Refreshes the OAuth token through the Drive client and returns the updated token. */
+    private static String refreshDriveToken(Object drive) {
         try {
-            Field bField = d04.getClass().getField("b");
-            Object invokable = bField.get(d04);
-            Method m = invokable.getClass().getMethod("invoke");
-            Boolean ok = (Boolean) m.invoke(invokable);
-            if (Boolean.TRUE.equals(ok)) {
-                return getDriveToken(d04);
+            if (Boolean.TRUE.equals(AppBridge.driveRefresh(drive))) {
+                return getDriveToken(drive);
             }
         } catch (Throwable t) {
             log("refreshDriveToken failed", t);
@@ -824,7 +783,7 @@ public final class LocalDb {
             try {
                 int code = conn.getResponseCode();
                 if (code == 401 && attempt == 0) {
-                    ctx.token = refreshDriveToken(ctx.d04);
+                    ctx.token = refreshDriveToken(ctx.drive);
                     if (ctx.token == null) throw new java.io.IOException("Drive token refresh failed");
                     continue;
                 }
@@ -899,27 +858,17 @@ public final class LocalDb {
                 }
 
                 // Check generic cloud clients (WebDAV, Nextcloud, SMB, etc.)
-                if (helper != null) {
-                    try {
-                        Object client = helper.getMethod("morpheCloudClient").invoke(null);
-                        if (client != null) {
-                            String path = (String) helper.getMethod("morpheCloudPath", client.getClass())
-                                    .invoke(null, client);
-                            if (path != null && path.contains("/")) {
-                                String wifiPath = path.substring(0, path.lastIndexOf('/') + 1) + "wifi_networks.wfi";
-                                boolean exists = (Boolean) client.getClass().getMethod("r", String.class)
-                                        .invoke(client, wifiPath);
-                                if (exists) {
-                                    Map<String, Object> details = new LinkedHashMap<>();
-                                    details.put("driveId", wifiPath);
-                                    cloudNode.put("wifi", details);
-                                    modified = true;
-                                }
-                            }
-                        }
-                    } catch (Throwable t) {
-                        log("reconcileWifi generic cloud check failed", t);
+                try {
+                    Object[] file = AppBridge.cloudWifiFile();
+                    if (file != null && file[0] instanceof String && !((String) file[0]).isEmpty()) {
+                        Map<String, Object> details = new LinkedHashMap<>();
+                        details.put("driveId", file[0]);
+                        if (file[1] instanceof Long && (Long) file[1] > 0) details.put("fileSize", file[1]);
+                        cloudNode.put("wifi", details);
+                        modified = true;
                     }
+                } catch (Throwable t) {
+                    log("reconcileWifi generic cloud check failed", t);
                 }
             }
         }
@@ -939,7 +888,7 @@ public final class LocalDb {
                 try {
                     int code = conn.getResponseCode();
                     if (code == 401 && attempt == 0) {
-                        ctx.token = refreshDriveToken(ctx.d04);
+                        ctx.token = refreshDriveToken(ctx.drive);
                         if (ctx.token == null) return null;
                         continue;
                     }
@@ -999,7 +948,7 @@ public final class LocalDb {
                 }
                 int code = conn.getResponseCode();
                 if (code == 401 && attempt == 0) {
-                    ctx.token = refreshDriveToken(ctx.d04);
+                    ctx.token = refreshDriveToken(ctx.drive);
                     if (ctx.token == null) return false;
                     continue;
                 }

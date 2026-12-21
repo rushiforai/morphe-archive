@@ -1,5 +1,6 @@
 package app.morphe.patches.google.workprofile
 
+import app.morphe.patches.google.common.patchLogger
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
@@ -45,6 +46,6 @@ val workProfileEligibilityPatch = bytecodePatch(
             }
         }
         check(patched == spec.expectedMatches) { "Expected one work-profile allowance read; found $patched" }
-        println("[WorkProfileEligibility] Enabled existing work-profile allowance (error 19)")
+        patchLogger.info("[WorkProfileEligibility] Enabled existing work-profile allowance (error 19)")
     }
 }

@@ -120,7 +120,7 @@ internal fun resolveHomePagerOnAttach(classes: Collection<ClassDef>): Method {
 
 @Suppress("unused")
 val restoreRAllPatch = patch(
-    name = "Restore r/all feed",
+    name = "Add/restore r/all feed",
     description = "Brings back a real r/all: a RIF-style feed with per-account sign-in, voting, comments, images, GIFs, " +
         "videos, user profiles and Incognito support, opened from the Popular tab (or its own tab).",
     default = true,

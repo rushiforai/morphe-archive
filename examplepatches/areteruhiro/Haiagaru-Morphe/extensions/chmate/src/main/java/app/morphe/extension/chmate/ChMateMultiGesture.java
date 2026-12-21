@@ -137,7 +137,7 @@ public final class ChMateMultiGesture {
             section.addView(controls, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView hint = new TextView(context);
-            hint.setText("オン：描いたジェスチャーを下部の追加一覧へ登録します。オフ：ChMate標準の登録を使います。1本の線で最大9方向まで入力できます。");
+            hint.setText("オン：描いたジェスチャーを下部の追加一覧へ登録します。オフ：ChMate標準の登録を使います。1本の線で最大9方向まで入力できます。同じ向きは複数の機能に追加でき、候補から選べます。ChMate標準の機能に追加するには、先にその機能の標準ジェスチャーを登録してください。\n削除：下部の「/」区切りの一覧で、削除したい追加ジェスチャーをタップしてください。");
             hint.setTextSize(12);
             hint.setPadding(dp(context, 12), dp(context, 2), dp(context, 12), dp(context, 6));
             section.addView(hint, new LinearLayout.LayoutParams(
@@ -264,7 +264,7 @@ public final class ChMateMultiGesture {
         if (!SettingsProfiles.prefs(context).getBoolean(ENABLE_KEY, false)) return gesture;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         int primary = prefs.getInt(key, 0);
-        if (primary == 0 || primary == gesture) return gesture;
+        if (primary == gesture || primary == 0 && NgEditGesture.actionLabel(key).isEmpty()) return gesture;
         String storageKey = keyFor(key);
         Set<String> existing = prefs.getStringSet(storageKey, null);
         Set<String> updated = existing == null ? new HashSet<>() : new HashSet<>(existing);
@@ -301,30 +301,39 @@ public final class ChMateMultiGesture {
 
     /** Maps an alias to the native gesture code so ChMate runs its original action. */
     public static int resolveNative(View view, int gesture) {
-        if (view == null || gesture == 0) return gesture;
+        if (view == null || gesture == 0 || GestureGuide.selectingNativeAction()) return gesture;
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(view.getContext());
-        String owner = null;
-        int primary = gesture;
-        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+        Map<String, ?> stored = prefs.getAll();
+        if (nativePrimary(stored, gesture)) return gesture;
+
+        int primary = 0;
+        String first = null;
+        String encoded = Integer.toString(gesture);
+        for (Map.Entry<String, ?> entry : stored.entrySet()) {
             String key = entry.getKey();
-            if (key.startsWith("gesture") && !"gestureLength".equals(key)
-                    && entry.getValue() instanceof Integer && ((Integer) entry.getValue()) == gesture) {
-                if (owner != null && !owner.equals(key)) return gesture;
-                owner = key;
-            }
-            if (key.startsWith(EXTRA_PREFIX) && entry.getValue() instanceof Set) {
-                String candidate = key.substring(EXTRA_PREFIX.length());
-                Object raw = prefs.getAll().get(candidate);
-                if (!candidate.startsWith("gesture") || "gestureLength".equals(candidate)
-                        || !(raw instanceof Integer)) continue;
-                if (((Set<?>) entry.getValue()).contains(Integer.toString(gesture))) {
-                    if (owner != null && !owner.equals(candidate)) return gesture;
-                    owner = candidate;
-                    primary = (Integer) raw;
-                }
+            if (!key.startsWith(EXTRA_PREFIX) || !(entry.getValue() instanceof Set)
+                    || !((Set<?>) entry.getValue()).contains(encoded)) continue;
+            String owner = key.substring(EXTRA_PREFIX.length());
+            Object value = stored.get(owner);
+            if (isNativeAction(owner) && value instanceof Integer && (Integer) value != 0
+                    && (first == null || owner.compareTo(first) < 0)) {
+                first = owner;
+                primary = (Integer) value;
             }
         }
-        return owner == null ? gesture : primary;
+        return first == null ? gesture : primary;
+    }
+
+    private static boolean isNativeAction(String key) {
+        return key.startsWith("gesture") && !"gestureLength".equals(key);
+    }
+
+    private static boolean nativePrimary(Map<String, ?> stored, int gesture) {
+        for (Map.Entry<String, ?> entry : stored.entrySet()) {
+            if (isNativeAction(entry.getKey()) && entry.getValue() instanceof Integer
+                    && (Integer) entry.getValue() == gesture) return true;
+        }
+        return false;
     }
 
     static boolean matches(SharedPreferences preferences, String key, int gesture) {
@@ -334,19 +343,17 @@ public final class ChMateMultiGesture {
         return extras != null && extras.contains(Integer.toString(gesture));
     }
 
-    static boolean assignedElsewhere(SharedPreferences preferences, String key, int gesture) {
-        for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
-            String other = entry.getKey();
-            if (other.startsWith(EXTRA_PREFIX)) {
-                String owner = other.substring(EXTRA_PREFIX.length());
-                if (owner.equals(key)) continue;
-                if (entry.getValue() instanceof Set
-                        && ((Set<?>) entry.getValue()).contains(Integer.toString(gesture))) return true;
-            } else if ((other.startsWith("gesture") && !"gestureLength".equals(other)
-                    || other.startsWith("haiagaruGesture")) && !other.equals(key)
-                    && entry.getValue() instanceof Integer && ((Integer) entry.getValue()) == gesture) {
-                return true;
-            }
+    static boolean assignedToNative(SharedPreferences preferences, int gesture) {
+        Map<String, ?> stored = preferences.getAll();
+        if (nativePrimary(stored, gesture)) return true;
+        String encoded = Integer.toString(gesture);
+        for (Map.Entry<String, ?> entry : stored.entrySet()) {
+            String key = entry.getKey();
+            if (!key.startsWith(EXTRA_PREFIX) || !(entry.getValue() instanceof Set)) continue;
+            String owner = key.substring(EXTRA_PREFIX.length());
+            Object primary = stored.get(owner);
+            if (isNativeAction(owner) && primary instanceof Integer && (Integer) primary != 0
+                    && ((Set<?>) entry.getValue()).contains(encoded)) return true;
         }
         return false;
     }

@@ -5,7 +5,25 @@ Morphe patches for various casual / mini games on Android.
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.4.2](https://github.com/totto357/mini-games-patches/releases/tag/v1.4.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;14 patches total
+> **[v1.5.0](https://github.com/totto357/mini-games-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;18 patches total
+<details open>
+<summary>📦 Linkex&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.11.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Allow Screenshots & Screen Recording](#allow-screenshots-screen-recording) | Removes FLAG_SECURE restrictions from no_screenshot and screen_protector plugins. |  |
+| [Bypass PairIP License Check](#bypass-pairip-license-check) | Bypasses Google Play Integrity / PairIP license check on launch. |  |
+| [Disable Ads](#disable-ads) | Disables ThinkUp (TopOn) and Google Mobile Ads (AdMob) splash, interstitial, banner, and native ads. |  |
+| [Disable In-App Update & Review Prompts](#disable-in-app-update-review-prompts) | Disables Google Play in-app update prompts and in-app review dialogs. |  |
+
+</details>
+
 <details open>
 <summary>📦 Cell Survivor&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>

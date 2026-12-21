@@ -123,7 +123,13 @@ private fun MutableMethod.classifyLongPressInputEvent(
     val instructions = implementation.instructions
     return when (instructions.count { it.isMethodReference(INPUT_EVENT_RUNTIME_DESCRIPTOR) }) {
         0 -> {
-            check(instructions.hasLongPressInputStockEntry(0, layout.eventRegister)) {
+            // In batch mode other patches may prepend instructions before this method, so the stock
+            // prologue (move-object/const/4/if-nez/return) may not start exactly at index 0. Scan
+            // forward from index 0 to find it instead of requiring it at a fixed offset.
+            val stockIndex = instructions.indices.firstOrNull { idx ->
+                instructions.hasLongPressInputStockEntry(idx, layout.eventRegister)
+            } ?: -1
+            check(stockIndex >= 0) {
                 "Stock entry drift in " +
                     "${target.reference}: " +
                     instructions.take(4).joinToString { instruction ->
@@ -147,7 +153,9 @@ private fun MutableMethod.classifyLongPressInputEvent(
             instructions[3].isRegisterOperation("RETURN", 0) &&
             instructions[4].isOpcode("NOP") &&
             instructions.hasExactBranchTarget(2, 4) &&
-            instructions.hasLongPressInputStockEntry(5, layout.eventRegister)
+            (5 until instructions.size).any {
+                instructions.hasLongPressInputStockEntry(it, layout.eventRegister)
+            }
         ) {
             VerifiedTransformationState.PATCHED
         } else {

@@ -1,3 +1,9 @@
+# [0.14.0](https://github.com/titandrive/morphe-catppuccin/releases/tag/catppuccin-v0.14.0) (2026-12-20)
+
+### Updates
+
+* **Immich:** Support the verified 4.0.0 arm64 APK for Catppuccin Latte/Macchiato and custom TTF fonts, keeping mauve selected labels and the Mantle dock. Retain 3.3.5 and 3.3.6 support and strict native-binary checks.
+
 # [0.13.0](https://github.com/titandrive/morphe-catppuccin/releases/tag/catppuccin-v0.13.0) (2026-12-14)
 
 ### Updates

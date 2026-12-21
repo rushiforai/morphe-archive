@@ -652,13 +652,6 @@ public final class Body {
         changed = true;
     }
 
-    /** Target opacity 0..1, eased (dim in Reels, fade out when hiding). */
-    public void fadeTo(float alpha) {
-        alphaTarget = clamp01(alpha);
-        if (reduced) this.alpha = alphaTarget;
-        changed = true;
-    }
-
     // endregion
 
     // region Inside

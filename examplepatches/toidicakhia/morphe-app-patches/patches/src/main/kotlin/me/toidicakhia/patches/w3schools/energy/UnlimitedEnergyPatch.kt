@@ -22,42 +22,34 @@ private val ENERGY_PAGE_REGEX = Regex(
 
 private val TOPBAR_ENERGY_REGEX = Regex(
     """key:"energy",label:"Energy",href:"/energy",""" +
-            """icon:(($IDENT)&&!$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
-            """\2\?\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount\}\):""" +
-            """(\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\))),""" +
-            """value:(\2&&!$IDENT\?\(0,$IDENT\.jsx\)\("span",\{className:"[^"]*"\}\):""" +
-            """\2\?$IDENT\.currentEnergy:(\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)))""",
+        """icon:(($IDENT)&&!$IDENT\?\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
+        """\2\?\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount\}\):""" +
+        """(\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\))),""" +
+        """value:(\2&&!$IDENT\?\(0,$IDENT\.jsx\)\("span",\{className:"[^"]*"\}\):""" +
+        """\2\?$IDENT\.currentEnergy:(\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)))""",
 )
 
 private val CURRICULUM_HEADER_ENERGY_REGEX = Regex(
     """$IDENT\?$IDENT\?\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,""" +
-            """\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
-            """children:\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount(?:,className:"[^"]*")?\}\)\}\),""" +
-            """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:$IDENT\.currentEnergy\}\)\]\}\):""" +
-            """\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
-            """(\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
-            """children:\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\)\}\),""" +
-            """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)\}\)\]\}\))""",
+        """\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
+        """children:\(0,$IDENT\.jsx\)\($IDENT\.EnergyTopBarBatteryIcon,\{chargeCount:$IDENT\.chargeCount(?:,className:"[^"]*")?\}\)\}\),""" +
+        """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:$IDENT\.currentEnergy\}\)\]\}\):""" +
+        """\(0,$IDENT\.jsx\)\($IDENT,\{\}\):""" +
+        """(\(0,$IDENT\.jsxs\)\($IDENT\.Fragment,\{children:\[\(0,$IDENT\.jsx\)\("div",\{className:"[^"]*",""" +
+        """children:\(0,$IDENT\.jsx\)\($IDENT\.BatteryIcon,\{\}\)\}\),""" +
+        """\(0,$IDENT\.jsx\)\("p",\{className:"[^"]*",children:\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)\}\)\]\}\))""",
 )
 
 private val PROFILE_ENERGY_REGEX = Regex(
     """(children:$IDENT\?)($IDENT\?$IDENT\.currentEnergy:(\(0,$IDENT\.jsx\)\($IDENT\.InfinityIcon,\{\}\)))""",
 )
 
-internal val UNLIMITED_ENERGY_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_UNLIMITED_ENERGY,
-    title = "Unlimited energy",
-    description = "Bypass lesson energy drain and show unlimited infinity icons",
-    category = CATEGORY_LEARNING,
-    defaultEnabled = true,
-    requiresReload = true,
-)
+internal val UNLIMITED_ENERGY_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_UNLIMITED_ENERGY,
+    title = "Unlimited energy", description = "Bypass lesson energy drain and show unlimited infinity icons",
+    category = CATEGORY_LEARNING, defaultEnabled = true, requiresReload = true)
 
 internal fun unlimitedEnergyRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        UNLIMITED_ENERGY_TOGGLE.key,
-        UNLIMITED_ENERGY_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(UNLIMITED_ENERGY_TOGGLE.key, UNLIMITED_ENERGY_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "UnlimitedEnergy.getEnergy",

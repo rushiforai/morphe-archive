@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.RectF;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -21,6 +20,8 @@ import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
+import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Motion;
 import java.lang.ref.WeakReference;
 import java.util.Random;
 
@@ -50,116 +51,124 @@ import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
  */
 @SuppressLint("ClickableViewAccessibility")
 public final class MascotOverlay implements MascotSignals.Listener {
-    private static final String TAG = InstagramHooks.TAG;
+    static final String TAG = InstagramHooks.TAG;
     private static final long HOUR_MS = 60 * 60 * 1000L;
     /** Sits this far into the glass, so it reads as standing on the rim. */
-    private static final float RIM_DP = 1.5f;
+    static final float RIM_DP = 1.5f;
     /** Taps in a quick run that unlock the secret form. */
-    private static final int SECRET_TAPS = 5;
+    static final int SECRET_TAPS = 5;
     /** Its size in Reels, where it's smaller and dimmer. */
-    private static final float REELS_SCALE = 0.8f;
+    static final float REELS_SCALE = 0.8f;
     /** In Reels, on the bar, at most this much of it (dp) shows above the bar: under the seek line. */
-    private static final float REELS_ABOVE_BAR_DP = 18f;
+    static final float REELS_ABOVE_BAR_DP = 18f;
+    /**
+     * The tallest thing centred on a tab, dp: the Profile picture with its ring. Sat down into
+     * the bar, its feet stay above it, also on a shrunk bar. In Reels it stands on the Reels tab,
+     * a plain icon.
+     */
+    static final float TAB_ICON_DP = 30f, REELS_ICON_DP = 24f;
+    /** The long Reels line says the Conscious gate closes soon with this many minutes left or fewer. */
+    private static final int GATE_SOON_MINUTES = 5;
 
     /** At rest the bubble tucks into its side edge with only this share of its width showing. */
-    private static final float BUBBLE_PEEK = 0.4f;
+    static final float BUBBLE_PEEK = 0.4f;
     /** Out of its edge (tapped, dragged), it tucks back in after this long without a touch. */
-    private static final long DOCK_AFTER_MS = 4000;
+    static final long DOCK_AFTER_MS = 4000;
     /**
      * The bubble's first spot (a share of the window height), clear of the profile's tabs and
      * the Messages list's "See more". MascotPatch.bubbleY() starts from the same value.
      */
-    private static final float DEFAULT_BUBBLE_Y = 0.72f;
+    static final float DEFAULT_BUBBLE_Y = 0.72f;
     /** In Reels the bubble (on the left edge) stays above this share of the window: the reel's account and caption. */
-    private static final float REELS_BUBBLE_BOTTOM = 0.74f;
+    static final float REELS_BUBBLE_BOTTOM = 0.74f;
 
     // What to do once the current move arrives.
-    private static final int THEN_NOTHING = 0;
-    private static final int THEN_SETTLE = 1;
-    private static final int THEN_TUCK = 2;
+    static final int THEN_NOTHING = 0;
+    static final int THEN_SETTLE = 1;
+    static final int THEN_TUCK = 2;
     private static final int THEN_LOOK = 3;
     private static final int THEN_RECOVER = 4;
-    private static final int THEN_HOME = 5;
-    private static final int THEN_WALK_ON = 6;
+    static final int THEN_HOME = 5;
+    static final int THEN_WALK_ON = 6;
 
     private static MascotOverlay current;
 
-    private final WeakReference<Activity> activity;
-    private final ViewGroup decor;
-    private final Stage view;
-    private final Body body;
-    private final MascotMotion motion;
-    private final float density;
-    private final int touchSlop;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Random random = new Random();
-    private MascotSignals signals;
+    final WeakReference<Activity> activity;
+    final ViewGroup decor;
+    final Stage view;
+    final Body body;
+    final MascotMotion motion;
+    final float density;
+    final int touchSlop;
+    final Handler handler = new Handler(Looper.getMainLooper());
+    final Random random = new Random();
+    MascotSignals signals;
     private MascotBits.Bubble bubble;
     private MascotBits.Heart heart;
-    private MascotBits.Speech speech;
-    private MascotBits.Close close;
-    private MascotBits.Handle handle;
-    private boolean destroyed;
+    MascotBits.Speech speech;
+    MascotBits.Close close;
+    MascotBits.Handle handle;
+    boolean destroyed;
 
     // Settings, read by reload().
-    private Mascot.Home home;
-    private float size, bodyHeight, bubbleRadius;
-    private boolean followsFinger, runsWhileScrolling, reactsToLikes, inReels, yawns, reducedMotion;
+    Mascot.Home home;
+    float size, bodyHeight, bubbleRadius;
+    boolean followsFinger, runsWhileScrolling, reactsToLikes, inReels, yawns, reducedMotion;
     private float followRange;
     private float chattiness = Float.NaN;
     private long napAfterMs = 20_000;
 
     // The world around it.
-    private final RectF bar = new RectF();
-    private boolean hasBar;
-    private float tabX = Float.NaN;
-    private Mascot.Screen screen = Mascot.Screen.OTHER;
-    private boolean covered;
-    private int topInset, bottomInset;
-    private boolean windowShown = true;
+    final RectF bar = new RectF();
+    boolean hasBar;
+    float tabX = Float.NaN;
+    Mascot.Screen screen = Mascot.Screen.OTHER;
+    boolean covered;
+    int topInset, bottomInset;
+    boolean windowShown = true;
     /** The main window has focus (no sheet, menu or dialog of ours or anyone's on top). */
     private boolean focused = true;
     /** Covered, unfocused or in the background: time doesn't count toward its nap. */
-    private boolean away;
+    boolean away;
     /** It fell asleep while out of sight: it wakes as it comes back into view. */
     private boolean sleptUnseen;
-    private int width, height;
+    int width, height;
 
     // Its state.
-    private boolean placed;
-    private long hiddenUntil;
-    private int tucked;
+    boolean placed;
+    long hiddenUntil;
+    int tucked;
     /** Where it went to look at a tap, NaN while at home. */
-    private float awayX = Float.NaN;
-    private int then;
+    float awayX = Float.NaN;
+    int then;
     /** The current move heads for its home, so it follows the bar moving underneath. */
-    private boolean headingHome;
-    private boolean walking;
+    boolean headingHome;
+    boolean walking;
     private int walkDirection = 1;
     private boolean scrollRunning;
     private int runDirection = 1;
-    private float bubbleSideNow = 1, bubbleYNow = DEFAULT_BUBBLE_Y;
+    float bubbleSideNow = 1, bubbleYNow = DEFAULT_BUBBLE_Y;
     /** The bubble is all the way out of its edge (tapped or dragged), not tucked in. */
-    private boolean bubbleOut;
+    boolean bubbleOut;
     /** Stepped aside from a button: the docked bubble along its edge (px), the mascot on the bar along the rim (x, NaN at its tab). */
-    private float dodgeY;
-    private float dodgeX = Float.NaN;
+    float dodgeY;
+    float dodgeX = Float.NaN;
     /** On the bar with buttons just above it wherever it could stand: sat down into the bar's top edge. */
-    private boolean rimSunk;
+    boolean rimSunk;
     // Along the edges.
-    private int edgeSide = 1;
-    private float edgeY = Float.NaN;
-    private boolean edgeUp = true;
-    private boolean edgeOnBar;
-    private float edgeBarX = Float.NaN;
+    int edgeSide = 1;
+    float edgeY = Float.NaN;
+    boolean edgeUp = true;
+    boolean edgeOnBar;
+    float edgeBarX = Float.NaN;
 
     // Looks, eased in the frame loop.
-    private float alpha, alphaTarget, scale = 1f, scaleTarget = 1f, rotation, rotationTarget;
+    float alpha, alphaTarget, scale = 1f, scaleTarget = 1f, rotation, rotationTarget;
 
     // The window's touches.
     private boolean ownGesture, scrolled, secondTap;
     /** The down time of the touch that last woke it, to tell a waking tap from a pet. */
-    private long wokeDownTime = -1;
+    long wokeDownTime = -1;
     private float downX, downY;
     private long downTime, lastUpTime;
     private long lastTouchMs = SystemClock.uptimeMillis();
@@ -167,15 +176,15 @@ public final class MascotOverlay implements MascotSignals.Listener {
     private float tapX, tapY;
 
     // Its own touches.
-    private boolean grabbing, dragging, longPressed, wokeOnDown;
-    private final int[] decorOnScreen = new int[2];
-    private float fingerX, fingerY, pressX, pressY, grabDx, grabDy, flingX, flingY;
-    private long lastMoveTime;
-    private boolean closeHot, closeShown;
-    private float handleDownX;
+    boolean grabbing, dragging, longPressed, wokeOnDown;
+    final int[] decorOnScreen = new int[2];
+    float fingerX, fingerY, pressX, pressY, grabDx, grabDy, flingX, flingY;
+    long lastMoveTime;
+    boolean closeHot, closeShown;
+    float handleDownX;
 
     // The heart on its way.
-    private float heartT = -1f, heartX0, heartY0;
+    float heartT = -1f, heartX0, heartY0;
 
     // Its line: measured size, and whether it opens to the right of its head.
     private int speechW, speechH;
@@ -188,6 +197,12 @@ public final class MascotOverlay implements MascotSignals.Listener {
     private boolean looping;
     private long lastFrameNanos;
     private final Choreographer.FrameCallback frame = this::onFrame;
+
+    /** The mascot's parts, each in its own class. */
+    final OverlayHome places = new OverlayHome(this);
+    final OverlayEdges edgeWalks = new OverlayEdges(this);
+    final OverlayBubble bubbleControl = new OverlayBubble(this);
+    final OverlayTouch ownTouches = new OverlayTouch(this);
 
     private MascotOverlay(Activity activity, ViewGroup decor) {
         this.activity = new WeakReference<>(activity);
@@ -284,7 +299,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     public void nap() {
         try {
             if (destroyed) return;
-            handler.removeCallbacks(bout);
+            handler.removeCallbacks(edgeWalks.bout);
             handler.removeCallbacks(fallAsleep);
             hideSpeech();
             stopScrollRun();
@@ -311,7 +326,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         try {
             if (destroyed) return;
             if (signals != null) signals.setOwnWindowShowing(false);
-            if (home == Mascot.Home.BUBBLE && bubbleOut) scheduleDock(DOCK_AFTER_MS);
+            if (home == Mascot.Home.BUBBLE && bubbleOut) bubbleControl.scheduleDock(DOCK_AFTER_MS);
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to close its menu", t);
         }
@@ -323,12 +338,12 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (destroyed) return;
             hiddenUntil = System.currentTimeMillis() + HOUR_MS;
             MascotPatch.setHiddenUntil(hiddenUntil);
-            handler.removeCallbacks(hiddenCheck);
-            handler.postDelayed(hiddenCheck, HOUR_MS);
+            handler.removeCallbacks(bubbleControl.hiddenCheck);
+            handler.postDelayed(bubbleControl.hiddenCheck, HOUR_MS);
             hideSpeech();
-            showClose(false);
+            bubbleControl.showClose(false);
             updatePresence();
-            updateHandle();
+            bubbleControl.updateHandle();
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to hide", t);
         }
@@ -338,7 +353,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     public void comeBack() {
         try {
             if (destroyed) return;
-            handler.removeCallbacks(hiddenCheck);
+            handler.removeCallbacks(bubbleControl.hiddenCheck);
             if (hiddenUntil != 0) {
                 hiddenUntil = 0;
                 MascotPatch.setHiddenUntil(0);
@@ -347,10 +362,10 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (side != 0) {
                 tucked = 0;
                 MascotPatch.setTucked(0);
-                showHandle(false);
+                bubbleControl.showHandle(false);
                 if (placed && width > 0) {
                     // Slides back in from the side it went out of.
-                    motion.jumpTo(side < 0 ? -size : width + size, homeY());
+                    motion.jumpTo(side < 0 ? -size : width + size, places.homeY());
                     alpha = 1f;
                     view.setAlpha(1f);
                 }
@@ -358,7 +373,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             updatePresence();
             if (side != 0 && placed && shown()) {
                 view.setVisibility(View.VISIBLE);
-                walkTo(homeX(), homeY(), THEN_SETTLE, true);
+                walkTo(places.homeX(), places.homeY(), THEN_SETTLE, true);
             }
             if (body.isAsleep()) body.wake();
             body.express(Mascot.Expression.HAPPY, 1200);
@@ -386,7 +401,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
         // Above Instagram's content and the glass bar (plain children of the decor), below
         // anything of ours with a real elevation (banners, the restart screen).
         view.setElevation(2 * density);
-        view.setOnTouchListener(this::onOwnTouch);
+        view.setOnTouchListener(ownTouches::onOwnTouch);
+        view.setAccessibilityDelegate(ownTouches.accessibility);
         view.setAlpha(0f);
         view.setVisibility(View.INVISIBLE);
         width = decor.getWidth();
@@ -478,7 +494,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         // Where home was, to move it along only if it's there and home itself moved.
         boolean atHome = false;
         if (placed && home != null && width > 0 && motion.mode == MascotMotion.REST) {
-            atHome = Math.abs(motion.x - homeX()) < 1f && Math.abs(motion.y - homeY()) < 1f;
+            atHome = Math.abs(motion.x - places.homeX()) < 1f && Math.abs(motion.y - places.homeY()) < 1f;
         }
         Mascot.Character character = MascotPatch.character();
         float newSize = MascotPatch.SIZE.get() * density;
@@ -504,6 +520,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
         napAfterMs = MascotPatch.NAP_AFTER.get() * 1000L;
         reducedMotion = readReducedMotion();
         view.setContentDescription(MascotPatch.name());
+        // On the bar it stands over the selected tab: touch exploration finds the tab there.
+        view.setHoverThrough(MascotPatch.home() == Mascot.Home.BAR);
 
         Mascot.Home newHome = MascotPatch.home();
         boolean homeChanged = newHome != home;
@@ -526,10 +544,10 @@ public final class MascotOverlay implements MascotSignals.Listener {
         // Hidden for an hour, maybe since before a restart.
         long until = MascotPatch.hiddenUntil();
         long left = until - System.currentTimeMillis();
-        handler.removeCallbacks(hiddenCheck);
+        handler.removeCallbacks(bubbleControl.hiddenCheck);
         if (left > 0) {
             hiddenUntil = until;
-            handler.postDelayed(hiddenCheck, left);
+            handler.postDelayed(bubbleControl.hiddenCheck, left);
         } else {
             if (until != 0) MascotPatch.setHiddenUntil(0);
             hiddenUntil = 0;
@@ -549,25 +567,25 @@ public final class MascotOverlay implements MascotSignals.Listener {
             dodgeY = 0f;
             dodgeX = Float.NaN;
             rimSunk = false;
-            handler.removeCallbacks(dockLater);
-            handler.removeCallbacks(dodge);
-            handler.removeCallbacks(dodgeLate);
-            handler.removeCallbacks(bout);
-            handler.removeCallbacks(climb);
-            rotationTarget = home == Mascot.Home.EDGES ? wallRotation() : 0f;
+            handler.removeCallbacks(bubbleControl.dockLater);
+            handler.removeCallbacks(bubbleControl.dodge);
+            handler.removeCallbacks(bubbleControl.dodgeLate);
+            handler.removeCallbacks(edgeWalks.bout);
+            handler.removeCallbacks(edgeWalks.climb);
+            rotationTarget = home == Mascot.Home.EDGES ? places.wallRotation() : 0f;
             if (placed && !dragging) {
-                if (alpha > 0.05f) hopTo(homeX(), homeY(), home == Mascot.Home.EDGES ? THEN_WALK_ON : THEN_SETTLE);
-                else placeHome();
+                if (alpha > 0.05f) hopTo(places.homeX(), places.homeY(), home == Mascot.Home.EDGES ? THEN_WALK_ON : THEN_SETTLE);
+                else places.placeHome();
             }
         } else if (atHome && !dragging && motion.mode == MascotMotion.REST) {
             // The size or the bubble's spot may have changed. Away from home (looking at a
             // tap, back from a throw) it stays put: its walk home picks up the new spot.
-            float x = homeX(), y = homeY();
+            float x = places.homeX(), y = places.homeY();
             if (x != motion.x || y != motion.y) motion.jumpTo(x, y);
         }
         updatePresence();
-        updateHandle();
-        if (home == Mascot.Home.EDGES && !edgeOnBar) scheduleBout(1500);
+        bubbleControl.updateHandle();
+        if (home == Mascot.Home.EDGES && !edgeOnBar) edgeWalks.scheduleBout(1500);
         if (squash) body.squash(0.35f);
         view.wakeFrames();
         apply();
@@ -575,7 +593,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
 
     /** The overlay's mascot view: also tells it when the app goes to the background. */
     @SuppressLint("ViewConstructor")
-    private static final class Stage extends MascotView {
+    static final class Stage extends MascotView {
         private final MascotOverlay overlay;
 
         Stage(Context context, MascotOverlay overlay) {
@@ -601,12 +619,12 @@ public final class MascotOverlay implements MascotSignals.Listener {
         if (shown) {
             loop();
             if (home == Mascot.Home.EDGES) {
-                if (edgeOnBar) scheduleClimb(8000);
-                else scheduleBout(2000);
+                if (edgeOnBar) edgeWalks.scheduleClimb(8000);
+                else edgeWalks.scheduleBout(2000);
             }
         } else {
-            handler.removeCallbacks(bout);
-            handler.removeCallbacks(climb);
+            handler.removeCallbacks(edgeWalks.bout);
+            handler.removeCallbacks(edgeWalks.climb);
         }
         updateAway();
     }
@@ -633,9 +651,9 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (bubble != null) bubble.place(view.feetX(), view.feetY() - bodyHeight / 2f, bubbleRadius);
             if (!placed && width > 0 && view.getWidth() > 0) {
                 placed = true;
-                placeHome();
+                places.placeHome();
                 updatePresence();
-                updateHandle();
+                bubbleControl.updateHandle();
             }
             apply();
         } catch (Throwable e) {
@@ -654,8 +672,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
             height = h;
             // Turned or resized: everything is somewhere else now.
             if (!placed && view.getWidth() > 0 && width > 0) placed = true;
-            if (!dragging) placeHome();
-            updateHandle();
+            if (!dragging) places.placeHome();
+            bubbleControl.updateHandle();
             updatePresence();
         } catch (Throwable e) {
             Log.e(TAG, "Mascot failed to follow the window", e);
@@ -708,13 +726,11 @@ public final class MascotOverlay implements MascotSignals.Listener {
 
     @SuppressWarnings("deprecation")
     private void readInsets() {
-        int top = Math.round(24 * density), bottom = 0;
-        if (Build.VERSION.SDK_INT >= 23) {
-            WindowInsets insets = decor.getRootWindowInsets();
-            if (insets != null) {
-                top = insets.getStableInsetTop();
-                bottom = insets.getStableInsetBottom();
-            }
+        int top = Dims.dp(density, 24), bottom = 0;
+        WindowInsets insets = decor.getRootWindowInsets();
+        if (insets != null) {
+            top = insets.getStableInsetTop();
+            bottom = insets.getStableInsetBottom();
         }
         topInset = top;
         bottomInset = bottom;
@@ -731,129 +747,14 @@ public final class MascotOverlay implements MascotSignals.Listener {
 
     // endregion
 
-    // region Where home is
-
-    private float homeX() {
-        switch (home) {
-            case BUBBLE: {
-                float r = bubbleRadius * scaleTarget;
-                if (bubbleOut) return bubbleSide() < 0 ? 8 * density + r : width - 8 * density - r;
-                // Tucked into the edge, only a slice showing: the window clips the rest.
-                float peek = 2 * r * BUBBLE_PEEK;
-                return bubbleSide() < 0 ? peek - r : width - peek + r;
-            }
-            case EDGES:
-                if (edgeOnBar) return clampToBar(Float.isNaN(edgeBarX) ? motion.x : edgeBarX);
-                return wallX();
-            default:
-                if (!Float.isNaN(awayX)) return clampToBar(awayX);
-                // Stepped aside along the rim from a button above its tab.
-                if (!Float.isNaN(dodgeX)) return clampToBar(dodgeX);
-                if (!Float.isNaN(tabX)) return clampToBar(tabX);
-                return hasBar ? bar.centerX() : width - size;
-        }
-    }
-
-    private float homeY() {
-        switch (home) {
-            case BUBBLE:
-                return bubbleCenterY(dodgeY) + bodyHeight / 2f;
-            case EDGES:
-                if (edgeOnBar) return floorY();
-                if (Float.isNaN(edgeY)) edgeY = edgeBottom();
-                return MascotMotion.clamp(edgeY, edgeTop(), edgeBottom());
-            default:
-                return floorY();
-        }
-    }
-
-    /** The bar's rim, or just above the navigation bar when there is no bar. */
-    private float floorY() {
-        if (!hasBar) return height - bottomInset - 4 * density;
-        float y = bar.top + RIM_DP * density;
-        if (home == Mascot.Home.BAR && (screen == Mascot.Screen.REELS || rimSunk)) y += sinkDepth();
-        return y;
-    }
-
-    /**
-     * How far the mascot living on the bar sits down into the bar's top edge, in Reels (the
-     * seek line runs just above the bar) or with buttons just above the bar wherever it could
-     * stand: its head stays within {@link #REELS_ABOVE_BAR_DP} of the bar, never deeper than a
-     * third of the bar (clear of the tab icons) or about half of itself.
-     */
-    private float sinkDepth() {
-        float tall = bodyHeight * (screen == Mascot.Screen.REELS ? REELS_SCALE : 1f);
-        float sink = tall - REELS_ABOVE_BAR_DP * density;
-        return MascotMotion.clamp(sink, 0f, Math.min(tall * 0.45f, bar.height() * 0.3f));
-    }
-
-    /** The bubble's side here: in Reels always the left, away from the reel's buttons on the right. */
-    private int bubbleSide() {
-        if (screen == Mascot.Screen.REELS) return -1;
-        return bubbleSideNow < 0 ? -1 : 1;
-    }
-
-    /** The bubble's center y with its spot moved by {@code offset} px, kept on screen and above the bar. */
-    private float bubbleCenterY(float offset) {
-        float r = bubbleRadius, pad = 8 * density;
-        float top = topInset + r + pad;
-        float bottom = (hasBar ? bar.top : height - bottomInset) - r - pad;
-        if (screen == Mascot.Screen.REELS) bottom = Math.min(bottom, height * REELS_BUBBLE_BOTTOM - r);
-        return MascotMotion.clamp(bubbleYNow * height + offset, top, Math.max(top, bottom));
-    }
-
-    /** Keeps x on the flat part of the bar's rim, clear of its rounded ends. */
-    private float clampToBar(float x) {
-        if (!hasBar) return MascotMotion.clamp(x, size, Math.max(size, width - size));
-        float inset = Math.max(bar.height() / 2f, size * 0.6f);
-        float lo = bar.left + inset, hi = bar.right - inset;
-        return hi < lo ? bar.centerX() : MascotMotion.clamp(x, lo, hi);
-    }
-
-    private float wallX() {
-        return edgeSide > 0 ? width - density : density;
-    }
-
-    /** Feet against the wall: turned a quarter so it stands on the screen edge. */
-    private float wallRotation() {
-        return edgeSide > 0 ? -90f : 90f;
-    }
-
-    private float edgeTop() {
-        return topInset + 72 * density + size * 0.6f;
-    }
-
-    private float edgeBottom() {
-        float bottom = (hasBar ? bar.top : height - bottomInset) - size * 1.2f - 16 * density;
-        return Math.max(edgeTop(), bottom);
-    }
-
-    private void placeHome() {
-        if (!placed || width == 0) return;
-        if (motion.mode != MascotMotion.REST) motion.stop();
-        if (walking) stopWalking();
-        then = THEN_NOTHING;
-        headingHome = false;
-        if (home == Mascot.Home.EDGES && !edgeOnBar) rotationTarget = wallRotation();
-        else if (home != Mascot.Home.EDGES) rotationTarget = 0f;
-        if (rotation != rotationTarget) {
-            rotation = rotationTarget;
-            view.setRotation(rotation);
-        }
-        motion.jumpTo(homeX(), homeY());
-        apply();
-    }
-
-    // endregion
-
     // region Showing and hiding
 
-    private boolean shown() {
+    boolean shown() {
         return alphaTarget > 0f;
     }
 
     /** Works out whether it should be on screen, how opaque and how big, and eases there. */
-    private void updatePresence() {
+    void updatePresence() {
         if (destroyed) return;
         boolean reels = screen == Mascot.Screen.REELS;
         boolean show = placed && hiddenUntil == 0 && tucked == 0 && !covered
@@ -867,21 +768,21 @@ public final class MascotOverlay implements MascotSignals.Listener {
         if (appearing) {
             if (alpha < 0.05f && !dragging) {
                 // Comes in where it lives, a bit small, and grows to size.
-                placeHome();
+                places.placeHome();
                 scale = s * 0.6f;
                 view.setScaleX(scale);
                 view.setScaleY(scale);
             }
             view.setVisibility(View.VISIBLE);
             view.wakeFrames();
-            if (home == Mascot.Home.EDGES && !edgeOnBar) scheduleBout(2000);
+            if (home == Mascot.Home.EDGES && !edgeOnBar) edgeWalks.scheduleBout(2000);
             // Back in view: a fresh start for its nap.
             if (!away) freshStart();
-            requestDodge(700);
+            bubbleControl.requestDodge(700);
         }
         if (!show) {
             handler.removeCallbacks(drift);
-            handler.removeCallbacks(bout);
+            handler.removeCallbacks(edgeWalks.bout);
             hideSpeech();
             stopScrollRun();
         }
@@ -889,23 +790,23 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** Faded all the way out: stop drawing, and wait at home for the next time. */
-    private void hiddenFully() {
+    void hiddenFully() {
         view.setVisibility(View.INVISIBLE);
         if (dragging) return;
         // It comes back tucked into its edge.
         bubbleOut = false;
-        handler.removeCallbacks(dockLater);
+        handler.removeCallbacks(bubbleControl.dockLater);
         heartT = -1f;
         if (heart != null) heart.setVisibility(View.GONE);
         awayX = Float.NaN;
-        placeHome();
+        places.placeHome();
     }
 
     // endregion
 
     // region Frames
 
-    private void loop() {
+    void loop() {
         if (looping || destroyed || !windowShown) return;
         looping = true;
         lastFrameNanos = 0;
@@ -975,7 +876,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** Moves the view to where the motion says, by translation only, and tells the signals where it is. */
-    private void apply() {
+    void apply() {
         if (view.getWidth() == 0) return;
         float tx = motion.x - view.getLeft() - view.feetX();
         float ty = motion.y - view.getTop() - view.feetY();
@@ -1008,7 +909,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** Whether a point in the view's own coordinates is on the mascot (not the empty room around it). */
-    private boolean onBody(float x, float y) {
+    boolean onBody(float x, float y) {
         float fx = view.feetX(), fy = view.feetY();
         if (home == Mascot.Home.BUBBLE) {
             float dx = x - fx, dy = y - (fy - bodyHeight / 2f);
@@ -1021,7 +922,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
 
     // region Moves
 
-    private void walkTo(float x, float y, int then, boolean toHome) {
+    void walkTo(float x, float y, int then, boolean toHome) {
         float dx = x - motion.x, dy = y - motion.y;
         float distance = (float) Math.hypot(dx, dy);
         stopScrollRun();
@@ -1041,7 +942,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** A hop along an arc (the body only hops in place): crouch, stretch at take-off, squash on landing. */
-    private void hopTo(float x, float y, int then) {
+    void hopTo(float x, float y, int then) {
         stopScrollRun();
         if (walking) stopWalking();
         this.then = then;
@@ -1063,7 +964,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         loop();
     }
 
-    private void startWalking(int direction, float speed) {
+    void startWalking(int direction, float speed) {
         walking = true;
         walkDirection = direction;
         body.face(direction);
@@ -1071,13 +972,13 @@ public final class MascotOverlay implements MascotSignals.Listener {
         view.wakeFrames();
     }
 
-    private void stopWalking() {
+    void stopWalking() {
         walking = false;
         body.run(0f, walkDirection);
         view.wakeFrames();
     }
 
-    private void stopScrollRun() {
+    void stopScrollRun() {
         if (!scrollRunning) return;
         scrollRunning = false;
         body.run(0f, runDirection);
@@ -1096,13 +997,13 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 view.wakeFrames();
                 if (home == Mascot.Home.EDGES && !edgeOnBar) {
                     edgeY = motion.y;
-                    scheduleBout(2000);
+                    edgeWalks.scheduleBout(2000);
                 }
                 // Home again: is one of Instagram's buttons under it there?
-                requestDodge(400);
+                bubbleControl.requestDodge(400);
                 break;
             case THEN_TUCK:
-                finishTuck();
+                bubbleControl.finishTuck();
                 break;
             case THEN_LOOK:
                 look(tapX, tapY);
@@ -1121,8 +1022,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
             case THEN_HOME:
                 if (home == Mascot.Home.EDGES) {
                     edgeOnBar = true;
-                    edgeBarX = clampToBar(motion.x);
-                    scheduleClimb(8000);
+                    edgeBarX = places.clampToBar(motion.x);
+                    edgeWalks.scheduleClimb(8000);
                 }
                 handler.removeCallbacks(goHome);
                 handler.postDelayed(goHome, 250);
@@ -1130,7 +1031,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             case THEN_WALK_ON:
                 // A rest on the wall before the next stretch of walking.
                 edgeY = motion.y;
-                scheduleBout(2500 + random.nextInt(3500));
+                edgeWalks.scheduleBout(2500 + random.nextInt(3500));
                 break;
             default:
                 break;
@@ -1138,115 +1039,21 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** Back to where it lives, walking. */
-    private final Runnable goHome = this::goHomeNow;
+    final Runnable goHome = this::goHomeNow;
 
     private void goHomeNow() {
         try {
             if (destroyed || dragging || !placed || motion.mode != MascotMotion.REST) return;
             awayX = Float.NaN;
-            float x = homeX(), y = homeY();
+            float x = places.homeX(), y = places.homeY();
             if (Math.abs(x - motion.x) + Math.abs(y - motion.y) < 2 * density) return;
             if (!shown() || alpha < 0.05f) {
-                placeHome();
+                places.placeHome();
             } else {
                 walkTo(x, y, THEN_SETTLE, true);
             }
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to go home", t);
-        }
-    }
-
-    // endregion
-
-    // region Edges
-
-    private void scheduleBout(long delay) {
-        handler.removeCallbacks(bout);
-        if (home == Mascot.Home.EDGES) handler.postDelayed(bout, delay);
-    }
-
-    /** One stretch of walking along the wall, then a rest. */
-    private final Runnable bout = this::walkABit;
-
-    private void walkABit() {
-        try {
-            if (destroyed || home != Mascot.Home.EDGES || edgeOnBar) return;
-            if (!windowShown || !shown() || body.isAsleep()) return;
-            if (dragging || grabbing || motion.mode != MascotMotion.REST || alpha < 0.5f) {
-                scheduleBout(3000);
-                return;
-            }
-            float lo = edgeTop(), hi = edgeBottom(), y = motion.y;
-            if (edgeUp && y <= lo + 2 * density) edgeUp = false;
-            else if (!edgeUp && y >= hi - 2 * density) edgeUp = true;
-            float distance = (60 + random.nextFloat() * 160) * density;
-            float target = MascotMotion.clamp(y + (edgeUp ? -distance : distance), lo, hi);
-            if (Math.abs(target - y) < 4 * density) {
-                edgeUp = !edgeUp;
-                scheduleBout(1200);
-                return;
-            }
-            // Turned onto the wall, its right is up on the right edge and down on the left.
-            int direction = (edgeUp ? 1 : -1) * edgeSide;
-            then = THEN_WALK_ON;
-            headingHome = false;
-            motion.walkTo(wallX(), target, Math.abs(target - y) / (28 * density));
-            startWalking(direction, 0.22f);
-            loop();
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot failed to walk", t);
-        }
-    }
-
-    /** A touch landed near it on the wall: it lets go and drops onto the bar. */
-    private void dropToBar() {
-        handler.removeCallbacks(bout);
-        if (walking) stopWalking();
-        edgeOnBar = true;
-        edgeBarX = clampToBar(edgeSide > 0 ? width - size * 1.2f : size * 1.2f);
-        rotationTarget = 0f;
-        body.startle();
-        view.wakeFrames();
-        if (reducedMotion) {
-            walkTo(homeX(), homeY(), THEN_SETTLE, true);
-        } else {
-            setThrowLimits();
-            motion.x = MascotMotion.clamp(motion.x, motion.minX, motion.maxX);
-            motion.throwWith(-edgeSide * 240 * density, -260 * density);
-            then = THEN_HOME;
-            headingHome = false;
-            loop();
-        }
-        scheduleClimb(8000);
-    }
-
-    private void scheduleClimb(long delay) {
-        handler.removeCallbacks(climb);
-        handler.postDelayed(climb, delay);
-    }
-
-    /** After a while on the bar, it goes back to the nearest wall. */
-    private final Runnable climb = this::climbBack;
-
-    private void climbBack() {
-        try {
-            // Asleep or out of sight it stays put; waking up or coming back plans the climb again.
-            if (destroyed || home != Mascot.Home.EDGES || !edgeOnBar || body.isAsleep() || !windowShown) return;
-            if (dragging || grabbing || motion.mode != MascotMotion.REST) {
-                scheduleClimb(4000);
-                return;
-            }
-            edgeOnBar = false;
-            edgeSide = motion.x < width / 2f ? -1 : 1;
-            edgeY = edgeBottom();
-            rotationTarget = wallRotation();
-            if (!shown() || alpha < 0.05f) {
-                placeHome();
-                return;
-            }
-            hopTo(wallX(), edgeY, THEN_WALK_ON);
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot failed to climb", t);
         }
     }
 
@@ -1264,7 +1071,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 lastTouchMs = SystemClock.uptimeMillis();
                 handler.removeCallbacks(fallAsleep);
                 scheduleNap();
-                ownGesture = (!ownRect.isEmpty() && ownRect.contains(x, y)) || onHandle(x, y);
+                ownGesture = (!ownRect.isEmpty() && ownRect.contains(x, y)) || bubbleControl.onHandle(x, y);
                 downX = x;
                 downY = y;
                 downTime = event.getEventTime();
@@ -1280,9 +1087,9 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 }
                 if (!ownGesture && placed && home == Mascot.Home.EDGES && shown() && !dragging) {
                     if (edgeOnBar) {
-                        scheduleClimb(8000);
+                        edgeWalks.scheduleClimb(8000);
                     } else if (alpha > 0.5f && near(x, y, size * 2.5f)) {
-                        dropToBar();
+                        edgeWalks.dropToBar();
                     }
                 }
             }
@@ -1303,7 +1110,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                     lastUpTime = event.getEventTime();
                     // Only eyes that followed the finger have something to let go of.
                     if (followsFinger) handler.postDelayed(loseInterest, 2000);
-                    dodgeAfterRelease();
+                    bubbleControl.dodgeAfterRelease();
                     if (!scrolled && !secondTap
                             && event.getEventTime() - downTime < ViewConfiguration.getLongPressTimeout()) {
                         onTap(x, y);
@@ -1311,7 +1118,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                     break;
                 case MotionEvent.ACTION_CANCEL:
                     if (followsFinger) handler.postDelayed(loseInterest, 2000);
-                    dodgeAfterRelease();
+                    bubbleControl.dodgeAfterRelease();
                     break;
                 default:
                     break;
@@ -1374,26 +1181,26 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** Drifts along the bar toward the tap, landing beside it, then wanders back after a while. */
-    private final Runnable drift = this::driftToTap;
+    final Runnable drift = this::driftToTap;
 
     private void driftToTap() {
         try {
             if (destroyed || dragging || !shown() || motion.mode != MascotMotion.REST || !hasBar) return;
-            float base = Float.isNaN(tabX) ? bar.centerX() : clampToBar(tabX);
+            float base = Float.isNaN(tabX) ? bar.centerX() : places.clampToBar(tabX);
             float toward = tapX - base;
             float target = base + toward * followRange;
             // Beside what was tapped, not on it, and never back past home.
             float beside = target - Math.signum(toward) * size * 0.8f;
             if (Math.signum(beside - base) != Math.signum(toward)) beside = base;
-            beside = clampToBar(beside);
+            beside = places.clampToBar(beside);
             // Never stops in front of a button just above the bar: it looks from where it is.
-            if (Math.abs(beside - motion.x) < size * 0.5f || !rimFree(beside)) {
+            if (Math.abs(beside - motion.x) < size * 0.5f || !bubbleControl.rimFree(beside)) {
                 look(tapX, tapY);
                 return;
             }
             awayX = beside;
             handler.removeCallbacks(goHome);
-            walkTo(homeX(), homeY(), THEN_LOOK, true);
+            walkTo(places.homeX(), places.homeY(), THEN_LOOK, true);
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to drift", t);
         }
@@ -1419,7 +1226,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (velocity == 0f) {
                 stopScrollRun();
                 // What's under it changed while the content moved.
-                requestDodge(350);
+                bubbleControl.requestDodge(350);
                 return;
             }
             if (!runsWhileScrolling || !shown() || dragging || walking || motion.mode != MascotMotion.REST) return;
@@ -1453,9 +1260,9 @@ public final class MascotOverlay implements MascotSignals.Listener {
             body.startle();
             body.face(direction);
             view.wakeFrames();
-            motion.minX = clampToBar(-Float.MAX_VALUE);
-            motion.maxX = clampToBar(Float.MAX_VALUE);
-            motion.floorY = floorY();
+            motion.minX = places.clampToBar(-Float.MAX_VALUE);
+            motion.maxX = places.clampToBar(Float.MAX_VALUE);
+            motion.floorY = places.floorY();
             motion.skid(direction * speed);
             then = THEN_RECOVER;
             headingHome = false;
@@ -1478,7 +1285,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (!Float.isNaN(tabCenterX)) tabX = tabCenterX;
             if (placed) followBar();
             updatePresence();
-            updateHandle();
+            bubbleControl.updateHandle();
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to follow the bar", t);
         }
@@ -1490,7 +1297,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         boolean onBar = home == Mascot.Home.BAR || (home == Mascot.Home.EDGES && edgeOnBar);
         if (!onBar) {
             if (motion.mode == MascotMotion.REST && home == Mascot.Home.EDGES) {
-                float y = homeY();
+                float y = places.homeY();
                 if (y != motion.y) {
                     motion.jumpTo(motion.x, y);
                     edgeY = y;
@@ -1499,7 +1306,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             }
             return;
         }
-        float x = homeX(), y = homeY();
+        float x = places.homeX(), y = places.homeY();
         switch (motion.mode) {
             case MascotMotion.REST:
                 if (home == Mascot.Home.BAR && Float.isNaN(awayX) && shown() && alpha > 0.05f
@@ -1518,7 +1325,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 break;
             case MascotMotion.THROW:
             case MascotMotion.SKID:
-                motion.floorY = floorY();
+                motion.floorY = places.floorY();
                 break;
             default:
                 break;
@@ -1542,15 +1349,15 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (!Float.isNaN(toX)) tabX = toX;
             if (!placed) return;
             if (!shown() || alpha < 0.05f) {
-                if (motion.mode == MascotMotion.REST) placeHome();
+                if (motion.mode == MascotMotion.REST) places.placeHome();
                 return;
             }
             if (motion.mode == MascotMotion.HOP && headingHome) {
-                motion.retarget(homeX(), homeY());
+                motion.retarget(places.homeX(), places.homeY());
                 return;
             }
             if (motion.mode == MascotMotion.THROW) return;
-            hopTo(homeX(), homeY(), THEN_NOTHING);
+            hopTo(places.homeX(), places.homeY(), THEN_NOTHING);
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to follow the tab", t);
         }
@@ -1564,7 +1371,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             this.screen = screen;
             updatePresence();
             if (reelsChanged && placed) moveForReels();
-            requestDodge(600);
+            bubbleControl.requestDodge(600);
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to follow the screen", t);
         }
@@ -1578,7 +1385,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         if (dragging || home == Mascot.Home.EDGES) return;
         int mode = motion.mode;
         if (mode == MascotMotion.THROW || mode == MascotMotion.SKID) return;
-        float x = homeX(), y = homeY();
+        float x = places.homeX(), y = places.homeY();
         if (home == Mascot.Home.BUBBLE || !shown() || alpha < 0.05f) {
             // The bubble pops over to its side rather than flying across the reel.
             if (mode != MascotMotion.REST && !headingHome) return;
@@ -1619,10 +1426,10 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 headingHome = false;
                 motion.springTo(x, y, 220f, 1f);
             } else if (!covered && placed && alpha > 0.05f && !dragging) {
-                walkTo(homeX(), homeY(), THEN_SETTLE, true);
+                walkTo(places.homeX(), places.homeY(), THEN_SETTLE, true);
             }
             updatePresence();
-            updateHandle();
+            bubbleControl.updateHandle();
             updateAway();
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to step aside", t);
@@ -1636,9 +1443,11 @@ public final class MascotOverlay implements MascotSignals.Listener {
             if (body.isAsleep()) wake();
             body.yawn();
             view.wakeFrames();
+            // The gate's line only when its budget for Reels is nearly gone.
             boolean gate = false;
             try {
-                gate = ConsciousGatePatch.SETTINGS.isActive();
+                int left = ConsciousGatePatch.reelsMinutesLeft();
+                gate = left >= 0 && left <= GATE_SOON_MINUTES;
             } catch (Throwable ignored) {
             }
             String line = gate
@@ -1702,7 +1511,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                 return;
             }
             if (body.isAsleep()) return;
-            handler.removeCallbacks(bout);
+            handler.removeCallbacks(edgeWalks.bout);
             stopScrollRun();
             if (shown()) {
                 body.yawn();
@@ -1721,7 +1530,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     private void fallAsleepNow() {
         try {
             if (destroyed || away || body.isAsleep() || dragging || grabbing) return;
-            handler.removeCallbacks(bout);
+            handler.removeCallbacks(edgeWalks.bout);
             sleptUnseen = !shown() || alpha < 0.05f;
             body.sleep();
             view.wakeFrames();
@@ -1730,14 +1539,14 @@ public final class MascotOverlay implements MascotSignals.Listener {
         }
     }
 
-    private void wake() {
+    void wake() {
         handler.removeCallbacks(fallAsleep);
         sleptUnseen = false;
         body.wake();
         view.wakeFrames();
         if (home == Mascot.Home.EDGES) {
-            if (edgeOnBar) scheduleClimb(8000);
-            else scheduleBout(1500);
+            if (edgeOnBar) edgeWalks.scheduleClimb(8000);
+            else edgeWalks.scheduleBout(1500);
         }
     }
 
@@ -1773,639 +1582,10 @@ public final class MascotOverlay implements MascotSignals.Listener {
 
     // endregion
 
-    // region The bubble's edge and stepping aside
-
-    /** The docked bubble comes all the way out (a tap on it); it tucks back in after a few quiet seconds. */
-    private void slideOut() {
-        bubbleOut = true;
-        scheduleDock(DOCK_AFTER_MS);
-        if (!placed) return;
-        if (!shown() || alpha < 0.05f) {
-            placeHome();
-            return;
-        }
-        if (walking) stopWalking();
-        body.face(bubbleSide() < 0 ? 1 : -1);
-        body.express(Mascot.Expression.HAPPY, 800);
-        view.wakeFrames();
-        motion.springTo(homeX(), homeY(), 260f, 0.72f);
-        then = THEN_NOTHING;
-        headingHome = true;
-        loop();
-    }
-
-    private void scheduleDock(long delay) {
-        handler.removeCallbacks(dockLater);
-        if (home == Mascot.Home.BUBBLE) handler.postDelayed(dockLater, delay);
-    }
-
-    /** Tucks the bubble back into its edge. */
-    private final Runnable dockLater = this::dock;
-
-    private void dock() {
-        try {
-            if (destroyed || home != Mascot.Home.BUBBLE || !bubbleOut) return;
-            // Held, moving, catching a heart or talking: a little later.
-            if (grabbing || dragging || motion.mode != MascotMotion.REST || heartT >= 0f
-                    || (speech != null && speech.getVisibility() == View.VISIBLE)) {
-                scheduleDock(1500);
-                return;
-            }
-            bubbleOut = false;
-            if (!placed) return;
-            if (!shown() || alpha < 0.05f) {
-                placeHome();
-                return;
-            }
-            body.face(bubbleSide() < 0 ? 1 : -1);
-            view.wakeFrames();
-            motion.springTo(homeX(), homeY(), 160f, 0.9f);
-            then = THEN_SETTLE;
-            headingHome = true;
-            loop();
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot failed to tuck in", t);
-        }
-    }
-
-    private void requestDodge(long delay) {
-        handler.removeCallbacks(dodge);
-        if (home == Mascot.Home.BUBBLE || home == Mascot.Home.BAR) handler.postDelayed(dodge, delay);
-    }
-
-    /**
-     * A finger lifted off Instagram: whatever it moved may have stopped under the mascot
-     * without any scroll event to say so (the profile's header collapsing and its tab row
-     * with it are only moved, never scrolled). A look once it has likely settled, and one
-     * more after a fling's worth of time.
-     */
-    private void dodgeAfterRelease() {
-        if (home != Mascot.Home.BUBBLE && home != Mascot.Home.BAR) return;
-        requestDodge(DODGE_AFTER_UP_MS);
-        handler.removeCallbacks(dodgeLate);
-        handler.postDelayed(dodgeLate, DODGE_LATE_MS);
-    }
-
-    /** After a finger lifts: a first look for buttons under it... */
-    private static final long DODGE_AFTER_UP_MS = 400;
-    /** ...and one more once a fling has surely ended. */
-    private static final long DODGE_LATE_MS = 1600;
-
-    private final Runnable dodgeLate = this::dodgeNow;
-
-    /**
-     * Steps aside from Instagram's buttons: the docked bubble slides along its edge, the
-     * mascot on the bar along the rim, to the nearest spot with no button under it, and back
-     * to its own spot once that's free again. Runs when it settles, when scrolling stops and
-     * when the screen changes: a few looks down the view tree, never per frame, and nothing
-     * while asleep or out of sight.
-     */
-    private final Runnable dodge = this::dodgeNow;
-
-    private void dodgeNow() {
-        try {
-            if (destroyed || !placed || away || !windowShown || !shown() || alpha < 0.5f || dragging
-                    || grabbing || motion.mode != MascotMotion.REST || body.isAsleep() || tucked != 0) {
-                return;
-            }
-            // Still moving: the scroll stopping asks again.
-            if (signals != null && signals.scrollingNow()) return;
-            if (home == Mascot.Home.BUBBLE) dodgeOnEdge();
-            else if (home == Mascot.Home.BAR) dodgeOnRim();
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot failed to dodge a button", t);
-        }
-    }
-
-    private void dodgeOnEdge() {
-        if (bubbleOut) return;
-        float step = 56 * density;
-        float chosen = Float.NaN;
-        // Its own spot first, then where it stepped to last, then the nearest free one.
-        if (edgeFree(0f)) {
-            chosen = 0f;
-        } else if (dodgeY != 0f && edgeFree(dodgeY)) {
-            chosen = dodgeY;
-        } else {
-            for (int i = 1; i <= 3 && Float.isNaN(chosen); i++) {
-                if (edgeFree(-i * step)) chosen = -i * step;
-                else if (edgeFree(i * step)) chosen = i * step;
-            }
-        }
-        // Nowhere free: it stays, and a touch on a button under it still goes through.
-        if (Float.isNaN(chosen) || chosen == dodgeY) return;
-        dodgeY = chosen;
-        float y = homeY();
-        if (Math.abs(y - motion.y) < density) return;
-        motion.springTo(homeX(), y, 140f, 1f);
-        then = THEN_NOTHING;
-        headingHome = true;
-        loop();
-    }
-
-    /** Whether the docked bubble's slice, with its spot moved by {@code offset}, is clear of buttons. */
-    private boolean edgeFree(float offset) {
-        float cy = bubbleCenterY(offset);
-        float r = bubbleRadius * scaleTarget;
-        float peek = 2 * r * BUBBLE_PEEK;
-        float x = bubbleSide() < 0 ? peek / 2f : width - peek / 2f;
-        float dy = r * 0.6f;
-        return !buttonAt(x, cy - dy) && !buttonAt(x, cy) && !buttonAt(x, cy + dy);
-    }
-
-    private void dodgeOnRim() {
-        // In Reels it sits down in the bar, under everything; away looking at a tap it goes home first.
-        if (screen == Mascot.Screen.REELS || !hasBar || !Float.isNaN(awayX)) return;
-        float base = clampToBar(Float.isNaN(tabX) ? bar.centerX() : tabX);
-        float chosen = Float.NaN;
-        if (rimFree(base)) {
-            chosen = base;
-        } else if (!Float.isNaN(dodgeX) && rimFree(clampToBar(dodgeX))) {
-            chosen = clampToBar(dodgeX);
-        } else {
-            // The nearest free spot anywhere along the rim it can stand on. A post's like row
-            // spans most of the width (like, comment, repost and share with their counts, the
-            // save button at the far end): the gap is often well away from its tab, and its tab
-            // is usually near one end, where one side has no room at all.
-            float step = Math.max(size * 0.5f, 8 * density);
-            float lo = clampToBar(0f), hi = clampToBar(width);
-            float left = base, right = base;
-            while (Float.isNaN(chosen) && (left > lo || right < hi)) {
-                float l = Math.max(lo, left - step), r = Math.min(hi, right + step);
-                // Never a shuffle smaller than half of itself: that's no way out from a button.
-                if (l < left - 1f && base - l > size * 0.45f && rimFree(l)) chosen = l;
-                else if (r > right + 1f && r - base > size * 0.45f && rimFree(r)) chosen = r;
-                left = l;
-                right = r;
-            }
-        }
-        if (Float.isNaN(chosen)) {
-            // Buttons just above the bar wherever it could stand (a post's like row): it sits
-            // down into the bar's top edge at its tab, showing as little as it can.
-            rimSunk = true;
-            dodgeX = Float.NaN;
-        } else {
-            rimSunk = false;
-            dodgeX = Math.abs(chosen - base) < 1f ? Float.NaN : chosen;
-        }
-        float x = homeX(), y = homeY();
-        if (Math.abs(x - motion.x) < 2 * density && Math.abs(y - motion.y) < density) return;
-        if (Math.abs(x - motion.x) < 2 * density) {
-            // Only up or down: it settles rather than walks.
-            motion.slideTo(x, y, 0.25f);
-            then = THEN_NOTHING;
-            headingHome = true;
-            loop();
-            return;
-        }
-        walkTo(x, y, THEN_NOTHING, true);
-    }
-
-    /**
-     * Whether standing on the rim at {@code x} (as it stands normally, not sat down) it would be
-     * in front of one of Instagram's buttons: looks low, at the middle and at the top of its
-     * head, where a button just ending above the rim (a header's Follow) still meets it.
-     */
-    private boolean rimFree(float x) {
-        float tall = bodyHeight * scaleTarget, half = size * 0.4f * scaleTarget, floor = bar.top + RIM_DP * density;
-        for (int row = 0; row < 3; row++) {
-            float y = floor - tall * (row == 0 ? 0.25f : row == 1 ? 0.6f : 0.95f);
-            if (buttonAt(x - half, y) || buttonAt(x, y) || buttonAt(x + half, y)) return false;
-        }
-        return true;
-    }
-
-    /** One of Instagram's buttons (not a row, a tile or a page) is at (x, y) in window px. */
-    private boolean buttonAt(float x, float y) {
-        return MascotSignals.buttonAt(decor, x, y, density) != null;
-    }
-
-    // endregion
-
-    // region Its own touches
-
-    private boolean onOwnTouch(View v, MotionEvent event) {
-        try {
-            if (destroyed) return false;
-            int action = event.getActionMasked();
-            if (action != MotionEvent.ACTION_DOWN && !grabbing) return false;
-            decor.getLocationOnScreen(decorOnScreen);
-            float x = event.getRawX() - decorOnScreen[0], y = event.getRawY() - decorOnScreen[1];
-            switch (action) {
-                case MotionEvent.ACTION_DOWN:
-                    // Only the mascot itself: the room around it lets touches through.
-                    if (!shown() || alpha < 0.3f || !onBody(event.getX(), event.getY())) return false;
-                    // Tucked into its edge, the bubble lets a touch on one of Instagram's buttons
-                    // under it through: that one was never meant for the mascot.
-                    if (home == Mascot.Home.BUBBLE && !bubbleOut && buttonAt(x, y)) return false;
-                    // On the bar the same for the part of it standing in front of the content: a
-                    // touch on a button there (a post's like count) is Instagram's.
-                    if (home == Mascot.Home.BAR && hasBar && y < bar.top && buttonAt(x, y)) return false;
-                    handler.removeCallbacks(dockLater);
-                    // Woken by this touch on its way through the window, or asleep still.
-                    wokeOnDown = wokeDownTime == event.getDownTime() || body.isAsleep();
-                    if (body.isAsleep()) wake();
-                    grabbing = true;
-                    dragging = false;
-                    longPressed = false;
-                    pressX = fingerX = x;
-                    pressY = fingerY = y;
-                    flingX = flingY = 0;
-                    lastMoveTime = event.getEventTime();
-                    grabDx = motion.x - x;
-                    grabDy = motion.y - y;
-                    handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
-                    return true;
-                case MotionEvent.ACTION_MOVE: {
-                    long time = event.getEventTime();
-                    long dt = time - lastMoveTime;
-                    if (dt > 0) {
-                        // A smoothed finger speed, in px/s.
-                        float vx = (x - fingerX) * 1000f / dt, vy = (y - fingerY) * 1000f / dt;
-                        flingX = flingX * 0.4f + vx * 0.6f;
-                        flingY = flingY * 0.4f + vy * 0.6f;
-                        lastMoveTime = time;
-                    }
-                    fingerX = x;
-                    fingerY = y;
-                    if (!dragging && !longPressed && Math.hypot(x - pressX, y - pressY) > touchSlop) startDrag();
-                    if (dragging) {
-                        motion.drag(x + grabDx, y + grabDy);
-                        if (home == Mascot.Home.BUBBLE) followClose();
-                        loop();
-                    }
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                    grabbing = false;
-                    handler.removeCallbacks(longPress);
-                    if (longPressed) return true;
-                    if (dragging) {
-                        if (event.getEventTime() - lastMoveTime > 80) flingX = flingY = 0;
-                        release(flingX, flingY);
-                    } else {
-                        tapped();
-                    }
-                    if (home == Mascot.Home.BUBBLE && bubbleOut) scheduleDock(DOCK_AFTER_MS);
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    grabbing = false;
-                    handler.removeCallbacks(longPress);
-                    if (dragging) release(0f, 0f);
-                    if (home == Mascot.Home.BUBBLE && bubbleOut) scheduleDock(DOCK_AFTER_MS);
-                    return true;
-                default:
-                    return true;
-            }
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot failed to handle its touch", t);
-            grabbing = false;
-            dragging = false;
-            return false;
-        }
-    }
-
-    private final Runnable longPress = this::openMenu;
-
-    private void openMenu() {
-        try {
-            if (destroyed || !grabbing || dragging) return;
-            longPressed = true;
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            body.express(Mascot.Expression.HAPPY, 800);
-            view.wakeFrames();
-            Activity activity = this.activity.get();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-            // Its own menu taking focus isn't something covering the app.
-            if (signals != null) signals.setOwnWindowShowing(true);
-            MascotSheets.showMenu(activity, this);
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot menu failed", t);
-            // No menu: left set, the next real dialog wouldn't count as covering the app.
-            try {
-                if (signals != null) signals.setOwnWindowShowing(false);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    /** A tap on it: a pet, and a quick run of them unlocks the secret form for the day. */
-    private void tapped() {
-        // Tucked into its edge, a tap brings the bubble out (and wakes it), it isn't a pet yet.
-        if (home == Mascot.Home.BUBBLE && !bubbleOut) {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            if (body.isAsleep()) wake();
-            slideOut();
-            return;
-        }
-        // The window saw this touch go down first and already woke it: that was the whole tap.
-        if (wokeOnDown) {
-            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            return;
-        }
-        boolean wasAsleep = body.isAsleep();
-        pet();
-        if (wasAsleep || body.petStreak() < SECRET_TAPS || MascotPatch.secretToday()) return;
-        MascotPatch.unlockSecretToday();
-        body.setLook(MascotPatch.character(), MascotPatch.HUE.get(), MascotPatch.wear(), true);
-        body.express(Mascot.Expression.HAPPY, 1600);
-        body.hop(0.25f);
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        view.wakeFrames();
-        speak("A secret look, just for today.", 3000);
-    }
-
-    /** Picked up: stretches and follows the finger. */
-    private void startDrag() {
-        dragging = true;
-        handler.removeCallbacks(longPress);
-        handler.removeCallbacks(drift);
-        handler.removeCallbacks(goHome);
-        handler.removeCallbacks(bout);
-        handler.removeCallbacks(climb);
-        handler.removeCallbacks(dockLater);
-        handler.removeCallbacks(dodge);
-        handler.removeCallbacks(dodgeLate);
-        hideSpeech();
-        stopScrollRun();
-        if (walking) stopWalking();
-        then = THEN_NOTHING;
-        headingHome = false;
-        awayX = Float.NaN;
-        rotationTarget = 0f;
-        if (home == Mascot.Home.BUBBLE && !bubbleOut) {
-            // Pulled from its edge: it glides all the way out under the finger.
-            bubbleOut = true;
-            float r = bubbleRadius * scale, pad = 8 * density;
-            if (bubbleSide() > 0) grabDx = Math.min(grabDx, width - pad - r - fingerX);
-            else grabDx = Math.max(grabDx, pad + r - fingerX);
-        }
-        body.stretch(0.5f);
-        body.lookAt(Float.NaN, Float.NaN);
-        view.wakeFrames();
-        motion.drag(fingerX + grabDx, fingerY + grabDy);
-        loop();
-    }
-
-    /** Let go: thrown, drifted home, snapped to a side, tucked away or closed, by where and how fast. */
-    private void release(float vx, float vy) {
-        dragging = false;
-        float x = motion.targetX, y = motion.targetY;
-        boolean fast = Math.hypot(vx, vy) > 700 * density && !reducedMotion;
-        switch (home) {
-            case BUBBLE: {
-                boolean hot = closeHot;
-                showClose(false);
-                if (hot) {
-                    hideForAnHour();
-                    return;
-                }
-                // Snaps to the side it was heading for, like a chat bubble. In Reels it stays on
-                // the left (the reel's buttons are on the right): only its height is kept.
-                float projected = x + vx * 0.12f;
-                if (screen != Mascot.Screen.REELS) bubbleSideNow = projected < width / 2f ? -1 : 1;
-                float cy = (y - bodyHeight / 2f) + vy * 0.08f;
-                bubbleYNow = height > 0 ? MascotMotion.clamp(cy / height, 0f, 1f) : DEFAULT_BUBBLE_Y;
-                MascotPatch.setBubble((int) bubbleSideNow, bubbleYNow);
-                // Out where it was dropped for a moment, then it tucks into the edge there.
-                dodgeY = 0f;
-                bubbleOut = true;
-                scheduleDock(DOCK_AFTER_MS);
-                motion.springTo(homeX(), homeY(), 260f, 0.72f);
-                if (!reducedMotion) {
-                    motion.vx = vx * 0.5f;
-                    motion.vy = vy * 0.5f;
-                }
-                then = THEN_SETTLE;
-                headingHome = true;
-                break;
-            }
-            case EDGES:
-                if (fast) {
-                    edgeOnBar = true;
-                    throwWith(vx, vy);
-                } else {
-                    edgeOnBar = false;
-                    edgeSide = x < width / 2f ? -1 : 1;
-                    edgeY = MascotMotion.clamp(y, edgeTop(), edgeBottom());
-                    rotationTarget = wallRotation();
-                    motion.springTo(homeX(), homeY(), 120f, 0.9f);
-                    then = THEN_WALK_ON;
-                    headingHome = true;
-                }
-                break;
-            default:
-                dodgeX = Float.NaN;
-                rimSunk = false;
-                // Pushed past an end of the bar at the bar's height, not just let go somewhere
-                // beside it higher up the screen.
-                if (hasBar && (x < bar.left || x > bar.right)
-                        && y > bar.top - bodyHeight * 1.5f && y < bar.bottom + size * 0.5f) {
-                    tuck(x < bar.centerX() ? -1 : 1);
-                    return;
-                }
-                if (fast) {
-                    throwWith(vx, vy);
-                } else {
-                    // Let go gently: it drifts home.
-                    motion.springTo(homeX(), homeY(), 90f, 0.85f);
-                    then = THEN_SETTLE;
-                    headingHome = true;
-                }
-                break;
-        }
-        loop();
-    }
-
-    private void setThrowLimits() {
-        motion.minX = size * 0.6f;
-        motion.maxX = Math.max(motion.minX, width - size * 0.6f);
-        motion.minY = topInset + bodyHeight;
-        motion.floorY = floorY();
-    }
-
-    private void throwWith(float vx, float vy) {
-        setThrowLimits();
-        motion.x = MascotMotion.clamp(motion.x, motion.minX, motion.maxX);
-        motion.y = Math.min(motion.y, motion.floorY);
-        body.express(Mascot.Expression.SURPRISED, 700);
-        view.wakeFrames();
-        motion.throwWith(vx, vy);
-        then = THEN_HOME;
-        headingHome = false;
-    }
-
-    // endregion
-
-    // region Tucked away
-
-    /** Slides off the end of the bar into the side, leaving a handle. */
-    private void tuck(int side) {
-        handler.removeCallbacks(goHome);
-        float x = side < 0 ? -size * 1.2f : width + size * 1.2f;
-        then = THEN_TUCK;
-        headingHome = false;
-        motion.walkTo(x, floorY(), 0.28f);
-        startWalking(side, 0.6f);
-        loop();
-    }
-
-    private void finishTuck() {
-        int side = motion.x < width / 2f ? -1 : 1;
-        tucked = side;
-        MascotPatch.setTucked(side);
-        alpha = 0f;
-        view.setAlpha(0f);
-        updatePresence();
-        hiddenFully();
-        updateHandle();
-    }
-
-    private void updateHandle() {
-        // Like the mascot on the bar: gone with the bar (a chat's composer, the camera) and
-        // while something covers the app, so it never sits over someone else's button.
-        showHandle(tucked != 0 && placed && home == Mascot.Home.BAR && hiddenUntil == 0 && hasBar && !covered);
-    }
-
-    private void showHandle(boolean show) {
-        if (!show) {
-            if (handle != null && handle.getVisibility() != View.GONE) handle.setVisibility(View.GONE);
-            return;
-        }
-        float w = 28 * density, h = 64 * density;
-        if (handle == null) {
-            handle = new MascotBits.Handle(view.getContext(), density);
-            handle.setTag(MascotSignals.OURS);
-            handle.setOutlineProvider(null);
-            handle.setElevation(2 * density);
-            handle.setOnTouchListener(this::onHandleTouch);
-            handle.setVisibility(View.GONE);
-            decor.addView(handle, new FrameLayout.LayoutParams(Math.round(w), Math.round(h),
-                    Gravity.TOP | Gravity.START));
-        }
-        handle.setSide(tucked);
-        float cy = hasBar ? bar.centerY() : height * 0.8f;
-        float tx = (tucked < 0 ? 0 : width - w) - handle.getLeft(), ty = cy - h / 2f - handle.getTop();
-        if (handle.getTranslationX() != tx) handle.setTranslationX(tx);
-        if (handle.getTranslationY() != ty) handle.setTranslationY(ty);
-        if (handle.getVisibility() != View.VISIBLE) {
-            handle.setAlpha(0f);
-            handle.setVisibility(View.VISIBLE);
-            handle.animate().alpha(1f).setDuration(200).start();
-        }
-    }
-
-    private boolean onHandle(float x, float y) {
-        if (handle == null || handle.getVisibility() != View.VISIBLE) return false;
-        float left = handle.getLeft() + handle.getTranslationX(), top = handle.getTop() + handle.getTranslationY();
-        return x >= left && x <= left + handle.getWidth() && y >= top && y <= top + handle.getHeight();
-    }
-
-    /** Tap the handle, or pull it out, to bring the mascot back. */
-    private boolean onHandleTouch(View v, MotionEvent event) {
-        try {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    handleDownX = event.getRawX();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (tucked != 0 && (event.getRawX() - handleDownX) * -tucked > touchSlop) {
-                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                        comeBack();
-                    }
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    if (tucked != 0) {
-                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                        comeBack();
-                    }
-                    return true;
-                default:
-                    return true;
-            }
-        } catch (Throwable t) {
-            Log.e(TAG, "Mascot handle failed", t);
-            return false;
-        }
-    }
-
-    /** Hidden for an hour: back once the time is up (checked again on every focus). */
-    private final Runnable hiddenCheck = new Runnable() {
-        @Override
-        public void run() {
-            try {
-                if (destroyed || hiddenUntil == 0) return;
-                long left = hiddenUntil - System.currentTimeMillis();
-                if (left > 0) {
-                    handler.postDelayed(this, left);
-                    return;
-                }
-                comeBack();
-            } catch (Throwable t) {
-                Log.e(TAG, "Mascot failed to come back", t);
-            }
-        }
-    };
-
-    // endregion
-
-    // region The bubble's close target
-
-    private void showClose(boolean show) {
-        if (show == closeShown) return;
-        closeShown = show;
-        if (!show) {
-            closeHot = false;
-            if (close != null) {
-                close.animate().cancel();
-                close.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f).setDuration(160)
-                        .withEndAction(() -> close.setVisibility(View.GONE)).start();
-            }
-            return;
-        }
-        int d = Math.round(56 * density);
-        if (close == null) {
-            close = new MascotBits.Close(view.getContext(), density);
-            MascotBits.quiet(close, 2 * density);
-            close.setAlpha(0f);
-            decor.addView(close, new FrameLayout.LayoutParams(d, d, Gravity.TOP | Gravity.START));
-        }
-        close.setTranslationX(width / 2f - d / 2f - close.getLeft());
-        close.setTranslationY(closeCenterY() - d / 2f - close.getTop());
-        close.animate().cancel();
-        close.setVisibility(View.VISIBLE);
-        close.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start();
-    }
-
-    private float closeCenterY() {
-        return height - bottomInset - 88 * density;
-    }
-
-    /** While the bubble is dragged: the "x" shows near the bottom and lights up when it's over it. */
-    private void followClose() {
-        float cy = motion.targetY - bodyHeight / 2f;
-        if (cy < height * 0.55f) {
-            showClose(false);
-            return;
-        }
-        showClose(true);
-        float dx = motion.targetX - width / 2f, dy = cy - closeCenterY();
-        float reach = 64 * density;
-        boolean hot = dx * dx + dy * dy < reach * reach;
-        if (hot != closeHot) {
-            closeHot = hot;
-            if (hot) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-            close.animate().cancel();
-            close.animate().alpha(1f).scaleX(hot ? 1.2f : 1f).scaleY(hot ? 1.2f : 1f).setDuration(120).start();
-        }
-    }
-
-    // endregion
-
     // region The heart and the speech bubble
 
     private void startHeart(float x, float y) {
-        int d = Math.round(22 * density);
+        int d = Dims.dp(density, 22);
         if (heart == null) {
             heart = new MascotBits.Heart(view.getContext());
             MascotBits.quiet(heart, 2.5f * density);
@@ -2448,7 +1628,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     }
 
     /** One line above its head for {@code forMs}. */
-    private void speak(String line, long forMs) {
+    void speak(String line, long forMs) {
         if (width == 0 || ownRect.isEmpty()) return;
         if (speech == null) {
             speech = new MascotBits.Speech(view.getContext(), density);
@@ -2459,8 +1639,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
         }
         speech.animate().cancel();
         speech.setText(line);
-        int margin = Math.round(12 * density);
-        int max = Math.min(Math.round(240 * density), width - 2 * margin);
+        int margin = Dims.dp(density, 12);
+        int max = Math.min(Dims.dp(density, 240), width - 2 * margin);
         speech.setMaxWidth(max);
         speech.measure(View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -2473,6 +1653,8 @@ public final class MascotOverlay implements MascotSignals.Listener {
         speech.setVisibility(View.VISIBLE);
         placeSpeech();
         speech.animate().alpha(1f).setDuration(200).start();
+        // The bubble itself stays out of TalkBack's way (it takes no focus): the line is read out.
+        view.announceForAccessibility(line);
         handler.removeCallbacks(hideSpeechLater);
         handler.postDelayed(hideSpeechLater, forMs);
     }
@@ -2480,7 +1662,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
     /** Puts the line above its head, wherever it is now. */
     private void placeSpeech() {
         if (speech == null || speech.getVisibility() != View.VISIBLE || ownRect.isEmpty()) return;
-        int margin = Math.round(12 * density);
+        int margin = Dims.dp(density, 12);
         float anchor = ownRect.centerX();
         float left = speechRight ? anchor - 24 * density : anchor - speechW + 24 * density;
         left = MascotMotion.clamp(left, margin, Math.max(margin, width - speechW - margin));
@@ -2499,11 +1681,11 @@ public final class MascotOverlay implements MascotSignals.Listener {
         }
     };
 
-    private void hideSpeech() {
+    void hideSpeech() {
         handler.removeCallbacks(hideSpeechLater);
         if (speech == null || speech.getVisibility() != View.VISIBLE) return;
         speech.animate().cancel();
-        speech.animate().alpha(0f).setDuration(220).withEndAction(() -> speech.setVisibility(View.GONE)).start();
+        speech.animate().alpha(0f).setDuration(Motion.BASE).withEndAction(() -> speech.setVisibility(View.GONE)).start();
     }
 
     // endregion

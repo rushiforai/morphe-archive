@@ -53,6 +53,7 @@ public final class OfflineReplay {
      * playlists and albums.
      */
     public static final String SONGS = "songs";
+    static final String LIBRARY_SONGS = "library:songs";
 
     private static final long QUEUE_WAIT_MS = 20_000;
     private static final long QUEUE_POLL_MS = 250;
@@ -295,6 +296,16 @@ public final class OfflineReplay {
      * The songs list holds the loose songs, sorted by title.
      */
     static List<OfflineWatchNext.Item> queueOf(String sourceId) {
+        if (LIBRARY_SONGS.equals(sourceId)) {
+            Set<String> ids;
+            synchronized (PlaylistSync.MUTATION) {
+                var sources = OfflineCopyStore.copyTrackLists();
+                sources.keySet().removeIf(id -> !OfflineCopyStore.ownsStreamSource(OfflineCopyStore.source(id)));
+                ids = OfflineReplayLogic.librarySongs(sources, RawAudioStore.copyIds());
+                PlaylistSync.hideStagedCopies(ids);
+            }
+            return OfflineReplayLogic.itemsOfSongs(OfflineCopyStore.copiesWithData(ids), ids);
+        }
         if (SONGS.equals(sourceId)) {
             Set<String> loose;
             synchronized (PlaylistSync.MUTATION) {
@@ -354,7 +365,17 @@ public final class OfflineReplay {
      *
      * @return false when no command was seen yet to run one with: nothing was started.
      */
+    private static volatile List<String> looseOrder = List.of();
+
     static boolean playLooseSong(String songId) {
+        return playLooseSong(songId, List.of());
+    }
+
+    static boolean playLooseSong(String songId, List<String> order) {
+        return playSong(SONGS, songId, order);
+    }
+
+    private static boolean playSong(String sourceId, String songId, List<String> order) {
         Start start = claimStart();
         if (start == null) return false;
         boolean replayingUnansweredTap = PlaybackConnectivity.replayingUnansweredTap();
@@ -367,16 +388,18 @@ public final class OfflineReplay {
             if (!currentStart(start)) return;
 
             try {
-                List<OfflineWatchNext.Item> items = queueOf(SONGS);
+                List<OfflineWatchNext.Item> items = LooseSelection.order(queueOf(sourceId), order);
                 int index = OfflineReplayLogic.currentIndex(items, songId, -1);
                 if (index < 0) {
                     dispatchStart(start, null);
                     return;
                 }
                 boolean online = !replayingUnansweredTap && PlaybackConnectivity.reachable();
-                byte[] command = online ? onlineCommand(SONGS, songId) : startCommand(SONGS, items, index);
+                if (!currentStart(start)) return;
+                if (SONGS.equals(sourceId)) looseOrder = order;
+                byte[] command = online ? onlineCommand(SONGS, songId) : startCommand(sourceId, items, index);
                 Runnable following = online ? () -> {
-                    watchLooseSong(start, songId);
+                    watchLooseSong(start, sourceId, songId, order);
                     Utils.runOnBackgroundThread(() -> {
                         try {
                             queueLooseSongs(start, items, index, songId);
@@ -425,7 +448,7 @@ public final class OfflineReplay {
         }
     }
 
-    private static boolean playSavedSource(String sourceId) {
+    static boolean playSavedSource(String sourceId) {
         Start start = claimStart();
         if (start == null) return false;
         Utils.runOnBackgroundThread(() -> {
@@ -643,6 +666,10 @@ public final class OfflineReplay {
         OfflineReplayLogic.WatchTarget watch = browseId == null ? OfflineReplayLogic.onlineWatchOf(command) : null;
         OfflineReplayLogic.WatchTarget playlist = browseId == null
                 ? OfflineReplayLogic.playlistWatchOf(command) : null;
+        if (watch != null && LIBRARY_SONGS.equals(sourceOf(watch.playlistId()))) {
+            playSong(LIBRARY_SONGS, watch.videoId(), List.of());
+            return true;
+        }
         boolean synthetic = browseId == null && noteNativePlaylistStart(command);
         if (browseId == null && watch == null && playlist == null && !synthetic) return false;
         if (synthetic) {
@@ -755,9 +782,9 @@ public final class OfflineReplay {
     }
 
     /** {@link #watchOnlineStart} for a loose song, started without a new navigation: its songs tell it apart. */
-    private static void watchLooseSong(Start start, String songId) {
+    private static void watchLooseSong(Start start, String sourceId, String songId, List<String> order) {
         PlaybackConnectivity.watchStart("loose-song", List.of(songId), () -> currentStart(start), () -> {
-            if (PlaybackConnectivity.replayingUnansweredTap()) playLooseSong(songId);
+            if (PlaybackConnectivity.replayingUnansweredTap()) playSong(sourceId, songId, order);
         });
     }
 
@@ -1676,10 +1703,11 @@ public final class OfflineReplay {
         String pairedSong = canonicalSongOf(videoId, videos);
         String syntheticSource = sourceOf(playlistId);
         String sourceId = syntheticSource != null ? syntheticSource : savedSourceOf(playlistId, pairedSong);
-        OfflineSourceStore.Source source = sourceId == null || SONGS.equals(sourceId)
+        OfflineSourceStore.Source source = sourceId == null || SONGS.equals(sourceId) || LIBRARY_SONGS.equals(sourceId)
                 ? null : OfflineCopyStore.sourceForOpening(sourceId);
         List<OfflineWatchNext.Item> items = sourceId == null ? List.of()
-                : source != null ? queueOf(source) : queueOf(sourceId);
+                : source != null ? queueOf(source) : LIBRARY_SONGS.equals(sourceId) ? queueOf(sourceId)
+                : LooseSelection.order(queueOf(sourceId), looseOrder);
         String songId = OfflineReplayLogic.queueIdOf(items, videoId, pairedSong, index);
         int current = videoId.isEmpty() ? firstVerified(items)
                 : source != null && syntheticSource == null
@@ -1704,7 +1732,11 @@ public final class OfflineReplay {
             items = OfflineReplayLogic.showingVideos(items, videos);
         }
 
-        byte[] response = OfflineWatchNext.build(queueId, OfflinePlaybackArtwork.items(items), current);
+        var artwork = OfflinePlaybackArtwork.items(items);
+        byte[] response = LIBRARY_SONGS.equals(sourceId)
+                ? OfflineWatchNext.buildSongs(queueId, artwork, current,
+                        str("morphe_music_android_auto_downloaded_songs"))
+                : OfflineWatchNext.build(queueId, artwork, current);
         int queued = items.size();
         long shown = items.stream().filter(item -> item.musicVideoType() == CommandRewrite.TYPE_OMV).count();
         List<String> queueIds = items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList());

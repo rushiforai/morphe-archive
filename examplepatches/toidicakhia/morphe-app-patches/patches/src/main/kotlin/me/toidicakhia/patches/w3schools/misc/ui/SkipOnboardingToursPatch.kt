@@ -12,7 +12,11 @@ import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 private const val PATCH_NAME = "Skip onboarding tours"
 
 private val HOME_TOUR_EFFECT_REGEX = Regex(
-    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*(?:HOME_TOUR_SEEN_PREFIX|$IDENT\.storage\.getItem\($IDENT\($IDENT\)\)))""",
+    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*HOME_TOUR_SEEN_PREFIX)""",
+)
+
+private val ADVENT_TOUR_EFFECT_REGEX = Regex(
+    """(\(0,$IDENT\.useEffect\)\(\(\)=>\{if\()(!$IDENT\|\|!$IDENT)(\)return void $IDENT\((?:null|!1)\);let $IDENT=!1;return\(async\(\)=>\{try\{[^}]*$IDENT\.storage\.getItem\($IDENT\($IDENT\)\))""",
 )
 
 private val MAP_CHEST_DIALOG_REGEX = Regex(
@@ -27,9 +31,7 @@ private val LEAGUE_WELCOME_REDIRECT_REGEX = Regex(
     """(await $IDENT\()($IDENT)(\?"/home":"/curriculum/league-welcome"\))""",
 )
 
-internal fun skipOnboardingToursToggle(
-    skipLeagueWelcomeDefault: Boolean = true,
-): AkiraToggleSpec = AkiraToggleSpec(
+internal fun skipOnboardingToursToggle(skipLeagueWelcomeDefault: Boolean = true): AkiraToggleSpec = AkiraToggleSpec(
     key = AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS,
     title = "Skip onboarding tours",
     description = "Suppress Home, Advent, chest, Code Duel, and League-welcome prompts",
@@ -46,22 +48,24 @@ internal fun skipOnboardingToursToggle(
 
 internal val SKIP_ONBOARDING_TOURS_TOGGLE: AkiraToggleSpec = skipOnboardingToursToggle()
 
-internal fun skipOnboardingToursRules(
-    skipLeagueWelcomeDefault: Boolean = true,
-): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS,
-        defaultEnabled = true,
-    )
-    val skipLeagueCheck = AkiraRuntime.enabledExpr(
-        AkiraRuntime.SUBKEY_SKIP_ONBOARDING_LEAGUE,
-        defaultEnabled = skipLeagueWelcomeDefault,
-    )
+internal fun skipOnboardingToursRules(skipLeagueWelcomeDefault: Boolean = true): List<ChunkRule> {
+    val enabledCheck = AkiraRuntime.enabledExpr(AkiraRuntime.KEY_SKIP_ONBOARDING_TOURS, defaultEnabled = true)
+    val skipLeagueCheck = AkiraRuntime.enabledExpr(AkiraRuntime.SUBKEY_SKIP_ONBOARDING_LEAGUE,
+        defaultEnabled = skipLeagueWelcomeDefault)
     return listOf(
         ChunkRule(
-            id = "SkipOnboardingTours.homeAndAdventTour",
+            id = "SkipOnboardingTours.homeTour",
             prefilter = { it.contains("HOME_TOUR_SEEN_PREFIX") && it.contains("useEffect") },
             regex = HOME_TOUR_EFFECT_REGEX,
+            ownerPatch = PATCH_NAME,
+            transform = { match ->
+                "${match.groupValues[1]}$enabledCheck||${match.groupValues[2]}${match.groupValues[3]}"
+            },
+        ),
+        ChunkRule(
+            id = "SkipOnboardingTours.adventTour",
+            prefilter = { it.contains("useEffect") && it.contains(".storage.getItem(") },
+            regex = ADVENT_TOUR_EFFECT_REGEX,
             ownerPatch = PATCH_NAME,
             transform = { match ->
                 "${match.groupValues[1]}$enabledCheck||${match.groupValues[2]}${match.groupValues[3]}"
@@ -88,8 +92,7 @@ internal fun skipOnboardingToursRules(
         ChunkRule(
             id = "SkipOnboardingTours.leagueWelcomeRedirect",
             prefilter = {
-                it.contains("/curriculum/league-welcome") &&
-                        it.contains("returningFromCurriculumAutoWalk")
+                it.contains("/curriculum/league-welcome") && it.contains("returningFromCurriculumAutoWalk")
             },
             regex = LEAGUE_WELCOME_REDIRECT_REGEX,
             ownerPatch = PATCH_NAME,
@@ -104,7 +107,7 @@ internal fun skipOnboardingToursRules(
 val skipOnboardingToursPatch = rawResourcePatch(
     name = PATCH_NAME,
     description = "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

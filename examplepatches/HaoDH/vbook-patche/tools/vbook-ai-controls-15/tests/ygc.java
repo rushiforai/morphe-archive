@@ -1,0 +1,1 @@
+public interface ygc { Object getValue(); void setValue(Object value); }

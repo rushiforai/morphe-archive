@@ -26,8 +26,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 @Suppress("unused")
 val locketFresherCachePatch = locketConfigTogglePatch(
     name = "Fresher friend & profile cache",
-    description = "Refreshes friends and profiles in 1 hour instead of 1-7 days. " +
-            "Applies after restart.",
+    description = "Refreshes friends and profiles in 1 hour instead of 1-7 days. " + "Applies after restart.",
     category = LocketCategories.FRIENDS,
     markMethod = "markFresherCachePatchApplied",
 )

@@ -34,26 +34,14 @@ import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketGoldAccessFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private val videoDurationParserFingerprint = Fingerprint(
-    definingClass = "Lko9;",
-    name = "a0",
-    parameters = listOf("Lla5;", "Ljava/lang/String;", "J"),
-    returnType = "J"
-)
+private val videoDurationParserFingerprint = Fingerprint(definingClass = "Lko9;", name = "a0",
+    parameters = listOf("Lla5;", "Ljava/lang/String;", "J"), returnType = "J")
 
-private val WIDE_CONST_OPCODES = setOf(
-    Opcode.CONST_WIDE_16,
-    Opcode.CONST_WIDE_32,
-    Opcode.CONST_WIDE,
-    Opcode.CONST_WIDE_HIGH16
-)
+private val WIDE_CONST_OPCODES = setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32,
+    Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16)
 
-private fun replaceWideConstant(
-    method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod,
-    from: Long,
-    to: Long,
-    label: String
-): Int {
+private fun replaceWideConstant(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, from: Long,
+    to: Long, label: String): Int {
     val instructions = method.instructions
     var replaced = 0
     instructions.forEachIndexed { index, instruction ->
@@ -63,10 +51,7 @@ private fun replaceWideConstant(
         val literal = (instruction as? WideLiteralInstruction)?.wideLiteral
         val register = (instruction as? OneRegisterInstruction)?.registerA
         if (literal == from && register != null) {
-            method.replaceInstruction(
-                index,
-                BuilderInstruction51l(Opcode.CONST_WIDE, register, to)
-            )
+            method.replaceInstruction(index, BuilderInstruction51l(Opcode.CONST_WIDE, register, to))
             replaced++
         }
     }
@@ -81,30 +66,22 @@ private fun replaceWideConstant(
 val locketLongerVideoRecordingPatch = bytecodePatch(
     name = "Longer video recording",
     description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
 
     execute {
         val parserMethod = videoDurationParserFingerprint.matchSingle().method
-        val boundCount = replaceWideConstant(
-            parserMethod,
-            from = 10001L,
-            to = 60001L,
-            label = "the video duration validator"
-        )
+        val boundCount = replaceWideConstant(parserMethod, from = 10001L,
+            to = 60001L, label = "the video duration validator")
         if (boundCount != 1) {
             throw PatchException("Expected 1 duration bound in the video duration validator, found $boundCount.")
         }
 
         val builderMethod = LocketGoldAccessFingerprint.matchSingle().method
-        val goldDefaultCount = replaceWideConstant(
-            builderMethod,
-            from = 10000L,
-            to = 60000L,
-            label = "the gold video duration default"
-        )
+        val goldDefaultCount = replaceWideConstant(builderMethod, from = 10000L,
+            to = 60000L, label = "the gold video duration default")
         if (goldDefaultCount != 1) {
             throw PatchException("Expected 1 gold duration default in the GoldAccess builder, found $goldDefaultCount.")
         }
@@ -113,12 +90,8 @@ val locketLongerVideoRecordingPatch = bytecodePatch(
         val constructor = goldModelClass.methods.firstOrNull { method ->
             method.name == "<init>" && method.parameterTypes.isEmpty()
         } ?: throw PatchException("Could not locate the no-argument GoldAccess constructor.")
-        val ctorCount = replaceWideConstant(
-            constructor,
-            from = 10000L,
-            to = 60000L,
-            label = "the GoldAccess constructor gold default"
-        )
+        val ctorCount = replaceWideConstant(constructor, from = 10000L,
+            to = 60000L, label = "the GoldAccess constructor gold default")
         if (ctorCount != 1) {
             throw PatchException("Expected 1 gold duration default in the GoldAccess constructor, found $ctorCount.")
         }

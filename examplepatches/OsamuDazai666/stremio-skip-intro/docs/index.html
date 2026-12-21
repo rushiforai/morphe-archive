@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skip Intro for Stremio</title>
-<meta name="description" content="Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, works for any series.">
+<meta name="description" content="Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, works for any series. On Windows it also adds subtitles to any stream and fixes their timing.">
 <meta name="theme-color" content="#0E1A2B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230E1A2B'/%3E%3Cpath fill='%23FFE14A' d='M6 7l6 5-6 5zM12 7l6 5-6 5z'/%3E%3C/svg%3E">
 <style>
@@ -206,6 +206,21 @@
   .pill.solid { color: #141414; background: #fff; border: 2px solid #fff; }
   .none { font-style: italic; }
 
+  /* Subtitles: lines against speech, before and after matching */
+  .sync { margin: 0 0 34px; display: grid; grid-template-columns: 124px 1fr; gap: 10px 18px; align-items: center; }
+  .sync .label { font-size: 14px; color: var(--mist); }
+  .sync .row { position: relative; height: 12px; }
+  .sync .row i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+  .sync .speech { height: 34px; }
+  .sync .speech i { background: repeating-linear-gradient(90deg, #4A6A99 0 3px, transparent 3px 6px); }
+  .sync .early i { background: #34507A; }
+  .sync .matched i { background: var(--yellow); }
+  .feats { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
+  .feats li { padding: 22px 28px 0 0; }
+  .feats strong { display: block; font-size: 18px; margin-bottom: 6px; }
+  .feats p { margin: 0; color: var(--mist); font-size: 15px; }
+  .subs .fine { margin: 26px 0 0; }
+
   /* Steps */
   .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--line); }
   .steps li { counter-increment: step; padding: 22px 28px 0 0; }
@@ -238,7 +253,7 @@
     section > h2, section > .intro-copy { grid-column: 1; }
     section > h2 { margin-top: 2px; }
     section > .intro-copy { margin-bottom: 0; font-size: 15px; }
-    section > .map, section > .steps-slot, section > .faq, section > .support { grid-column: 2; grid-row: 1 / span 2; }
+    section > .map, section > .subs, section > .steps-slot, section > .faq, section > .support { grid-column: 2; grid-row: 1 / span 2; }
     .faq { max-width: none; }
     h1 { font-size: clamp(44px, 3.4vw, 68px); }
     body { font-size: 18px; }
@@ -246,7 +261,10 @@
 
   @media (max-width: 880px) {
     .lead { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
-    .steps { grid-template-columns: 1fr; }
+    .steps, .feats { grid-template-columns: 1fr; }
+    .feats li { padding-right: 0; }
+    .sync { grid-template-columns: 1fr; gap: 6px; }
+    .sync .row { margin-bottom: 10px; }
     .support { grid-template-columns: 1fr; }
     .plat { padding-right: 0; }
     .steps li { padding-right: 0; padding-bottom: 8px; }
@@ -349,7 +367,7 @@
     <div class="lead">
       <div>
         <h1>Skip intros in Stremio.</h1>
-        <p>Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, and it works for any series that has timestamps on AniSkip or TheIntroDB.</p>
+        <p>Netflix-style Skip Intro and Next Episode buttons for the Stremio app on Windows, macOS, Linux and Android. Made for anime, and it works for any series that has timestamps on AniSkip or TheIntroDB. On Windows, it also <a href="#subs">adds subtitles</a> to streams that come without them.</p>
       </div>
       <div class="get">
         <div class="os" role="radiogroup" aria-label="Your device">
@@ -404,6 +422,24 @@
         <div class="what"><span class="at">21:40</span><strong>Ending credits</strong><span class="btns"><span class="pill ghost">Watch Credits</span><span class="pill solid">Next Episode</span></span></div>
         <div class="what"><span class="at">23:10</span><strong>Preview</strong><span class="btns"><span class="pill ghost">Skip Preview</span></span></div>
         <div class="end"><span class="at">24:00</span><span>End of episode</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="subs">
+      <h2 id="subs">Subtitles, on Windows</h2>
+      <p class="intro-copy">Many streams come without subtitles, and Stremio greys out its subtitles button. This adds an <b>Add subtitles</b> button to the player that always works.</p>
+      <div class="subs">
+        <div class="sync" role="img" aria-label="Subtitle lines start too early compared with the speech. After matching, they line up with it.">
+          <span class="label">Speech</span><div class="row speech"><i style="left:3%;width:11%"></i><i style="left:19%;width:16%"></i><i style="left:41%;width:8%"></i><i style="left:56%;width:19%"></i><i style="left:82%;width:12%"></i></div>
+          <span class="label">As downloaded</span><div class="row early"><i style="left:0%;width:11%"></i><i style="left:16%;width:16%"></i><i style="left:38%;width:8%"></i><i style="left:53%;width:19%"></i><i style="left:79%;width:12%"></i></div>
+          <span class="label">After matching</span><div class="row matched"><i style="left:3%;width:11%"></i><i style="left:19%;width:16%"></i><i style="left:41%;width:8%"></i><i style="left:56%;width:19%"></i><i style="left:82%;width:12%"></i></div>
+        </div>
+        <ul class="feats">
+          <li><strong>Search online</strong><p>Finds subtitles on OpenSubtitles, with the ones closest to your file first. No account needed.</p></li>
+          <li><strong>Open your own file</strong><p>Pick a .srt, .vtt, .ass or .ssa file, or drop it on the player. Files Stremio would refuse are repaired first.</p></li>
+          <li><strong>In sync by itself</strong><p>It listens to the video's audio and moves the lines to match the speech. Nothing is uploaded.</p></li>
+        </ul>
+        <p class="fine">It comes with the Windows install. Installed Skip Intro before December 2026? Run the install command again to get it.</p>
       </div>
     </section>
 
@@ -474,9 +510,9 @@
           <div>
             <p><b>Windows:</b></p>
             <ul>
-              <li>It copies the plugin to <code>%LOCALAPPDATA%\StremioSkipIntro</code>.</li>
+              <li>It copies the Skip Intro and Subtitles plugins to <code>%LOCALAPPDATA%\StremioSkipIntro</code>.</li>
               <li>It adds one Windows setting that only affects Stremio. This is what the "Yes" prompt is for. It lets the plugin connect to Stremio through <code>127.0.0.1:9334</code>, which only programs on your own PC can reach.</li>
-              <li>It adds a hidden "Stremio Skip Intro" helper to your Startup folder. When Stremio is open, the helper adds the plugin, and it fetches updates from this project's GitHub.</li>
+              <li>It adds a hidden "Stremio Skip Intro" helper to your Startup folder. When Stremio is open, the helper adds the plugins, and it fetches updates from this project's GitHub.</li>
             </ul>
             <p><b>macOS:</b></p>
             <ul>
@@ -502,6 +538,14 @@
           <div><p>That episode doesn't have timestamps on AniSkip or TheIntroDB yet. Anyone can submit them on those sites, and once they're added, everyone gets the button.</p></div>
         </details>
         <details>
+          <summary>The subtitles are still out of sync<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>Check what the Add subtitles panel says. If it couldn't confirm the timing, there wasn't enough speech yet, or the subtitle belongs to something else. It tries again as you watch, or you can pick another result. It moves the whole subtitle, so it can't fix single lines that were badly timed to begin with.</p></div>
+        </details>
+        <details>
+          <summary>Can I use only Skip Intro, or only Subtitles?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
+          <div><p>Yes, on Windows. They're separate plugins, and each one works without the other. To turn Subtitles off, paste this in Terminal:</p><div class="term"><span class="ps">PS&gt;</span>powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\StremioSkipIntro\launcher\Set-StremioPlugin.ps1" subtitles off</div><p style="margin-top:14px">Use <code>on</code> to bring it back, or <code>skip-intro</code> instead of <code>subtitles</code> for the other one.</p></div>
+        </details>
+        <details>
           <summary>How do I uninstall it?<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 9l6 6 6-6"/></svg></summary>
           <div>
             <p><b>Windows:</b> paste this in Terminal and click Yes:</p><div class="term"><span class="ps">PS&gt;</span>irm https://osamudazai666.github.io/stremio-skip-intro/uninstall.ps1 | iex</div>
@@ -523,7 +567,7 @@
   </main>
 
   <footer>
-    An unofficial project, not affiliated with Stremio. Timestamps come from <a href="https://aniskip.com">AniSkip</a> and <a href="https://theintrodb.org">TheIntroDB</a>. Open source: MIT, and GPL-3.0 for the Android patch.
+    An unofficial project, not affiliated with Stremio. Timestamps come from <a href="https://aniskip.com">AniSkip</a> and <a href="https://theintrodb.org">TheIntroDB</a>, and subtitles from <a href="https://www.opensubtitles.com">OpenSubtitles</a>. Open source: MIT, and GPL-3.0 for the Android patch.
   </footer>
 </div>
 

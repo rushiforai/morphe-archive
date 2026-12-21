@@ -20,12 +20,8 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 // descriptor string lives in <clinit>; the boxed-millis invoke() is the
 // sibling method we rewrite. The app's injected clocks are all built
 // from these, so rewriting their result freezes app-level time.
-private object CurrentTimeMillisReferenceFingerprint : Fingerprint(
-    name = "<clinit>",
-    parameters = listOf(),
-    returnType = "V",
-    filters = listOf(string("currentTimeMillis()J"))
-)
+private object CurrentTimeMillisReferenceFingerprint : Fingerprint(name = "<clinit>", parameters = listOf(),
+    returnType = "V", filters = listOf(string("currentTimeMillis()J")))
 
 private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
@@ -36,7 +32,7 @@ val locketTimeSpoofPatch = bytecodePatch(
     description = "Freezes the app-level clock (time overlay, weather timestamps, caches) " +
         "at a custom date/time set in Locket Extra. Display/data only; the device clock " +
         "and server time are unchanged.",
-    default = true
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -69,7 +65,7 @@ val locketTimeSpoofPatch = bytecodePatch(
                     """
                         invoke-static {}, $SPOOFS->nowMillis()J
                         move-result-wide v$register
-                    """.trimIndent()
+                    """.trimIndent(),
                 )
                 hooked++
             }

@@ -18,6 +18,7 @@ public final class SettingsStatus {
     public static boolean previewChats = false;
     public static boolean forceVideoSeekbar = false;
     public static boolean seekbarGlowDot = false;
+    public static boolean refreshPullGuard = false;
 
     private SettingsStatus() {}
 
@@ -41,6 +42,10 @@ public final class SettingsStatus {
         seekbarGlowDot = true;
     }
 
+    public static void refreshPullGuard() {
+        refreshPullGuard = true;
+    }
+
     public static void loadStatusMap() {
         FLAGS.clear();
         FLAGS.put(str("jellyfinsta_title_settings"), addSettings);
@@ -48,6 +53,7 @@ public final class SettingsStatus {
         FLAGS.put(str("jellyfinsta_preview_chats"), previewChats);
         FLAGS.put(str("jellyfinsta_force_video_seekbar"), forceVideoSeekbar);
         FLAGS.put(str("jellyfinsta_seekbar_glow_dot"), seekbarGlowDot);
+        FLAGS.put(str("jellyfinsta_refresh_pull_guard"), refreshPullGuard);
     }
 
     public static void load() {

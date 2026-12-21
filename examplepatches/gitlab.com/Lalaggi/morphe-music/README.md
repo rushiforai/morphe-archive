@@ -4,7 +4,7 @@ Music app patches for [Morphe](https://morphe.software) — starting with Amazon
 
 **Source:** [gitlab.com/Lalaggi/morphe-music](https://gitlab.com/Lalaggi/morphe-music)
 
-This repo started from the Amazon Music patches in [De-Vanced](https://github.com/RookieEnough/De-Vanced) (a migration of [ReVanced patches](https://gitlab.com/ReVanced/revanced-patches)), with a fix for the "Skip ads" patch that produced an unverifiable dex file (a corrupted `GetNextEntityInput.currentEntityReferenceId` field with `public`/`private`/`final` all set). See [FieldAccessFlags.kt](patches/src/main/kotlin/app/morphe/util/FieldAccessFlags.kt).
+This repo started from the Amazon Music patches in [De-Vanced](https://github.com/RookieEnough/De-Vanced) (a migration of [ReVanced patches](https://gitlab.com/ReVanced/revanced-patches)), with a fix for the "Skip ads" patch that produced an unverifiable dex file (a corrupted `GetNextEntityInput.currentEntityReferenceId` field with `public`/`private`/`final` all set). See [BytecodeUtils.kt](patches/src/main/kotlin/app/morphe/util/BytecodeUtils.kt).
 
 More apps (Apple Music, Spotify, SoundCloud, …) will be added over time — see [docs/ADDING_APPS.md](docs/ADDING_APPS.md).
 

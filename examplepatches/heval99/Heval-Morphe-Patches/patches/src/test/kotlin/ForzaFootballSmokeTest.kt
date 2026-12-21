@@ -118,9 +118,11 @@ class ForzaFootballSmokeTest {
             version = "7.0.1",
             patchNames = setOf(
                 "Disable ads", "Disable telemetry", "Hide betting content", "Enable Premium", "Spoof signature",
+                "Themed icon",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertThemedIcon(workDir, "@drawable/app_icon_foreground", "ic_launcher.xml")
         val diagnostics = "emitted classes=${classes.size}"
         val allMethods = classes.flatMap { it.methods }
 

@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.*;
  * verifies SHA-256 digests against {@code SHA256SUMS.txt}, and launches {@link PackageInstaller}. */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "44.0.0";
+    public static final String CURRENT_VERSION = "44.0.3";
     public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
     public static final String REPO_WEB_PREFIX = "https://github.com/" + REPO_SLUG + "/";
     public static final String RELEASES_PAGE_URL = REPO_WEB_PREFIX + "releases";

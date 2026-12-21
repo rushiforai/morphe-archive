@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-10.
  * Modified by lavinhoque33, 2026-11-30.
  * Written by lavinhoque33, 2026-10-20.
@@ -18,11 +19,13 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -43,7 +46,49 @@ import app.morphe.extension.youtube.settings.Settings;
  * Icons and dialogs shared by the offline library and player, drawn like the rest of the RVX screens.
  */
 final class OfflineUi {
+    /** Where the content of an option panel starts: the title text, and the icon of an option row. */
+    private static final int CONTENT_START_DP = 16;
+
+    /** The icon of an option row, and the gap between the icon and the title next to it. */
+    private static final int OPTION_ICON_DP = 24;
+
+    /**
+     * How far the mark of a stock check box or radio button sits inside its drawable. The drawable is drawn at the
+     * very start of the view, whatever the view padding is, so the mark is this far from the panel edge.
+     */
+    private static final int BUTTON_MARK_INSET_DP = 5;
+
     private OfflineUi() {
+    }
+
+    /**
+     * Moves the mark of a check box or radio button to the start of the panel content, where the title text starts,
+     * instead of next to the panel edge. The text moves with it, and the row keeps its size and its tap target.
+     * <p>
+     * Call it before the button tint is set.
+     */
+    static void alignButtonToContentStart(CompoundButton button) {
+        Drawable drawable = button.getButtonDrawable();
+        if (drawable == null) return;
+
+        int inset = Utils.dipToPixels(CONTENT_START_DP - BUTTON_MARK_INSET_DP);
+        boolean rtl = button.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        button.setButtonDrawable(rtl
+                ? new InsetDrawable(drawable, 0, 0, inset, 0)
+                : new InsetDrawable(drawable, inset, 0, 0, 0));
+    }
+
+    /**
+     * The start padding that puts the text of a check box on the title of an option row, which is after the icon
+     * when icons are on. Call it after {@link #alignButtonToContentStart}.
+     */
+    static int textStartPadding(CompoundButton button, boolean showIcons) {
+        if (!showIcons) return Utils.dipToPixels(CONTENT_START_DP);
+
+        int titleStart = Utils.dipToPixels(CONTENT_START_DP + OPTION_ICON_DP + CONTENT_START_DP);
+        Drawable drawable = button.getButtonDrawable();
+        int buttonWidth = drawable == null ? 0 : drawable.getIntrinsicWidth();
+        return Math.max(0, titleStart - buttonWidth);
     }
 
     /**

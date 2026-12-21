@@ -1,0 +1,53 @@
+name: Set up the build
+description: Java, Gradle and optionally the patcher version check and Node.js, the steps the workflows share. Check out the repository first, this action lives in it.
+
+inputs:
+  gradle-cache-read-only:
+    description: Whether Gradle only reads its cache. Only dev and main write it.
+    default: 'true'
+  check-patcher-version:
+    description: Check that the CLI in verify.yml runs the patcher these patches are built for.
+    default: 'false'
+  github-token:
+    description: Token for the patcher version check.
+    default: ''
+  node:
+    description: Set up Node.js 22 with the npm cache, and run npm ci.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # The CLI below has to run the patcher these patches are built for.
+    - name: Check the patcher version
+      if: inputs.check-patcher-version == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: |
+        cli=$(sed -nE 's/^ *MORPHE_CLI_VERSION: *([^ ]+).*/\1/p' .github/workflows/verify.yml)
+        .github/scripts/check_patcher_version.sh "$cli"
+
+    - name: Setup Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: 'temurin'
+        java-version: '21'
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      with:
+        cache-read-only: ${{ inputs.gradle-cache-read-only }}
+
+    # semantic-release 25 needs Node 22.14 or newer, so pin 22 instead of following the LTS.
+    - name: Setup Node.js
+      if: inputs.node == 'true'
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+        cache: 'npm'
+
+    - name: Install dependencies
+      if: inputs.node == 'true'
+      shell: bash
+      run: npm ci

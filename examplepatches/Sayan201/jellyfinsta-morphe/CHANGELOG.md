@@ -1,3 +1,9 @@
+## [3.16.1](https://github.com/Sayan201/jellyfinsta-morphe/compare/v3.16.0...v3.16.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **RefreshPullGuard:** default undo timer to 3s and widen slider to 1-10s ([92a28e3](https://github.com/Sayan201/jellyfinsta-morphe/commit/92a28e32ffc34dd21e934b30b46b4f37800fbccf))
+
 ## [3.12.0-dev.8](https://github.com/crimera/piko/compare/v3.12.0-dev.7...v3.12.0-dev.8) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -20,7 +20,7 @@ internal val OPEN_ARTICLES_IN_BROWSER = HevalFeature(
     id = "fotmob.open_articles_in_browser",
     name = "Open articles in browser",
     description = "Opens news articles from other sites in your browser instead of inside the app.",
-    category = FotMobControlsCategory.DISPLAY,
+    category = FotMobControlsCategory.BEHAVIOUR,
     default = false,
 )
 

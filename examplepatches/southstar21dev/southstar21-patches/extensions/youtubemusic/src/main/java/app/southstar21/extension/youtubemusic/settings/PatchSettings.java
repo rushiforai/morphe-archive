@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.southstar21.extension.shared.settings.Icons;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
 /**
@@ -45,6 +46,8 @@ public final class PatchSettings {
     public BooleanSetting master;
     /** What Reset to defaults puts back, in a sentence, for its confirmation. */
     public String resetNote;
+    /** Its name in Morphe Manager, where that differs from {@link #title}, so search finds it by either. */
+    public String managerName;
 
     private final Setting.Condition included;
     private Groups groups = Collections::emptyList;
@@ -65,6 +68,11 @@ public final class PatchSettings {
     public PatchSettings about(String what, String why) {
         this.aboutWhat = what;
         this.aboutWhy = why;
+        return this;
+    }
+
+    public PatchSettings managerName(String name) {
+        this.managerName = name;
         return this;
     }
 
@@ -173,6 +181,11 @@ public final class PatchSettings {
         for (Setting s : all) s.store(s.defaultValue());
         if (alsoReset != null) alsoReset.run();
         applyAll(all, activity);
+    }
+
+    /** Whether the patch has something besides its settings that a reset forgets. */
+    public boolean hasExtras() {
+        return alsoReset != null;
     }
 
     /** Only what the patch resets besides its settings, for a reset with every setting already at its default. */

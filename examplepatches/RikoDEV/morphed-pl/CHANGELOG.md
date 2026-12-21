@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/RikoDEV/morphed-pl/compare/v1.8.9...v1.9.0) (2026-12-20)
+
+### ✨ New Features
+
+* add WP Poczta and Onet patches ([67ed7e9](https://github.com/RikoDEV/morphed-pl/commit/67ed7e953e4b60b7135b97933a5383fcc3eb3b90))
+
 ## [1.8.9](https://github.com/RikoDEV/morphed-pl/compare/v1.8.8...v1.8.9) (2026-12-19)
 
 ### 🐛 Bug Fixes

@@ -33,26 +33,34 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check the patcher version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cli=$(sed -nE 's/^ *MORPHE_CLI_VERSION: *([^ ]+).*/\1/p' .github/workflows/verify.yml)
-          .github/scripts/check_patcher_version.sh "$cli"
-
-      - name: Setup Java
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      # Reads the Gradle cache main wrote; only dev and main write one.
+      - name: Set up the build
+        uses: ./.github/actions/setup
         with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      # Reads the cache main wrote; only dev and main write one.
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: true
+          check-patcher-version: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          gradle-cache-read-only: 'true'
 
       - name: Build patches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew generatePatchesList --no-daemon
+
+      # JUnit: the extensions' pure Java on the JVM, and buildSrc (the in-app changelog).
+      - name: Run the unit tests
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :buildSrc:test test --no-daemon
+
+  scripts:
+    name: Test release scripts
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The runner's Node, no npm ci: what the tests load needs nothing installed.
+      - name: Test the release scripts
+        run: node --test .github/scripts/*.test.mjs

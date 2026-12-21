@@ -254,7 +254,8 @@ class LocketAvatarUrlTest {
                 src.contains("resolveSaveMimeType(bounds.outMimeType, contentType)"),
                 "startFetch() must prefer decoded bounds.outMimeType over generic HTTP Content-Type");
         assertTrue(
-                src.contains("configureWindow(\n                getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true)"),
+                src.contains(
+                        "LocketBottomSheetChrome.configureWindow(getWindow(), backdropView, cardContainer, dp(24), dp(20), false, true)"),
                 "LocketAvatarDialog must pass applyLegacy=true for API 28-29 inset support");
         assertTrue(
                 src.contains("LocketUiKit.setHeadingRole(title)"),

@@ -6,6 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -41,13 +42,62 @@ val anixartAdsPatch = bytecodePatch(
     )
 
     execute {
-        // 1) Banner strip + "Реклама" label: the app's own "ads suppressed" predicate returns true.
+        // 1) Banner strip + "Реклама" label: make the app's ad gate return false, force the
+        // hide-strip branch in MainActivity.onCreate, and stop both programmatic strip builders.
         if (removeBannerAds != false) {
             AdsSuppressedFingerprint.method.addInstructions(
                 0,
-                "const/4 v0, 0x1\n" +
+                "const/4 v0, 0x0\n" +
                     "return v0"
             )
+
+            MainActivityOnCreateFingerprint.method.let { method ->
+                val instructions = method.implementation!!.instructions.toList()
+                val callIndex = instructions.indexOfFirst { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.definingClass == MAIN_PRESENTER && reference.name == AD_PREDICATE_METHOD
+                }
+                if (callIndex < 0) {
+                    throw PatchException("MainActivity.onCreate: ad predicate call not found")
+                }
+                val moveResult = instructions.getOrNull(callIndex + 1) as? OneRegisterInstruction
+                    ?: throw PatchException("MainActivity.onCreate: ad predicate result not found")
+                val register = moveResult.registerA
+                val branchIndex = (callIndex + 2 until instructions.size).firstOrNull { index ->
+                    val instruction = instructions[index]
+                    instruction.opcode == Opcode.IF_EQZ &&
+                        (instruction as? OneRegisterInstruction)?.registerA == register
+                } ?: throw PatchException("MainActivity.onCreate: ad predicate branch not found")
+                method.addInstructions(branchIndex, "const/4 v" + register + ", 0x1")
+            }
+
+            DisplayCompatStripFingerprint.method.addInstructions(0, "return-void")
+            ViewportStripFingerprint.method.addInstructions(0, "return-void")
+
+            // The fragment visibility handler shows the strip when the ad gate is true.
+            // Force it to always take the hide-strip branch as well.
+            MainActivityVisibilityEventFingerprint.method.let { method ->
+                val instructions = method.implementation!!.instructions.toList()
+                val callIndex = instructions.indexOfFirst { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.definingClass == MAIN_PRESENTER && reference.name == AD_PREDICATE_METHOD
+                }
+                if (callIndex < 0) {
+                    throw PatchException("MainActivity visibility handler: ad predicate call not found")
+                }
+                val moveResult = instructions.getOrNull(callIndex + 1) as? OneRegisterInstruction
+                    ?: throw PatchException("MainActivity visibility handler: ad predicate result not found")
+                val register = moveResult.registerA
+                val branchIndex = (callIndex + 2 until instructions.size).firstOrNull { index ->
+                    val instruction = instructions[index]
+                    instruction.opcode == Opcode.IF_NEZ &&
+                        (instruction as? OneRegisterInstruction)?.registerA == register
+                } ?: throw PatchException("MainActivity visibility handler: ad predicate branch not found")
+                method.addInstructions(branchIndex, "const/4 v" + register + ", 0x0")
+            }
+
+            // The banner refresh handler only reloads the banner ad; stop it completely.
+            MainActivityRefreshEventFingerprint.method.addInstructions(0, "return-void")
         }
 
         // 2) Kodik pre-roll: finish the ad activity the same way a completed ad does.
@@ -83,7 +133,7 @@ val anixartAdsPatch = bytecodePatch(
                         val register = moveResult.registerA
                         method.addInstructions(
                             callIndex + 2,
-                            "const/16 v" + register + ", 0x1"
+                            "const/16 v" + register + ", 0x0"
                         )
                     }
                 } ?: println("[Anixart] Kodik disclaimer: fingerprint not found")

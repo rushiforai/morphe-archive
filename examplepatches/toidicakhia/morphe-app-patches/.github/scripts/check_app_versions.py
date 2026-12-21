@@ -870,7 +870,7 @@ def render_app_issue_body(
     footer = f"Updated {generated}"
     if run_url:
         footer += f" · [workflow run]({run_url})"
-    footer += f" · refreshed daily by `.github/workflows/{WORKFLOW_FILE}`"
+    footer += f" · refreshed every 6 hours by `.github/workflows/{WORKFLOW_FILE}`"
     lines += ["", f"<sub>{footer}</sub>"]
     return "\n".join(lines)
 

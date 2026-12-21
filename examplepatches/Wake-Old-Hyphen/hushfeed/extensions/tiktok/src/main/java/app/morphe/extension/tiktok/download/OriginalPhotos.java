@@ -15,6 +15,7 @@ import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.L10n;
+import com.ss.android.ugc.aweme.base.model.UrlModel;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,6 +28,21 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class OriginalPhotos {
     private static final Set<String> ACTIVE = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private OriginalPhotos() {}
+
+    public static boolean separateDownloads(Object post) {
+        return SettingsStatus.advancedDownloadsEnabled && Settings.DOWNLOAD_WATERMARK_BUTTONS.get()
+                && post != null && Reflect.property(post, "getVideo", "video") != null
+                && Reflect.property(post, "getPhotoModeImageInfo", "photoModeImageInfo") == null
+                && PlayableVideo.marked(post) == null;
+    }
+
+    public static void saveFromShare(Object post, Context context, boolean marked) {
+        if (PlayableVideo.refusedUpFront(post) || !separateDownloads(post)) return;
+        if (!VideoDownloads.savesTheCover()) CoverSaver.beside(context, post);
+        if (!VideoDownloads.startPicked(post, context, marked ? VideoDownloads.WATERMARKED : VideoDownloads.CLEAN)) {
+            Utils.showToastShort(L10n.t("Couldn't save this one. Try again."));
+        }
+    }
 
     public static boolean start(Object aweme, Context context) {
         // A post TikTok marks subscriber-only or DRM-sourced would come down as a file that
@@ -42,6 +58,10 @@ public final class OriginalPhotos {
         // or the choice says Save again, so Open doesn't leave a second cover behind.
         if (!VideoDownloads.savesTheCover()) CoverSaver.beside(context, aweme);
         if (VideoDownloads.start(aweme, context)) return true;
+        if (VideoStore.privateSave(context) && Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo") == null) {
+            Utils.showToastShort(L10n.t("Couldn't save this one. Try again."));
+            return true;
+        }
         // Nothing here is handling the video, so the sound has to fetch its own bytes. When
         // the quality download above took it, it saved the sound from what it already had.
         AudioDownloads.start(aweme, context);
@@ -150,30 +170,26 @@ public final class OriginalPhotos {
      * Live Photo video choices stay native. This entry carries no selected-photo indices.
      *
      * <p>With Save photo posts as a video on, Hushfeed makes that video itself, without the
-     * logo and end card TikTok's render adds. Otherwise Download original photos saves the image.
-     * With neither on, Remove watermark still has Hushfeed make the video (#605): TikTok's render
-     * is the watermarked copy, the one Share, Download, Download as video saved.
+     * logo and end card TikTok's render adds. Download original photos can take a silent
+     * conversion, but a still would lose the soundtrack of a musical post (#740). For those,
+     * Remove watermark decides between the clean video (#605) and TikTok's own render.
      */
     public static boolean startImageAsVideo(Object aweme) {
-        boolean asVideo = SlideshowVideo.enabled() || cleanImageVideo();
-        if (!asVideo && !Settings.DOWNLOAD_ORIGINAL_PHOTOS.get()) return false;
+        boolean originals = Settings.DOWNLOAD_ORIGINAL_PHOTOS.get();
+        boolean slideshow = SlideshowVideo.enabled();
+        boolean clean = SettingsStatus.advancedDownloadsEnabled && DownloadsPatch.shouldRemoveWatermark();
+        if (!slideshow && !clean && !originals) return false;
         Object info = Reflect.property(aweme, "getPhotoModeImageInfo", "photoModeImageInfo");
         // Keep the null-info video path outside this Photo Mode conversion hook.
         if (info == null) return false;
         Object raw = Reflect.property(info, "getImageList", "imageList");
         if (raw instanceof List<?> && anyChosenIsLive(aweme, null)) return false;
-        if (asVideo) return SlideshowVideo.start(aweme, null);
-        return savePhotos(aweme, Utils.getContext(), null, true);
-    }
-
-    /**
-     * Remove watermark's video for TikTok's Download as video, unless Download original photos
-     * already takes that save. TikTok's own render also checked DCIM/Camera for its copy after
-     * Downloads put it in the video folder, so it said the download failed with the video saved.
-     */
-    private static boolean cleanImageVideo() {
-        return SettingsStatus.advancedDownloadsEnabled && !Settings.DOWNLOAD_ORIGINAL_PHOTOS.get()
-                && DownloadsPatch.shouldRemoveWatermark();
+        if (SlideshowVideo.soundSources(aweme).isEmpty()) {
+            // TikTok can still render a track whose addresses it hasn't exposed to us.
+            if (Reflect.property(aweme, "getMusic", "music") != null) return false;
+            if (!slideshow && originals) return savePhotos(aweme, Utils.getContext(), null, true);
+        }
+        return (slideshow || clean) && SlideshowVideo.start(aweme, null);
     }
 
     /**
@@ -596,6 +612,46 @@ public final class OriginalPhotos {
         return List.copyOf(copy);
     }
 
+    public static UrlModel livePhotoVideo(Object video) {
+        if (!DownloadsPatch.shouldRemoveWatermark()
+                && !app.morphe.extension.shared.settings.HushfeedPause.isPaused()) {
+            Object stamped = VideoDownloads.stampedAddress(video);
+            if (stamped instanceof UrlModel && !VideoDownloads.urls(stamped).isEmpty()) return (UrlModel) stamped;
+        }
+        return (UrlModel) Reflect.property(video, "getDownloadNoWatermarkAddr", "downloadNoWatermarkAddr");
+    }
+
+    /** Called in TikTok's still branch, after it has ruled out a motion clip. */
+    public static Object stillImage(Object photo, Object post) {
+        if (!DownloadsPatch.shouldRemoveWatermark()
+                && !app.morphe.extension.shared.settings.HushfeedPause.isPaused()) {
+            Object marked = markedPhoto(photo, post);
+            if (marked != null) return marked;
+        }
+        return Reflect.readField(photo, "displayImageNoWatermark");
+    }
+
+    private static Object markedPhoto(Object photo, Object post) {
+        String viewer = SignedInUser.id();
+        Object author = Reflect.property(post, "getAuthor", "author");
+        if (viewer != null && viewer.equals(Reflect.string(author, "getUid", "uid"))) {
+            Object owner = Reflect.property(photo, "getOwnerWatermarkImage", "ownerWatermarkImage");
+            if (!VideoDownloads.urls(owner).isEmpty()) return owner;
+        }
+        Object shared = Reflect.property(photo, "getUserWatermarkImage", "userWatermarkImage");
+        return VideoDownloads.urls(shared).isEmpty() ? null : shared;
+    }
+
+    /** Mirrors for just the displayed slide. Missing images elsewhere in the album don't matter. */
+    public static List<String> stickerUrls(Object slide) {
+        List<String> shown = saveOrder(addresses(slide, "getDisplayImageNoWatermark", "displayImageNoWatermark"));
+        List<String> fallback = addresses(slide, "getTargetMultiRateImageUrl", "targetMultiRateImageUrl");
+        if (fallback.isEmpty()) fallback = addresses(slide, "getDisplayImage", "displayImage");
+        fallback.removeAll(shown);
+        shown.addAll(saveOrder(fallback));
+        return List.copyOf(shown);
+    }
+
     static List<List<String>> sources(Object aweme) {
         return sources(aweme, null);
     }
@@ -609,7 +665,15 @@ public final class OriginalPhotos {
         Object raw = Reflect.property(info, "getImageList", "imageList");
         if (!(raw instanceof List<?>)) return Collections.emptyList();
         List<List<String>> result = new ArrayList<>();
+        boolean clean = DownloadsPatch.shouldRemoveWatermark();
         for (Object photo : (List<?>) raw) {
+            if (!clean) {
+                List<String> marked = VideoDownloads.urls(markedPhoto(photo, aweme));
+                if (!marked.isEmpty()) {
+                    result.add(saveOrder(marked));
+                    continue;
+                }
+            }
             List<String> candidates = addresses(photo, "getDisplayImageNoWatermark", "displayImageNoWatermark");
             int at = result.size();
             if (candidates.isEmpty() && clips != null && at < clips.size() && !clips.get(at).isEmpty()) {

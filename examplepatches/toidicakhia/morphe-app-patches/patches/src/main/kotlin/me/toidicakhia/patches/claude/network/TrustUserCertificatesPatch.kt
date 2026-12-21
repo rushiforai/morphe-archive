@@ -7,9 +7,6 @@ package me.toidicakhia.patches.claude.network
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
-import me.toidicakhia.patches.util.ensureBlockTrustAnchors
-import org.w3c.dom.Document
-import org.w3c.dom.Element
 
 private const val PATCH = "Trust user certificates"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"
@@ -33,8 +30,8 @@ private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml
 val claudeTrustUserCertificatesPatch = resourcePatch(
     name = PATCH,
     description = "Trusts user-added certificates for TLS inspection. If app traffic " +
-            "still bypasses the proxy, enable the Force OkHttp engine patch as well.",
-    default = false
+        "still bypasses the proxy, enable the Force OkHttp engine patch as well.",
+    default = false,
 ) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 
@@ -43,14 +40,4 @@ val claudeTrustUserCertificatesPatch = resourcePatch(
             config.addUserTrustAnchors(createIfMissing = true)
         }
     }
-}
-
-/**
- * Ensures [block] carries a trust-anchors element trusting user-added CAs
- * (with pin override for TLS inspection) while preserving stock system CAs
- * on newly created or user-only blocks.
- * Idempotent: existing system/user entries are kept, not duplicated.
- */
-internal fun addTrustAnchors(config: Document, block: Element) {
-    config.ensureBlockTrustAnchors(block, createIfMissing = true)
 }

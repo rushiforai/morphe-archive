@@ -11,7 +11,7 @@ private const val ORIGINAL_FACTORY = "com.snap.ms.notification.slimprocess.SlimP
 
 val spoofSignaturePatch = patch(
     name = "Spoof Snapchat signature",
-    description = "Required for login: reports Snapchat's original public certificate to in-process readers.",
+    description = "Required for login: makes the patched app look originally signed.",
 ) {
     compatibleWith(SNAPCHAT)
     extendWith("extensions/snapchat.mpe")

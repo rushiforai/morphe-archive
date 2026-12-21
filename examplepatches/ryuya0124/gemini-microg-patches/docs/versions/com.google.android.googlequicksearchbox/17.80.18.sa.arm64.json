@@ -3,6 +3,7 @@
   "packageName": "com.google.android.googlequicksearchbox",
   "versionName": "17.80.18.sa.arm64",
   "versionCode": "301844619",
+  "minSdk": 30,
   "inputSha256": {
     "google-base.apk": "081dad0af428c4b67f95232fb4abe94e78ca2623b9c5eb160dcd178918192ea7"
   },

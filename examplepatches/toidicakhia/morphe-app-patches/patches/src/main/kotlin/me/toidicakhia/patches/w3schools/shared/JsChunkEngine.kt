@@ -11,16 +11,9 @@ internal enum class MatchMode {
     ALL,
 }
 
-internal data class ChunkRule(
-    val id: String,
-    val prefilter: (String) -> Boolean,
-    val regex: Regex,
-    val minHits: Int = 1,
-    val maxHits: Int = Int.MAX_VALUE,
-    val mode: MatchMode = MatchMode.FIRST,
-    val ownerPatch: String? = null,
-    val transform: (MatchResult) -> String,
-)
+internal data class ChunkRule(val id: String, val prefilter: (String) -> Boolean, val regex: Regex,
+    val minHits: Int = 1, val maxHits: Int = Int.MAX_VALUE, val mode: MatchMode = MatchMode.FIRST,
+    val ownerPatch: String? = null, val transform: (MatchResult) -> String)
 
 internal fun interface ChunkPostProcessor {
     fun process(
@@ -31,10 +24,7 @@ internal fun interface ChunkPostProcessor {
     )
 }
 
-internal data class TaggedPostProcessor(
-    val ownerPatch: String,
-    val processor: ChunkPostProcessor,
-)
+internal data class TaggedPostProcessor(val ownerPatch: String, val processor: ChunkPostProcessor)
 
 internal data class ChunkTransformReport(
     val modifiedChunks: Map<String, String>,
@@ -171,7 +161,14 @@ internal object JsChunkEngine {
 
         for (rule in rules) {
             val count = hitsByRule.getValue(rule.id).size
-            if (count < rule.minHits || count > rule.maxHits) {
+            if (count > rule.maxHits) {
+                val candidates = prefilterHitsByRule.getValue(rule.id)
+                throw PatchException(
+                    "${ownerPrefix(rule.ownerPatch)}JS rule '${rule.id}' matched $count time(s) across $candidates " +
+                        "(expected <= ${rule.maxHits}).",
+                )
+            }
+            if (count < rule.minHits) {
                 val candidates = prefilterHitsByRule.getValue(rule.id)
                 val hint = if (candidates.isEmpty()) {
                     "prefilter matched 0 chunks"
@@ -180,7 +177,7 @@ internal object JsChunkEngine {
                 }
                 throw PatchException(
                     "${ownerPrefix(rule.ownerPatch)}JS rule '${rule.id}' matched $count time(s) in $CHUNKS_PREFIX " +
-                            "(expected ${rule.minHits}..${rule.maxHits}; $hint).",
+                        "(expected ${rule.minHits}..${rule.maxHits}; $hint).",
                 )
             }
         }
@@ -196,10 +193,7 @@ internal object JsChunkEngine {
                 }
                 throw ex
             } catch (ex: RuntimeException) {
-                throw PatchException(
-                    "${prefix}Post-processor failed: ${ex.message ?: ex::class.java.simpleName}",
-                    ex,
-                )
+                throw PatchException("${prefix}Post-processor failed: ${ex.message ?: ex::class.java.simpleName}", ex)
             }
         }
 
@@ -229,9 +223,7 @@ internal object JsChunkEngine {
             throw ex
         } catch (ex: RuntimeException) {
             throw PatchException(
-                "${prefix}JS rule '${rule.id}' failed on $shortName: ${ex.message ?: ex::class.java.simpleName}",
-                ex,
-            )
+                "${prefix}JS rule '${rule.id}' failed on $shortName: ${ex.message ?: ex::class.java.simpleName}", ex)
         }
     }
 }
@@ -257,10 +249,9 @@ internal object JsChunkWorkspace {
     @Volatile
     private var session: Session? = null
 
-    private fun currentLocked(): Session =
-        session ?: throw PatchException(
-            "JsChunkWorkspace accessed outside an active patch run (jsChunkWorkspacePatch did not execute).",
-        )
+    private fun currentLocked(): Session = session ?: throw PatchException(
+        "JsChunkWorkspace accessed outside an active patch run (jsChunkWorkspacePatch did not execute).",
+    )
 
     fun reset() = synchronized(lock) {
         session = Session()
@@ -332,10 +323,6 @@ internal object JsChunkWorkspace {
         currentLocked().bootstrapSnippets.values.toList()
     }
 
-    fun snapshotPreservedStorageKeys(): Set<String> = synchronized(lock) {
-        currentLocked().preservedStorageKeys.toSet()
-    }
-
     fun shouldInjectBootstrap(): Boolean = synchronized(lock) {
         currentLocked().needsRuntimeBootstrap
     }
@@ -376,21 +363,14 @@ val jsChunkWorkspacePatch = rawResourcePatch {
             }
 
             val bootstrap = if (injectBootstrap) {
-                AkiraRuntime.bootstrapScript(
-                    startEnabled = JsChunkWorkspace.isRuntimeStartEnabled(),
-                    snippets = JsChunkWorkspace.snapshotBootstrapSnippets(),
-                )
+                AkiraRuntime.bootstrapScript(startEnabled = JsChunkWorkspace.isRuntimeStartEnabled(),
+                    snippets = JsChunkWorkspace.snapshotBootstrapSnippets())
             } else {
                 null
             }
 
-            val report = JsChunkEngine.apply(
-                chunks = chunks,
-                rules = rules,
-                registeredToggles = toggles,
-                runtimeBootstrap = bootstrap,
-                postProcessors = postProcessors,
-            )
+            val report = JsChunkEngine.apply(chunks = chunks, rules = rules, registeredToggles = toggles,
+                runtimeBootstrap = bootstrap, postProcessors = postProcessors)
 
             for ((entry, updatedContent) in report.modifiedChunks) {
                 get(entry).writeText(updatedContent)

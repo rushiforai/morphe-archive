@@ -1,0 +1,1 @@
+public interface tfc { Object getValue(); void setValue(Object value); }

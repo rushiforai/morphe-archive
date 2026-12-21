@@ -4,7 +4,6 @@
 // array (what the method itself returns on error) instead of null.
 package app.template.patches.hevy.misc.telemetry
 
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -13,14 +12,10 @@ import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_HEVY
 import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.util.logging.Logger
 
 // Push (Firebase Messaging) and purchases (RevenueCat) must keep working; nothing here touches them.
 
@@ -125,64 +120,6 @@ val blockTelemetryPatch = bytecodePatch(
             )
         }
 
-        // 5. Branch: tracking reads as disabled. Branch is renamed since 3.2.2.
-        // Since 3.2.7 there is no isTrackingDisabled()Z method any more: the RN bridge, the SDK and
-        // the activity-lifecycle callbacks (R8 inlined updateTrackingState into onActivityStopped)
-        // read the tracking-state object's boolean field directly, and that field is reloaded from
-        // the "bnc_tracking_state" preference or written by disableTracking(Context, Z). So the
-        // field is resolved from the Branch constructor's load of the preference, and every read of
-        // it, wherever it happens, is replaced by true.
-        val trackingField = BranchTrackingStateFingerprint.method.let { ctor ->
-            val instructions = ctor.implementation!!.instructions.toList()
-            val keyIndex = instructions.indexOfFirst {
-                it.opcode == Opcode.CONST_STRING &&
-                    ((it as ReferenceInstruction).reference as StringReference).string == "bnc_tracking_state"
-            }
-            if (keyIndex < 0) throw PatchException("Branch tracking-state key not found")
-            val resultIndex = (keyIndex + 1 until instructions.size).firstOrNull {
-                instructions[it].opcode == Opcode.MOVE_RESULT
-            } ?: throw PatchException("Branch tracking-state preference read has no result")
-            val resultRegister = (instructions[resultIndex] as OneRegisterInstruction).registerA
-            val put = instructions.drop(resultIndex + 1).firstOrNull {
-                it.opcode == Opcode.IPUT_BOOLEAN && (it as TwoRegisterInstruction).registerA == resultRegister &&
-                    ((it as ReferenceInstruction).reference as FieldReference).type == "Z"
-            } ?: throw PatchException("Branch tracking-state field store not found")
-            (put as ReferenceInstruction).reference as FieldReference
-        }
-
-        // Collect first, read-only, then rewrite in the mutable classes.
-        val readers = mutableListOf<ClassDef>()
-        classDefForEach { classDef ->
-            if (classDef.methods.any { m -> m.implementation?.instructions?.any { it.isRead(trackingField) } == true }) {
-                readers += classDef
-            }
-        }
-        var forced = 0
-        for (classDef in readers) {
-            for (method in mutableClassDefBy(classDef).methods) {
-                val instructions = method.implementation?.instructions?.toList() ?: continue
-                for ((index, insn) in instructions.withIndex()) {
-                    if (!insn.isRead(trackingField)) continue
-                    val register = (insn as TwoRegisterInstruction).registerA
-                    method.replaceInstruction(index, "${if (register < 16) "const/4" else "const/16"} v$register, 0x1")
-                    forced++
-                }
-            }
-        }
-        if (forced < MIN_TRACKING_READS) {
-            throw PatchException(
-                "Branch tracking-state field ${trackingField.definingClass}->${trackingField.name}: only $forced reads found",
-            )
-        }
-        logger.info("Block telemetry: forced $forced reads of ${trackingField.definingClass}->${trackingField.name} to true")
+        // 5. (Branch: the SDK is gone from the app since 3.6.0, so there is no tracking state to force.)
     }
-}
-
-private val logger = Logger.getLogger("HevyBlockTelemetry")
-private const val MIN_TRACKING_READS = 5
-
-private fun Instruction.isRead(field: FieldReference): Boolean {
-    if (opcode != Opcode.IGET_BOOLEAN) return false
-    val read = (this as ReferenceInstruction).reference as FieldReference
-    return read.definingClass == field.definingClass && read.name == field.name && read.type == field.type
 }

@@ -30,6 +30,7 @@ Reddit's bar holds Home, one of Communities, Answers or Games, Create, Inbox and
 - **Must:** the bar keeps Reddit's look: icon above a one-line label, filled icon when selected.
 - **Must:** changes apply the next time Reddit starts; the page says so.
 - **Must:** at most 6 tabs, so Reddit keeps its labelled bar. Reddit shows labels only when every label fits its share of the width: 6 fit on a 411 dp phone, Communities included. With 8 Reddit drops every label and the bar reads as a row of unlabelled icons (reported as too messy, 2026-12-16). On a narrower phone or a larger font Reddit may still drop labels at 6; that is Reddit's own fallback.
+- **Must:** keep You or Settings reachable. When an old layout lacks both, restore You at its saved position. If six tabs are already on, drop the last optional one. If neither route can be built, use Reddit’s original bar.
 - **Must:** a tab turned off disappears from the bar; one turned on appears in its place in the order.
 - **Must not:** change the side navigation or any tab's screen.
 
@@ -45,6 +46,11 @@ Reddit's bar holds Home, one of Communities, Answers or Games, Create, Inbox and
 | I06 | Tap Chat in the bar | Reddit's Chats screen opens; Chat's icon fills like Reddit's selected tabs | — | Other tabs' state | Reddit's own | Emulator |
 | I07 | Turn on a seventh tab | The switch stays off and Reddit's toast says up to 6 tabs fit. The bar never holds more than 6 (an older layout with more is trimmed in order) | — | The six tabs | — | Emulator |
 | I08 | Tap Communities, Answers or Games in the bar | Reddit's own screen for that tab | — | — | Reddit's own | Emulator |
+| I09 | Open Extra features › Navigation bar with expanded options | Lists Reddit's native tabs plus Settings, Search, Popular, Latest, News, Explore, History, Custom feeds and Drafts (all new options off by default, respecting the 6-tab cap) | — | Saved choices and order | First frame | Emulator |
+| I10 | Enable Settings, Search or another shortcut tab and tap it in the bar | Opens Reddit's own native screen (UserSettingsScreen, global Search, Popular, Latest, News, Explore, History, Custom feeds or Drafts) with native icon and label, leaving the underlying active bottom tab selected | — | Current tab selection & scroll | Reddit's own | Emulator |
+| I11 | Press Back from a shortcut screen opened via the bar | Returns directly to the active bottom tab in its prior state | Pushed screen | Active tab & scroll | Reddit's own | Emulator |
+| I12 | Enable multiple shortcut tabs together (e.g. Settings + Search + History) and tap each | Each renders its own icon and label with no Compose key collision and opens its own distinct native screen | — | Other tabs' selection | Reddit's own | Emulator |
+| I13 | Hide the last of Profile and Settings | Keep the switch on and explain why. Repair old layouts with Profile, displacing the last optional tab only at capacity. Retain Reddit’s bar if no usable route resolves. | Reset restores default | Home, order and six-tab cap | immediate | DockSettingsTest. API 35 on `20261220-185332-sG1yaM` opened Settings via You, rejected hiding the last route and kept the switch on. |
 
 Invariant sweep: settings (off means untouched; on starts as Reddit's bar), lists (drag reorder keeps the scroll position), gestures (drag only from the handle, so the page still scrolls), lifecycle (applies on restart, stated on the page).
 
@@ -87,9 +93,11 @@ Reddit builds the bar's tab list in one method: it picks tab models, drops nulls
 
 | Fingerprint | Source | Anchors |
 |---|---|---|
-| `icons` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/DockPatch.kt:71` | `class(Lcom/reddit/ui/compose/icons/IconEnum;)`, `name(A)` |
-| `icon` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/DockPatch.kt:74` | returns `V` |
-| `BottomTabListFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/Fingerprints.kt:11` | `call(java.util.Arrays.asList)`, `call(java.util.ArrayList.add)`, `field(Lcom/reddit/session/mode/common/SessionMode;)` |
+| `icons` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/DockPatch.kt:211` | `class(Lcom/reddit/ui/compose/icons/IconEnum;)`, `name(A)` |
+| `icon` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/DockPatch.kt:214` | returns `V` |
+| `BottomTabListFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/Fingerprints.kt:12` | `call(java.util.Arrays.asList)`, `call(java.util.ArrayList.add)`, `field(Lcom/reddit/session/mode/common/SessionMode;)` |
+| `BottomNavClickFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/Fingerprints.kt:22` | `name(invoke)`, `call(com.reddit.screens.loggedoutbottomsheet.LoggedOutBottomSheetScreen.<init>)`, `field(Lcom/reddit/launch/bottomnav/BottomNavTab;:Post)`, `field(Lcom/reddit/common/editusername/presentation/CreatePostType;:BOTTOM_BAR)`; returns `Ljava/lang/Object;` |
+| `BottomNavAppShortcutFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/dock/Fingerprints.kt:34` | `class(Lcom/reddit/launch/bottomnav/BottomNavScreen$applyAppShortcut$1;)`, `name(invokeSuspend)`, `string("typeaheadNavigator")`, `call(com.reddit.domain.model.search.SearchCorrelation.<init>)`, `field(Lcom/reddit/domain/model/search/OriginElement;:SEARCH_BAR)`; returns `Ljava/lang/Object;` |
 <!-- code-ref:end -->
 
 ## Expectations

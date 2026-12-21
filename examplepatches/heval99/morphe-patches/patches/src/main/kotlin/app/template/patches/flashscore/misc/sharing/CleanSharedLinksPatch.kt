@@ -26,7 +26,7 @@ internal val CLEAN_SHARE_LINKS = HevalFeature(
     id = "flashscore.clean_share_links",
     name = "Clean shared links",
     description = "Removes tracking from shared article links.",
-    category = FlashscoreControlsCategory.NEWS,
+    category = FlashscoreControlsCategory.PRIVACY,
     icon = "shield",
 )
 

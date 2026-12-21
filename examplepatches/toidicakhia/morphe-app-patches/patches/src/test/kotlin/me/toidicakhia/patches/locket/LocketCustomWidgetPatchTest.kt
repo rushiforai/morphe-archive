@@ -1,12 +1,12 @@
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.Fingerprint
-import me.toidicakhia.patches.locket.widget.locketCustomWidgetPatch
-import me.toidicakhia.patches.shared.Constants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.locket.widget.locketCustomWidgetPatch
+import me.toidicakhia.patches.shared.Constants
 
 class LocketCustomWidgetPatchTest {
 
@@ -23,10 +23,8 @@ class LocketCustomWidgetPatchTest {
         assertEquals("Custom home screen widget", locketCustomWidgetPatch.name)
         assertFalse(locketCustomWidgetPatch.default)
         assertEquals(LocketCategories.WIDGET, locketCustomWidgetPatch.category)
-        assertTrue(
-            locketCustomWidgetPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
-            "Patch must be compatible with LOCKET_COMPATIBILITY"
-        )
+        assertTrue(locketCustomWidgetPatch.compatibility?.contains(Constants.LOCKET_COMPATIBILITY) == true,
+            "Patch must be compatible with LOCKET_COMPATIBILITY")
     }
 
     @Test
@@ -38,13 +36,11 @@ class LocketCustomWidgetPatchTest {
                 "Landroid/os/Bundle;",
                 "Lptg;",
                 "Lctg;",
-                "Landroid/app/PendingIntent;"
+                "Landroid/app/PendingIntent;",
             ),
-            readFingerprintProp(LocketWidgetRenderFingerprint, "getParameters")
+            readFingerprintProp(LocketWidgetRenderFingerprint, "getParameters"),
         )
-        assertEquals(
-            "Landroid/widget/RemoteViews;",
-            readFingerprintProp(LocketWidgetRenderFingerprint, "getReturnType")
-        )
+        assertEquals("Landroid/widget/RemoteViews;",
+            readFingerprintProp(LocketWidgetRenderFingerprint, "getReturnType"))
     }
 }

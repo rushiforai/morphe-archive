@@ -22,7 +22,7 @@ object Constants {
     /** SHA-256 of the official signing certificate used by CricZ TV 7.3 (10). */
     private const val CRICZ_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
-    /** SHA-256 of the official signing certificate used by PlayZ TV (unchanged across 2.3.1 and 2.5). */
+    /** SHA-256 of the official signing certificate used by PlayZ TV (unchanged across builds). */
     private const val PLAYZ_TV_SIGNER_SHA256 = "05ecca660d7656ce2c65a878c9e49a169558c2a44976f26c369393eccf9dc44b"
 
     /** SHA-256 of the official signing certificate used by MX Player (com.mxtech.videoplayer.ad). */
@@ -31,6 +31,10 @@ object Constants {
     /** SHA-256 of the official signing certificate used by SK Tech TV 2.8 (18).
      *  Identical to CRICZ_SIGNER_SHA256 — same developer key. */
     private const val SK_TECH_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
+
+    /** SHA-256 of the official signing certificate used by LivXow 2.5 (7).
+     *  Identical to CRICZ_SIGNER_SHA256 — same developer key (sibling fork). */
+    private const val LIVXOW_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
     /**
      * SHA-256 of the official signing certificate used by fctv33 3.0.324.
@@ -42,6 +46,12 @@ object Constants {
 
     /** SHA-256 of the official signing certificate used by Playfy TV 1.7 (8). */
     private const val PLAYFY_TV_SIGNER_SHA256 = "38cde288f060fa8f476ab6811ff215767c35117bf6248fd8ad157cd4566898cc"
+
+    /** SHA-256 of the official signing certificate used by AK47Sports 1.7 (8). */
+    private const val AK47_SIGNER_SHA256 = "98b7f4eeb9cfc4f723d1d1fc2b210d07254e714db29f9069ccc4d4eac3b794f9"
+
+    /** SHA-256 of the official signing certificate used by TFLIX 4.0 (12). */
+    private const val TFLIX_SIGNER_SHA256 = "c3ec2135f691da1bd85cb572b6cf6add530c775d5ca997106adfbcce1607fbfa"
 
     /** SHA-256 of the official WPS Office signing certificate (CN "KSO Agent", Zhuhai Kingsoft). */
     private const val WPS_OFFICE_SIGNER_SHA256 = "643990878d3ca83952a5be5f3e58d9f8bb6cdc57bf0f228700212071c68db3d7"
@@ -76,7 +86,7 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
     )
 
     val COMPATIBILITY_CRICZ_TV = Compatibility(
@@ -93,7 +103,25 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
+    )
+
+    /** CricPK build 8 shares the audited CricZ/SK Tech/LivXow signing family. */
+    val COMPATIBILITY_CRICPK_BUILD8 = Compatibility(
+        name = "CricPK TV",
+        packageName = "com.pro.cricpk",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x08C7D6,
+        signatures = setOf(CRICZ_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "2.5",
+                versionCode = 8,
+                minSdk = 23,
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 8"
+            )
+        ),
+        formFactor = null,
     )
 
     /** Signing certificate of the tested CrexiFy TV 4.5 (12) universal APK. */
@@ -111,10 +139,15 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 12"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
     )
 
-    val COMPATIBILITY_PLAYZ_TV = Compatibility(
+    /**
+     * PlayZ TV 2.6 (build 10) — the only supported PlayZ target. This pre-release ships a
+     * single PlayZ patch (`Remove ads & restrictions`); the older PlayZ-only patches were
+     * removed from dev along with their compatibility entry.
+     */
+    val COMPATIBILITY_PLAYZ_TV_26 = Compatibility(
         name = "PlayZ TV",
         packageName = "com.playz.tv",
         apkFileType = ApkFileType.APK,
@@ -122,13 +155,67 @@ object Constants {
         signatures = setOf(PLAYZ_TV_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "2.5",
-                versionCode = 9,
+                version = "2.6",
+                versionCode = 10,
                 minSdk = 23,
-                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 9"
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
+    )
+
+    /** SHA-256 of the FalconCast 4.3.4 (14) signer verified from the supplied stock APK. */
+    private const val FALCONCAST_SIGNER_SHA256 = "7859132d7a4b8162405f6d94d4e2582a478137b83a76a34b029612e9f5e5e00c"
+
+    val COMPATIBILITY_FALCONCAST = Compatibility(
+        name = "FalconCast",
+        packageName = "com.falconnew.live",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1596FF,
+        signatures = setOf(FALCONCAST_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "4.3.4",
+                versionCode = 14,
+                minSdk = 23,
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 14"
+            )
+        ),
+        formFactor = null
+    )
+
+    val COMPATIBILITY_AK47 = Compatibility(
+        name = "AK47 Sports",
+        packageName = "app.aksports.live",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE53935,
+        signatures = setOf(AK47_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "1.7",
+                versionCode = 8,
+                minSdk = 23,
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 8"
+            )
+        ),
+        formFactor = null
+    )
+
+    val COMPATIBILITY_TFLIX = Compatibility(
+        name = "TFLIX",
+        packageName = "com.tflix.rebuilt",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xA81878,
+        signatures = setOf(TFLIX_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "4.0",
+                versionCode = 12,
+                minSdk = 23,
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 12"
+            )
+        ),
+        formFactor = null
     )
 
     val COMPATIBILITY_MX_PLAYER_AD = Compatibility(
@@ -161,7 +248,23 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 18"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
+    )
+
+    val COMPATIBILITY_LIVXOW = Compatibility(
+        name = "LivXow",
+        packageName = "com.livxow.tv",
+        apkFileType = ApkFileType.APK,
+        signatures = setOf(LIVXOW_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "2.5",
+                versionCode = 7,
+                minSdk = 23,
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 7"
+            )
+        ),
+        formFactor = null
     )
 
     val COMPATIBILITY_PLAYFY_TV = Compatibility(
@@ -178,7 +281,7 @@ object Constants {
                 description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 5.0+), build 8"
             )
         ),
-        formFactor = FormFactor.TV
+        formFactor = null
     )
 
     val COMPATIBILITY_WPS_OFFICE = Compatibility(

@@ -15,6 +15,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
+import app.southstar21.extension.shared.settings.Dims;
 
 /**
  * The small pieces drawn around the overlay's mascot: the heart it catches, its speech
@@ -93,7 +94,7 @@ final class MascotBits {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             setLineSpacing(0, 1.1f);
             setGravity(Gravity.START);
-            int h = Math.round(14 * density), v = Math.round(10 * density);
+            int h = Dims.dp(density, 14), v = Dims.dp(density, 10);
             setPadding(h, v, h, v + Math.round(SpeechBackground.TAIL * density));
         }
 
@@ -179,12 +180,23 @@ final class MascotBits {
         Handle(Context context, float density) {
             super(context);
             this.density = density;
-            boolean dark = dark(context);
-            fill.setColor(dark ? 0x8C3A3A3C : 0xD9FFFFFF);
             edge.setStyle(Paint.Style.STROKE);
             edge.setStrokeWidth(density);
-            edge.setColor(dark ? 0x40FFFFFF : 0x1F000000);
+            setColors(dark(context));
             setContentDescription("Bring the mascot back");
+        }
+
+        private void setColors(boolean dark) {
+            fill.setColor(dark ? 0x8C3A3A3C : 0xD9FFFFFF);
+            edge.setColor(dark ? 0x40FFFFFF : 0x1F000000);
+        }
+
+        /** Dark mode switched while it shows, without a new activity: the new glass. */
+        @Override
+        protected void onConfigurationChanged(Configuration newConfig) {
+            super.onConfigurationChanged(newConfig);
+            setColors((newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+            invalidate();
         }
 
         /** -1 on the left edge, 1 on the right. */

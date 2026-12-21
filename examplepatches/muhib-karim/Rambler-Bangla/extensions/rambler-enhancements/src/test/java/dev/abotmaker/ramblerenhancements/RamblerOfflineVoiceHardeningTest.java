@@ -180,12 +180,14 @@ public final class RamblerOfflineVoiceHardeningTest {
         RamblerEnhancementsActivity act = ctrl.get(); idle(); assertFalse(RamblerEnhancementsActivity.hasRecordAudioPermission(act));
         View root = act.findViewById(android.R.id.content); String text = collectVisibleText(root);
         assertFalse(HexOfflineSettings.snapshot(app).vadStreaming);
+        assertEquals(0, HexOfflineSettings.DEFAULT_SILENCE_AUTO_STOP_MS);
+        assertEquals(0, HexOfflineSettings.Snapshot.defaults().silenceAutoStopMs);
         for (String want : new String[]{"Offline readiness", "Microphone permission", "Grant", "Native runtime ready", "Active ASR packs", "Download below", "Zipformer Bangla", "Parakeet English", "Whisper Small (99 Languages)", "Active model", "Dictation language", "Auto (Keyboard)", "Advanced options"}) assertTrue(want, text.contains(want));
         for (String drop : new String[]{"Shobdo Ear FC22", "Hex Whisper Tiny Q5_1", "Hex Whisper Base Q5_1", "Whisper Tiny INT8 (Sherpa Legacy", "Shobdo Sense v2", "Parakeet 0.6B", "Silero VAD (INT8", "Voice typing mode", "Voice-only compact bar", "Offline translation packs (optional)", "On-Device NMT packs (optional)", "Translation mode enabled", "Offline NMT: Bangla -> English", "Remove fillers & stutters"}) assertFalse(drop, text.contains(drop));
 
         act.findViewById(android.R.id.content).findViewWithTag(HexOfflineStudioSection.TAG_ADVANCED_TOGGLE_ROW).performClick(); idle(); assertTrue(HexOfflineStudioSection.isAdvancedExpanded(act));
         String advText = collectVisibleText(act.findViewById(android.R.id.content));
-        assertTrue(advText.contains("Remove fillers & stutters") && advText.contains("Show offline controls overlay in header") && advText.contains("Live typing preview (experimental)"));
+        assertTrue(advText.contains("Remove fillers & stutters") && advText.contains("Show offline controls overlay in header") && advText.contains("Live typing preview (experimental)") && advText.contains("Auto-stop on silence") && advText.contains("Never"));
         assertFalse(advText.contains("Translation mode enabled"));
         Switch sw = findSwitchForRowText(act.findViewById(android.R.id.content), "Show offline controls overlay in header"); assertNotNull(sw); assertFalse(sw.isChecked());
         ((View) sw.getParent().getParent()).performClick(); idle(); assertFalse(HexOfflineSettings.snapshot(act).voiceOnlyBar);
@@ -287,6 +289,170 @@ public final class RamblerOfflineVoiceHardeningTest {
             cm.invoke(null, flutterSess, "Hello world.", "Hello world.", false, 0);
             assertEquals("Hello world. ", ims.ic.committed.toString());
         } finally { csField.set(null, null); }
+    }
+
+    @Test public void unlimitedOfflineDictationExceeds120sWithRollingFifoCommitsAndNoDropOff() throws Exception {
+        RamblerEnhancementsSettings.setOfflineVoiceEnabledForTesting(true);
+        RamblerEnhancementsSettings.writeVoiceTypingMode(app, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE);
+        HexOfflineSettings.writeBoolean(app, HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, false);
+        HexOfflineSettings.writeInt(app, HexOfflineSettings.PREF_KEY_SILENCE_AUTO_STOP_MS, HexOfflineSettings.DEFAULT_SILENCE_AUTO_STOP_MS);
+        HexOfflineSettings.writeStyle(app, HexOfflineSettings.STYLE_POLISHED);
+        HexOfflineSettings.writeString(app, HexOfflineSettings.PREF_KEY_SIGNATURE, "--sig");
+        FakeImeService ims = Robolectric.setupService(FakeImeService.class);
+        ims.initBuffer(""); ims.editorInfo = textEditor("com.example.chat");
+        RamblerOfflineVoiceController.onInputViewStarted(ims);
+        RamblerOfflineVoiceController.setRecordAudioPermissionForTesting(true);
+
+        AtomicInteger callSeq = new AtomicInteger(0);
+        List<Integer> seenLengths = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch fourCommitted = new CountDownLatch(4), passed135s = new CountDownLatch(1), releaseStop = new CountDownLatch(1);
+        RamblerOfflineVoiceController.setSpeechBackend(new RamblerOfflineVoiceController.OfflineSpeechBackend() {
+            @Override public boolean isReady(Context c, String e, String l) { return true; }
+            @Override public String getMissingModelMessage(Context c, String e, String l) { return ""; }
+            @Override public String transcribePartial(Context c, short[] p, int n, String e, String l) { return ""; }
+            @Override public String transcribeFinal(Context c, short[] p, int n, String e, String l) {
+                seenLengths.add(n);
+                int idx = callSeq.incrementAndGet();
+                String out = idx <= 4 ? ("seg-" + idx) : "tail";
+                if (idx <= 4) fourCommitted.countDown();
+                return out;
+            }
+        });
+        AtomicInteger reads = new AtomicInteger(0);
+        final int targetReads = (135 * 16_000) / 640;
+        RamblerOfflineVoiceController.setRecorderFactoryForTesting(() -> new RamblerDirectAsrEngine.AudioRecorder() {
+            @Override public boolean start(int hz) { return true; }
+            @Override public int read(short[] b, int o, int m) {
+                int r = reads.incrementAndGet();
+                if (r > targetReads) {
+                    passed135s.countDown();
+                    try { releaseStop.await(5, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                    return -1;
+                }
+                int n = Math.min(640, m);
+                Arrays.fill(b, o, o + n, (short) 6000);
+                return n;
+            }
+            @Override public void stopAndRelease() {}
+        });
+
+        assertTrue(RamblerOfflineVoiceController.startSession(app, ims));
+        assertTrue("Capture loop should pass 135 seconds without dropping off", passed135s.await(5, TimeUnit.SECONDS));
+        assertTrue("Four rolling segments should be transcribed before Stop", fourCommitted.await(5, TimeUnit.SECONDS));
+        idle(60L);
+        assertTrue("Session must stay alive past 120s until user taps Stop", RamblerOfflineVoiceController.isSessionActive());
+        assertEquals("Offline mode must buffer segments and commit zero text mid-dictation", "", ims.ic.committed.toString());
+        assertEquals("Offline mode must leave composing empty when live preview is off", "", ims.ic.composing.toString());
+
+        RamblerOfflineVoiceController.finishActive();
+        releaseStop.countDown();
+        for (int i = 0; i < 100 && RamblerOfflineVoiceController.isSessionActive(); i++) { idle(20L); Thread.sleep(10L); }
+        idle(50L);
+        assertFalse(RamblerOfflineVoiceController.isSessionActive());
+        assertEquals("Seg-1 seg-2 seg-3 seg-4 tail.\n--sig ", ims.ic.committed.toString());
+        assertTrue("Expected 5 backend calls (4 rolling + 1 tail), got " + seenLengths.size(), seenLengths.size() == 5);
+        for (int len : seenLengths) {
+            assertTrue("Segment exceeded hard cap: " + len, len <= RamblerOfflineVoiceController.SEGMENT_HARD_MAX_SAMPLES);
+        }
+    }
+
+    @Test public void unlimitedOfflineDictationCancelDiscardsBufferedSegmentsWithZeroOutput() throws Exception {
+        RamblerEnhancementsSettings.setOfflineVoiceEnabledForTesting(true);
+        RamblerEnhancementsSettings.writeVoiceTypingMode(app, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE);
+        HexOfflineSettings.writeBoolean(app, HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, false);
+        HexOfflineSettings.writeInt(app, HexOfflineSettings.PREF_KEY_SILENCE_AUTO_STOP_MS, HexOfflineSettings.DEFAULT_SILENCE_AUTO_STOP_MS);
+        HexOfflineSettings.writeStyle(app, HexOfflineSettings.STYLE_POLISHED);
+        FakeImeService ims = Robolectric.setupService(FakeImeService.class);
+        ims.initBuffer(""); ims.editorInfo = textEditor("com.example.chat");
+        RamblerOfflineVoiceController.onInputViewStarted(ims);
+        RamblerOfflineVoiceController.setRecordAudioPermissionForTesting(true);
+
+        CountDownLatch twoTranscribed = new CountDownLatch(2), passed65s = new CountDownLatch(1), releaseStop = new CountDownLatch(1);
+        AtomicInteger callSeq = new AtomicInteger(0);
+        RamblerOfflineVoiceController.setSpeechBackend(new RamblerOfflineVoiceController.OfflineSpeechBackend() {
+            @Override public boolean isReady(Context c, String e, String l) { return true; }
+            @Override public String getMissingModelMessage(Context c, String e, String l) { return ""; }
+            @Override public String transcribePartial(Context c, short[] p, int n, String e, String l) { return ""; }
+            @Override public String transcribeFinal(Context c, short[] p, int n, String e, String l) {
+                int idx = callSeq.incrementAndGet();
+                if (idx <= 2) twoTranscribed.countDown();
+                return "chunk-" + idx;
+            }
+        });
+        AtomicInteger reads = new AtomicInteger(0);
+        final int targetReads = (65 * 16_000) / 640;
+        RamblerOfflineVoiceController.setRecorderFactoryForTesting(() -> new RamblerDirectAsrEngine.AudioRecorder() {
+            @Override public boolean start(int hz) { return true; }
+            @Override public int read(short[] b, int o, int m) {
+                int r = reads.incrementAndGet();
+                if (r > targetReads) {
+                    passed65s.countDown();
+                    try { releaseStop.await(5, TimeUnit.SECONDS); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                    return -1;
+                }
+                int n = Math.min(640, m);
+                Arrays.fill(b, o, o + n, (short) 6000);
+                return n;
+            }
+            @Override public void stopAndRelease() {}
+        });
+
+        assertTrue(RamblerOfflineVoiceController.startSession(app, ims));
+        assertTrue("Capture loop should pass 65 seconds", passed65s.await(5, TimeUnit.SECONDS));
+        assertTrue("Two rolling segments should finish transcribing before Cancel", twoTranscribed.await(5, TimeUnit.SECONDS));
+        idle(40L);
+        assertEquals("", ims.ic.committed.toString());
+        assertEquals("", ims.ic.composing.toString());
+
+        RamblerOfflineVoiceController.cancelActive();
+        releaseStop.countDown();
+        for (int i = 0; i < 60 && RamblerOfflineVoiceController.isSessionActive(); i++) { idle(20L); Thread.sleep(10L); }
+        idle(60L);
+        assertFalse(RamblerOfflineVoiceController.isSessionActive());
+        assertEquals("Cancel must discard all buffered segments with zero committed text", "", ims.ic.committed.toString());
+        assertEquals("", ims.ic.composing.toString());
+    }
+
+    @Test public void quietSplitIndexPicksLowestEnergyFrameAndExplicitAutoStopStillWorks() throws Exception {
+        short[] pcm = new short[32_000];
+        Arrays.fill(pcm, (short) 8000);
+        Arrays.fill(pcm, 20_480, 20_800, (short) 0);
+        assertEquals(20_480, RamblerOfflineVoiceController.findQuietSplitIndex(pcm, pcm.length, 32_000));
+
+        RamblerEnhancementsSettings.setOfflineVoiceEnabledForTesting(true);
+        RamblerEnhancementsSettings.writeVoiceTypingMode(app, RamblerEnhancementsSettings.VOICE_MODE_OFFLINE);
+        HexOfflineSettings.writeBoolean(app, HexOfflineSettings.PREF_KEY_SOUNDS_ENABLED, false);
+        HexOfflineSettings.writeInt(app, HexOfflineSettings.PREF_KEY_SILENCE_AUTO_STOP_MS, 200);
+        HexOfflineSettings.writeStyle(app, HexOfflineSettings.STYLE_VERBATIM);
+        FakeImeService ims = Robolectric.setupService(FakeImeService.class);
+        ims.initBuffer(""); ims.editorInfo = textEditor("com.example.chat");
+        RamblerOfflineVoiceController.onInputViewStarted(ims);
+        RamblerOfflineVoiceController.setRecordAudioPermissionForTesting(true);
+        CountDownLatch fin = new CountDownLatch(1);
+        RamblerOfflineVoiceController.setSpeechBackend(new RamblerOfflineVoiceController.OfflineSpeechBackend() {
+            @Override public boolean isReady(Context c, String e, String l) { return true; }
+            @Override public String getMissingModelMessage(Context c, String e, String l) { return ""; }
+            @Override public String transcribePartial(Context c, short[] p, int n, String e, String l) { return ""; }
+            @Override public String transcribeFinal(Context c, short[] p, int n, String e, String l) { fin.countDown(); return "auto stopped"; }
+        });
+        AtomicInteger reads = new AtomicInteger(0);
+        RamblerOfflineVoiceController.setRecorderFactoryForTesting(() -> new RamblerDirectAsrEngine.AudioRecorder() {
+            @Override public boolean start(int hz) { return true; }
+            @Override public int read(short[] b, int o, int m) {
+                int r = reads.incrementAndGet(), n = Math.min(640, m);
+                Arrays.fill(b, o, o + n, r <= 6 ? (short) 6500 : (short) 0);
+                try { Thread.sleep(15L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); return -1; }
+                return r <= 200 ? n : -1;
+            }
+            @Override public void stopAndRelease() {}
+        });
+        assertTrue(RamblerOfflineVoiceController.startSession(app, ims));
+        for (int i = 0; i < 60 && fin.getCount() > 0; i++) { idle(60L); Thread.sleep(15L); }
+        assertEquals("Explicit silenceAutoStopMs should auto-stop", 0L, fin.getCount());
+        for (int i = 0; i < 60 && RamblerOfflineVoiceController.isSessionActive(); i++) { idle(20L); Thread.sleep(10L); }
+        idle(30L);
+        assertFalse(RamblerOfflineVoiceController.isSessionActive());
+        assertEquals("auto stopped ", ims.ic.committed.toString());
     }
 
     private static final class DeadTestBinder implements IBinder {

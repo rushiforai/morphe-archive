@@ -176,7 +176,7 @@ final class Attachments {
     private static List<Shot> load(Context context, List<Uri> uris) throws Api.Failure {
         File dir = new File(context.getCacheDir(), DIR);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new Api.Failure(0, "Couldn't add the pictures. Try again.");
-        clean(dir);
+        clean(dir, 24 * 60 * 60 * 1000L);
         ContentResolver resolver = context.getContentResolver();
         List<Shot> shots = new ArrayList<>();
         int failed = 0;
@@ -217,9 +217,11 @@ final class Attachments {
         String stamp = System.currentTimeMillis() + "-" + index;
 
         boolean kept = "image/png".equals(mime) || "image/jpeg".equals(mime) || "image/webp".equals(mime);
+        // A photo its EXIF turns is saved again the right way up below: without the EXIF it'd lie sideways.
+        if (kept && "image/jpeg".equals(mime) && rotation(resolver, uri) != 0) kept = false;
         if (kept && size <= Bugs.MAX_SHOT_BYTES) {
             File file = new File(dir, "shot-" + stamp + "." + ext(mime));
-            if (copy(resolver, uri, file)) {
+            if (copy(resolver, uri, file) && stripMetadata(file, mime)) {
                 Bitmap thumb = thumbnail(file);
                 if (thumb == null) {
                     // Says it's an image but isn't one.
@@ -232,7 +234,8 @@ final class Attachments {
             }
             delete(file);
         }
-        // Too big, or HEIC, GIF and the like: a JPEG under the limit.
+        // Too big, turned, unreadable metadata, or HEIC, GIF and the like: a JPEG under the limit, saved
+        // again from the pixels alone, so it carries no metadata either.
         File file = new File(dir, "shot-" + stamp + ".jpg");
         if (!shrink(resolver, uri, file)) {
             delete(file);
@@ -256,6 +259,30 @@ final class Attachments {
                 out.write(buf, 0, n);
             }
             return total > 0;
+        }
+    }
+
+    /**
+     * Takes the picture's metadata out of the copy (where and when it was taken, the phone), the
+     * pixels as they were; false if it can't be read that way.
+     */
+    private static boolean stripMetadata(File file, String mime) {
+        try {
+            byte[] bytes = new byte[(int) file.length()];
+            try (InputStream in = new java.io.FileInputStream(file)) {
+                int at = 0, n;
+                while (at < bytes.length && (n = in.read(bytes, at, bytes.length - at)) > 0) at += n;
+                if (at != bytes.length) return false;
+            }
+            byte[] clean = Metadata.strip(bytes, mime);
+            if (clean == null) return false;
+            if (clean.length == bytes.length) return true;
+            try (OutputStream out = new FileOutputStream(file)) {
+                out.write(clean);
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -305,7 +332,6 @@ final class Attachments {
 
     /** A photo's EXIF turn, which is lost once it's saved again. */
     private static int rotation(ContentResolver resolver, Uri uri) {
-        if (Build.VERSION.SDK_INT < 24) return 0;
         try (InputStream in = resolver.openInputStream(uri)) {
             if (in == null) return 0;
             int o = new android.media.ExifInterface(in).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,
@@ -355,11 +381,23 @@ final class Attachments {
         }
     }
 
-    /** Copies left from a day ago or more: a report that was never sent. */
-    private static void clean(File dir) {
+    /**
+     * Copies of forms that were left, when a new one starts: none of them can be sent any more.
+     * Not the last half hour's, which a send still under way may be reading.
+     */
+    static void forgetLeftOver(Context context) {
+        try {
+            clean(new File(context.getCacheDir(), DIR), 30 * 60 * 1000L);
+        } catch (Throwable ignored) {
+            // Cleared with the cache.
+        }
+    }
+
+    /** Copies older than {@code ageMs}: a report that was never sent. */
+    private static void clean(File dir, long ageMs) {
         File[] files = dir.listFiles();
         if (files == null) return;
-        long old = System.currentTimeMillis() - 24 * 60 * 60 * 1000L;
+        long old = System.currentTimeMillis() - ageMs;
         for (File f : files) if (f.lastModified() < old) delete(f);
     }
 

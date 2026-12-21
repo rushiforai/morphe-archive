@@ -11,6 +11,8 @@ import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import app.template.extension.shared.settings.MorpheFab;
+
 /**
  * The "Morphe settings" entry inside MyDialog's own settings screen.
  *
@@ -85,9 +87,7 @@ public final class MyDialogEntry {
                 }
                 contentRoot = content;
                 if (row == null) row = buildRow(activity);
-                content.addView(row, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.START));
+                content.addView(row, MorpheFab.fabParams(activity));
                 row.setVisibility(View.GONE);
                 content.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                     @Override
@@ -209,28 +209,8 @@ public final class MyDialogEntry {
                     + markerView.getWidth() + "x" + markerView.getHeight());
             }
             dumpedOnce = false;
-
-            // The row sits directly above the marker's list row, spanning the
-            // content width like the other settings rows.
-            int[] markerOnScreen = new int[2];
-            markerView.getLocationOnScreen(markerOnScreen);
-
-            // Exactly on the marker's rect: the entry takes over the user card
-            // (the placement the user asked for), keeping the card's white
-            // surface, its width and the phone number below the label. The
-            // app bar sitting above the card leaves no room for a separate row
-            // there, and a floating pill over it reads as broken layout.
-            final int left = markerView.getLeft();
-            final int top = markerOnScreen[1] - contentOrigin[1];
-            final int width = markerView.getWidth();
-            final int height = markerView.getHeight();
-
-            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) row.getLayoutParams();
-            params.leftMargin = left;
-            params.topMargin = top;
-            params.width = width;
-            params.height = height;
-            row.setLayoutParams(params);
+            // The non-movable Morphe "M" FAB stays bottom-right on the settings
+            // screen, using MyDialog's own accent colour.
             row.setVisibility(View.VISIBLE);
         } catch (Throwable ignored) {
         }
@@ -301,42 +281,7 @@ public final class MyDialogEntry {
     }
 
     private static FrameLayout buildRow(final Activity activity) {
-        FrameLayout card = new FrameLayout(activity);
-        GradientDrawable bg = new GradientDrawable();
-        // MyDialog's own card surface, so the entry reads as part of the page.
-        bg.setColor(SURFACE);
-        bg.setCornerRadius(dp(activity, 14));
-        card.setBackground(bg);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setPadding(dp(activity, 16), 0, dp(activity, 16), 0);
-        card.setOnClickListener(v -> {
-            try {
-                activity.startActivity(new android.content.Intent(activity, MyDialogSettingsActivity.class));
-            } catch (Throwable ignored) {
-            }
-        });
-
-        TextView label = new TextView(activity);
-        label.setText("Morphe settings");
-        label.setTextColor(TEXT_PRIMARY);
-        label.setTextSize(15);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(label, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-            Gravity.START | Gravity.CENTER_VERTICAL));
-
-        TextView chevron = new TextView(activity);
-        chevron.setText("›");
-        chevron.setTextColor(ACCENT);
-        chevron.setTextSize(20);
-        chevron.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(chevron, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-            Gravity.END | Gravity.CENTER_VERTICAL));
-
-        return card;
+        return MorpheFab.create(activity, ACCENT, MyDialogSettingsActivity.class.getName());
     }
 
     private static int dp(Activity activity, int value) {

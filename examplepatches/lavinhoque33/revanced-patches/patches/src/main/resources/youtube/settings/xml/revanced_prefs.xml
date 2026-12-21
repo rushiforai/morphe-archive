@@ -239,6 +239,12 @@
                         android:summary="@string/revanced_offline_show_option_icons_summary" />
                 </PreferenceCategory>
                 <PreferenceCategory android:title="@string/revanced_offline_category_quality" android:layout="@layout/revanced_settings_preferences_category">
+                    <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference
+                        android:title="@string/revanced_offline_speed_limit_title"
+                        android:key="revanced_offline_speed_limit"
+                        android:summary="@string/revanced_offline_speed_limit_summary"
+                        android:defaultValue="0"
+                        android:inputType="number" />
                     <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/revanced_offline_min_height_title" android:key="revanced_offline_min_height" android:entries="@array/revanced_offline_height_entries" android:entryValues="@array/revanced_offline_height_entry_values" />
                     <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/revanced_offline_max_height_title" android:key="revanced_offline_max_height" android:entries="@array/revanced_offline_height_entries" android:entryValues="@array/revanced_offline_height_entry_values" />
                 </PreferenceCategory>
@@ -618,6 +624,7 @@
     <PreferenceScreen android:title="@string/revanced_preference_screen_feed_title" android:key="revanced_preference_screen_feed">PREFERENCE_SCREEN: FEED -->
         <!-- SETTINGS: ADD_TO_QUEUE
         <SwitchPreference android:title="@string/morphe_local_queue_title" android:key="morphe_local_queue" android:summary="@string/morphe_local_queue_summary" />
+        <SwitchPreference android:title="@string/morphe_local_queue_autoplay_title" android:key="morphe_local_queue_autoplay" android:summary="@string/morphe_local_queue_autoplay_summary" android:dependency="morphe_local_queue" />
         <SwitchPreference android:title="@string/morphe_queue_override_flyout_menu_title" android:key="morphe_queue_override_flyout_menu" android:summary="@string/morphe_queue_override_flyout_menu_summary" />
         <SwitchPreference android:title="@string/morphe_queue_add_flyout_menu_title" android:key="morphe_queue_add_flyout_menu" android:summary="@string/morphe_queue_add_flyout_menu_summary" />SETTINGS: ADD_TO_QUEUE -->
 
@@ -1142,6 +1149,10 @@
 
             <!-- SETTINGS: VIDEO_EFFECTS_FLYOUT_BUTTON
             <SwitchPreference android:title="@string/morphe_video_effect_button_flyout_title" android:key="morphe_video_effect_button_flyout" />SETTINGS: VIDEO_EFFECTS_FLYOUT_BUTTON -->
+
+            <!-- SETTINGS: VIDEO_CODEC_FLYOUT_BUTTON
+            <SwitchPreference android:title="@string/morphe_video_codec_button_flyout_title" android:key="morphe_video_codec_button_flyout" />SETTINGS: VIDEO_CODEC_FLYOUT_BUTTON -->
+
             <!-- SETTINGS: CHANGE_PLAYER_FLYOUT_MENU_TOGGLE
             <SwitchPreference android:title="@string/revanced_change_player_flyout_menu_toggle_title" android:key="revanced_change_player_flyout_menu_toggle" android:summaryOn="@string/revanced_change_player_flyout_menu_toggle_summary_on" android:summaryOff="@string/revanced_change_player_flyout_menu_toggle_summary_off" />SETTINGS: CHANGE_PLAYER_FLYOUT_MENU_TOGGLE -->
 

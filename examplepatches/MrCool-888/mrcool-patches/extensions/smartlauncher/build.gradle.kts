@@ -10,6 +10,7 @@ val compileWidgetTests by tasks.registering(JavaCompile::class) {
     source(
         "src/main/java/app/mrcool/extension/smartlauncher/WidgetConfiguration.java",
         "src/main/java/app/mrcool/extension/smartlauncher/WidgetSizing.java",
+        "src/main/java/app/mrcool/extension/smartlauncher/BudsStackSizing.java",
         "src/test/java"
     )
     classpath = files()

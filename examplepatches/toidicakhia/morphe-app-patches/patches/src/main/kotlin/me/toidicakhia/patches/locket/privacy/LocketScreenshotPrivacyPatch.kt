@@ -39,8 +39,8 @@ private const val SCREENSHOT_PRIVACY =
 val locketScreenshotPrivacyPatch = bytecodePatch(
     name = "Screenshot privacy",
     description = "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE " +
-            "and disables Sentry screenshot capture. Live switch.",
-    default = true
+        "and disables Sentry screenshot capture. Live switch.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
@@ -54,10 +54,7 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
         }
 
         LocketMainActivityOnResumeFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {p0}, $SCREENSHOT_PRIVACY->apply(Landroid/app/Activity;)V"
-            )
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $SCREENSHOT_PRIVACY->apply(Landroid/app/Activity;)V")
         }
 
         LocketSentryAttachScreenshotFingerprint.matchSingle().method.returnEarly()

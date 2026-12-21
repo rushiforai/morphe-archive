@@ -25,13 +25,19 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -59,8 +65,17 @@ class LocketZoomPickerTest {
         }
     }
 
+    public static final class FakeCaptureUi {
+        @SuppressWarnings("unused") public final boolean j;
+
+        FakeCaptureUi(boolean sendReady) {
+            this.j = sendReady;
+        }
+    }
+
     @AfterEach
     void tearDown() {
+        LocketZoomPicker.resetStateForTest();
         LocketCameraControls.captureUltrawideState(false, false);
         LocketCameraControls.captureZoomToggleCallback(null);
     }
@@ -236,9 +251,51 @@ class LocketZoomPickerTest {
     }
 
     @Test
-    void zoomPillTypographyConstantsMatchStock252Spec() {
-        assertEquals(13f, LocketZoomPicker.LABEL_TEXT_SIZE_SP, 0.0001f);
-        assertEquals(0f, LocketZoomPicker.LABEL_LETTER_SPACING, 0.0001f);
-        assertEquals(1f, LocketZoomPicker.LABEL_X_SPACER_DP, 0.0001f);
+    void nativeZoomButtonVisibilityModeStateAndClickWrapperFollowStockContract() throws Exception {
+        // Visibility widens single-lens devices (!sendReady) and hides during sendReady review
+        int tickBefore = LocketComposeBridge.observeCameraTick();
+        assertTrue(LocketZoomPicker.shouldShowNativeZoomButton(false, new FakeCaptureUi(false)));
+        assertFalse(LocketZoomPicker.shouldShowNativeZoomButton(true, new FakeCaptureUi(true)));
+        assertTrue(LocketZoomPicker.shouldShowNativeZoomButton(false, null));
+
+        // Icon mode forced off when active so native Lhb2;.a renders numeric "1x"/"2x" text
+        assertFalse(LocketZoomPicker.resolveNativeIconMode(true));
+        assertFalse(LocketZoomPicker.resolveNativeIconMode(false));
+
+        // State resolver keeps raw object when ratio already matches, or builds updated copy when standalone UW bound
+        FakeZoomState stock = new FakeZoomState(1.0f, 8.0f, 1.0f);
+        assertSame(stock, LocketZoomPicker.resolveNativeZoomState(stock));
+        LocketCameraControls.captureUltrawideState(Boolean.TRUE, true);
+        Object uwResolved = LocketZoomPicker.resolveNativeZoomState(stock);
+        assertNotSame(stock, uwResolved);
+        assertTrue(uwResolved instanceof FakeZoomState);
+        assertEquals(0.5f, ((FakeZoomState) uwResolved).c, 0.001f);
+
+        // Click wrapper caches per raw lambda with WeakReference values (no value-holds-key leak)
+        LocketZoomPicker.setClickAdapterForTest(new LocketZoomPicker.ClickAdapter() {
+            @Override
+            public Object wrap(Object rawOnClick) {
+                return new FakeFunction0();
+            }
+
+            @Override
+            public boolean isWrapped(Object candidate) {
+                return candidate instanceof FakeFunction0;
+            }
+        });
+        Object rawClick = new Object();
+        Object wrapped1 = LocketZoomPicker.wrapNativeZoomClick(rawClick, stock);
+        Object wrapped2 = LocketZoomPicker.wrapNativeZoomClick(rawClick, stock);
+        assertSame(wrapped1, wrapped2, "Same raw click lambda must reuse cached wrapper");
+        assertSame(wrapped1, LocketZoomPicker.wrapNativeZoomClick(wrapped1, stock));
+
+        Field cacheField = LocketZoomPicker.class.getDeclaredField("CLICK_WRAPPERS");
+        cacheField.setAccessible(true);
+        Map<?, ?> cache = (Map<?, ?>) cacheField.get(null);
+        assertTrue(cache.get(rawClick) instanceof WeakReference);
+
+        // refresh() advances Compose camera tick directly with zero polling
+        LocketZoomPicker.refresh();
+        assertEquals(tickBefore + 1, LocketComposeBridge.observeCameraTick());
     }
 }

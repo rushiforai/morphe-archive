@@ -31,7 +31,7 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 val locketMonthlyRewind247Patch = locketConfigTogglePatch(
     name = "Monthly Rewind 24/7",
     description = "Keeps the Monthly Rewind recap window available throughout the month. " +
-            "Server availability still applies. Applies after restart.",
+        "Server availability still applies. Applies after restart.",
     category = LocketCategories.HISTORY,
     markMethod = "markMonthlyRewindPatchApplied",
 )

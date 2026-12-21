@@ -26,7 +26,7 @@ Third-Party Code & Attributions
 
 This repository incorporates, adapts, or builds upon code and research from the
 following upstream open-source projects. All upstream copyright notices and
-license terms are preserved in accordance with GPL-3.0 §4, §5, and §7.
+license terms are preserved in accordance with GPL-3.0 §4, §5, §7, §13 and AGPL-3.0 §4, §5, §13.
 
 KazeXor Patches — k4z3x0r
 -------------------------
@@ -70,3 +70,20 @@ hxreborn
 - Derived components:
   - Claude and TeraBox patches (patches/claude/, patches/terabox/)
   - GmsCore / Patches menu design references
+
+Nity Mods — Nityanantan
+-----------------------
+- Source: https://github.com/nityanantan23/nity-mods (apps/shopee)
+- License: GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)
+  — verbatim text in LICENSES/AGPL-3.0-or-later.txt; combined with GPL-3.0
+  works under GPL-3.0 §13 and AGPL-3.0 §13 (AGPL-3.0 §13 applies to the
+  combined patch bundle as such).
+- Notice: Copyright (C) 2026 Nityanantan (https://github.com/nityanantan23/nity-mods)
+  Modified 2026 by toidicakhia/morphe-app-patches.
+- Derived components: Shopee VN in-app Farm runner, Egret Farm script
+  (shopee-farm-runner.js), Farm dashboard (ShopeeFarmActivity), Vietnam daily
+  schedule policy (ShopeeFarmDailyPolicy), verification policy
+  (ShopeeFarmPolicy), Daily check-in, Farm rainwater (HeavyRain), Farm visible
+  friends (Ask4WaterScene), and Morphe patches (patches/shopee/).
+- Non-endorsement note: "Nity Mods" is not used as branding for this project
+  and implies no affiliation or endorsement.

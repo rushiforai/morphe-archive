@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "patches": [
     {
       "name": "Allow screenshots",
@@ -20,30 +20,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -70,30 +49,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -120,30 +78,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -170,30 +107,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -203,8 +119,8 @@
       "options": []
     },
     {
-      "name": "Disable native security SDK",
-      "description": "Stops AikyamApplication.onCreate() from loading libnative-lib.so, disarming the native anti-tamper SDK that force-stops the app and wipes its data. Root cause fix: the other patches only matter once this one is applied.",
+      "name": "Disable device-integrity checks",
+      "description": "Makes the app's emulator and root detectors report a clean result, which is what unblocks phone-number login on a re-signed build. The Cyberfend SDK is left loading on purpose: stopping it initialising crashes the app a few seconds later.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -220,30 +136,38 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable native security SDK",
+      "description": "Stops AikyamApplication.onCreate() from starting the anti-tamper SDK (libnative-lib.so in older builds, the AppProtectt SDK in 2.1.86), so a re-signed build is not force-stopped and its data wiped. Root cause fix: the other patches only matter once this one is applied.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.cris.aikyam",
+          "name": "RailOne",
+          "description": "Indian Railways passenger app by CRIS. These patches disarm the app's anti-tamper checks so it keeps working on a re-signed build with USB debugging on.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1B4B8F",
+          "signatures": [
+            "8a5f21a01ef7d1202500e143e34bdf4c3166cc43c5595b35f0f463b53f8f0d16"
+          ],
+          "targets": [
             {
-              "version": "2.1.66",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -270,30 +194,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -320,30 +223,9 @@
           ],
           "targets": [
             {
-              "version": "2.1.71",
+              "version": "2.1.86",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.66",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.1.62",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }

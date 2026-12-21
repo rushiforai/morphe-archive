@@ -1,7 +1,9 @@
 package me.toidicakhia.extension.vtvgo;
 
 import android.app.Activity;
+import android.app.Application;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -23,7 +25,6 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -102,7 +103,7 @@ public final class VideoQualityControl {
         @Override
         public void run() {
             Activity activity = activityRef.get();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            if (activityPaused || activity == null || activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
             installTouchCallback(activity);
@@ -115,7 +116,7 @@ public final class VideoQualityControl {
         @Override
         public void run() {
             Activity activity = activityRef.get();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            if (activityPaused || activity == null || activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
             installTouchCallback(activity);
@@ -126,19 +127,19 @@ public final class VideoQualityControl {
             handler().postDelayed(this, 1000);
         }
     };
-    private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
-            "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
-    );
+    private static final Pattern FREE_LIVE_MASTER = Pattern.compile("(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)");
     private static final List<WeakReference<Object>> LIVE_PLAYERS = new CopyOnWriteArrayList<>();
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
+    private static boolean lifecycleRegistered;
+    private static volatile boolean activityPaused;
     private static volatile boolean preferFullHd;
     private static boolean pendingFullHd;
     private static final Map<String, Long> REPREPARED = new ConcurrentHashMap<>();
     private static final long REPREPARE_QUIET_MS = 3000;
 
-    private static Object semanticsBridge;
-    private static Object flutterJni;
+    private static WeakReference<Object> semanticsBridge = new WeakReference<>(null);
+    private static WeakReference<Object> flutterJni = new WeakReference<>(null);
     private static long lastSemanticsAttempt;
 
     private static final List<Rect> otherQualityRows = new ArrayList<>();
@@ -158,8 +159,7 @@ public final class VideoQualityControl {
     private static final long PROMPT_DISMISS_THROTTLE_MS = 2500;
     private static final long MODAL_REDISMISS_QUIET_MS = 10000;
 
-    private VideoQualityControl() {
-    }
+    private VideoQualityControl() {}
 
     /**
      * Upgrades a free VTV live master playlist to the paid master. The paid
@@ -203,14 +203,14 @@ public final class VideoQualityControl {
             if (live) {
                 applyCap(player, width, height);
             }
-            return new int[]{width, height, bitrate};
+            return new int[] {width, height, bitrate};
         }
         // The app follows the "Tự động" selection with the size of the row it
         // used before, so the automatic case has to win for a short while.
         int w = preferFullHd ? FULL_HD_WIDTH : DEFAULT_LIVE_WIDTH;
         int h = preferFullHd ? FULL_HD_HEIGHT : DEFAULT_LIVE_HEIGHT;
         applyCap(player, w, h);
-        return new int[]{w, h, 0};
+        return new int[] {w, h, 0};
     }
 
     private static boolean recentlyPickedAuto() {
@@ -222,12 +222,75 @@ public final class VideoQualityControl {
         if (activity == null) {
             return;
         }
+        registerLifecycleCallbacks(activity);
         activityRef = new WeakReference<>(activity);
-        semanticsBridge = null;
+        activityPaused = false;
+        clearViewRefs();
         lastSemanticsAttempt = 0;
         handler().removeCallbacks(START_CALLBACK);
         handler().removeCallbacks(KEEP_CALLBACK);
         handler().post(START_CALLBACK);
+    }
+
+    private static void registerLifecycleCallbacks(Activity activity) {
+        synchronized (VideoQualityControl.class) {
+            if (lifecycleRegistered) {
+                return;
+            }
+            Application app = activity.getApplication();
+            if (app == null) {
+                return;
+            }
+            lifecycleRegistered = true;
+            app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(Activity a, Bundle savedInstanceState) {}
+
+                @Override
+                public void onActivityStarted(Activity a) {}
+
+                @Override
+                public void onActivityResumed(Activity a) {
+                    if (a == activityRef.get()) {
+                        activityPaused = false;
+                        handler().removeCallbacks(KEEP_CALLBACK);
+                        handler().postDelayed(KEEP_CALLBACK, 1000);
+                    }
+                }
+
+                @Override
+                public void onActivityPaused(Activity a) {
+                    if (a == activityRef.get()) {
+                        activityPaused = true;
+                        handler().removeCallbacks(START_CALLBACK);
+                        handler().removeCallbacks(KEEP_CALLBACK);
+                    }
+                }
+
+                @Override
+                public void onActivityStopped(Activity a) {}
+
+                @Override
+                public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
+
+                @Override
+                public void onActivityDestroyed(Activity a) {
+                    if (a == activityRef.get()) {
+                        activityPaused = true;
+                        handler().removeCallbacks(START_CALLBACK);
+                        handler().removeCallbacks(KEEP_CALLBACK);
+                        handler().removeCallbacks(DISMISS_UPSELL);
+                        clearViewRefs();
+                        activityRef = new WeakReference<>(null);
+                    }
+                }
+            });
+        }
+    }
+
+    static void clearViewRefs() {
+        semanticsBridge = new WeakReference<>(null);
+        flutterJni = new WeakReference<>(null);
     }
 
     /**
@@ -267,13 +330,14 @@ public final class VideoQualityControl {
             if (!RectHolder.MODAL_CLOSE.isEmpty()) {
                 target = RectHolder.MODAL_CLOSE;
             } else if (!RectHolder.UPSELL_DISMISS.isEmpty()
-                    && RectHolder.MODAL_BOUNDS.contains(
-                    RectHolder.UPSELL_DISMISS.centerX(), RectHolder.UPSELL_DISMISS.centerY())) {
+                    && RectHolder.MODAL_BOUNDS.contains(RectHolder.UPSELL_DISMISS.centerX(),
+                            RectHolder.UPSELL_DISMISS.centerY())) {
                 target = RectHolder.UPSELL_DISMISS;
             }
         }
         if (target != null) {
-            if (fromModal && RectHolder.MODAL_BOUNDS.equals(RectHolder.LAST_DISMISSED_MODAL)
+            if (fromModal
+                    && RectHolder.MODAL_BOUNDS.equals(RectHolder.LAST_DISMISSED_MODAL)
                     && now - lastModalDismissAt < MODAL_REDISMISS_QUIET_MS) {
                 return;
             }
@@ -315,15 +379,17 @@ public final class VideoQualityControl {
         return indexOfLive(player) >= 0;
     }
 
-    private static int indexOfLive(Object player) {
+    static int indexOfLive(Object player) {
         if (player == null) {
             return -1;
         }
         LIVE_PLAYERS.removeIf(ref -> ref.get() == null);
-        for (int i = 0; i < LIVE_PLAYERS.size(); i++) {
-            if (LIVE_PLAYERS.get(i).get() == player) {
-                return i;
+        int index = 0;
+        for (WeakReference<Object> ref : LIVE_PLAYERS) {
+            if (ref.get() == player) {
+                return index;
             }
+            index++;
         }
         return -1;
     }
@@ -374,11 +440,11 @@ public final class VideoQualityControl {
         LIVE_PLAYERS.clear();
         REPREPARED.clear();
         activityRef = new WeakReference<>(null);
+        activityPaused = false;
         preferFullHd = false;
         pendingFullHd = false;
         autoRowSelectedAt = 0;
-        semanticsBridge = null;
-        flutterJni = null;
+        clearViewRefs();
         lastSemanticsAttempt = 0;
         dismissPrompts = false;
         dismissAttempts = 0;
@@ -449,20 +515,15 @@ public final class VideoQualityControl {
                 }
             } else if (action == MotionEvent.ACTION_MOVE && !moved) {
                 int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
-                moved = Math.abs(event.getRawX() - downX) > slop
-                        || Math.abs(event.getRawY() - downY) > slop;
+                moved = Math.abs(event.getRawX() - downX) > slop || Math.abs(event.getRawY() - downY) > slop;
             }
-            boolean ended = action == MotionEvent.ACTION_UP
-                    || action == MotionEvent.ACTION_CANCEL;
+            boolean ended = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
             try {
                 if (!redirecting) {
                     return delegate.dispatchTouchEvent(event);
                 }
                 MotionEvent redirected = MotionEvent.obtain(event);
-                redirected.setLocation(
-                        event.getX() + redirectDx,
-                        event.getY() + redirectDy
-                );
+                redirected.setLocation(event.getX() + redirectDx, event.getY() + redirectDy);
                 try {
                     return delegate.dispatchTouchEvent(redirected);
                 } finally {
@@ -598,11 +659,7 @@ public final class VideoQualityControl {
         }
 
         @Override
-        public void onProvideKeyboardShortcuts(
-                List<KeyboardShortcutGroup> data,
-                Menu menu,
-                int deviceId
-        ) {
+        public void onProvideKeyboardShortcuts(List<KeyboardShortcutGroup> data, Menu menu, int deviceId) {
             delegate.onProvideKeyboardShortcuts(data, menu, deviceId);
         }
     }
@@ -701,9 +758,7 @@ public final class VideoQualityControl {
     }
 
     private static void tap(Activity activity, int screenX, int screenY) {
-        View decor = activity.getWindow() == null
-                ? null
-                : activity.getWindow().getDecorView();
+        View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         if (decor == null) {
             return;
         }
@@ -735,18 +790,17 @@ public final class VideoQualityControl {
         RectHolder.ERROR_DISMISS.setEmpty();
         errorPopover = false;
         ensureSemantics(activity);
-        if (semanticsBridge == null) {
+        Object bridge = semanticsBridge.get();
+        if (bridge == null) {
             return;
         }
         try {
-            HashMap<?, ?> nodes = findSemanticsNodes();
+            HashMap<?, ?> nodes = findSemanticsNodes(bridge);
             if (nodes == null) {
                 reenableSemantics();
                 return;
             }
-            Method create = semanticsBridge.getClass().getMethod(
-                    "createAccessibilityNodeInfo", int.class
-            );
+            Method create = bridge.getClass().getMethod("createAccessibilityNodeInfo", int.class);
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
             int screenW = metrics.widthPixels;
             int screenH = metrics.heightPixels;
@@ -758,9 +812,7 @@ public final class VideoQualityControl {
             for (Object key : nodes.keySet()) {
                 AccessibilityNodeInfo node = null;
                 try {
-                    node = (AccessibilityNodeInfo) create.invoke(
-                            semanticsBridge, (Integer) key
-                    );
+                    node = (AccessibilityNodeInfo) create.invoke(bridge, (Integer) key);
                     if (node == null) {
                         continue;
                     }
@@ -775,9 +827,7 @@ public final class VideoQualityControl {
                                 || rect.top <= screenH * 3 / 100
                                 || rect.right >= screenW * 97 / 100
                                 || rect.bottom >= screenH * 97 / 100;
-                        if (!touchesEdge
-                                && rect.contains(screenW / 2, screenH / 2)
-                                && area > largestModalArea) {
+                        if (!touchesEdge && rect.contains(screenW / 2, screenH / 2) && area > largestModalArea) {
                             largestModalArea = area;
                             largestModal.set(rect);
                         }
@@ -832,13 +882,13 @@ public final class VideoQualityControl {
                     }
                 }
             }
-            if (screenArea > 0
-                    && largestModalArea > screenArea / 6
-                    && largestModalArea < screenArea * 9 / 10) {
+            if (screenArea > 0 && largestModalArea > screenArea / 6 && largestModalArea < screenArea * 9 / 10) {
                 modalPresent = true;
                 RectHolder.MODAL_BOUNDS.set(largestModal);
+                int maxCloseSizePx = maxCloseButtonSizePx(metrics.density);
                 for (Rect candidate : unlabeledClickables) {
-                    if (candidate.width() <= 180 && candidate.height() <= 180
+                    if (candidate.width() <= maxCloseSizePx
+                            && candidate.height() <= maxCloseSizePx
                             && candidate.centerX() > largestModal.left + largestModal.width() * 2 / 3
                             && candidate.centerY() < largestModal.top + largestModal.height() / 4
                             && largestModal.contains(candidate.centerX(), candidate.centerY())) {
@@ -848,8 +898,12 @@ public final class VideoQualityControl {
                 }
             }
         } catch (Throwable ignored) {
-            semanticsBridge = null;
+            semanticsBridge = new WeakReference<>(null);
         }
+    }
+
+    static int maxCloseButtonSizePx(float density) {
+        return Math.round(64f * (density > 0f ? density : 1f));
     }
 
     /**
@@ -885,8 +939,7 @@ public final class VideoQualityControl {
         if (normalized.contains("chatluong")) {
             return false;
         }
-        return isAutoQuality(normalized)
-                || startsWithAny(normalized, "hd", "sd", "360", "480", "720");
+        return isAutoQuality(normalized) || startsWithAny(normalized, "hd", "sd", "360", "480", "720");
     }
 
     private static boolean isAutoQuality(String text) {
@@ -926,10 +979,10 @@ public final class VideoQualityControl {
         return builder.toString();
     }
 
-    private static HashMap<?, ?> findSemanticsNodes() throws Exception {
-        for (Field field : semanticsBridge.getClass().getDeclaredFields()) {
+    private static HashMap<?, ?> findSemanticsNodes(Object bridge) throws Exception {
+        for (Field field : bridge.getClass().getDeclaredFields()) {
             field.setAccessible(true);
-            Object value = field.get(semanticsBridge);
+            Object value = field.get(bridge);
             if (value instanceof HashMap && !((HashMap<?, ?>) value).isEmpty()) {
                 Object first = ((HashMap<?, ?>) value).values().iterator().next();
                 if (first != null && isNamed(first.getClass(), "io.flutter.view.c")) {
@@ -945,7 +998,7 @@ public final class VideoQualityControl {
      * available even when no accessibility service is running.
      */
     private static void ensureSemantics(Activity activity) {
-        if (semanticsBridge != null) {
+        if (semanticsBridge.get() != null) {
             return;
         }
         long now = SystemClock.uptimeMillis();
@@ -967,18 +1020,15 @@ public final class VideoQualityControl {
                 field.setAccessible(true);
                 Object value = field.get(flutterView);
                 if (value != null && isNamed(value.getClass(), "io.flutter.view.d")) {
-                    semanticsBridge = value;
+                    semanticsBridge = new WeakReference<>(value);
                     break;
                 }
             }
-            flutterJni = findNestedFieldValue(
-                    flutterView, "io.flutter.embedding.engine.FlutterJNI"
-            );
-            if (flutterJni != null) {
-                Method method = flutterJni.getClass().getMethod(
-                        "setSemanticsEnabled", boolean.class
-                );
-                method.invoke(flutterJni, true);
+            Object jni = findNestedFieldValue(flutterView, "io.flutter.embedding.engine.FlutterJNI");
+            flutterJni = new WeakReference<>(jni);
+            if (jni != null) {
+                Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
+                method.invoke(jni, true);
             }
         } catch (Throwable ignored) {
         }
@@ -991,16 +1041,17 @@ public final class VideoQualityControl {
      */
     private static void keepSemanticsAlive(Activity activity) {
         try {
-            if (flutterJni == null) {
+            Object jni = flutterJni.get();
+            if (jni == null) {
                 enableSemantics(activity);
+                jni = flutterJni.get();
             }
-            if (flutterJni != null) {
-                Method method = flutterJni.getClass().getMethod(
-                        "setSemanticsEnabled", boolean.class
-                );
-                method.invoke(flutterJni, true);
+            if (jni != null) {
+                Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
+                method.invoke(jni, true);
             }
-            if (semanticsBridge != null && findSemanticsNodes() == null) {
+            Object bridge = semanticsBridge.get();
+            if (bridge != null && findSemanticsNodes(bridge) == null) {
                 reenableSemantics();
             }
         } catch (Throwable ignored) {
@@ -1009,15 +1060,14 @@ public final class VideoQualityControl {
 
     private static void reenableSemantics() {
         long now = SystemClock.uptimeMillis();
-        if (now - lastSemanticsAttempt < 2000 || flutterJni == null) {
+        Object jni = flutterJni.get();
+        if (now - lastSemanticsAttempt < 2000 || jni == null) {
             return;
         }
         lastSemanticsAttempt = now;
         try {
-            Method method = flutterJni.getClass().getMethod(
-                    "setSemanticsEnabled", boolean.class
-            );
-            method.invoke(flutterJni, true);
+            Method method = jni.getClass().getMethod("setSemanticsEnabled", boolean.class);
+            method.invoke(jni, true);
         } catch (Throwable ignored) {
         }
     }
@@ -1080,9 +1130,7 @@ public final class VideoQualityControl {
             ViewGroup group = (ViewGroup) child;
             for (int j = 0; j < group.getChildCount(); j++) {
                 View surface = group.getChildAt(j);
-                if (surface instanceof SurfaceView
-                        || surface instanceof TextureView
-                        || surface instanceof ImageView) {
+                if (surface instanceof SurfaceView || surface instanceof TextureView || surface instanceof ImageView) {
                     return group;
                 }
             }
@@ -1153,17 +1201,19 @@ public final class VideoQualityControl {
     private static void applyCap(Object player, int width, int height) {
         try {
             Object selector = getTrackSelector(player);
-            Object mapped = selector.getClass()
-                    .getMethod("getCurrentMappedTrackInfo").invoke(selector);
+            Object mapped =
+                    selector.getClass().getMethod("getCurrentMappedTrackInfo").invoke(selector);
             if (mapped == null) {
                 return;
             }
-            int rendererCount = ((Integer) mapped.getClass()
-                    .getMethod("getRendererCount").invoke(mapped)).intValue();
+            int rendererCount =
+                    ((Integer) mapped.getClass().getMethod("getRendererCount").invoke(mapped)).intValue();
             Object groups = null;
             for (int i = 0; i < rendererCount; i++) {
                 int type = ((Integer) mapped.getClass()
-                        .getMethod("getRendererType", int.class).invoke(mapped, i)).intValue();
+                                .getMethod("getRendererType", int.class)
+                                .invoke(mapped, i))
+                        .intValue();
                 if (type == VIDEO_TYPE) {
                     groups = mapped.getClass().getMethod("getTrackGroups", int.class).invoke(mapped, i);
                     break;
@@ -1185,9 +1235,7 @@ public final class VideoQualityControl {
                 }
                 List<Integer> within = new ArrayList<>();
                 for (int t = 0; t < formats.length; t++) {
-                    boolean selected = wantFullHd
-                            ? formatIsFullHd(formats[t])
-                            : formatFits(formats[t], width, height);
+                    boolean selected = wantFullHd ? formatIsFullHd(formats[t]) : formatFits(formats[t], width, height);
                     if (selected) {
                         within.add(Integer.valueOf(t));
                     }
@@ -1208,11 +1256,10 @@ public final class VideoQualityControl {
             }
             Object parameters = selector.getClass().getMethod("getParameters").invoke(selector);
             Object builder = parameters.getClass().getMethod("buildUpon").invoke(parameters);
-            builder.getClass().getMethod("clearOverridesOfType", int.class)
+            builder.getClass()
+                    .getMethod("clearOverridesOfType", int.class)
                     .invoke(builder, Integer.valueOf(VIDEO_TYPE));
-            boolean pinned = target != null
-                    && targetTracks != null
-                    && targetTracks.size() < targetFormats.length;
+            boolean pinned = target != null && targetTracks != null && targetTracks.size() < targetFormats.length;
             if (pinned) {
                 Class<?> overrideType = addOverrideType(builder);
                 if (overrideType == null) {
@@ -1231,8 +1278,7 @@ public final class VideoQualityControl {
                 }
                 Class<?> accepted = method.getParameterTypes()[0];
                 if (accepted.isInstance(built)
-                        && (setParameters == null
-                        || setParameters.getParameterTypes()[0].isAssignableFrom(accepted))) {
+                        && (setParameters == null || setParameters.getParameterTypes()[0].isAssignableFrom(accepted))) {
                     setParameters = method;
                 }
             }
@@ -1270,7 +1316,8 @@ public final class VideoQualityControl {
     private static void reprepare(Object player, int width, int height) {
         String token = System.identityHashCode(player) + "@" + width + "x" + height;
         long now = SystemClock.elapsedRealtime();
-        if (REPREPARED.containsKey(token) && now - REPREPARED.get(token) < REPREPARE_QUIET_MS) {
+        Long last = REPREPARED.get(token);
+        if (last != null && now - last < REPREPARE_QUIET_MS) {
             return;
         }
         final Object source;
@@ -1284,14 +1331,13 @@ public final class VideoQualityControl {
         if (source == null) {
             return;
         }
-        REPREPARED.put(token, Long.valueOf(now));
+        recordReprepare(token, now);
         handler().post(() -> {
             try {
                 Object exo = getExoPlayer(player);
                 Method set = null;
                 for (Method method : exo.getClass().getMethods()) {
-                    if (!method.getName().equals("setMediaSource")
-                            || method.getParameterCount() != 1) {
+                    if (!method.getName().equals("setMediaSource") || method.getParameterCount() != 1) {
                         continue;
                     }
                     if (method.getParameterTypes()[0].isInstance(source)) {
@@ -1308,6 +1354,18 @@ public final class VideoQualityControl {
             } catch (Throwable ignored) {
             }
         });
+    }
+
+    static void recordReprepare(String token, long nowElapsedMs) {
+        REPREPARED.entrySet().removeIf(entry -> {
+            Long at = entry.getValue();
+            return at == null || nowElapsedMs - at >= REPREPARE_QUIET_MS;
+        });
+        REPREPARED.put(token, Long.valueOf(nowElapsedMs));
+    }
+
+    static int repreparedCount() {
+        return REPREPARED.size();
     }
 
     private static Class<?> addOverrideType(Object builder) {
@@ -1329,7 +1387,7 @@ public final class VideoQualityControl {
                 continue;
             }
             boolean isFormat = false;
-            for (String name : new String[]{"w", "x"}) {
+            for (String name : new String[] {"w", "x"}) {
                 try {
                     component.getField(name);
                     isFormat = true;
@@ -1402,9 +1460,7 @@ public final class VideoQualityControl {
 
     private static void applyTo(Object player, int width, int height) {
         try {
-            Method method = player.getClass().getMethod(
-                    "setTrackParameters", int.class, int.class, int.class
-            );
+            Method method = player.getClass().getMethod("setTrackParameters", int.class, int.class, int.class);
             method.invoke(player, width, height, 0);
         } catch (Throwable ignored) {
         }

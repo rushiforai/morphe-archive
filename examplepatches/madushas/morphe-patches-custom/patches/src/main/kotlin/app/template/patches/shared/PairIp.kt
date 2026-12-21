@@ -39,7 +39,7 @@ fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
         // instead of failing the whole patch: the version-neutral PairIP verdict sweep
         // below still applies, which is the part the licence gate actually needs.
         val holder = mutableClassDefByOrNull(type) ?: run {
-            println("[restorePairIpHolders] holder $type not found in this build — skipping (stale TSV, regenerate from a VM capture)")
+            patchLog("[restorePairIpHolders] holder $type not found in this build — skipping (stale TSV, regenerate from a VM capture)")
             return
         }
         if (holder.methods.any { it.name == "<clinit>" }) return
@@ -202,7 +202,7 @@ fun BytecodePatchContext.killPairIpFull(
         }
         if (mm != null) { mm.overrideReturnDefault(); cleared++ } else skipped++
     }
-    println("[killPairIpFull] callerMethods=${targets.size} cleared=$cleared skipped=$skipped")
+    patchLog("[killPairIpFull] callerMethods=${targets.size} cleared=$cleared skipped=$skipped")
     // Fail-closed: this is exactly where the "cleared 0 of 18" bug hid. A scan that
     // found the call sites and cleared none means the anchor moved — stop the build.
     requireProgress(targets.size, cleared, "killPairIpFull PairIP call sites")

@@ -18,8 +18,8 @@ import android.widget.ImageView;
 import java.lang.ref.WeakReference;
 
 import app.southstar21.extension.youtubemusic.Pages;
+import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
-import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 
 /**
  * A button in YouTube Music's top bar, left of the notifications bell, that opens the
@@ -91,7 +91,7 @@ public final class SettingsButton extends View {
 
     private static void install(Activity activity) {
         try {
-            if (toolbarId == 0) toolbarId = LiquidGlassNavBarPatch.id(activity, "toolbar");
+            if (toolbarId == 0) toolbarId = Res.id(activity, "toolbar");
             if (toolbarId == 0) return;
             View found;
             if (Pages.available(activity)) {
@@ -157,6 +157,16 @@ public final class SettingsButton extends View {
                 SettingsMenu.show(activity, v);
                 return true;
             });
+            // TalkBack: the long press is announced as an action of the logo.
+            child.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                            android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, "Open the patches' settings"));
+                    info.setLongClickable(true);
+                }
+            });
             return;
         }
     }
@@ -207,22 +217,27 @@ public final class SettingsButton extends View {
                 }
             }
         }
+        // No such field (a new YouTube Music build): the button stays where the bar puts it.
+        Log.w(YouTubeMusicHooks.TAG, "Settings button: the toolbar's gravity field wasn't found");
     }
 
-    /** A "sliders" icon: three lines with a knob on each, in a 24dp box like the bar's icons. */
+    /**
+     * A "sliders" icon: three lines with a knob on each, laid out like Instagram's, but in a 22dp
+     * box so it doesn't read heavier than the bar's own icons.
+     */
     @Override
     protected void onDraw(Canvas canvas) {
         float size = 22 * density;
         float left = (getWidth() - size) / 2f;
         float top = (getHeight() - size) / 2f;
         float r = 2.6f * density;
-        float[] rows = {0.2f, 0.5f, 0.8f};
+        float[] rows = {0.22f, 0.5f, 0.78f};
         float[] knobs = {0.68f, 0.32f, 0.58f};
         for (int i = 0; i < rows.length; i++) {
             float y = top + size * rows[i];
             float kx = left + size * knobs[i];
-            canvas.drawLine(left + density, y, kx - r, y, line);
-            canvas.drawLine(kx + r, y, left + size - density, y, line);
+            canvas.drawLine(left + 2 * density, y, kx - r, y, line);
+            canvas.drawLine(kx + r, y, left + size - 2 * density, y, line);
             canvas.drawCircle(kx, y, r, line);
         }
     }

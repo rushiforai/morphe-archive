@@ -3,6 +3,7 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.shared.hevalcontrols.featurePatch
@@ -41,7 +42,8 @@ class HevalControlsPatcherTest {
         id = "test.gate",
         name = "Test gate",
         description = "Gated at runtime by the Patch settings test.",
-        category = "Test",
+        // A section of HevalGroup.BY_CATEGORY: the patch files the row under its group.
+        category = "Behaviour",
         default = false,
     )
 
@@ -50,7 +52,9 @@ class HevalControlsPatcherTest {
         id = "test.hidden_items",
         name = "Hidden items",
         description = "Items picked here are hidden by the Patch settings test.",
+        // A section the table does not know, with its own group.
         category = "Test",
+        group = HevalGroup.CONTENT,
     )
 
     /** The method the feature patch gated, found the same way in both runs. */
@@ -104,6 +108,7 @@ class HevalControlsPatcherTest {
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
             "Sections;", "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
             "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
+            "Groups;", "SettingsLayout;", "SettingsSearch;", "SettingsTransfer;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 
         // Readability (2026-11-11): the secondary text colour, two-line descriptions, the row "on" marker,
@@ -116,12 +121,15 @@ class HevalControlsPatcherTest {
         val activityCalls = classes.filter { it.type.startsWith("${EXTENSION}ui/HevalControlsActivity") }.flatMap { it.methods }.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }.orEmpty()
         }
-        listOf("isFirst", "startsCollapsed", "onCount", "spokenCount").forEach { name ->
-            assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}Sections;" && it.name == name },
-                "HevalControlsActivity does not call Sections.$name")
+        // Patch settings 2.0 (2026-12-19): home categories and pages come from SettingsLayout, search from
+        // SettingsSearch, file export/import from SettingsTransfer; the screen reads settings without marking hooks.
+        listOf("SettingsLayout;" to "of", "SettingsSearch;" to "search", "SettingsTransfer;" to "parse",
+            "HevalSettings;" to "stateOf").forEach { (type, name) ->
+            assertTrue(activityCalls.any { it.definingClass == "$EXTENSION$type" && it.name == name },
+                "HevalControlsActivity does not call ${type.removeSuffix(";")}.$name")
         }
-        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "showsOn" },
-            "HevalControlsActivity does not call HevalSettings.showsOn")
+        assertTrue(activityCalls.none { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "isEnabled" },
+            "HevalControlsActivity calls HevalSettings.isEnabled, which marks a hook as reached")
         // Issue #274: the info button of a cut description and its full-text dialog.
         listOf("isCut", "text", "label").forEach { name ->
             assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/RowInfo;" && it.name == name },
@@ -131,10 +139,15 @@ class HevalControlsPatcherTest {
         // Registry getters were rewritten.
         val registry = byType.getValue("${EXTENSION}Registry;")
         val encoded = registry.constString("encoded")
-        assertEquals(HevalRegistryCodec.encode(listOf(listFeature, feature)), encoded)
-        // The list record carries the kind field; the switch record does not.
-        assertTrue(encoded.lines().any { it.startsWith("${listFeature.id}\t") && it.endsWith("\tlist") }, encoded)
-        assertTrue(encoded.lines().single { it.startsWith("${feature.id}\t") }.split('\t').size == 8, encoded)
+        assertEquals(HevalRegistryCodec.encode(HevalGroup.filed(listOf(listFeature, feature))), encoded)
+        // The list record carries the kind field; the switch record does not. Every record names its home group
+        // (field 14): the list its own, the switch the one of its section.
+        val listRecord = encoded.lines().single { it.startsWith("${listFeature.id}\t") }.split('\t')
+        assertEquals("list", listRecord[8], encoded)
+        assertEquals(HevalGroup.CONTENT, listRecord.getOrNull(13), encoded)
+        val switchRecord = encoded.lines().single { it.startsWith("${feature.id}\t") }.split('\t')
+        assertEquals("", switchRecord[8], encoded)
+        assertEquals(HevalGroup.NAVIGATION, switchRecord.getOrNull(13), encoded)
         assertEquals("1.4.8 (60)", registry.constString("patchedAppVersion"))
         assertTrue(registry.constString("bundleVersion").isNotBlank())
 
@@ -164,7 +177,7 @@ class HevalControlsPatcherTest {
 
         // A second run in the same JVM writes the same registry (the host starts empty each run).
         val again = patch("second").associateBy { it.type }.getValue("${EXTENSION}Registry;")
-        assertEquals(HevalRegistryCodec.encode(listOf(listFeature, feature)), again.constString("encoded"))
+        assertEquals(HevalRegistryCodec.encode(HevalGroup.filed(listOf(listFeature, feature))), again.constString("encoded"))
     }
 
     private fun Method.isGateable(allowGated: Boolean = false): Boolean {

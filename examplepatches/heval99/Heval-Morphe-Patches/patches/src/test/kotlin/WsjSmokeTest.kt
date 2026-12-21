@@ -61,7 +61,7 @@ class WsjSmokeTest {
     private fun Method.stock(): Method = StockMethods.find(this) ?: error("stock $definingClass->$name not found")
 
     @Test
-    fun `Disable ads removes every ad slot and video pre-rolls, Disable telemetry declines every analytics reporter`() {
+    fun `Disable ads removes every ad slot and video pre-rolls, Disable telemetry declines every analytics reporter, and the nag, rating, prediction market and incognito patches change their targets`() {
         val root = repoRoot()
         val apk = File(root, "apks/wsj/base.apk")
 
@@ -74,7 +74,10 @@ class WsjSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "15.15.0.46456",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf(
+                "Disable ads", "Disable telemetry", "Disable nags", "Disable rating prompts",
+                "Hide prediction markets", "Incognito reading",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         fun cls(type: String) = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
@@ -343,5 +346,63 @@ class WsjSmokeTest {
 
         // 12. Firebase Analytics, Crashlytics, Sessions and Performance read their manifest switches as off.
         assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
+
+        // Hide prediction markets: the Polymarket flag getter answers false, stock body kept behind it.
+        val polymarket = cls("Lcom/dowjones/storycard/models/StoryCardsFeatureFlags;")
+            .method("isPolymarketTopStoriesEnabled", emptyList())
+        assertForcedBoolean(polymarket, expected = false, label = "StoryCardsFeatureFlags.isPolymarketTopStoriesEnabled")
+        assertEquals(polymarket.stock().code(), polymarket.code().drop(2), "isPolymarketTopStoriesEnabled: stock body changed")
+
+        // Disable rating prompts: Airship's rate-app action rejects every situation.
+        val rateApp = cls("Lcom/urbanairship/actions/RateAppAction;")
+            .method("acceptsArguments", listOf("Lcom/urbanairship/actions/ActionArguments;"))
+        assertForcedBoolean(rateApp, expected = false, label = "RateAppAction.acceptsArguments")
+        assertEquals(rateApp.stock().code(), rateApp.code().drop(2), "RateAppAction.acceptsArguments: stock body changed")
+
+        // Disable nags 1: the app's Braze listener (found the way the patch finds it) answers DISCARD.
+        val brazeListener = "Lcom/braze/ui/inappmessage/listeners/IInAppMessageManagerListener;"
+        val operation = "Lcom/braze/ui/inappmessage/InAppMessageOperation;"
+        val brazeHooks = classes.filter { it.type.startsWith("Lcom/dowjones/") && brazeListener in it.interfaces }
+            .flatMap { c -> c.methods.filter { it.name == "beforeInAppMessageDisplayed" && it.implementation != null } }
+        assertTrue(brazeHooks.isNotEmpty(), "no app Braze in-app message listener found")
+        brazeHooks.forEach { m ->
+            val code = m.instructions()
+            val sget = code[0]
+            assertEquals(Opcode.SGET_OBJECT, sget.opcode, "${m.definingClass}: first instruction is not sget-object")
+            assertEquals("$operation->DISCARD:$operation", ReferenceUtil.getReferenceString((sget as ReferenceInstruction).reference))
+            assertEquals(Opcode.RETURN_OBJECT, code[1].opcode, "${m.definingClass}: DISCARD is not returned at once")
+            assertEquals((sget as OneRegisterInstruction).registerA, (code[1] as OneRegisterInstruction).registerA,
+                "${m.definingClass}: returns a different register than DISCARD")
+            assertEquals(m.stock().code(), m.code().drop(2), "${m.definingClass}: stock body changed")
+        }
+
+        // Disable nags 2: the CandyBar accessor returns before it publishes anything.
+        val candyBar = cls("Lcom/dowjones/candybar/CandyBarManager;").methods.single { it.name == "access\$showCandyBar" }
+        assertReturnsEarlyVoid(candyBar, "CandyBarManager.access\$showCandyBar")
+        assertEquals(candyBar.stock().code(), candyBar.code().drop(1), "access\$showCandyBar: stock body changed")
+
+        // Disable nags 3: the welcome pop-up and every tip are seen, the tour is off.
+        val tooltip = cls("Lcom/dowjones/android/tooltip/WsjTooltipStrategy;")
+        for ((name, value) in listOf(
+            "isWelcomeDialogSeen" to true, "isTooltipFlowSeen" to true, "isTooltipSeen" to true,
+            "isTooltipFlowEnabled" to false, "needsToShow" to false,
+        )) {
+            val m = tooltip.methods.single { it.name == name && it.returnType == "Z" }
+            assertForcedBoolean(m, expected = value, label = "WsjTooltipStrategy.$name")
+            assertEquals(m.stock().code(), m.code().drop(2), "WsjTooltipStrategy.$name: stock body changed")
+        }
+
+        // Incognito reading: the Cxense ID (p3) is cleared on entry; the URL (p1) and channel (p2) and
+        // the rest of the body are stock, so presentIfNotNull leaves the ID out of the query.
+        val recommendations = cls("Lcom/dowjones/network/DJGraphQLClient;").method(
+            "getThenFetchRecommendationsAsFlow",
+            listOf("Ljava/lang/String;", "Lcom/dowjones/schema/type/CxenseChannelInput;", "Ljava/lang/String;"),
+        )
+        val clear = recommendations.instructions()[0]
+        val p3 = recommendations.implementation!!.registerCount - 1
+        assertTrue(clear is NarrowLiteralInstruction && clear.narrowLiteral == 0 &&
+            clear.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16), "Cxense ID is not cleared with a zero constant: ${clear.opcode}")
+        assertEquals(p3, (clear as OneRegisterInstruction).registerA, "the cleared register is not p3 (cxenseId)")
+        assertEquals(recommendations.stock().code(), recommendations.code().drop(1), "recommendations query: stock body changed")
     }
 }

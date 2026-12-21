@@ -14,41 +14,19 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import io.github.warleysr.nsfwblocker.patches.Constants.COMPATIBILITY_REDDIT
-import app.morphe.util.returnEarly
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import java.util.logging.Logger
 
 private const val EXTENSION_CLASS =
     "Lio/github/warleysr/nsfwblocker/extension/BlockNsfwContentPatch;"
 
-private val hideIncognitoNsfwTogglesPatch = resourcePatch {
-    execute {
-        val layout = "res/layout/screen_leave_incognito_mode_modal.xml"
-        if (!get(layout).exists()) {
-            Logger.getLogger(this::class.java.name).warning(
-                "Could not find $layout. The incognito NSFW toggles will not be hidden."
-            )
-            return@execute
-        }
-
-        document(layout).use { document ->
-            val views = document.getElementsByTagName("*")
-            for (i in 0 until views.length) {
-                val view = views.item(i) as? org.w3c.dom.Element ?: continue
-                val id = view.getAttribute("android:id")
-                if (id.endsWith("/toggle_over18") || id.endsWith("/toggle_blur_nsfw")) {
-                    view.setAttribute("android:visibility", "gone")
-                }
-            }
-        }
-    }
-}
-
 @Suppress("unused")
-val blockNsfwContentPatch = bytecodePatch(
+val blockNsfwContentPatch = patch(
     name = "Block NSFW content",
     description = "Hides NSFW posts, always turns off 'Show mature content' (also on the Reddit account) " +
             "and turns on safe search and NSFW image blurring. " +
@@ -61,10 +39,30 @@ val blockNsfwContentPatch = bytecodePatch(
     // so this patch can be used together with the Morphe patches.
     extendWith("extensions/nsfwblocker.mpe")
 
-    dependsOn(hideIncognitoNsfwTogglesPatch)
-
     execute {
         val logger = Logger.getLogger(this::class.java.name)
+
+        // region Hide incognito NSFW toggles.
+
+        val layout = "res/layout/screen_leave_incognito_mode_modal.xml"
+        if (!resourceFile(layout).exists()) {
+            logger.warning(
+                "Could not find $layout. The incognito NSFW toggles will not be hidden."
+            )
+        } else {
+            document(layout).use { doc ->
+                val views = doc.getElementsByTagName("*")
+                for (i in 0 until views.length) {
+                    val view = views.item(i) as? org.w3c.dom.Element ?: continue
+                    val id = view.getAttribute("android:id")
+                    if (id.endsWith("/toggle_over18") || id.endsWith("/toggle_blur_nsfw")) {
+                        view.setAttribute("android:visibility", "gone")
+                    }
+                }
+            }
+        }
+
+        // endregion
 
         // region Force 'Show mature content (I'm over 18)' off.
 

@@ -28,6 +28,7 @@ import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.locketSettingsInitPatch
+import me.toidicakhia.patches.locket.requireLocalRegisters
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val LOOKUP =
@@ -37,10 +38,10 @@ private const val LOOKUP =
 val locketUsernameLookupPatch = bytecodePatch(
     name = "Bypass Play Integrity for username search",
     description = "When App Check is unavailable, resolves username search through " +
-            "Locket's public profile page and fetchUserV2 instead of the gated search " +
-            "callable. Search results still appear on modified builds; adding the friend " +
-            "still uses the normal App Check protected endpoint.",
-    default = true
+        "Locket's public profile page and fetchUserV2 instead of the gated search " +
+        "callable. Search results still appear on modified builds; adding the friend " +
+        "still uses the normal App Check protected endpoint.",
+    default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.FRIENDS)
@@ -55,6 +56,7 @@ val locketUsernameLookupPatch = bytecodePatch(
         }
 
         LocketCallableInvokeFingerprint.matchSingle().method.apply {
+            requireLocalRegisters(this, 1, "Lwr5;.a")
             addInstructions(
                 0,
                 """
@@ -64,7 +66,7 @@ val locketUsernameLookupPatch = bytecodePatch(
                     return-object v0
                     :stock
                     nop
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

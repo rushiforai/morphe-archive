@@ -11,7 +11,9 @@ object WearfitProCompatibility {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x2196F3,
         targets = listOf(
-            AppTarget(version = "5.5.83")
-        )
+            AppTarget(version = "5.6.22"),
+            AppTarget(version = "hw_5.6.22", isExperimental = true),
+            AppTarget(version = "5.5.83", isExperimental = true),
+        ),
     )
 }

@@ -3,7 +3,7 @@
 #   irm https://osamudazai666.github.io/stremio-skip-intro/install.ps1 | iex
 #
 # What it does:
-#   1. Downloads the plugin and its watcher to %LOCALAPPDATA%\StremioSkipIntro
+#   1. Downloads the Skip Intro and Subtitles plugins and their watcher to %LOCALAPPDATA%\StremioSkipIntro
 #   2. Asks once for admin rights to add a Stremio-only WebView2 setting that opens a
 #      local debugging port (127.0.0.1:9334, reachable only from this PC)
 #   3. Starts the watcher now and at every sign-in (Startup folder shortcut)
@@ -34,8 +34,8 @@
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
   # 1. Files ------------------------------------------------------------------
-  Say 'Downloading the plugin...'
-  $files = @('skip-intro.plugin.js', 'launcher/StremioCdp.ps1', 'launcher/Start-StremioSkipIntro.ps1', 'launcher/run-hidden.vbs', 'docs/uninstall.ps1')
+  Say 'Downloading the plugins...'
+  $files = @('skip-intro.plugin.js', 'subtitles.plugin.js', 'launcher/StremioCdp.ps1', 'launcher/Start-StremioSkipIntro.ps1', 'launcher/Set-StremioPlugin.ps1', 'launcher/run-hidden.vbs', 'docs/uninstall.ps1')
   foreach ($f in $files) {
     $dest = Join-Path $dir (($f -replace '^docs/', '') -replace '/', '\')
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
@@ -97,7 +97,8 @@
   if (-not $running) { Start-Process -FilePath $stremioExe }
 
   Write-Host ''
-  Say 'Installed! Play an episode: "Skip Intro" appears during intros.' Green
+  Say 'Installed! Play an episode: "Skip Intro" appears during intros,' Green
+  Say 'and the player bar has a new "Add subtitles" button.' Green
   Say "Uninstall any time: irm https://osamudazai666.github.io/stremio-skip-intro/uninstall.ps1 | iex" DarkGray
   Write-Host ''
 }

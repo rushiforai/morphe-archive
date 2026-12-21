@@ -27,8 +27,9 @@ val youTubeMusicComponentFilterPatch = bytecodePatch {
         val encode = ElementEncodeFingerprint.method
 
         // Each component YouTube Music builds from its server data, once built: the extension
-        // sees its path (from the conversion context) and, when a patch may hide it or wants to
-        // read it, its data. A component it hides is swapped for an empty one. YouTube Music's
+        // sees its path (from the conversion context) and its component context (which knows the
+        // activity, so the page being built) and, when a patch may hide it or wants to read it,
+        // its data. A component it hides is swapped for an empty one. YouTube Music's
         // own code still runs in full, so nothing it keeps track of goes missing. The method
         // keeps its one return, where Morphe's Litho filter hooks it too.
         ComponentCreateFingerprint.method.apply {
@@ -45,7 +46,8 @@ val youTubeMusicComponentFilterPatch = bytecodePatch {
                 returnIndex,
                 """
                     move-object/from16 v$context, p2
-                    invoke-static { v$context }, $FILTER_CLASS->mayHide(Ljava/lang/Object;)Z
+                    move-object/from16 v$buffer, p1
+                    invoke-static { v$context, v$buffer }, $FILTER_CLASS->mayHide(Ljava/lang/Object;Ljava/lang/Object;)Z
                     move-result v$buffer
                     if-eqz v$buffer, :keep
 

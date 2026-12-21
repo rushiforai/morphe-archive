@@ -84,12 +84,13 @@ val runnaSettingsPatch = patch(
 internal fun applySettingsManifest(doc: Document) {
     val application = doc.getElementsByTagName("application").item(0) as Element
 
-    // Non-exported: the only entry is the profile-page row inside the app (no
-    // launcher alias — the user declined the extra home-screen icon).
+    // Exported so the dynamic "Morphe settings" launcher shortcut can target
+    // it from the launcher process; no launcher icon/alias is added, so it
+    // stays reachable only by long-pressing the app icon (and the profile FAB).
     val activity = doc.createElement("activity")
     activity.setAttribute("android:name", SETTINGS_ACTIVITY)
     activity.setAttribute("android:label", "Morphe settings")
-    activity.setAttribute("android:exported", "false")
+    activity.setAttribute("android:exported", "true")
     // The app theme paints the Runna launch logo as the window background; the
     // settings screen is a plain dark surface, so it uses the platform dark
     // theme and paints its own opaque background.

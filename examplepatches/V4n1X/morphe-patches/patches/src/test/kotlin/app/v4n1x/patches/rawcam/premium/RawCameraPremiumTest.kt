@@ -36,8 +36,8 @@ private fun testOriginalPackage(packageFile: File) = runBlocking {
     check(bundle.isFile) { "Built patch bundle not found: $bundle" }
 
     val loaded = loadPatchesFromJar(setOf(bundle))
-    check(loaded.count { it.name != null } == 13) {
-        "Bundle must contain all five SoundCloud patches, the Parcello patch, the Native Camera patch and the six ABRP patches."
+    check(loaded.count { it.name != null } == 15) {
+        "Bundle must contain all five SoundCloud patches, the Parcello patch, the Native Camera patch, the six ABRP patches and the two Chargeprice patches."
     }
     val patch = loaded.single { it.name == "Unlock Native Camera Pro" }
     check(patch.compatibility?.single()?.packageName == "com.rawcam.app")

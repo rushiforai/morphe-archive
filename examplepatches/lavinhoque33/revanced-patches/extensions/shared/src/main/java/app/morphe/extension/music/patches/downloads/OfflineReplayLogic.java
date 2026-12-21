@@ -1,4 +1,5 @@
 /*
+ * Modified by lavin33, 2026-12-04.
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-26.
@@ -792,6 +793,15 @@ final class OfflineReplayLogic {
     /** Whether a player response carries the marker the app sets on a response it read from its offline store. */
     static boolean hasOfflineMarker(byte[] response) {
         return hasField(response, OFFLINE_RESPONSE_FIELD);
+    }
+
+    /** Canonical IDs only: shared copies appear once and unowned copies stay in No Playlist. */
+    static Set<String> librarySongs(Map<String, List<String>> canonicalTracks, Set<String> copies) {
+        Set<String> songs = new java.util.HashSet<>();
+        for (List<String> tracks : canonicalTracks.values()) {
+            for (String id : tracks) if (copies.contains(id)) songs.add(id);
+        }
+        return songs;
     }
 
     /** The queue items of a list's tracks that have stored data, in the list's order. */

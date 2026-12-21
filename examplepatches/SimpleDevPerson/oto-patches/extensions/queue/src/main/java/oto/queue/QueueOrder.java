@@ -2,6 +2,7 @@ package oto.queue;
 
 import java.util.List;
 import java.util.function.ToLongFunction;
+import java.util.function.UnaryOperator;
 
 public final class QueueOrder {
     public static final long SHUFFLE = 1L << 61;
@@ -54,6 +55,29 @@ public final class QueueOrder {
 
     public static <T> int queueEnd(List<T> playing, ToLongFunction<T> id, int current) {
         return extendThroughManual(playing, id, historyEnd(playing, id, current));
+    }
+
+    public static <T> int promotionTarget(List<T> playing, ToLongFunction<T> id, int current, long selected) {
+        if (current < 0 || current >= playing.size() || !scoped(selected)) return -1;
+        for (int i = queueEnd(playing, id, current) + 1; i < playing.size(); i++) {
+            if (id.applyAsLong(playing.get(i)) == selected) return i;
+        }
+        return -1;
+    }
+
+    public static <T> void promoteUpcoming(List<T> playing, int first, int selected, boolean includeEarlier,
+                                           UnaryOperator<T> promote) {
+        if (!includeEarlier) {
+            T queued = promote.apply(playing.get(selected));
+            if (first == selected) {
+                playing.set(first, queued);
+            } else {
+                playing.remove(selected);
+                playing.add(first, queued);
+            }
+            return;
+        }
+        for (int i = first; i <= selected; i++) playing.set(i, promote.apply(playing.get(i)));
     }
 
     private static <T> int extendThroughManual(List<T> playing, ToLongFunction<T> id, int end) {

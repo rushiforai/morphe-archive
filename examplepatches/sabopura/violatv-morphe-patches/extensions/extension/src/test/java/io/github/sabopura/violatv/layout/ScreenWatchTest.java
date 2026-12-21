@@ -147,9 +147,25 @@ public class ScreenWatchTest {
         callbacks.onActivityDestroyed(activity);
         verify(observer, times(1)).removeOnGlobalLayoutListener(any());
         assertEquals(List.of(activity, activity), gone);
-        // ViolaTV's own screens are left alone.
+        // ViolaTV's own screens are left alone, and refresh(target) runs only target across watched Twitch activities.
+        ScreenWatch.Look targeted = (a, d) -> seen.add("targeted");
+        ScreenWatch.refresh(null);
+        ScreenWatch.refresh(targeted);
+        io.github.sabopura.violatv.ui.SettingsActivity ownScreen = mock(io.github.sabopura.violatv.ui.SettingsActivity.class);
+        Window ownWin = mock(Window.class);
+        when(ownScreen.getWindow()).thenReturn(ownWin);
+        when(ownWin.getDecorView()).thenReturn(decor);
+        callbacks.onActivityCreated(ownScreen, null);
+        callbacks.onActivityCreated(activity, null);
+        ScreenWatch.refresh(targeted);
+        ScreenWatch.refresh((a, d) -> {
+            throw new IllegalStateException("boom");
+        });
+        callbacks.onActivityDestroyed(ownScreen);
+        callbacks.onActivityDestroyed(activity);
         ScreenWatch.look(new io.github.sabopura.violatv.ui.SettingsActivity());
-        assertEquals(4, seen.size());
+        assertEquals(5, seen.size());
+        assertEquals("targeted", seen.get(4));
     }
 
     @Test

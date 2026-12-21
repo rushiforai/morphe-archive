@@ -30,6 +30,7 @@
  * 2026-12-18: a Behaviour group with the Hide on scroll switch.
  * 2026-12-18: the Search button switch and its side, where the app has a search screen (#279), with
  * a hint when the live bar had no room for the button.
+ * 2026-12-19: slider rows offset by the setting's smallest position.
  */
 package app.template.extension.truecaller.glass;
 
@@ -456,8 +457,8 @@ public final class NavigationBarPage {
         final TextView description = text(slider.description(), 13, this.secondaryColor, false);
         row.addView(description);
         final SeekBar bar = new SeekBar(this.activity);
-        bar.setMax(slider.max());
-        bar.setProgress(start);
+        bar.setMax(slider.max() - slider.min());
+        bar.setProgress(start - slider.min());
         bar.setEnabled(slider.isSupported());
         bar.setContentDescription(slider.title());
         stateDescription(bar, slider.label(start));
@@ -467,9 +468,10 @@ public final class NavigationBarPage {
                 if (!fromUser) {
                     return;
                 }
-                slider.write(NavigationBarPage.this.activity, progress);
-                value.setText(slider.label(progress));
-                stateDescription(seekBar, slider.label(progress));
+                final int position = progress + slider.min();
+                slider.write(NavigationBarPage.this.activity, position);
+                value.setText(slider.label(position));
+                stateDescription(seekBar, slider.label(position));
                 updatePreview();
             }
 

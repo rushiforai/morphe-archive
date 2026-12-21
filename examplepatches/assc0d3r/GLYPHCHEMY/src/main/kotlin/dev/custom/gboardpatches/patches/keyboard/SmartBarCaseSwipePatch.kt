@@ -1,6 +1,7 @@
 package dev.custom.gboardpatches.patches.keyboard
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
@@ -15,6 +16,8 @@ private const val CANDIDATE_HOLDER_CLASS =
     "Lcom/google/android/apps/inputmethod/latin/keyboard/widget/LatinFixedCountCandidatesHolderView;"
 private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val HELPER_CLASS = "Ldev/custom/gboardpatches/keyboard/SmartBarCaseSwipeRuntime;"
+private const val SMART_PAIR_RUNTIME =
+    "Ldev/jason/gboardpatches/extension/smartpair/GboardSmartPairRuntime;"
 
 /**
  * Swiping up or down on a suggested word in the candidate strip changes the capitalization of the
@@ -77,7 +80,7 @@ val smartBarCaseSwipePatch = bytecodePatch(
         // parameter, because passing the flags int only fails on the device, as a VerifyError.
         if (!commit.callsCaseSwipeRuntime("applyCommittedCase")) {
             commit.addInstructions(
-                0,
+                commit.caseSwipeInsertionIndex(),
                 CaseSwipeHook.instructions(
                     isStatic = commit.accessFlags and AccessFlags.STATIC.value != 0,
                     parameterTypes = commit.parameterTypes,
@@ -105,3 +108,27 @@ private fun MutableMethod.callsCaseSwipeRuntime(name: String): Boolean =
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         reference != null && reference.definingClass == HELPER_CLASS && reference.name == name
     } == true
+
+/**
+ * The Smart Pair hook has a conditional branch and is inserted at index 0 before this patch runs.
+ * Inserting instructions before that branch would leave its target at the old address, which
+ * fails dex verification (`invalid use of move-result as branch target`). Put this hook right
+ * after the Smart Pair block so the branch's target lands on this hook instead.
+ */
+private fun MutableMethod.caseSwipeInsertionIndex(): Int {
+    val list = instructions
+    val pair = list.indexOfFirst { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null &&
+            reference.definingClass == SMART_PAIR_RUNTIME &&
+            reference.name == "beforeCommit"
+    }
+    if (pair < 0) {
+        return 0
+    }
+    val blockEnd = pair + 4
+    check(blockEnd <= list.size) {
+        "Smart bar case swipe hook: Smart Pair hook at $pair has no complete block."
+    }
+    return blockEnd
+}

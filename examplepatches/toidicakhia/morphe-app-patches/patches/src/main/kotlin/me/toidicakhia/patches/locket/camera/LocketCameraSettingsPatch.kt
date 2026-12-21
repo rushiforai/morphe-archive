@@ -35,7 +35,7 @@ private const val CAMERA_SETTINGS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraSettings;"
 
 internal val locketCameraSettingsPatch = bytecodePatch(
-    description = "Adjusts the resolved camera settings for the Locket Extra switches."
+    description = "Adjusts the resolved camera settings for the Locket Extra switches.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     dependsOn(locketSettingsInitPatch)
@@ -72,7 +72,7 @@ internal val locketCameraSettingsPatch = bytecodePatch(
                     invoke-static/range {v$register .. v$register}, $CAMERA_SETTINGS->adjust(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
                     check-cast v$register, Ldc4;
-                """.trimIndent()
+                """.trimIndent(),
             )
         }
     }

@@ -17,11 +17,7 @@ import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_APKM_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_COMPATIBILITY
 
 @Suppress("unused")
-val unlockPlusPatch = bytecodePatch(
-    name = "Unlock Plus",
-    description = "Unlocks Plus.",
-    default = true
-) {
+val unlockPlusPatch = bytecodePatch(name = "Unlock Plus", description = "Unlocks Plus.", default = true) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY, UNIVERSAL_COPY_APKM_COMPATIBILITY)
     // The repacked app only starts with the PairIP license check bypassed,
     // so Unlock Plus always pulls it in.
@@ -49,10 +45,9 @@ val unlockPlusPatch = bytecodePatch(
         // purchases and the cached premium path.
         val updateIndex = purchaseCheck.method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_VIRTUAL &&
-                    getReference<MethodReference>()?.let {
-                        it.returnType == "V" &&
-                                it.parameterTypes.singleOrNull()?.toString() == "Z"
-                    } == true
+                getReference<MethodReference>()?.let {
+                    it.returnType == "V" && it.parameterTypes.singleOrNull()?.toString() == "Z"
+                } == true
         }
         val update = purchaseCheck.method.getInstruction<FiveRegisterInstruction>(updateIndex)
         purchaseCheck.method.addInstructions(
@@ -60,14 +55,13 @@ val unlockPlusPatch = bytecodePatch(
             """
                 const/4 v${update.registerD}, 0x1
                 iput-boolean v${update.registerD}, v${update.registerC}, ${baseActivity.type}->${premiumField.name}:Z
-            """
+            """,
         )
 
         // onCreate restores the cached status before the billing response
         // arrives, so set the flag there as well to unlock the UI early.
         val onCreate = baseActivity.methods.single {
-            it.name == "onCreate" &&
-                    it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
+            it.name == "onCreate" && it.parameterTypes.singleOrNull()?.toString() == "Landroid/os/Bundle;"
         }
         val onCreateIndex = onCreate.indexOfFirstInstructionOrThrow {
             opcode == Opcode.IPUT_BOOLEAN && getReference<FieldReference>()?.name == premiumField.name

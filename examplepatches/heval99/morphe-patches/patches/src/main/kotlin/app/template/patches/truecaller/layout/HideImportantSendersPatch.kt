@@ -26,7 +26,7 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
         id = FEATURE,
         name = "Hide important senders",
         description = "Hides the Important senders section in the Messages tab.",
-        category = TruecallerControlsCategory.CONTACTS,
+        category = TruecallerControlsCategory.MESSAGES,
         default = false,
     ),
     default = true,

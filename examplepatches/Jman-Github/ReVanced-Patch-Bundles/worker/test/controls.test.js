@@ -59,6 +59,19 @@ test("Touch holds show labels without performing an action, and normal taps copy
     assert.equal(tip.textContent,"Copied!");
     assert.equal(attributes.get("aria-label"),"Copy package name");
     t.mock.timers.tick(1800);
+    assert.equal(tip.textContent,"Copy package name");
+    assert(!classes.has("tooltip-visible"));
+    action.dispatchEvent(new Event("click",{cancelable:true}));
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(tip.textContent,"Copied!");
+    action.dispatchEvent(Object.assign(new Event("pointerdown"),{pointerType:"touch"}));
+    t.mock.timers.tick(500);
+    assert.equal(tip.textContent,"Copy package name");
+    action.dispatchEvent(new Event("pointerleave"));
+    t.mock.timers.tick(1800);
+    assert(!classes.has("tooltip-visible"));
+    assert.equal(attributes.get("aria-label"),"Copy package name");
+    t.mock.timers.tick(1800);
     assert.equal(attributes.get("aria-label"),"Copy package name");
     assert(!classes.has("tooltip-visible"));
 });
@@ -72,6 +85,16 @@ test("Icon links preserve downloads and external repository navigation", () => {
     const disabled = iconAction("link","Copy URL",escape,{copy:"https://api.test",disabled:true});
     assert.match(disabled,/disabled/);
     assert.match(disabled,/data-copy-text="https:\/\/api.test"/);
+});
+
+test("Action labels escape once across accessible names and tooltips", () => {
+    let labels = 0;
+    const html = iconAction("copy",'A"B',value=>{
+        if (value === 'A"B') labels++;
+        return value.replaceAll('"',"&quot;");
+    },{copy:"text"});
+    assert.equal(html.match(/A&quot;B/g).length,3);
+    assert.equal(labels,1);
 });
 
 test("Reseam import choices close on Escape while an option has keyboard focus", () => {
@@ -118,6 +141,8 @@ class FakeElement {
             tabIndex: 0, scrollTop: 0, scrollHeight: 120, offsetHeight: 30, open: false});
     }
     get isConnected() { return Boolean(this.parent?.isConnected ?? this.connected); }
+    get nextElementSibling() { return this.parent.children[this.parent.children.indexOf(this)+1]; }
+    get previousElementSibling() { return this.parent.children[this.parent.children.indexOf(this)-1]; }
     append(...nodes) { nodes.forEach(node => { node.parent = this; this.children.push(node); }); }
     replaceChildren(...nodes) { this.children.forEach(node => { node.parent = null; }); this.children = []; this.append(...nodes); }
     after(node) { node.parent = this.parent; this.parent?.children.push(node); }
@@ -192,10 +217,39 @@ test("Filter picker opens, searches, selects with a change event, and returns fo
     assert.equal(document.activeElement, search);
     assert.equal(document.handlers.scroll?.length, 1);
 
+    for (const modifier of ["altKey","ctrlKey","metaKey","shiftKey","isComposing"]) {
+        panel.dispatchEvent({type:"keydown",key:"ArrowDown",target:search,[modifier]:true,
+            preventDefault(){assert.fail(modifier);}});
+    }
+    const key = key => panel.dispatchEvent({type:"keydown",key,target:document.activeElement});
+    key("Home");
+    assert.equal(document.activeElement,search);
+    key("ArrowUp");
+    assert.equal(document.activeElement,list.children[2]);
+    key("Home");
+    assert.deepEqual(list.children.map(choice=>choice.tabIndex),[0,-1,-1]);
+    key("ArrowDown");
+    assert.equal(document.activeElement,list.children[1]);
+    key("End");
+    assert.equal(document.activeElement,list.children[2]);
+    key("Home");
+    key("ArrowUp");
+    assert.equal(document.activeElement,search);
+    const music = list.children[2];
     search.value = "music";
+    search.dispatchEvent({type:"input",isComposing:true});
+    assert.equal(list.children.length,3);
+    search.dispatchEvent({type:"compositionend"});
+    assert.equal(list.children.length,1);
     search.dispatchEvent({type: "input"});
     assert.deepEqual(list.children.map(choice => choice.dataset.value), ["https://git.example/o/music"]);
 
+    assert.equal(list.children[0],music);
+    key("ArrowDown");
+    key("ArrowDown");
+    assert.equal(document.activeElement,music);
+    key("ArrowUp");
+    assert.equal(document.activeElement,search);
     list.dispatchEvent({type: "click", target: list.children[0]});
     assert.deepEqual(changes, ["https://git.example/o/music"]);
     assert.equal(value.textContent, "Music");
@@ -250,4 +304,22 @@ test("Copying an import choice returns keyboard focus to the menu trigger",async
     assert.equal(options.hidden,true);
     assert.equal(attributes.get("aria-expanded"),"false");
     assert.equal(trigger.focused,true);
+    let finish;
+    navigator.clipboard.writeText=()=>new Promise(resolve=>{finish=resolve;});
+    trigger.dispatchEvent(new Event("click"));
+    option.dispatchEvent(new Event("click"));
+    trigger.dispatchEvent(new Event("click"));
+    trigger.dispatchEvent(new Event("click"));
+    trigger.focused=false;
+    finish();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(options.hidden,false);
+    assert.equal(trigger.focused,false);
+    option.ownerDocument={activeElement:option};
+    option.dispatchEvent(new Event("click"));
+    option.ownerDocument.activeElement={};
+    finish();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(options.hidden,false);
+    assert.equal(trigger.focused,false);
 });

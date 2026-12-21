@@ -55,7 +55,7 @@ Pre-flight verifies, **without running Morphe**:
 
 | Check | Source of truth |
 |-------|-----------------|
-| All 21 fingerprints (class, name, return, params, access-flag subset) | `Fingerprints.kt` |
+| All 22 fingerprints (class, name, return, params, access-flag subset) | `Fingerprints.kt` |
 | Which fingerprints are optional (`*IfPresent` call sites) | `KnoxBypassPatch.kt` / `AccountBypassPatch.kt` |
 | Knox popup launcher / root checks / ViewModel gates / `$this$isRooted` | `OobeKnoxStubber.kt` heuristics |
 | Obfuscated `isSakSupported` classes (`c6r`, `dc`, `qsv`, …) | `SakSupportedStubber.kt` heuristic |
@@ -73,15 +73,13 @@ stubbers no-op on zero matches — so the report has two classes:
 | Signal | Meaning | Fix |
 |--------|---------|-----|
 | `MISSING_CLASS` / `MISSING_METHOD` / `SIG_MISMATCH` / `FLAGS_MISMATCH` on a **non-optional** fingerprint | Stable SDK method changed | Inspect the new signature (step 3a), update `Fingerprints.kt` |
-| `account_provider_fetch` → `NO_TARGET` (hits=0) | The 7.x login-critical ContentResolver→AccountManager rewrite has no target; login would break on-device only | Adjust `AccountProviderStubber.kt` heuristic (step 3a) |
+| `account_provider_fetch` → `NO_TARGET` (hits=0) | The 7.x login-critical provider fetch has no stub target; login would break on-device only | Adjust `AccountProviderStubber.kt` heuristic (step 3a) |
 
 **Informational (expected across versions, no action unless suspicious):**
 
 | Signal | Why it is expected |
 |--------|--------------------|
-| `SamsungSakCheckerC6rFingerprint` missing | 7.x ships an empty `c6r` shell; `stubObfuscatedSakCheckers()` covers it |
-| `SamsungAccountUtilsGetSamsungAccountIdFingerprint` missing | 7.x removed it; `stubAccountProviderFetchCalls()` is the 7.x path |
-| `SamsungAccountUtilsIsAccountProviderSupportedFingerprint` (no-arg) mismatched | 6.3x variant; 7.x uses the `Context` variant |
+| Optional fingerprint variants (`*IfPresent` targets) mismatched | Only one variant exists per build (6.3x no-arg vs 7.x `Context` provider gate) |
 | OOBE scans (`oobe_knox_popup_launcher`, `home_app_close_root_check`, `knox_handler_viewmodel_*`, `rooted_file_check`) at 0 hits | OOBE restructured after 6.32; zero hits verified fine on 7.00.0.107 |
 | `promotion_display_path` at 0 hits | Build ships no Discover+ ad package — `hideHomePromotionPanelPatch` no-ops by design |
 | `obfuscated_sak_checker` class names differ between builds | Renamed per build (`qsv` → `gtv` between 7.00.0.107 and 7.00.6.011) — that is why the scan exists |
@@ -154,9 +152,9 @@ loaded APK directly in the GUI/CLI before editing `Fingerprints.kt`.
 
 0. **Version gate:** the patcher no-ops on versions missing from `Constants.kt` AppTargets — the script aborts with instructions if the version isn't declared. For a new candidate: pre-flight PASS → add AppTarget → rebuild → rerun `--patch`.
 
-1. Resolves a `.mpp` bundle: `patches/build/libs/patches-*.mpp` if built, else the latest GitHub release artifact. To build the *current* tree you need `read:packages` on the gh token (`gh auth refresh -h github.com -s read:packages`) for the Morphe Maven registry, then `./gradlew :patches:buildAndroid generatePatchesList`.
+1. Resolves a `.mpp` bundle: `patches/build/libs/patches-*.mpp` if built, else the latest GitHub release artifact. To build the *current* tree: `./gradlew :patches:buildAndroid generatePatchesList` (patcher 2.9 pulls from Maven Central — no GitHub token).
 2. Patches the APK headless with morphe-desktop (jar auto-downloaded to `.cache/tools/`, Java 21 via `/opt/homebrew/opt/openjdk@21` if present): `java -jar morphe-desktop-*-all.jar patch -p bundle.mpp app.apk`.
-3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every hard fingerprint method is now a stub body, the AccountManager redirect landed (6.x `getSamsungAccountId` or 7.x `fetchAccountId$2`), no const-string still references `com.osp.app.signin`, and the promotion display path is stubbed (or the package is absent). Report: `.cache/apks/verify-<version>.json`.
+3. `scripts/verify_patched.py` re-indexes the patched dex and asserts: every fingerprint method starts with the stub early-return (optional ones checked only when present in the build — patcher 2.9 prepends the stub, leaving the original body as dead code), the 7.x provider fetch under `SamsungAccountDataSourceImpl` is a null stub, no const-string still references `com.osp.app.signin`, and the promotion display path is stubbed (or the package is absent). Report: `.cache/apks/verify-<version>.json`.
 
 A stage-4 PASS means the dex-level patch is proven. The CI counterpart
 (`patch-verify.yml`, manual dispatch) repeats that check on ubuntu-latest with
@@ -174,13 +172,13 @@ KVM/adb/ARM-translation instability on Linux).
 ### 5. Build
 
 ```bash
-export GITHUB_TOKEN="$(gh auth token)"   # read:packages
+# no token needed: the plugin comes from the Gradle Plugin Portal, the patcher from Maven Central
 ./gradlew :patches:buildAndroid generatePatchesList clean
 ```
 
 ### 6. Device test (final gate — AGENTS.md checklist)
 
-Morphe Manager, both patches on, 1280 MB runtime → launch, Samsung Account
+Morphe Manager, all patches on, 1280 MB runtime → launch, Samsung Account
 login, sync. Bad logcat signals: `SignatureInfoDbHelper`, `AccountManagerProvider`,
 `blocked application`. No device verification → do not claim support in docs.
 
@@ -204,5 +202,7 @@ release publishes on push to `main`. Never commit unless the user asks.
 1. Never re-add `resourcePatch` (OOM on ~300 MB APK on-device).
 2. Account patch stays dex-only.
 3. Do not rename patch vals; do not hardcode obfuscated class names.
-4. Fingerprint helpers are `BytecodePatchContext` extensions inside
-   `fingerprint.method.apply { }`.
+4. Stubs go through the patcher's `returnEarly` (`returnZero()` / `returnNull()`
+   and their `…IfPresent()` forms on the fingerprint): it prepends the return and
+   keeps the original body as dead code. Never wipe a method body or edit
+   try/catch tables by hand.

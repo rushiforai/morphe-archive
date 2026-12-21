@@ -1,3 +1,15 @@
+## [1.3.3](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.2...v1.3.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* unlock kicker Plus and Pur via the KUserImpl constructor (Fixes [#16](https://github.com/PyFlat-JR/Morphe-Patches/issues/16)) ([4b224b5](https://github.com/PyFlat-JR/Morphe-Patches/commit/4b224b5e778078e446be389023718e3a14c5dc93))
+
+## [1.3.3-dev.1](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.2...v1.3.3-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* unlock kicker Plus and Pur via the KUserImpl constructor (Fixes [#16](https://github.com/PyFlat-JR/Morphe-Patches/issues/16)) ([4b224b5](https://github.com/PyFlat-JR/Morphe-Patches/commit/4b224b5e778078e446be389023718e3a14c5dc93))
+
 ## [1.3.2](https://github.com/PyFlat-JR/Morphe-Patches/compare/v1.3.1...v1.3.2) (2026-12-19)
 
 ### 🚀 Updated App Support

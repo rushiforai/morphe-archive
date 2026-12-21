@@ -19,7 +19,7 @@ import android.util.Log;
  */
 @SuppressLint("NewApi")
 final class BlurredCover {
-    private static final String TAG = "BlurredCover";
+    private static final String TAG = LiquidGlassNavBarPatch.TAG;
 
     private BlurredCover() {
     }

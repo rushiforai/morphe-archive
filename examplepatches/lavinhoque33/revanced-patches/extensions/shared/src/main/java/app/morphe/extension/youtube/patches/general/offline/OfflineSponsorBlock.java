@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-10.
  * Written by lavinhoque33, 2026-11-05.
  */
@@ -126,9 +127,10 @@ final class OfflineSponsorBlock {
                 CheckBox box = new CheckBox(activity);
                 box.setText(category.title.toString());
                 box.setTextColor(foreground);
+                OfflineUi.alignButtonToContentStart(box);
                 box.setButtonTintList(ColorStateList.valueOf(Color.parseColor(category.colorSetting.get())));
-                int startPadding = Settings.OFFLINE_SHOW_OPTION_ICONS.get() ? 48 : 16;
-                box.setPadding(Utils.dipToPixels(startPadding), 0, Utils.dipToPixels(16), 0);
+                box.setPaddingRelative(OfflineUi.textStartPadding(box, Settings.OFFLINE_SHOW_OPTION_ICONS.get()),
+                        0, Utils.dipToPixels(16), 0);
                 box.setChecked(categories.contains(key));
                 box.setOnCheckedChangeListener((button, checked) -> {
                     if (checked) categories.add(key);

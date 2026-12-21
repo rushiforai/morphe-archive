@@ -33,6 +33,7 @@ internal object HaiagaruMegaClient {
     private const val PREFIX = "Haiagaru-sync-"
     private const val MAX_EXCHANGE_BYTES = 8L * 1024 * 1024
     private val SIKI_SYNC_NAME = Regex("haiagaru-siki-sync-[0-9]{13}(?:-[a-f0-9]{4})?[.]v2[.]json")
+    private val SIKI_ORIGIN_NAME = Regex("haiagaru-siki-origin-(pc|phone)-([a-f0-9]{32})-[0-9]{13}-[a-f0-9]{4}[.]v1[.]json")
 
     class MegaFile(
         @JvmField val hash: String,
@@ -163,13 +164,28 @@ internal object HaiagaruMegaClient {
     }
 
     @JvmStatic
+    fun listSikiOrigins(context: Context): Array<MegaFile> = runBlocking {
+        requireSupportedAndroid()
+        withSession(context) { mega ->
+            val folder = sikiFolder(mega, create = false) ?: return@withSession emptyArray()
+            val latest = mega.getChildren(folder).filter { it.isFile && SIKI_ORIGIN_NAME.matches(it.name) }
+                .sortedByDescending { it.name }.distinctBy {
+                    SIKI_ORIGIN_NAME.matchEntire(it.name)!!.groupValues.let { parts -> parts[1] + parts[2] }
+                }
+            if (latest.size > 32 || latest.any { it.size !in 1..MAX_EXCHANGE_BYTES })
+                throw IOException("同期元ファイルが上限を超えています")
+            latest.map { describe(it) }.toTypedArray()
+        }
+    }
+
+    @JvmStatic
     fun downloadSikiSync(context: Context, file: MegaFile): File = runBlocking {
         requireSupportedAndroid()
-        val supported = SIKI_SYNC_NAME.matches(file.name) || isSikiHistoryName(file.name) || isChMateHistoryName(file.name)
+        val supported = SIKI_SYNC_NAME.matches(file.name) || SIKI_ORIGIN_NAME.matches(file.name) || isSikiHistoryName(file.name) || isChMateHistoryName(file.name)
         if (!supported || file.size !in 1..MAX_EXCHANGE_BYTES) throw IOException("同期ファイルの形式が不正です")
         withSession(context) { mega ->
             val node = mega.getNodeByHash(file.hash) ?: throw IOException("MEGA上の同期ファイルが見つかりません")
-            val valid = SIKI_SYNC_NAME.matches(node.name) || isSikiHistoryName(node.name) || isChMateHistoryName(node.name)
+            val valid = SIKI_SYNC_NAME.matches(node.name) || SIKI_ORIGIN_NAME.matches(node.name) || isSikiHistoryName(node.name) || isChMateHistoryName(node.name)
             if (!valid || node.name != file.name || node.size != file.size || node.size !in 1..MAX_EXCHANGE_BYTES)
                 throw IOException("MEGA上の同期ファイルが変更されました")
             val output = HaiagaruBackupArchive.temporary(context)
@@ -200,6 +216,43 @@ internal object HaiagaruMegaClient {
                 if (old.hash != uploaded.hash) runCatching { mega.delete(old, destroy = false) }
             }
             name
+        }
+    }
+
+    @JvmStatic
+    fun uploadSikiOrigin(context: Context, source: File, device: String): String = runBlocking {
+        requireSupportedAndroid()
+        if (!Regex("[a-f0-9]{32}").matches(device) || !source.isFile || source.length() !in 1..MAX_EXCHANGE_BYTES)
+            throw IOException("同期元データの形式が不正です")
+        withSession(context) { mega ->
+            val folder = sikiFolder(mega, create = true) ?: throw IOException("MEGAの同期フォルダを開けません")
+            val prefix = "haiagaru-siki-origin-phone-$device-"
+            val previous = mega.getChildren(folder).filter { it.isFile && it.name.startsWith(prefix) && SIKI_ORIGIN_NAME.matches(it.name) }
+            val name = "$prefix${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(4)}.v1.json"
+            val uploaded = FileInputStream(source).asSource().buffered().use { input ->
+                CancellationToken().use { token -> mega.uploadFile(folder, name, source.length(), input, token) }
+            }
+            if (uploaded.size != source.length()) throw IOException("同期元データのアップロード後サイズが一致しません")
+            val verification = HaiagaruBackupArchive.temporary(context)
+            try {
+                downloadTo(mega, uploaded, verification)
+                if (!digest(source).contentEquals(digest(verification))) throw IOException("同期元データの検証に失敗しました")
+            } finally { verification.delete() }
+            previous.forEach { old ->
+                if (old.hash != uploaded.hash) runCatching { mega.delete(old, destroy = false) }
+            }
+            name
+        }
+    }
+
+    @JvmStatic
+    fun deleteSikiMerged(context: Context): Int = runBlocking {
+        requireSupportedAndroid()
+        withSession(context) { mega ->
+            val folder = sikiFolder(mega, create = false) ?: return@withSession 0
+            val files = mega.getChildren(folder).filter { it.isFile && SIKI_SYNC_NAME.matches(it.name) }
+            for (file in files) mega.delete(file, destroy = false)
+            files.size
         }
     }
 

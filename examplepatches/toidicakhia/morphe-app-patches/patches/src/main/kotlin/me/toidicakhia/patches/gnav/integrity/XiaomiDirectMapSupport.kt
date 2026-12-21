@@ -1,7 +1,5 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import me.toidicakhia.patches.gnav.extractInvokeRegisters
-import me.toidicakhia.patches.gnav.referencesString
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -27,6 +25,8 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import me.toidicakhia.patches.gnav.extractInvokeRegisters
+import me.toidicakhia.patches.gnav.referencesString
 
 private const val PROTOCOL_MESSAGE_TYPE = "Lcom/gnavigation/mobile/core/model/ProtocolMessage;"
 private const val GNAV_DIRECT_DELEGATE_FIELD = "gnavDirectDelegate"
@@ -36,58 +36,25 @@ private const val GNAV_ON_DIRECT_CONNECTED_METHOD = "gnavOnDirectConnected"
 private const val GNAV_ON_DIRECT_SENT_METHOD = "gnavOnDirectSent"
 private const val FALLBACK_DIRECT_MAP_WATCH_VERSION = 122
 
-internal data class XiaomiDirectMapSymbols(
-    val directTransportType: String,
-    val velaTransportType: String,
-    val velaConfigType: String,
-    val mapControllerType: String,
-    val mapLauncherClassType: String,
-    val mapLauncherMethodName: String,
-    val hostType: String,
-    val hostInitRef: String,
-    val failureType: String,
-    val failureInitRef: String,
-    val exceptionType: String,
-    val exceptionInitRef: String,
-    val stateFlowType: String,
-    val stateFlowSetMethodRef: String,
-    val connectedStateFieldRef: String,
-    val directContextFieldRef: String,
-    val directStateFlowFieldRef: String,
-    val directReadonlyStateFlowFieldRef: String,
-    val directSharedFlowFieldRef: String,
-    val directMutexFieldRef: String,
-    val mutexIsLockedMethodRef: String,
-    val directProfileFieldRef: String,
-    val profileDeviceIdFieldRef: String,
-    val directSendMethodName: String,
-    val directSendMethodRef: String,
-    val directConnectMethodName: String,
-    val directLaunchMethodRef: String,
-    val velaStateFlowFieldName: String,
-    val velaStateFlowFieldRef: String,
-    val velaReadonlyStateFlowFieldName: String,
-    val velaReadonlyStateFlowFieldRef: String,
-    val velaSharedFlowFieldNames: List<String>,
-    val velaSharedFlowFieldRefs: List<String>,
-    val velaHostFieldRef: String,
-    val velaDeviceIdFieldRef: String,
-    val velaConnectedAtFieldRef: String,
-    val velaGenAtomicFieldRef: String,
-    val velaRecordNavMethodRef: String,
-    val velaSendMethodName: String,
-    val velaSendTileMethodName: String,
-    val velaLaunchInternalMethodName: String,
-    val controllerTransportFieldRef: String,
-    val controllerCachedVersionMethodName: String,
-    val controllerVersionMethodName: String,
-    val controllerReadyMethodName: String,
-)
+internal data class XiaomiDirectMapSymbols(val directTransportType: String, val velaTransportType: String,
+    val velaConfigType: String, val mapControllerType: String, val mapLauncherClassType: String,
+    val mapLauncherMethodName: String, val hostType: String, val hostInitRef: String, val failureType: String,
+    val failureInitRef: String, val exceptionType: String, val exceptionInitRef: String, val stateFlowType: String,
+    val stateFlowSetMethodRef: String, val connectedStateFieldRef: String, val directContextFieldRef: String,
+    val directStateFlowFieldRef: String, val directReadonlyStateFlowFieldRef: String,
+    val directSharedFlowFieldRef: String, val directMutexFieldRef: String, val mutexIsLockedMethodRef: String,
+    val directProfileFieldRef: String, val profileDeviceIdFieldRef: String, val directSendMethodName: String,
+    val directSendMethodRef: String, val directConnectMethodName: String, val directLaunchMethodRef: String,
+    val velaStateFlowFieldName: String, val velaStateFlowFieldRef: String, val velaReadonlyStateFlowFieldName: String,
+    val velaReadonlyStateFlowFieldRef: String, val velaSharedFlowFieldNames: List<String>,
+    val velaSharedFlowFieldRefs: List<String>, val velaHostFieldRef: String, val velaDeviceIdFieldRef: String,
+    val velaConnectedAtFieldRef: String, val velaGenAtomicFieldRef: String, val velaRecordNavMethodRef: String,
+    val velaSendMethodName: String, val velaSendTileMethodName: String, val velaLaunchInternalMethodName: String,
+    val controllerTransportFieldRef: String, val controllerCachedVersionMethodName: String,
+    val controllerVersionMethodName: String, val controllerReadyMethodName: String)
 
-internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
-    symbols: XiaomiDirectBleSymbols,
-    lifecycle: XiaomiDirectLifecycleSymbols,
-): XiaomiDirectMapSymbols {
+internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
+    lifecycle: XiaomiDirectLifecycleSymbols): XiaomiDirectMapSymbols {
     val directType = symbols.directTransportType
     val directClass = classDefBy(directType)
 
@@ -105,8 +72,9 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         ?: throw PatchException("Expected unique Vela XMS transport class, found ${velaCandidates.map { it.type }}")
     val velaType = velaClass.type
 
-    // 2. Locate Xiaomi map controller (`Lsf8;` / `Loe8;`): 3-arg <init>(Context, *, velaType) + "VELA_MAP_YIELD".
+    // 2. Locate Xiaomi map controller (`Lsf8;` / `Loe8;`) and candidate map launchers (`Lat;->L()V`) in a single pass.
     val controllerCandidates = mutableListOf<ClassDef>()
+    val launcherCandidates = mutableListOf<Triple<String, String, Set<String>>>()
     classDefForEach { cls ->
         if (cls.type != velaType &&
             cls.methods.any { m ->
@@ -119,34 +87,39 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         ) {
             controllerCandidates.add(cls)
         }
-    }
-    val controllerClass = controllerCandidates.singleOrNull()
-        ?: throw PatchException("Expected unique Xiaomi map controller class, found ${controllerCandidates.map { it.type }}")
-    val controllerType = controllerClass.type
-
-    // 3. Locate map launcher (`Lat;->L()V`): unique method referencing both `new-instance controllerType` and `instance-of velaType`.
-    val launcherMatches = mutableListOf<Pair<String, String>>()
-    classDefForEach { cls ->
         for (m in cls.methods) {
             val insns = m.implementation?.instructions ?: continue
-            var hasNewCtrl = false
             var hasInstanceOfVela = false
+            var newInstanceTypes: MutableSet<String>? = null
             for (insn in insns) {
-                if (insn.opcode == Opcode.NEW_INSTANCE &&
-                    ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == controllerType
-                ) {
-                    hasNewCtrl = true
+                if (insn.opcode == Opcode.NEW_INSTANCE) {
+                    val type = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type
+                    if (type != null) {
+                        (newInstanceTypes ?: mutableSetOf<String>().also { newInstanceTypes = it }).add(type)
+                    }
                 } else if (insn.opcode == Opcode.INSTANCE_OF &&
                     ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == velaType
                 ) {
                     hasInstanceOfVela = true
                 }
             }
-            if (hasNewCtrl && hasInstanceOfVela) {
-                launcherMatches.add(cls.type to m.name)
+            val capturedTypes = newInstanceTypes
+            if (hasInstanceOfVela && !capturedTypes.isNullOrEmpty()) {
+                launcherCandidates.add(Triple(cls.type, m.name, capturedTypes))
             }
         }
     }
+    val controllerClass = controllerCandidates.singleOrNull()
+        ?: throw PatchException(
+            "Expected unique Xiaomi map controller class, found ${controllerCandidates.map {
+                it.type
+            }}",
+        )
+    val controllerType = controllerClass.type
+
+    val launcherMatches = launcherCandidates
+        .filter { controllerType in it.third }
+        .map { it.first to it.second }
     val (mapLauncherClassType, mapLauncherMethodName) = launcherMatches.singleOrNull()
         ?: throw PatchException("Expected unique map launcher method for $controllerType, found $launcherMatches")
 
@@ -243,7 +216,9 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
             m.returnType.startsWith("L") &&
             singleGetterField(m) != null &&
             directClass.methods.any { dm ->
-                dm.name == m.name && dm.parameterTypes.isEmpty() && dm.returnType == m.returnType &&
+                dm.name == m.name &&
+                    dm.parameterTypes.isEmpty() &&
+                    dm.returnType == m.returnType &&
                     singleGetterField(dm) != null
             }
     } ?: throw PatchException("Missing shared 0-arg ReadonlyStateFlow getter on $velaType and $directType")
@@ -346,9 +321,7 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         ?.filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         ?.lastOrNull { ref ->
-            ref.definingClass == velaType &&
-                ref.parameterTypes.size == 2 &&
-                ref.returnType == "Ljava/lang/Object;"
+            ref.definingClass == velaType && ref.parameterTypes.size == 2 && ref.returnType == "Ljava/lang/Object;"
         } ?: throw PatchException("Missing internal 2-arg launch method called from $velaType->${velaLaunchPublicMethod.name}")
 
     // 7. Resolve directTransport fields: Context, send mutex, profile & deviceId, connect method.
@@ -419,9 +392,13 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(
         directProfileFieldRef = "${directProfileField.definingClass}->${directProfileField.name}:${directProfileField.type}",
         profileDeviceIdFieldRef = "${symbols.pairingProfileType}->$profileDeviceIdFieldName:Ljava/lang/String;",
         directSendMethodName = directSendMethod.name,
-        directSendMethodRef = "$directType->${directSendMethod.name}(${directSendMethod.parameterTypes.joinToString("")})${directSendMethod.returnType}",
+        directSendMethodRef = "$directType->${directSendMethod.name}(${directSendMethod.parameterTypes.joinToString(
+            "",
+        )})${directSendMethod.returnType}",
         directConnectMethodName = directConnectMethod.name,
-        directLaunchMethodRef = "$directType->${directLaunchMethod.name}(${directLaunchMethod.parameterTypes.joinToString("")})${directLaunchMethod.returnType}",
+        directLaunchMethodRef = "$directType->${directLaunchMethod.name}(${directLaunchMethod.parameterTypes.joinToString(
+            "",
+        )})${directLaunchMethod.returnType}",
         velaStateFlowFieldName = velaStateFlowField.name,
         velaStateFlowFieldRef = formatFieldRef(velaStateFlowField),
         velaReadonlyStateFlowFieldName = velaReadonlyFlowField.name,
@@ -465,8 +442,7 @@ internal fun resolveProfileDeviceIdField(profileClass: ClassDef): String {
         ?: throw PatchException("Missing deviceId String field read after ', deviceId=' in ${profileClass.type}->toString()")
 }
 
-private fun formatFieldRef(ref: FieldReference): String =
-    "${ref.definingClass}->${ref.name}:${ref.type}"
+private fun formatFieldRef(ref: FieldReference): String = "${ref.definingClass}->${ref.name}:${ref.type}"
 
 /**
  * Turns the Vela XMS transport (`Lsr9;` / `Lwp9;`) into a dual-mode shadow proxy when `gnavDirectDelegate != null`:
@@ -474,10 +450,7 @@ private fun formatFieldRef(ref: FieldReference): String =
  * - Adds `public gnavDirectDelegate` pointing to the Direct BLE/SPP transport.
  * - Redirects `send`, `sendTile` (with offline + send-mutex yield guards), and internal `launchWearApp` to Direct SPP.
  */
-internal fun patchXiaomiDirectVelaTransportProxy(
-    velaClass: MutableClass,
-    mapSymbols: XiaomiDirectMapSymbols,
-): Boolean {
+internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSymbols: XiaomiDirectMapSymbols): Boolean {
     val fieldsToUnfinalize = buildSet {
         add(mapSymbols.velaStateFlowFieldName)
         add(mapSymbols.velaReadonlyStateFlowFieldName)
@@ -615,10 +588,8 @@ internal fun patchXiaomiDirectVelaTransportProxy(
  * and hooks its connect (`x`) and send (`n`) success sites so the shadow Vela proxy stays synchronized
  * with live connection timestamps, watch deviceId, and sent `NAVIGATION_UPDATE` metadata.
  */
-internal fun patchXiaomiDirectTransportMapHooks(
-    directClass: MutableClass,
-    mapSymbols: XiaomiDirectMapSymbols,
-): Boolean {
+internal fun patchXiaomiDirectTransportMapHooks(directClass: MutableClass,
+    mapSymbols: XiaomiDirectMapSymbols): Boolean {
     val directType = mapSymbols.directTransportType
     val velaType = mapSymbols.velaTransportType
     val proxyFieldRef = "$directType->$GNAV_MAP_PROXY_FIELD:$velaType"
@@ -693,11 +664,8 @@ internal fun patchXiaomiDirectTransportMapHooks(
     if (monitorEnterIdx < 0 || tryEndIdx <= monitorEnterIdx + 1 || catchIdx <= tryEndIdx) {
         throw PatchException("Invalid monitor layout in synthetic $directType->$GNAV_GET_OR_CREATE_PROXY_METHOD")
     }
-    getProxyImpl.addCatch(
-        getProxyImpl.newLabelForIndex(monitorEnterIdx + 1),
-        getProxyImpl.newLabelForIndex(tryEndIdx),
-        getProxyImpl.newLabelForIndex(catchIdx),
-    )
+    getProxyImpl.addCatch(getProxyImpl.newLabelForIndex(monitorEnterIdx + 1),
+        getProxyImpl.newLabelForIndex(tryEndIdx), getProxyImpl.newLabelForIndex(catchIdx))
     addSyntheticMethodIfAbsent(directClass, getProxyMethod)
 
     // 2. Add synthetic `gnavOnDirectConnected()V`.
@@ -760,7 +728,9 @@ internal fun patchXiaomiDirectTransportMapHooks(
 
     val connectSetIdx = connInsns.indices.singleOrNull { idx ->
         val insn = connInsns[idx]
-        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return@singleOrNull false
+        if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+            return@singleOrNull false
+        }
         val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
         if (formatMethodRef(ref) != mapSymbols.stateFlowSetMethodRef) return@singleOrNull false
         val args = extractInvokeRegisters(insn) ?: return@singleOrNull false
@@ -779,10 +749,13 @@ internal fun patchXiaomiDirectTransportMapHooks(
     if (connThisReg !in 0 until 16) {
         throw PatchException("Expected receiver register < 16 in $directType->${connectMethod.name}, found v$connThisReg")
     }
-    connectMethod.addInstruction(
-        connectSetIdx + 1,
-        "invoke-virtual {v$connThisReg}, $directType->$GNAV_ON_DIRECT_CONNECTED_METHOD()V",
-    )
+    val connectHookIdx = if (connInsns.getOrNull(connectSetIdx + 1)?.opcode == Opcode.MOVE_RESULT) {
+        connectSetIdx + 2
+    } else {
+        connectSetIdx + 1
+    }
+    connectMethod.addInstruction(connectHookIdx,
+        "invoke-virtual {v$connThisReg}, $directType->$GNAV_ON_DIRECT_CONNECTED_METHOD()V")
 
     // 5. Hook `direct.sendMethod` (`n`) at both success receipt construction sites.
     val sendMethod = directClass.methods.singleOrNull { m ->
@@ -849,10 +822,7 @@ internal fun patchXiaomiDirectTransportMapHooks(
  * Updates the Xiaomi map controller launcher (`Lat;->L()V`) so Direct BLE/SPP transport instances are
  * unwrapped to their shadow Vela proxy right before `instance-of Lsr9;` / `new Lsf8;`.
  */
-internal fun patchXiaomiDirectMapLauncher(
-    launcherMethod: MutableMethod,
-    mapSymbols: XiaomiDirectMapSymbols,
-): Boolean {
+internal fun patchXiaomiDirectMapLauncher(launcherMethod: MutableMethod, mapSymbols: XiaomiDirectMapSymbols): Boolean {
     val insns = launcherMethod.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation on ${launcherMethod.definingClass}->${launcherMethod.name}")
     val instanceOfIdx = insns.indices.singleOrNull { idx ->
@@ -892,10 +862,8 @@ internal fun patchXiaomiDirectMapLauncher(
  *    externally-installed `Gnavi` still receives maps while cached `195` enables WIDE tiles automatically.
  * 2. `e(IJ)Z` bypasses the Mi Fitness host snapshot check (`Lbx4;`) and compares `q() >= minVersion`.
  */
-internal fun patchXiaomiDirectMapController(
-    controllerMethods: Collection<MutableMethod>,
-    mapSymbols: XiaomiDirectMapSymbols,
-): Boolean {
+internal fun patchXiaomiDirectMapController(controllerMethods: Collection<MutableMethod>,
+    mapSymbols: XiaomiDirectMapSymbols): Boolean {
     val controllerType = mapSymbols.mapControllerType
     val velaType = mapSymbols.velaTransportType
     val delegateFieldRef = "$velaType->$GNAV_DIRECT_DELEGATE_FIELD:${mapSymbols.directTransportType}"
@@ -970,12 +938,7 @@ internal fun patchXiaomiDirectMapController(
     return true
 }
 
-private fun addPublicInstanceField(
-    targetClass: MutableClass,
-    name: String,
-    type: String,
-    extraAccessFlags: Int = 0,
-) {
+private fun addPublicInstanceField(targetClass: MutableClass, name: String, type: String, extraAccessFlags: Int = 0) {
     val field = MutableField(
         ImmutableField(
             targetClass.type,
@@ -995,24 +958,15 @@ private fun addPublicInstanceField(
     }
 }
 
-private fun addSyntheticMethodIfAbsent(
-    targetClass: MutableClass,
-    method: MutableMethod,
-) {
+private fun addSyntheticMethodIfAbsent(targetClass: MutableClass, method: MutableMethod) {
     val targetParams = method.parameterTypes.map { it.toString() }
     if (targetClass.methods.none { it.name == method.name && it.parameterTypes.map { p -> p.toString() } == targetParams }) {
         targetClass.methods.add(method)
     }
 }
 
-private fun createSyntheticMethod(
-    definingClass: String,
-    name: String,
-    parameterTypes: List<String>,
-    returnType: String,
-    registerCount: Int,
-    smaliBody: String,
-): MutableMethod {
+private fun createSyntheticMethod(definingClass: String, name: String, parameterTypes: List<String>, returnType: String,
+    registerCount: Int, smaliBody: String): MutableMethod {
     val method = MutableMethod(
         ImmutableMethod(
             definingClass,

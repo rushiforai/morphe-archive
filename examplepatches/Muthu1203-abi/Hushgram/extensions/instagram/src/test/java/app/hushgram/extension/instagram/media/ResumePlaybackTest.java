@@ -78,6 +78,7 @@ public class ResumePlaybackTest {
         Utils.awaitBackgroundTasksForTests();
         PauseForTests.resume();
         Settings.RESUME_LONG_VIDEOS.resetToDefault();
+        Settings.RESUME_REELS.resetToDefault();
         ResumePlaybackForTests.forget();
         HookStatus.clear();
         FeedFilterCounters.clear();
@@ -860,5 +861,104 @@ public class ResumePlaybackTest {
         assertEquals("an unowned point moved it", Collections.emptyList(), opened(longVideo("111111111")).seeks);
         assertTrue(RuntimeEnvironment.getApplication().getSharedPreferences(ResumePoints.UNOWNED_FILE, Context.MODE_PRIVATE)
                 .getAll().isEmpty());
+    }
+
+    // ------------------------------------------------------------------ Keep your place in reels
+
+    /** A reel in the Reels viewer, under two minutes. */
+    private static Player reel(String id) {
+        Video video = new Video(id, 30_000);
+        video.product = ProductType.CLIPS;
+        Player player = new Player(video);
+        player.reelsViewer = 1;
+        return player;
+    }
+
+    @Test
+    public void aReelLeftForAnotherTabGoesOnFromThereWhenYouComeBack() {
+        Settings.RESUME_LONG_VIDEOS.save(false);
+        Settings.RESUME_REELS.save(true);
+        Player player = reel("reel1");
+        openedWith(player);
+        player.position = 12_000;
+        ResumePlayback.stopped(player, "navigation");
+
+        // Instagram starts it over when you come back from Messages.
+        player.position = 0;
+        openedWith(player);
+        assertEquals(Collections.singletonList(12_000), player.seeks);
+        assertTrue(report(), report().contains("resumed 1"));
+
+        // Paused and played again where it was: nothing to do.
+        player.position = 15_000;
+        ResumePlayback.stopped(player, "user_paused");
+        openedWith(player);
+        assertEquals(1, player.seeks.size());
+    }
+
+    @Test
+    public void aReelSwipedAwayFromAndBackToStartsOver() {
+        Settings.RESUME_REELS.save(true);
+        Player first = reel("reel1");
+        Player second = reel("reel2");
+        openedWith(first);
+        first.position = 12_000;
+        ResumePlayback.stopped(first, "scroll");
+        openedWith(second);
+        second.position = 0;
+
+        first.position = 0;
+        openedWith(first);
+        assertEquals("another reel played between", Collections.emptyList(), first.seeks);
+    }
+
+    @Test
+    public void aReelThatStoppedAfterTheNextOneStartedKeepsNoPlace() {
+        Settings.RESUME_REELS.save(true);
+        Player first = reel("reel1");
+        Player second = reel("reel2");
+        openedWith(first);
+        openedWith(second);
+        first.position = 12_000;
+        ResumePlayback.stopped(first, "scroll");
+
+        first.position = 0;
+        openedWith(first);
+        assertEquals("it wasn't the reel on screen", Collections.emptyList(), first.seeks);
+    }
+
+    @Test
+    public void reelsOutsideTheReelsViewerAndTheSwitchOffAreLeftAlone() {
+        Player feed = reel("reel1");
+        feed.reelsViewer = 0;
+        Settings.RESUME_REELS.save(true);
+        openedWith(feed);
+        feed.position = 12_000;
+        ResumePlayback.stopped(feed, "navigation");
+        feed.position = 0;
+        openedWith(feed);
+        assertEquals("a feed player", Collections.emptyList(), feed.seeks);
+
+        Settings.RESUME_REELS.save(false);
+        Player player = reel("reel2");
+        openedWith(player);
+        player.position = 12_000;
+        ResumePlayback.stopped(player, "navigation");
+        player.position = 0;
+        openedWith(player);
+        assertEquals("the switch off", Collections.emptyList(), player.seeks);
+    }
+
+    @Test
+    public void aReelThatLoopedStartsOver() {
+        Settings.RESUME_REELS.save(true);
+        Player player = reel("reel1");
+        openedWith(player);
+        player.position = 12_000;
+        ResumePlayback.stopped(player, "navigation");
+        ResumePlayback.ended(player);
+        player.position = 0;
+        openedWith(player);
+        assertEquals(Collections.emptyList(), player.seeks);
     }
 }

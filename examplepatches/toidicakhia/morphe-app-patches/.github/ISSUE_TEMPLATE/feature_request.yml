@@ -22,6 +22,7 @@ body:
       description: The app the feature is for.
       options:
         - 1.1.1.1
+        - Azota Student
         - Claude
         - EZVIZ
         - G Navigation
@@ -32,6 +33,7 @@ body:
         - Proxyman
         - QuickEdit Text Editor
         - Scientific Calculator 991+
+        - Shopee
         - TeraBox
         - Universal Copy
         - VTVGo

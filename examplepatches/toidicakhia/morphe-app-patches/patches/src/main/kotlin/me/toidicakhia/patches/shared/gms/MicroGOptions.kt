@@ -18,11 +18,13 @@
  */
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchBuilder
+import kotlin.properties.ReadWriteProperty
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.shared.option.certSha1Option
 import me.toidicakhia.patches.shared.option.textOption
-import kotlin.properties.ReadWriteProperty
 
 /**
  * The pair of options every MicroG-support patch declares. The vendor
@@ -49,11 +51,17 @@ fun PatchBuilder<*>.microGVendorOption(): ReadWriteProperty<Any?, String> = text
     validator = { isValidVendorGroupId(it) },
 )
 
-fun PatchBuilder<*>.microGOptions(
-    defaultCertSha1: String,
-    certDescription: String,
-    certValidator: (String?) -> Boolean,
-): MicroGOptions = MicroGOptions(
+fun PatchBuilder<*>.microGAvailability() {
+    availability { installer, _ ->
+        when (installer) {
+            InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
+            InstallerType.STANDARD, InstallerType.SHIZUKU -> PatchAvailability.DISABLED
+        }
+    }
+}
+
+fun PatchBuilder<*>.microGOptions(defaultCertSha1: String,
+    certDescription: String, certValidator: (String?) -> Boolean): MicroGOptions = MicroGOptions(
     vendorGroupId = microGVendorOption(),
     spoofedSignatureSha1 = certSha1Option(
         key = "spoofedSignatureSha1",

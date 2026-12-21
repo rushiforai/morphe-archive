@@ -11,6 +11,7 @@ import app.jellyfinsta.patches.instagram.misc.settings.settingsPatch
 import app.jellyfinsta.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.jellyfinsta.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
 import app.jellyfinsta.patches.instagram.utils.enableSettings
+import app.jellyfinsta.patches.instagram.utils.parameterRegisterStart
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -38,9 +39,12 @@ private const val EXTENSION = "$PATCHES_DESCRIPTOR/reels/ForceVideoSeekbar;"
 private const val SHOULD_FORCE = "$EXTENSION->shouldForceSeekbar()Z"
 private const val DRAW_GLOW_DOT =
     "$EXTENSION->drawSeekbarGlowDot(Landroid/widget/SeekBar;Landroid/graphics/Canvas;)V"
+private const val IGNORE_DOCK_TOUCH =
+    "$EXTENSION->shouldIgnoreDockTouch(Landroid/widget/SeekBar;Landroid/view/MotionEvent;)Z"
 private const val VIDEO_SCRUBBER_SEEKBAR = "Lcom/instagram/ui/mediaactions/VideoScrubberSeekBar;"
 private const val APP_COMPAT_SEEKBAR = "Landroidx/appcompat/widget/AppCompatSeekBar;"
 private const val CANVAS = "Landroid/graphics/Canvas;"
+private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 
 private object BelowMinScrubberDurationFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
@@ -189,6 +193,70 @@ internal fun installVideoScrubberGlowDotHook() {
     }
 }
 
+internal fun installVideoScrubberDockTouchGuardOnClass(seekBarClass: MutableClass): Boolean {
+    val existing = seekBarClass.methods.firstOrNull {
+        it.name == "dispatchTouchEvent" && it.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT)
+    }
+    if (existing != null) {
+        val alreadyHooked = existing.instructions.any { instr ->
+            instr.opcode == Opcode.INVOKE_STATIC &&
+                instr.getReference<MethodReference>()?.let {
+                    it.definingClass == EXTENSION && it.name == "shouldIgnoreDockTouch"
+                } == true
+        }
+        if (alreadyHooked) return false
+        val thisReg = parameterRegisterStart(existing)
+        val eventReg = thisReg + 1
+        existing.addInstructions(
+            0,
+            """
+            move-object/from16 t0, v$thisReg
+            move-object/from16 t1, v$eventReg
+            invoke-static {t0, t1}, $IGNORE_DOCK_TOUCH
+            move-result t0
+            if-eqz t0, :jelly_allow_seek_touch
+            const/4 t0, 0x0
+            return t0
+            """.trimIndent(),
+            ExternalLabel("jelly_allow_seek_touch", existing.getInstruction(0)),
+        )
+        return true
+    }
+
+    val superType = seekBarClass.superclass ?: APP_COMPAT_SEEKBAR
+    val dispatchMethod = ImmutableMethod(
+        seekBarClass.type,
+        "dispatchTouchEvent",
+        listOf(ImmutableMethodParameter(MOTION_EVENT, emptySet(), null)),
+        "Z",
+        AccessFlags.PUBLIC.value,
+        emptySet(),
+        emptySet(),
+        MutableMethodImplementation(3),
+    ).toMutable()
+    dispatchMethod.addInstructions(
+        0,
+        """
+        invoke-static {v1, v2}, $IGNORE_DOCK_TOUCH
+        move-result v0
+        if-eqz v0, :jelly_allow_seek_touch
+        const/4 v0, 0x0
+        return v0
+        :jelly_allow_seek_touch
+        invoke-super {v1, v2}, $superType->dispatchTouchEvent($MOTION_EVENT)Z
+        move-result v0
+        return v0
+        """.trimIndent(),
+    )
+    seekBarClass.methods.add(dispatchMethod)
+    return true
+}
+
+internal fun installVideoScrubberDockTouchGuardHook() {
+    val seekBarClass = VideoScrubberSeekBarInitFingerprint.matchOrNull()?.classDef ?: return
+    installVideoScrubberDockTouchGuardOnClass(seekBarClass)
+}
+
 @Suppress("unused")
 val forceVideoSeekbarPatch =
     patch(
@@ -222,6 +290,7 @@ val forceVideoSeekbarPatch =
             }
 
             installVideoScrubberGlowDotHook()
+            installVideoScrubberDockTouchGuardHook()
             enableSettings("forceVideoSeekbar")
         }
     }

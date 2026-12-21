@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-10-15T18:38:53",
-  "description": "## [1.4.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.3.0...v1.4.0) (2026-10-15)\n\n### ✨ New Features\n\n* add dex diff stage, version-watch automation, emulator smoke test ([add054b](https://github.com/bigyank/morphe-patches-samsung/commit/add054b77766a5bac34256f1736ad883435276d2))\n* add hide-home-promotion-panel patch (issue [#6](https://github.com/bigyank/morphe-patches-samsung/issues/6)) ([5fa506b](https://github.com/bigyank/morphe-patches-samsung/commit/5fa506bd8c1522b1e0efbfd9efa986f619689519))",
-  "download_url": "https://github.com/bigyank/morphe-patches-samsung/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-20T12:30:18",
+  "description": "## [1.5.0](https://github.com/bigyank/morphe-patches-samsung/compare/v1.4.0...v1.5.0) (2026-12-20)\n\n### ⚠ BREAKING CHANGES\n\n* **patches:** the bundle targets Morphe patcher 2.x and needs a current\nMorphe app (verified with Morphe Desktop 2.7.0). 1.x apps such as Desktop\n1.18.1 fail to load it with\nClassNotFoundException: app.morphe.patcher.patch.PatchDefinition. Stay on\nv1.4.0 until the app is updated. This bundle has not been device-tested:\nafter updating, re-test launch, Samsung Account login and sync on a Knox 0x1\ndevice.\n\n### ✨ New Features\n\n* **patches:** migrate the bundle to the current Morphe patcher (2.x) ([d25efe5](https://github.com/bigyank/morphe-patches-samsung/commit/d25efe5f5ee4de9d6884f5f71195d944f865d738))",
+  "download_url": "https://github.com/bigyank/morphe-patches-samsung/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.5.0"
 }

@@ -21,7 +21,6 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.hardware.camera2.CameraCharacteristics;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -31,8 +30,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
-
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
@@ -72,30 +71,31 @@ public final class LocketCameraZoom {
     private static volatile ZoomController activeController;
     private static volatile ZoomController frontController;
     private static volatile ZoomController backController;
-    private static volatile Field stateHolderField;
-    private static volatile boolean stateHolderResolved;
-    private static volatile Field ratioReferenceField;
-    private static volatile boolean ratioReferenceResolved;
-    private static volatile Field zoomValueField;
-    private static volatile boolean zoomValueResolved;
+    private static final ConcurrentHashMap<Class<?>, Field> STATE_HOLDER_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_STATE_HOLDER_FIELDS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Class<?>, Field> RATIO_REFERENCE_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_RATIO_REFERENCE_FIELDS = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Class<?>, Field> ZOOM_VALUE_FIELDS = new ConcurrentHashMap<>();
+    private static final java.util.Set<Class<?>> MISSING_ZOOM_VALUE_FIELDS = ConcurrentHashMap.newKeySet();
 
-    private LocketCameraZoom() {
-    }
+    private LocketCameraZoom() {}
 
     public static float clampRatio(float requested, float minZoom, float maxZoom) {
-        if (Float.isNaN(requested) || Float.isInfinite(requested)
-                || Float.isNaN(minZoom) || Float.isNaN(maxZoom)
+        if (Float.isNaN(requested)
+                || Float.isInfinite(requested)
+                || Float.isNaN(minZoom)
+                || Float.isNaN(maxZoom)
                 || !(maxZoom >= minZoom)) {
             return requested;
         }
         if (requested < minZoom) {
-            LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + minZoom
-                    + " (range " + minZoom + "-" + maxZoom + ")");
+            LocketLogger.d(TAG,
+                    "Zoom " + requested + " clamped to " + minZoom + " (range " + minZoom + "-" + maxZoom + ")");
             return minZoom;
         }
         if (requested > maxZoom) {
-            LocketLogger.d(TAG, "Zoom " + requested + " clamped to " + maxZoom
-                    + " (range " + minZoom + "-" + maxZoom + ")");
+            LocketLogger.d(TAG,
+                    "Zoom " + requested + " clamped to " + maxZoom + " (range " + minZoom + "-" + maxZoom + ")");
             return maxZoom;
         }
         return requested;
@@ -109,8 +109,7 @@ public final class LocketCameraZoom {
         remember(controller, minZoom, maxZoom, true);
     }
 
-    private static void remember(
-            Object controller, float minZoom, float maxZoom, boolean active) {
+    private static void remember(Object controller, float minZoom, float maxZoom, boolean active) {
         if (controller == null || Boolean.TRUE.equals(APPLYING.get())) {
 
             return;
@@ -141,8 +140,7 @@ public final class LocketCameraZoom {
                 if (TRACKED.size() >= MAX_TRACKED) {
                     pruneTracked();
                 }
-                captured = new ZoomController(
-                        controller, minZoom, maxZoom, lensFacing(controller));
+                captured = new ZoomController(controller, minZoom, maxZoom, lensFacing(controller));
                 TRACKED.add(captured);
             }
         }
@@ -175,6 +173,22 @@ public final class LocketCameraZoom {
                     continue;
                 }
                 TRACKED.remove(i);
+            }
+            // Enforce MAX_TRACKED even when all retained controllers have open sessions.
+            for (int i = 0; i < TRACKED.size() && TRACKED.size() >= MAX_TRACKED; ) {
+                ZoomController candidate = TRACKED.get(i);
+                if (candidate == activeController
+                        || candidate == lastController
+                        || candidate == frontController
+                        || candidate == backController) {
+                    i++;
+                    continue;
+                }
+                TRACKED.remove(i);
+            }
+            while (TRACKED.size() >= MAX_TRACKED) {
+                ZoomController evicted = TRACKED.remove(0);
+                clearStaticRefIfMatches(evicted);
             }
         }
     }
@@ -226,19 +240,20 @@ public final class LocketCameraZoom {
         ZoomController previousActive = activeController;
         ZoomController[] candidates = candidates(frontFacing);
         if (candidates.length == 0) {
-            LocketLogger.d(TAG, "Zoom " + ratio + " has no captured controller (front="
-                    + frontFacing + ")");
+            LocketLogger.d(TAG, "Zoom " + ratio + " has no captured controller (front=" + frontFacing + ")");
             return false;
         }
         StringBuilder failures = new StringBuilder();
         for (ZoomController controller : candidates) {
             Boolean accepted = invokeSetter(controller, ratio, failures);
             if (Boolean.TRUE.equals(accepted)) {
-                LocketLogger.d(TAG, "Zoom " + ratio + " applied to "
-                        + lensName(controller.facing) + " lens "
-                        + controller.minZoom + "-" + controller.maxZoom
-                        + (hasOpenSession(controller) ? " live" : " idle"));
+                LocketLogger.d(
+                        TAG,
+                        "Zoom " + ratio + " applied to " + lensName(controller.facing) + " lens "
+                                + controller.minZoom + "-" + controller.maxZoom
+                                + (hasOpenSession(controller) ? " live" : " idle"));
                 activeController = controller;
+                LocketComposeBridge.notifyCameraChanged();
                 return true;
             }
         }
@@ -248,19 +263,22 @@ public final class LocketCameraZoom {
             if (detail.length() > 0) {
                 detail.append(", ");
             }
-            detail.append(lensName(controller.facing)).append(':')
-                    .append(controller.minZoom).append('-').append(controller.maxZoom)
+            detail.append(lensName(controller.facing))
+                    .append(':')
+                    .append(controller.minZoom)
+                    .append('-')
+                    .append(controller.maxZoom)
                     .append(hasOpenSession(controller) ? " live" : " idle");
         }
-        LocketLogger.d(TAG, "Zoom " + ratio + " rejected by all controllers (front="
-                + frontFacing + ", candidates=" + candidates.length
-                + (detail.length() > 0 ? ": " + detail : "")
-                + (failures.length() > 0 ? "; " + failures : "") + ")");
+        LocketLogger.d(
+                TAG,
+                "Zoom " + ratio + " rejected by all controllers (front="
+                        + frontFacing + ", candidates=" + candidates.length + (detail.length() > 0 ? ": " + detail : "")
+                        + (failures.length() > 0 ? "; " + failures : "") + ")");
         return false;
     }
 
-    private static Boolean invokeSetter(
-            ZoomController controller, float ratio, StringBuilder failures) {
+    private static Boolean invokeSetter(ZoomController controller, float ratio, StringBuilder failures) {
         if (controller == null) {
             return null;
         }
@@ -331,16 +349,12 @@ public final class LocketCameraZoom {
             }
             Field reference = ratioReferenceField(state.getClass());
             Object holder2 = reference != null ? reference.get(state) : null;
-            Object value = holder2 instanceof AtomicReference
-                    ? ((AtomicReference<?>) holder2).get()
-                    : holder2;
+            Object value = holder2 instanceof AtomicReference ? ((AtomicReference<?>) holder2).get() : holder2;
             if (value == null) {
                 return Float.NaN;
             }
             Field ratio = zoomValueField(value.getClass());
-            return ratio != null && ratio.getType() == float.class
-                    ? ratio.getFloat(value)
-                    : Float.NaN;
+            return ratio != null && ratio.getType() == float.class ? ratio.getFloat(value) : Float.NaN;
         } catch (Throwable ignored) {
             return Float.NaN;
         }
@@ -380,8 +394,7 @@ public final class LocketCameraZoom {
         return ordered.toArray(new ZoomController[0]);
     }
 
-    private static void addCandidate(
-            List<ZoomController> candidates, ZoomController candidate, boolean live) {
+    private static void addCandidate(List<ZoomController> candidates, ZoomController candidate, boolean live) {
         if (candidate == null) {
             return;
         }
@@ -410,7 +423,7 @@ public final class LocketCameraZoom {
             Field[] stateFields = SESSION_FIELDS.get(controllerClass);
             if (stateFields == null) {
                 Field stateField = findField(controllerClass, "i");
-                stateFields = stateField != null ? new Field[]{stateField} : NO_FIELDS;
+                stateFields = stateField != null ? new Field[] {stateField} : NO_FIELDS;
                 SESSION_FIELDS.put(controllerClass, stateFields);
             }
             if (stateFields.length == 0) {
@@ -424,7 +437,7 @@ public final class LocketCameraZoom {
             Field[] sessionFields = STATE_SESSION_FIELDS.get(stateClass);
             if (sessionFields == null) {
                 Field sessionField = findField(stateClass, "Z");
-                sessionFields = sessionField != null ? new Field[]{sessionField} : NO_FIELDS;
+                sessionFields = sessionField != null ? new Field[] {sessionField} : NO_FIELDS;
                 STATE_SESSION_FIELDS.put(stateClass, sessionFields);
             }
             return sessionFields.length > 0 && sessionFields[0].get(state) != null;
@@ -445,8 +458,7 @@ public final class LocketCameraZoom {
             if (!(characteristics instanceof CameraCharacteristics)) {
                 return -1;
             }
-            Integer facing = ((CameraCharacteristics) characteristics)
-                    .get(CameraCharacteristics.LENS_FACING);
+            Integer facing = ((CameraCharacteristics) characteristics).get(CameraCharacteristics.LENS_FACING);
             return facing != null ? facing : -1;
         } catch (Throwable ignored) {
             return -1;
@@ -468,8 +480,7 @@ public final class LocketCameraZoom {
             found = type.getMethod("e", float.class);
         } catch (Throwable ignored) {
             for (Method method : type.getDeclaredMethods()) {
-                if (method.getParameterCount() == 1
-                        && method.getParameterTypes()[0] == float.class) {
+                if (method.getParameterCount() == 1 && method.getParameterTypes()[0] == float.class) {
                     method.setAccessible(true);
                     found = method;
                     break;
@@ -482,28 +493,34 @@ public final class LocketCameraZoom {
         return found;
     }
 
-    private static Field stateHolderField(Class<?> cls) {
-        if (!stateHolderResolved) {
-            stateHolderField = findField(cls, "i");
-            stateHolderResolved = true;
+    private static Field resolveCachedField(
+            Class<?> cls, String name, ConcurrentHashMap<Class<?>, Field> cache, java.util.Set<Class<?>> missing) {
+        Field cached = cache.get(cls);
+        if (cached != null) {
+            return cached;
         }
-        return stateHolderField;
+        if (missing.contains(cls)) {
+            return null;
+        }
+        Field found = findField(cls, name);
+        if (found != null) {
+            Field existing = cache.putIfAbsent(cls, found);
+            return existing != null ? existing : found;
+        }
+        missing.add(cls);
+        return null;
+    }
+
+    private static Field stateHolderField(Class<?> cls) {
+        return resolveCachedField(cls, "i", STATE_HOLDER_FIELDS, MISSING_STATE_HOLDER_FIELDS);
     }
 
     private static Field ratioReferenceField(Class<?> cls) {
-        if (!ratioReferenceResolved) {
-            ratioReferenceField = findField(cls, "i");
-            ratioReferenceResolved = true;
-        }
-        return ratioReferenceField;
+        return resolveCachedField(cls, "i", RATIO_REFERENCE_FIELDS, MISSING_RATIO_REFERENCE_FIELDS);
     }
 
     private static Field zoomValueField(Class<?> cls) {
-        if (!zoomValueResolved) {
-            zoomValueField = findField(cls, "a");
-            zoomValueResolved = true;
-        }
-        return zoomValueField;
+        return resolveCachedField(cls, "a", ZOOM_VALUE_FIELDS, MISSING_ZOOM_VALUE_FIELDS);
     }
 
     private static Field findField(Class<?> cls, String name) {

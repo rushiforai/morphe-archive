@@ -21,6 +21,12 @@ enum class LegacyInstallerMode {
     COMPONENT,
 }
 
+enum class ShizukuApiMode {
+    AUTO,
+    SHEVERY,
+    SHIZUKU,
+}
+
 data class InstallerConfig(
     val installerType: InstallerType = InstallerType.SESSION,
     val legacyMode: LegacyInstallerMode = LegacyInstallerMode.UNSPECIFIED,
@@ -29,6 +35,7 @@ data class InstallerConfig(
     val deleteApkOnInstall: Boolean = false,
     val autoInstallOnDhizuku: Boolean = true,
     val autoInstallOnShizuku: Boolean = true,
+    val shizukuApiMode: ShizukuApiMode = ShizukuApiMode.AUTO,
 )
 
 object InstallBackendPrefs {
@@ -39,6 +46,7 @@ object InstallBackendPrefs {
     private const val KEY_DELETE_APK = "fdroid_enhanced_delete_apk"
     private const val KEY_DHIZUKU_AUTO_UPDATE = "fdroid_enhanced_dhizuku_auto_update"
     private const val KEY_SHIZUKU_AUTO_UPDATE = "fdroid_enhanced_shizuku_auto_update"
+    private const val KEY_SHIZUKU_API_MODE = "fdroid_enhanced_shizuku_api_mode"
 
     @Volatile
     var silentAutoUpdateBackend: Boolean = false
@@ -105,6 +113,14 @@ object InstallBackendPrefs {
         ensureLoaded(context)
     }
 
+    fun getShizukuApiMode(context: Context): ShizukuApiMode =
+        ensureLoaded(context).shizukuApiMode
+
+    fun setShizukuApiMode(context: Context, mode: ShizukuApiMode) {
+        prefs(context).edit().putString(KEY_SHIZUKU_API_MODE, mode.name).apply()
+        ensureLoaded(context)
+    }
+
     fun isDynamicColorsEnabled(context: Context): Boolean =
         prefs(context).getBoolean("dynamicColors", false)
 
@@ -134,7 +150,18 @@ object InstallBackendPrefs {
                     if (ru) "Устаревший — $label" else "Legacy — $label"
                 }
             }
-            InstallerType.SHIZUKU -> "Shizuku / Sui"
+            InstallerType.SHIZUKU -> when (cfg.shizukuApiMode) {
+                ShizukuApiMode.SHEVERY -> "Shevery API"
+                ShizukuApiMode.SHIZUKU -> "Shizuku / Sui"
+                ShizukuApiMode.AUTO -> {
+                    val active = app.fdroidbackends.extension.installer.ShizukuInstaller.resolveActiveApi(context, cfg.shizukuApiMode)
+                    if (active == app.fdroidbackends.extension.installer.ActivePrivilegedApi.SHEVERY) {
+                        if (ru) "Shevery API (авто)" else "Shevery API (auto)"
+                    } else {
+                        if (ru) "Shizuku / Sui (авто)" else "Shizuku / Sui (auto)"
+                    }
+                }
+            }
             InstallerType.DHIZUKU -> if (ru) "Dhizuku (тихий)" else "Dhizuku (Silent)"
             InstallerType.ROOT -> "Root (su)"
         }
@@ -161,6 +188,9 @@ object InstallBackendPrefs {
         val del = sp.getBoolean(KEY_DELETE_APK, false)
         val dhizukuAuto = sp.getBoolean(KEY_DHIZUKU_AUTO_UPDATE, true)
         val shizukuAuto = sp.getBoolean(KEY_SHIZUKU_AUTO_UPDATE, true)
-        return InstallerConfig(type, mode, pkg, act, del, dhizukuAuto, shizukuAuto)
+        val apiMode = sp.getString(KEY_SHIZUKU_API_MODE, null)?.let {
+            runCatching { ShizukuApiMode.valueOf(it) }.getOrNull()
+        } ?: ShizukuApiMode.AUTO
+        return InstallerConfig(type, mode, pkg, act, del, dhizukuAuto, shizukuAuto, apiMode)
     }
 }

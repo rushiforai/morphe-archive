@@ -45,13 +45,11 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
-
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -164,10 +162,7 @@ public final class LocketAlwaysOnFlash {
             return latched && suspendedForReview;
         }
 
-        synchronized boolean shouldKeepTorchOnRebind(
-                boolean featureActive,
-                boolean frontFacing,
-                boolean reviewScreen) {
+        synchronized boolean shouldKeepTorchOnRebind(boolean featureActive, boolean frontFacing, boolean reviewScreen) {
             return featureActive
                     && !frontFacing
                     && !reviewScreen
@@ -177,13 +172,8 @@ public final class LocketAlwaysOnFlash {
                     && rearHardwareOn;
         }
 
-        synchronized boolean onLongPress(
-                boolean featureActive,
-                boolean frontFacing,
-                boolean frontBoostSettingEnabled,
-                boolean reviewScreen,
-                boolean viewfinderVisible,
-                HardwareSink sink) {
+        synchronized boolean onLongPress(boolean featureActive, boolean frontFacing, boolean frontBoostSettingEnabled,
+                boolean reviewScreen, boolean viewfinderVisible, HardwareSink sink) {
             hasFacing = true;
             lastFrontFacing = frontFacing;
             lastReviewScreen = reviewScreen;
@@ -233,14 +223,9 @@ public final class LocketAlwaysOnFlash {
             return TapOutcome.STOCK_FLASH_TOGGLED;
         }
 
-        synchronized void onEnvironmentUpdate(
-                boolean featureActive,
-                boolean frontFacing,
-                boolean reviewScreen,
-                boolean viewfinderVisible,
-                boolean autoOffAfterCapture,
-                boolean frontBoostSettingEnabled,
-                HardwareSink sink) {
+        synchronized void onEnvironmentUpdate(boolean featureActive, boolean frontFacing, boolean reviewScreen,
+                boolean viewfinderVisible, boolean autoOffAfterCapture,
+                boolean frontBoostSettingEnabled, HardwareSink sink) {
             if (!featureActive) {
                 disarmAllLocked(sink);
                 hasFacing = true;
@@ -249,8 +234,7 @@ public final class LocketAlwaysOnFlash {
                 return;
             }
 
-            boolean flipped = (hasFacing && frontFacing != lastFrontFacing)
-                    || (latched && frontFacing != latchedFront);
+            boolean flipped = (hasFacing && frontFacing != lastFrontFacing) || (latched && frontFacing != latchedFront);
             hasFacing = true;
             lastFrontFacing = frontFacing;
             if (flipped) {
@@ -369,8 +353,7 @@ public final class LocketAlwaysOnFlash {
 
     private static final Runnable POLL_RUNNABLE = LocketAlwaysOnFlash::pollSync;
 
-    private LocketAlwaysOnFlash() {
-    }
+    private LocketAlwaysOnFlash() {}
 
     /**
      * Clamps the configured flash hold delay into {@code [200, 1000]} ms.
@@ -390,9 +373,7 @@ public final class LocketAlwaysOnFlash {
      * negative / NaN value) is never saved as the user's original brightness.
      */
     static float sanitizeSavedBrightness(float rawBrightness) {
-        if (Float.isNaN(rawBrightness)
-                || rawBrightness < 0.0f
-                || rawBrightness >= MAX_SAVABLE_BRIGHTNESS) {
+        if (Float.isNaN(rawBrightness) || rawBrightness < 0.0f || rawBrightness >= MAX_SAVABLE_BRIGHTNESS) {
             return WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         }
         return rawBrightness;
@@ -422,8 +403,7 @@ public final class LocketAlwaysOnFlash {
      * Installs the viewfinder flash touch interceptor and lifecycle cleanup hooks on {@code MainActivity}.
      */
     public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                || activity.getWindow() == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || activity.getWindow() == null) {
             return;
         }
         View decorView = activity.getWindow().getDecorView();
@@ -465,10 +445,8 @@ public final class LocketAlwaysOnFlash {
      * rebind while rear always-on torch is actively latched on the live viewfinder.
      */
     public static boolean shouldKeepTorchOnRebind() {
-        return STATE.shouldKeepTorchOnRebind(
-                LocketSettings.ALWAYS_ON_FLASH.isActive(),
-                LocketCameraControls.isFrontFacing(),
-                LocketCameraControls.isReviewScreen());
+        return STATE.shouldKeepTorchOnRebind(LocketSettings.ALWAYS_ON_FLASH.isActive(),
+                LocketCameraControls.isFrontFacing(), LocketCameraControls.isReviewScreen());
     }
 
     /**
@@ -579,20 +557,16 @@ public final class LocketAlwaysOnFlash {
             }
 
             @Override
-            public void onActivityCreated(Activity a, Bundle b) {
-            }
+            public void onActivityCreated(Activity a, Bundle b) {}
 
             @Override
-            public void onActivityStarted(Activity a) {
-            }
+            public void onActivityStarted(Activity a) {}
 
             @Override
-            public void onActivityStopped(Activity a) {
-            }
+            public void onActivityStopped(Activity a) {}
 
             @Override
-            public void onActivitySaveInstanceState(Activity a, Bundle b) {
-            }
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {}
         });
     }
 
@@ -685,8 +659,7 @@ public final class LocketAlwaysOnFlash {
         boolean frontBoostSetting = LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get();
 
         View parent = overlay.getParent() instanceof View ? (View) overlay.getParent() : null;
-        View host = parent != null && parent.isAttachedToWindow()
-                && parent.getWidth() > 0 && parent.getHeight() > 0
+        View host = parent != null && parent.isAttachedToWindow() && parent.getWidth() > 0 && parent.getHeight() > 0
                 ? parent
                 : LocketCameraControls.findPreviewHost(decor);
 
@@ -705,14 +678,8 @@ public final class LocketAlwaysOnFlash {
             }
         }
 
-        STATE.onEnvironmentUpdate(
-                featureActive,
-                frontFacing,
-                reviewScreen,
-                hostVisibleOnScreen,
-                autoOffAfterCapture,
-                frontBoostSetting,
-                LIVE_SINK);
+        STATE.onEnvironmentUpdate(featureActive, frontFacing, reviewScreen, hostVisibleOnScreen, autoOffAfterCapture,
+                frontBoostSetting, LIVE_SINK);
 
         // If CameraX created a fresh rear Ls02 controller after rebind while torch is active,
         // re-assert enableTorch(true) so LED stays continuously lit.
@@ -742,10 +709,8 @@ public final class LocketAlwaysOnFlash {
                 overlay.setTag(OVERLAY_TAG);
                 ((ViewGroup) host).addView(overlay, params);
             }
-            boolean showOverlay = featureActive
-                    && hostVisibleOnScreen
-                    && LocketCameraControls.isControlsVisible()
-                    && !reviewScreen;
+            boolean showOverlay =
+                    featureActive && hostVisibleOnScreen && LocketCameraControls.isControlsVisible() && !reviewScreen;
             int wantVisibility = showOverlay ? View.VISIBLE : View.GONE;
             if (overlay.getVisibility() != wantVisibility) {
                 if (wantVisibility != View.VISIBLE) {
@@ -795,8 +760,9 @@ public final class LocketAlwaysOnFlash {
         }
         Method method = torchMethodFor(controller.getClass());
         if (method == null) {
-            LocketLogger.d(TAG, "CameraX controller has no enableTorch(boolean) method: "
-                    + controller.getClass().getName());
+            LocketLogger.d(
+                    TAG,
+                    "CameraX controller has no enableTorch(boolean) method: " + controller.getClass().getName());
             return false;
         }
         try {
@@ -943,13 +909,10 @@ public final class LocketAlwaysOnFlash {
                 return;
             }
             holdFired = true;
-            boolean changed = STATE.onLongPress(
-                    LocketSettings.ALWAYS_ON_FLASH.isActive(),
-                    LocketCameraControls.isFrontFacing(),
-                    LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get(),
+            boolean changed = STATE.onLongPress(LocketSettings.ALWAYS_ON_FLASH.isActive(),
+                    LocketCameraControls.isFrontFacing(), LocketSettings.TORCH_FRONT_BRIGHTNESS_BOOST.get(),
                     LocketCameraControls.isReviewScreen(),
-                    isAttachedToWindow() && getVisibility() == VISIBLE,
-                    LIVE_SINK);
+                    isAttachedToWindow() && getVisibility() == VISIBLE, LIVE_SINK);
             if (changed && !LocketSettings.DISABLE_HAPTICS.isActive()) {
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             }
@@ -980,9 +943,7 @@ public final class LocketAlwaysOnFlash {
             FlashState state = STATE.currentState(LocketCameraControls.isFlashEnabled());
             if (state != lastRenderedState) {
                 lastRenderedState = state;
-                setContentDescription(state == FlashState.TORCH
-                        ? "Always-on flash active"
-                        : "Toggle flash");
+                setContentDescription(state == FlashState.TORCH ? "Always-on flash active" : "Toggle flash");
                 invalidate();
             }
         }
@@ -1077,14 +1038,13 @@ public final class LocketAlwaysOnFlash {
                     try {
                         Resources resources = context.getResources();
                         if (resources != null) {
-                            int resId = resolveFlashDrawableResId(
-                                    resources::getIdentifier, context.getPackageName());
+                            int resId = resolveFlashDrawableResId(resources::getIdentifier, context.getPackageName());
                             if (resId != 0) {
                                 Drawable loaded = context.getDrawable(resId);
                                 if (loaded != null) {
                                     Drawable mutated = loaded.mutate();
-                                    mutated.setColorFilter(new PorterDuffColorFilter(
-                                            COLOR_TORCH_BOLT, PorterDuff.Mode.SRC_IN));
+                                    mutated.setColorFilter(
+                                            new PorterDuffColorFilter(COLOR_TORCH_BOLT, PorterDuff.Mode.SRC_IN));
                                     flashDrawable = mutated;
                                 }
                             }

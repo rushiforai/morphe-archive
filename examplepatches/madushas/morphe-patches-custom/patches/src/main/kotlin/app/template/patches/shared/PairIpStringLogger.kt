@@ -89,7 +89,7 @@ fun BytecodePatchContext.findPairipStringHolders(): Map<String, List<String>> {
 fun BytecodePatchContext.injectPairipStringLoggers() {
     val holders = findPairipStringHolders()
     if (holders.isEmpty()) {
-        println("[PairIpStringLogger] No string holder classes found.")
+        patchLog("[PairIpStringLogger] No string holder classes found.")
         return
     }
 
@@ -138,7 +138,7 @@ fun BytecodePatchContext.injectPairipStringLoggers() {
     // from StartupLauncher.launch() which is called from attachBaseContext → super chain.
     // By hooking AFTER invoke-super we guarantee all strings are populated.
     val appClass = mutableClassDefByOrNull("Lcom/pairip/application/Application;") ?: run {
-        println("[PairIpStringLogger] Application class not found — dumpStrings() injected but not called.")
+        patchLog("[PairIpStringLogger] Application class not found — dumpStrings() injected but not called.")
         return
     }
     val attachBase = appClass.methods.firstOrNull { it.name == "attachBaseContext" } ?: return
@@ -157,10 +157,10 @@ fun BytecodePatchContext.injectPairipStringLoggers() {
 
     attachBase.addInstructions(returnIdx, callChain.toString())
 
-    println("[PairIpStringLogger] Injected dumpStrings() into ${holderList.size} holders.")
-    println("[PairIpStringLogger] Run pass-1 APK, then:")
-    println("[PairIpStringLogger]   adb logcat -s $LOG_TAG -d > pairip_strings.log")
-    println("[PairIpStringLogger] Then call parsePairipLogcat(\"pairip_strings.log\")")
+    patchLog("[PairIpStringLogger] Injected dumpStrings() into ${holderList.size} holders.")
+    patchLog("[PairIpStringLogger] Run pass-1 APK, then:")
+    patchLog("[PairIpStringLogger]   adb logcat -s $LOG_TAG -d > pairip_strings.log")
+    patchLog("[PairIpStringLogger] Then call parsePairipLogcat(\"pairip_strings.log\")")
 }
 
 // ── Logcat parser: logcat → depairip_strings.tsv ────────────────────────────────────────────────
@@ -212,7 +212,7 @@ fun parsePairipLogcat(
     }
 
     if (result.isEmpty()) {
-        System.err.println("[PairIpStringLogger] WARNING: No PAIRIP_STRINGS entries found in $logcatFile")
+        patchLogError("[PairIpStringLogger] WARNING: No PAIRIP_STRINGS entries found in $logcatFile")
         return emptyMap()
     }
 
@@ -227,9 +227,9 @@ fun parsePairipLogcat(
         }
     }
 
-    println("[PairIpStringLogger] Wrote ${result.values.sumOf { it.size }} strings " +
+    patchLog("[PairIpStringLogger] Wrote ${result.values.sumOf { it.size }} strings " +
         "across ${result.size} classes → $outputFile")
-    println("[PairIpStringLogger] Copy to resources as 'depairip_strings.tsv' then enable pass-2 patch.")
+    patchLog("[PairIpStringLogger] Copy to resources as 'depairip_strings.tsv' then enable pass-2 patch.")
 
     return result
 }
@@ -285,5 +285,5 @@ fun BytecodePatchContext.killPairIpForLogging() {
         ?.apply { clearBody(); addInstructions(0, "return-void") }
 
     // VMRunner stays ALIVE — native lib must run to populate string holders
-    println("[PairIpStringLogger] Pass-1 kill applied (VMRunner kept alive for string capture).")
+    patchLog("[PairIpStringLogger] Pass-1 kill applied (VMRunner kept alive for string capture).")
 }

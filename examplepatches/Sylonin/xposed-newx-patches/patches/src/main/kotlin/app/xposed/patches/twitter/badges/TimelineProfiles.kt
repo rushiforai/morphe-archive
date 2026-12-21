@@ -172,9 +172,14 @@ private fun BytecodePatchContext.hookQueryVariables() {
         .single("variables map writer in ${helper.type}")
 
     // The operation: what the composer reads from its request first; an interface with name().
+    // 12.53 types the request's field as Object and casts it to the interface.
     val executable = jsonMethod.parameterTypes[0].toString()
     val operation = composer.instructionList.firstNotNullOfOrNull { instruction ->
-        instruction.takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef?.type?.takeIf { type ->
+        when (instruction.opcode) {
+            Opcode.IGET_OBJECT -> instruction.fieldRef?.type
+            Opcode.CHECK_CAST -> instruction.typeRef
+            else -> null
+        }?.takeIf { type ->
             classDefByOrNull(type)?.let { executable in it.interfaces && AccessFlags.INTERFACE.isSet(it.accessFlags) } == true
         }
     } ?: throw PatchException("Operation type not found in ${composer.descriptor}")

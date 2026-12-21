@@ -23,9 +23,7 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-
 import java.util.Random;
-
 import me.toidicakhia.extension.locket.camera.LocketFilmStyle.Preset;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -34,18 +32,16 @@ final class LocketFilmProcessor {
     private static Bitmap noiseTile;
     private static final int NOISE_TILE_SIZE = 256;
 
-    private LocketFilmProcessor() {
-    }
+    private LocketFilmProcessor() {}
 
     /**
      * Applies one preset to a single pixel. Pure function over (r,g,b)
      * channels and pixel position; returns packed RGB in an int[3].
      * Grain uses a position hash (x,y) so it is stable per capture size.
      */
-    static int[] applyToPixel(Preset preset, int r, int g, int b,
-                              int x, int y, int width, int height) {
+    static int[] applyToPixel(Preset preset, int r, int g, int b, int x, int y, int width, int height) {
         int packed = applyToPixelPacked(preset, r, g, b, x, y, width, height, new double[3]);
-        return new int[]{(packed >> 16) & 0xFF, (packed >> 8) & 0xFF, packed & 0xFF};
+        return new int[] {(packed >> 16) & 0xFF, (packed >> 8) & 0xFF, packed & 0xFF};
     }
 
     /**
@@ -53,10 +49,15 @@ final class LocketFilmProcessor {
      * into caller-provided {@code scratchRgb} (length >= 3) and returning packed
      * {@code 0x00RRGGBB}.
      */
-    static int applyToPixelPacked(Preset preset, int r, int g, int b,
-                                  int x, int y, int width, int height,
-                                  double[] scratchRgb) {
-        gradePixelInto(preset, r, g, b, scratchRgb);
+    static int applyToPixelPacked(Preset preset, int r, int g, int b, int x, int y, int width,
+            int height, double[] scratchRgb) {
+        double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
+        return applyToPixelPacked(preset, r, g, b, x, y, width, height, exposure, scratchRgb);
+    }
+
+    static int applyToPixelPacked(Preset preset, int r, int g, int b, int x, int y, int width, int height,
+            double exposure, double[] scratchRgb) {
+        gradePixelInto(preset, r, g, b, exposure, scratchRgb);
         double red = scratchRgb[0];
         double green = scratchRgb[1];
         double blue = scratchRgb[2];
@@ -90,13 +91,11 @@ final class LocketFilmProcessor {
         // others fade out as brightness rises). Grain size quantizes the
         // hash cell; chroma mixes independent channel noise.
         if (preset.grain > 0) {
-            double luma = (0.2126 * clamp(red) + 0.7152 * clamp(green)
-                    + 0.0722 * clamp(blue)) / 255.0;
+            double luma = (0.2126 * clamp(red) + 0.7152 * clamp(green) + 0.0722 * clamp(blue)) / 255.0;
             double weight;
             if (preset.colorMode == 1 || preset.colorMode == 2) {
                 weight = 0.25 + 0.75 * smoothstep(0.55, 1.0, luma);
-            } else if (preset.colorMode == 3 || preset.colorMode == 5
-                    || preset.colorMode == 6) {
+            } else if (preset.colorMode == 3 || preset.colorMode == 5 || preset.colorMode == 6) {
                 weight = 0.35 + 0.65 * (4.0 * luma * (1.0 - luma));
             } else {
                 weight = 1.0 - luma * 0.6;
@@ -119,8 +118,7 @@ final class LocketFilmProcessor {
             // Dark grain (recipe darkGrain): extra mono noise weighted
             // toward shadows. Zero for Fisheye.
             if (preset.darkGrain > 0) {
-                double dark = (hash01(cellX + 733, cellY + 389) - 0.5) * 2.0
-                        * preset.darkGrain * 255.0 * (1.0 - luma);
+                double dark = (hash01(cellX + 733, cellY + 389) - 0.5) * 2.0 * preset.darkGrain * 255.0 * (1.0 - luma);
                 red += dark;
                 green += dark;
                 blue += dark;
@@ -154,15 +152,19 @@ final class LocketFilmProcessor {
     /**
      * Zero-allocation variant of {@link #gradePixel} writing R, G, B into {@code outRgb[0..2]}.
      */
-    static void gradePixelInto(Preset preset, double r255, double g255, double b255,
-                               double[] outRgb) {
-        double red = r255 * (1.0 + 0.14 * preset.warmth);
-        double green = g255 * (1.0 + 0.02 * preset.warmth);
-        double blue = b255 * (1.0 - 0.16 * preset.warmth);
+    static void gradePixelInto(Preset preset, double r255, double g255, double b255, double[] outRgb) {
         double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
-        red *= exposure;
-        green *= exposure;
-        blue *= exposure;
+        gradePixelInto(preset, r255, g255, b255, exposure, outRgb);
+    }
+
+    /**
+     * Zero-allocation variant of {@link #gradePixel} using a caller-hoisted
+     * {@code exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure)}.
+     */
+    static void gradePixelInto(Preset preset, double r255, double g255, double b255, double exposure, double[] outRgb) {
+        double red = r255 * (1.0 + 0.14 * preset.warmth) * exposure;
+        double green = g255 * (1.0 + 0.02 * preset.warmth) * exposure;
+        double blue = b255 * (1.0 - 0.16 * preset.warmth) * exposure;
 
         double r = red / 255.0;
         double g = green / 255.0;
@@ -208,12 +210,9 @@ final class LocketFilmProcessor {
                     break;
                 }
                 case 5:
-                    outR = cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high)
-                            + 0.20 * low * blueDom;
-                    outG = cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high)
-                            - 0.08 * low * blueDom;
-                    outB = cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high)
-                            + 0.02 * low * blueDom;
+                    outR = cr + mask * (0.035 * (low + 0.5 * mid) + 0.016 * high) + 0.20 * low * blueDom;
+                    outG = cg + mask * (0.012 * (low + 0.5 * mid) - 0.012 * high) - 0.08 * low * blueDom;
+                    outB = cb + mask * (-0.028 * (low + 0.5 * mid) - 0.018 * high) + 0.02 * low * blueDom;
                     break;
                 case 6:
                     outR = cr + mask * (-0.07 * 0.05 * low) - 0.02 * blueDom;
@@ -248,12 +247,9 @@ final class LocketFilmProcessor {
                     break;
                 case 11: {
                     double greenDom = Math.max(0.0, cg - Math.max(cr, cb));
-                    double nr = cr * 1.02 + blueDom * -0.02 + redDom * 0.01
-                            + greenDom * 0.02 + low * mask * 0.01;
-                    double ng = cg * 1.0 + blueDom * 0.02 + redDom * 0.005
-                            + greenDom * -0.015;
-                    double nb = cb * 0.98 + blueDom * 0.01 + redDom * -0.01
-                            + greenDom * -0.01 + low * mask * -0.01;
+                    double nr = cr * 1.02 + blueDom * -0.02 + redDom * 0.01 + greenDom * 0.02 + low * mask * 0.01;
+                    double ng = cg * 1.0 + blueDom * 0.02 + redDom * 0.005 + greenDom * -0.015;
+                    double nb = cb * 0.98 + blueDom * 0.01 + redDom * -0.01 + greenDom * -0.01 + low * mask * -0.01;
                     outR = nr * lerp(1.0, 1.0, high);
                     outG = ng * lerp(1.0, 0.99, high);
                     outB = nb * lerp(1.0, 0.965, high);
@@ -291,8 +287,7 @@ final class LocketFilmProcessor {
         // piecewise-linear per channel, after the mode color grade.
         if (preset.tones != null && preset.tonePositions != null) {
             for (int i = 0; i < 3; i++) {
-                outRgb[i] = applyToneCurve(
-                        preset.tones, preset.tonePositions, outRgb[i] / 255.0) * 255.0;
+                outRgb[i] = applyToneCurve(preset.tones, preset.tonePositions, outRgb[i] / 255.0) * 255.0;
             }
         }
     }
@@ -302,8 +297,7 @@ final class LocketFilmProcessor {
      * Values outside the knot range clamp to the end outputs.
      */
     static double applyToneCurve(double[] tones, double[] positions, double value) {
-        if (tones == null || positions == null || tones.length == 0
-                || tones.length != positions.length) {
+        if (tones == null || positions == null || tones.length == 0 || tones.length != positions.length) {
             return value;
         }
         if (value <= positions[0]) {
@@ -329,28 +323,76 @@ final class LocketFilmProcessor {
      */
     static float[] buildColorMatrix(Preset preset) {
         float[] warmth = {
-                (float) (1.0 + 0.14 * preset.warmth), 0, 0, 0, 0,
-                0, (float) (1.0 + 0.02 * preset.warmth), 0, 0, 0,
-                0, 0, (float) (1.0 - 0.16 * preset.warmth), 0, 0,
-                0, 0, 0, 1, 0,
+            (float) (1.0 + 0.14 * preset.warmth),
+            0,
+            0,
+            0,
+            0,
+            0,
+            (float) (1.0 + 0.02 * preset.warmth),
+            0,
+            0,
+            0,
+            0,
+            0,
+            (float) (1.0 - 0.16 * preset.warmth),
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
         };
         double s = preset.saturation;
         double lr = 0.213 * (1.0 - s);
         double lg = 0.715 * (1.0 - s);
         double lb = 0.072 * (1.0 - s);
         float[] saturation = {
-                (float) (s + lr), (float) lg, (float) lb, 0, 0,
-                (float) lr, (float) (s + lg), (float) lb, 0, 0,
-                (float) lr, (float) lg, (float) (s + lb), 0, 0,
-                0, 0, 0, 1, 0,
+            (float) (s + lr),
+            (float) lg,
+            (float) lb,
+            0,
+            0,
+            (float) lr,
+            (float) (s + lg),
+            (float) lb,
+            0,
+            0,
+            (float) lr,
+            (float) lg,
+            (float) (s + lb),
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
         };
         double c = preset.contrast;
         double lift = 128.0 * (1.0 - c) + preset.brightness + preset.fade * 42.0;
         float[] contrast = {
-                (float) c, 0, 0, 0, (float) lift,
-                0, (float) c, 0, 0, (float) lift,
-                0, 0, (float) c, 0, (float) lift,
-                0, 0, 0, 1, 0,
+            (float) c,
+            0,
+            0,
+            0,
+            (float) lift,
+            0,
+            (float) c,
+            0,
+            0,
+            (float) lift,
+            0,
+            0,
+            (float) c,
+            0,
+            (float) lift,
+            0,
+            0,
+            0,
+            1,
+            0,
         };
         return multiply4x5(contrast, multiply4x5(saturation, warmth));
     }
@@ -379,8 +421,7 @@ final class LocketFilmProcessor {
         if (noiseTile != null) {
             return noiseTile;
         }
-        Bitmap tile = Bitmap.createBitmap(
-                NOISE_TILE_SIZE, NOISE_TILE_SIZE, Bitmap.Config.ARGB_8888);
+        Bitmap tile = Bitmap.createBitmap(NOISE_TILE_SIZE, NOISE_TILE_SIZE, Bitmap.Config.ARGB_8888);
         Random random = new Random(0xF17);
         int[] pixels = new int[NOISE_TILE_SIZE * NOISE_TILE_SIZE];
         for (int i = 0; i < pixels.length; i++) {
@@ -424,8 +465,7 @@ final class LocketFilmProcessor {
                     leakDustInPlace(work, preset);
                 }
             }
-            LocketLogger.d("LocketFilmStyle",
-                    "Applied " + preset.id + " to " + width + "x" + height + " capture");
+            LocketLogger.d("LocketFilmStyle", "Applied " + preset.id + " to " + width + "x" + height + " capture");
             return work;
         } catch (Throwable error) {
             if (work != null && work != bitmap && !work.isRecycled()) {
@@ -447,13 +487,11 @@ final class LocketFilmProcessor {
         int height = bitmap.getHeight();
         int[] pixels = new int[width * height];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-        int[] sharpened = sharpenPixels(pixels, width, height,
-                preset.sharpRadius, preset.sharpAmount);
+        int[] sharpened = sharpenPixels(pixels, width, height, preset.sharpRadius, preset.sharpAmount);
         bitmap.setPixels(sharpened, 0, width, 0, 0, width, height);
     }
 
-    static int[] sharpenPixels(int[] src, int width, int height,
-                               double radius, double amount) {
+    static int[] sharpenPixels(int[] src, int width, int height, double radius, double amount) {
         int[] dst = src.clone();
         if (width <= 0 || height <= 0 || amount <= 0) {
             return dst;
@@ -473,9 +511,8 @@ final class LocketFilmProcessor {
         }
         int n = width * height;
         float[] horizontal = new float[n];
-        float[] blurred = new float[n];
         float amountF = (float) amount;
-        for (int shift : new int[]{16, 8, 0}) {
+        for (int shift : new int[] {16, 8, 0}) {
             for (int y = 0; y < height; y++) {
                 int row = y * width;
                 for (int x = 0; x < width; x++) {
@@ -495,13 +532,11 @@ final class LocketFilmProcessor {
                         int sy = Math.min(height - 1, Math.max(0, y + k));
                         acc += weights[k + half] * horizontal[sy * width + x];
                     }
-                    blurred[row + x] = acc;
+                    int i = row + x;
+                    int original = (src[i] >> shift) & 0xFF;
+                    int value = clamp(original + amountF * (original - acc));
+                    dst[i] = (dst[i] & ~(0xFF << shift)) | (value << shift);
                 }
-            }
-            for (int i = 0; i < dst.length; i++) {
-                int original = (src[i] >> shift) & 0xFF;
-                int value = clamp(original + amountF * (original - blurred[i]));
-                dst[i] = (dst[i] & ~(0xFF << shift)) | (value << shift);
             }
         }
         return dst;
@@ -517,14 +552,14 @@ final class LocketFilmProcessor {
     }
 
     static void gradePixelsInPlace(int[] pixels, int width, int height, Preset preset) {
+        double exposure = Math.pow(2.0, preset.exposureEv + preset.postExposure);
         double[] scratchRgb = new double[3];
         for (int y = 0; y < height; y++) {
             int row = y * width;
             for (int x = 0; x < width; x++) {
                 int argb = pixels[row + x];
-                int rgb = applyToPixelPacked(preset,
-                        (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF,
-                        x, y, width, height, scratchRgb);
+                int rgb = applyToPixelPacked(preset, (argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, x, y, width,
+                        height, exposure, scratchRgb);
                 pixels[row + x] = (argb & 0xFF000000) | rgb;
             }
         }
@@ -535,8 +570,7 @@ final class LocketFilmProcessor {
      * coefficients with per-channel shifted sampling for chromatic
      * aberration. Bilinear sampling, clamped to frame edges.
      */
-    static float[] warpSamplePos(double fx, double fy, int width, int height,
-                                 double barrel, double fisheyeK) {
+    static float[] warpSamplePos(double fx, double fy, int width, int height, double barrel, double fisheyeK) {
         float[] out = new float[2];
         warpSamplePosInto(fx, fy, width, height, barrel, fisheyeK, out);
         return out;
@@ -545,8 +579,8 @@ final class LocketFilmProcessor {
     /**
      * Zero-allocation variant of {@link #warpSamplePos} writing (x, y) into {@code outPos[0..1]}.
      */
-    static void warpSamplePosInto(double fx, double fy, int width, int height,
-                                  double barrel, double fisheyeK, float[] outPos) {
+    static void warpSamplePosInto(double fx, double fy, int width, int height, double barrel,
+            double fisheyeK, float[] outPos) {
         double dx = fx - width / 2.0;
         double dy = fy - height / 2.0;
         double minDim = Math.min(width, height);
@@ -577,8 +611,7 @@ final class LocketFilmProcessor {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 // Metal uses pixel centers. Bilinear array indices start at zero.
-                warpSamplePosInto(x + 0.5, y + 0.5, width, height,
-                        preset.barrel, preset.fisheyeK, pos);
+                warpSamplePosInto(x + 0.5, y + 0.5, width, height, preset.barrel, preset.fisheyeK, pos);
                 double shiftX = preset.ca * (x + 0.5 - width / 2.0);
                 double shiftY = preset.ca * (y + 0.5 - height / 2.0);
                 double sx = pos[0] - 0.5;
@@ -592,8 +625,7 @@ final class LocketFilmProcessor {
         return dst;
     }
 
-    private static int sampleChannel(int[] pixels, int width, int height,
-                                     double fx, double fy, int shift) {
+    private static int sampleChannel(int[] pixels, int width, int height, double fx, double fy, int shift) {
         double cx = Math.min(Math.max(fx, 0.0), width - 1.0);
         double cy = Math.min(Math.max(fy, 0.0), height - 1.0);
         int x0 = (int) Math.floor(cx);
@@ -606,8 +638,7 @@ final class LocketFilmProcessor {
         double v10 = (pixels[y0 * width + x1] >> shift) & 0xFF;
         double v01 = (pixels[y1 * width + x0] >> shift) & 0xFF;
         double v11 = (pixels[y1 * width + x1] >> shift) & 0xFF;
-        double v = (v00 * (1 - tx) + v10 * tx) * (1 - ty)
-                + (v01 * (1 - tx) + v11 * tx) * ty;
+        double v = (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty;
         return clamp(v);
     }
 
@@ -617,8 +648,7 @@ final class LocketFilmProcessor {
      * radially for corner/center softness.
      */
     private static void blurMixInPlace(Bitmap bitmap, Preset preset) {
-        if (preset.halation <= 0 && preset.bloom <= 0
-                && preset.centerBlur <= 0 && preset.cornerBlur <= 0) {
+        if (preset.halation <= 0 && preset.bloom <= 0 && preset.centerBlur <= 0 && preset.cornerBlur <= 0) {
             return;
         }
         int width = bitmap.getWidth();
@@ -652,11 +682,10 @@ final class LocketFilmProcessor {
         bitmap.setPixels(orig, 0, width, 0, 0, width, height);
     }
 
-    static void blurMixPixelsInPlace(int[] orig, int[] blur, int width, int height,
-                                     Preset preset) {
-        if (width <= 0 || height <= 0
-                || (preset.halation <= 0 && preset.bloom <= 0
-                && preset.centerBlur <= 0 && preset.cornerBlur <= 0)) {
+    static void blurMixPixelsInPlace(int[] orig, int[] blur, int width, int height, Preset preset) {
+        if (width <= 0
+                || height <= 0
+                || (preset.halation <= 0 && preset.bloom <= 0 && preset.centerBlur <= 0 && preset.cornerBlur <= 0)) {
             return;
         }
         double minDim = Math.min(width, height);
@@ -672,10 +701,9 @@ final class LocketFilmProcessor {
                 double dy = (y - height / 2.0) / minDim;
                 double radius = Math.sqrt(dx * dx + dy * dy) * 2.0;
                 double wHal = preset.halation * smoothstep(0.70, 1.0, luma);
-                double wBloom = preset.bloom
-                        * smoothstep(preset.bloomThreshold, 1.0, luma);
-                double wBlur = preset.centerBlur * (1.0 - Math.min(radius, 1.0))
-                        + preset.cornerBlur * Math.min(radius, 1.0);
+                double wBloom = preset.bloom * smoothstep(preset.bloomThreshold, 1.0, luma);
+                double wBlur =
+                        preset.centerBlur * (1.0 - Math.min(radius, 1.0)) + preset.cornerBlur * Math.min(radius, 1.0);
                 double w = Math.min(1.0, wHal + wBloom + wBlur);
                 if (w <= 0) {
                     continue;
@@ -716,8 +744,7 @@ final class LocketFilmProcessor {
                 int b = argb & 0xFF;
                 if (preset.leak > 0) {
                     // Warm leak strongest at the left/top edges, seeded per tick.
-                    double edge = Math.max(0.0,
-                            1.0 - (x / (double) width * 0.7 + y / (double) height * 0.5));
+                    double edge = Math.max(0.0, 1.0 - (x / (double) width * 0.7 + y / (double) height * 0.5));
                     double amount = preset.leak * edge * edge * (0.4 + 0.6 * leakSeed);
                     r = clamp(r + 90 * amount);
                     g = clamp(g + 38 * amount);
@@ -766,30 +793,22 @@ final class LocketFilmProcessor {
                 int dPx = src[rowDown + x];
                 int uPx = src[rowUp + x];
                 double threshold = (bayer[bayerRow + (x & 3)] + 0.5) / 16.0;
-                int outR = lofiChannel(
-                        (c >> 16) & 0xFF,
-                        ((rPx >> 16) & 0xFF) + ((lPx >> 16) & 0xFF)
-                                + ((dPx >> 16) & 0xFF) + ((uPx >> 16) & 0xFF),
+                int outR = lofiChannel((c >> 16) & 0xFF,
+                        ((rPx >> 16) & 0xFF) + ((lPx >> 16) & 0xFF) + ((dPx >> 16) & 0xFF) + ((uPx >> 16) & 0xFF),
                         sharpen, contrast, lift, steps, threshold);
-                int outG = lofiChannel(
-                        (c >> 8) & 0xFF,
-                        ((rPx >> 8) & 0xFF) + ((lPx >> 8) & 0xFF)
-                                + ((dPx >> 8) & 0xFF) + ((uPx >> 8) & 0xFF),
-                        sharpen, contrast, lift, steps, threshold);
-                int outB = lofiChannel(
-                        c & 0xFF,
-                        (rPx & 0xFF) + (lPx & 0xFF)
-                                + (dPx & 0xFF) + (uPx & 0xFF),
-                        sharpen, contrast, lift, steps, threshold);
+                int outG = lofiChannel((c >> 8) & 0xFF,
+                        ((rPx >> 8) & 0xFF) + ((lPx >> 8) & 0xFF) + ((dPx >> 8) & 0xFF) + ((uPx >> 8) & 0xFF), sharpen,
+                        contrast, lift, steps, threshold);
+                int outB = lofiChannel(c & 0xFF, (rPx & 0xFF) + (lPx & 0xFF) + (dPx & 0xFF) + (uPx & 0xFF), sharpen,
+                        contrast, lift, steps, threshold);
                 dst[row + x] = 0xFF000000 | (outR << 16) | (outG << 8) | outB;
             }
         }
         bitmap.setPixels(dst, 0, width, 0, 0, width, height);
     }
 
-    private static int lofiChannel(int center, int neighbors,
-                                   double sharpen, double contrast,
-                                   double lift, double steps, double threshold) {
+    private static int lofiChannel(int center, int neighbors, double sharpen, double contrast, double lift,
+            double steps, double threshold) {
         double sharp = center + sharpen * (center - 0.25 * neighbors);
         double color = sharp / 255.0;
         color = Math.min(1.0, Math.max(0.0, (color - 0.5) * contrast + 0.5 + lift));

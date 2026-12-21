@@ -1,7 +1,7 @@
 {
-    "created_at": "2026-11-29T23:23:00",
-    "description": "### GinType Patches v1.1.0\n\n#### What's New\n* **Gboard 18.6.3 Support:** Add full support for Gboard `18.6.3.1002251336-release-arm64-v8a` alongside `18.5.4.993608717-release-arm64-v8a` and `18.8.1.1022711984-beta-arm64-v8a`.\n* **MultiGlide (Adaptive Tuning):** Automatically adapt swipe decoding balance (geometry vs. word frequency) over time based on your word corrections.\n* **MultiGlide (Non-Letter Key Handling):** Yield non-letter key touches cleanly to Gboard's native handlers, ignore them in swipe classification, and avoid stray key highlights while dragging.\n* **MultiGlide (Settings Layout):** Place the global MultiGlide toggle at the top of the MultiGlide settings screen and hub entry while keeping Auto-space inside its own section.\n* **Thicc Top Bar:** Keep email addresses and dotted tokens intact as single entries instead of splitting them across `.` and `@`.",
-    "download_url": "https://github.com/srwi/GinType/releases/download/v1.1.0/patches-1.1.0.mpp",
+    "created_at": "2026-12-20T09:12:00",
+    "description": "### GinType Patches v1.2.0\n\n#### What's New\n* **Custom Hold Popups (Built-In Actions):** Assign built-in clipboard, editing, and navigation actions (Copy, Paste, Paste plain, Cut, Select all, Copy all, Undo, Redo, Delete word, Clear field, Cursor start/end, Word left/right, Newline, Tab) to any hold popup slot, displayed as clean icons.\n* **Custom Hold Popups (Long Snippet Labels):** Automatically shorten long text snippets in hold popup tiles so labels stay large and legible while still inserting the full text.\n* **Custom Hold Popups (Enter Swipe-Up):** Optional setting to swipe up from the Enter key to quickly type `?`.\n* **MultiGlide (Learned Words):** Recognize your Gboard learned words and personal dictionary entries across sessions via DynamicLm and UserDictionary.\n* **MultiGlide (Fast Auto-Split):** Automatically split fast consecutive MultiGlide swipes into separate words.",
+    "download_url": "https://github.com/srwi/GinType/releases/download/v1.2.0/patches-1.2.0.mpp",
     "signature_download_url": "",
-    "version": "1.1.0"
+    "version": "1.2.0"
 }

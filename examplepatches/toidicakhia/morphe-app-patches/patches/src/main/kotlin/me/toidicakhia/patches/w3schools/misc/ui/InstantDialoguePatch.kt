@@ -12,19 +12,12 @@ private val TYPEWRITER_ENABLED_REGEX = Regex(
     """(\{speedMs:$IDENT,startDelayMs:$IDENT,enabled:)($IDENT&&$IDENT)(,punctuationPauseMs:$IDENT\})""",
 )
 
-internal val INSTANT_DIALOGUE_TOGGLE = AkiraToggleSpec(
-    key = AkiraRuntime.KEY_INSTANT_DIALOGUE,
-    title = "Instant dialogue",
-    description = "Render Lynx and lesson speech bubbles immediately without typing delay",
-    category = CATEGORY_INTERFACE,
-    defaultEnabled = false,
-)
+internal val INSTANT_DIALOGUE_TOGGLE = AkiraToggleSpec(key = AkiraRuntime.KEY_INSTANT_DIALOGUE,
+    title = "Instant dialogue", description = "Render Lynx and lesson speech bubbles immediately without typing delay",
+    category = CATEGORY_INTERFACE, defaultEnabled = false)
 
 internal fun instantDialogueRules(): List<ChunkRule> {
-    val enabledCheck = AkiraRuntime.enabledExpr(
-        INSTANT_DIALOGUE_TOGGLE.key,
-        INSTANT_DIALOGUE_TOGGLE.defaultEnabled,
-    )
+    val enabledCheck = AkiraRuntime.enabledExpr(INSTANT_DIALOGUE_TOGGLE.key, INSTANT_DIALOGUE_TOGGLE.defaultEnabled)
     return listOf(
         ChunkRule(
             id = "InstantDialogue.typewriter",
@@ -40,8 +33,8 @@ internal fun instantDialogueRules(): List<ChunkRule> {
 @Suppress("unused")
 val instantDialoguePatch = rawResourcePatch(
     name = "Instant dialogue",
-    description = "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> W3Schools patches.",
-    default = false,
+    description = "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_W3SCHOOLS)
     category(CATEGORY_INTERFACE)

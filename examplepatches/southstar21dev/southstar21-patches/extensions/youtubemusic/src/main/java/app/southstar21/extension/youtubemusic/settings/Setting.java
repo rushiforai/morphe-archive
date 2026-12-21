@@ -10,13 +10,12 @@ import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
 /**
  * One setting as the menu shows it: its name, a line under it, what its "?" explains, and how to
- * read and write it. The values themselves stay in {@link Settings}, under the keys and with the
- * defaults the patches read: a setting here only points at a getter and a setter there, so
- * declaring one changes nothing about how it's stored.
+ * read and write it. The values themselves stay in {@link Settings}: a setting here takes its key,
+ * its default and its storage from the value declared there (e.g. {@code Settings.HIDE_DISLIKE}),
+ * the one place they're spelled out, so declaring one changes nothing about how it's stored.
  * <p>
  * Declared with a chain, e.g.
- * {@code new BooleanSetting(key, "Hide dislike", "Like stays.", false, Settings::hideDislike,
- * Settings::setHideDislike).help(HELP).then(REFRESH)}.
+ * {@code new BooleanSetting(Settings.HIDE_DISLIKE, "Hide dislike", "Like stays.").help(HELP).then(REFRESH)}.
  */
 public abstract class Setting {
     /** A yes or no worked out when asked, e.g. whether another setting is on. */

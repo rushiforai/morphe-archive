@@ -1,5 +1,7 @@
 package app.template.patches.welovedeals.premium
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
@@ -159,7 +161,7 @@ val welovedealsUnlockPremiumPatch = patch(
             val (gatePattern, slotHex, nopHex) = GATE_SITE
             patchOnce("redeem paywall gate branch", gatePattern, slotHex.toInt(), nopHex)
         }
-        println("[We Love Deals premium] patched $patched/$total sites (2 entitlement parses + paywall gate)")
+        patchLog("[We Love Deals premium] patched $patched/$total sites (2 entitlement parses + paywall gate)")
     }
 }
 

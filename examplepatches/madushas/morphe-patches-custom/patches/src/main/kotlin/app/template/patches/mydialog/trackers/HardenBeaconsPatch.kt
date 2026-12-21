@@ -1,5 +1,7 @@
 package app.template.patches.mydialog.trackers
 
+
+import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.mydialog.HOOKS
 import app.template.patches.mydialog.MyDialogKeys
@@ -52,7 +54,7 @@ val myDialogHardenBeaconsPatch = bytecodePatch(
             check(present.isEmpty()) {
                 "MyDialog 18.7.0 re-added Facebook event classes: $present — extend this patch"
             }
-            println("[HardenBeacons] 18.7.0: Facebook app-event uploader absent upstream — nothing to neuter")
+            patchLog("[HardenBeacons] 18.7.0: Facebook app-event uploader absent upstream — nothing to neuter")
         } else {
             // 18.6.5.
             FbAppEventQueue.method.insertBooleanGate(

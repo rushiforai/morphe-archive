@@ -41,10 +41,18 @@ public final class ScreenBuilder {
     }
 
     public void buildFragment(String fragmentName) {
-        if (Constants.FRAGMENT_ABOUT.equals(fragmentName)) {
+        if (Constants.FRAGMENT_NAVIGATION.equals(fragmentName)) {
+            buildNavigationSection();
+        } else if (Constants.FRAGMENT_VIDEO.equals(fragmentName)) {
+            buildVideoSection();
+        } else if (Constants.FRAGMENT_REFRESH.equals(fragmentName)) {
+            buildRefreshSection();
+        } else if (Constants.FRAGMENT_MESSAGES.equals(fragmentName)) {
+            buildMessagesSection();
+        } else if (Constants.FRAGMENT_ABOUT.equals(fragmentName)) {
             buildAboutSection(SettingsStatus.FLAGS);
         } else {
-            buildSettingsPage();
+            buildRootSettingsPage();
         }
     }
 
@@ -64,231 +72,276 @@ public final class ScreenBuilder {
         return preferenceCategory;
     }
 
-    private void buildSettingsPage() {
+    private void buildRootSettingsPage() {
         if (SettingsStatus.liquidGlassDock) {
-            PreferenceCategory glassCat = addCategory(str("jellyfinsta_category_navigation"));
-
-            SwitchPref mainToggle = (SwitchPref) helper.switchPreference(
-                    str("jellyfinsta_liquid_glass_dock"),
-                    str("jellyfinsta_liquid_glass_dock_desc"),
-                    Settings.LIQUID_GLASS_DOCK
-            );
-            addPreference(glassCat, mainToggle);
-
-            SwitchPref edgeToEdgeToggle = (SwitchPref) helper.switchPreference(
-                    str("jellyfinsta_liquid_glass_dock_edge_to_edge"),
-                    str("jellyfinsta_liquid_glass_dock_edge_to_edge_desc"),
-                    Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE
-            );
-            addPreference(glassCat, helper.availableWhen(edgeToEdgeToggle, Pref::liquidGlassDock));
-
-            SwitchPref reelsLiftToggle = (SwitchPref) helper.switchPreference(
-                    str("jellyfinsta_liquid_glass_dock_reels_lift"),
-                    str("jellyfinsta_liquid_glass_dock_reels_lift_desc"),
-                    Settings.LIQUID_GLASS_DOCK_REELS_LIFT
-            );
-            addPreference(glassCat, helper.availableWhen(reelsLiftToggle, Pref::liquidGlassDock));
-
-            GlassSliderPreference heightSlider = new GlassSliderPreference(
-                    context,
-                    Settings.LIQUID_GLASS_DOCK_HEIGHT,
-                    str("jellyfinsta_liquid_glass_dock_height"),
-                    null,
-                    80,
-                    135,
-                    "%",
-                    null
-            );
-            GlassSliderPreference maxWidthSlider = new GlassSliderPreference(
-                    context,
-                    Settings.LIQUID_GLASS_DOCK_MAX_WIDTH,
-                    str("jellyfinsta_liquid_glass_dock_max_width"),
-                    null,
-                    65,
-                    100,
-                    "%",
-                    null
-            );
-            GlassSliderPreference spacingSlider = new GlassSliderPreference(
-                    context,
-                    Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING,
-                    str("jellyfinsta_liquid_glass_dock_button_spacing"),
-                    null,
-                    0,
-                    24,
-                    "dp",
-                    null
-            );
-            GlassSliderPreference frostSlider = new GlassSliderPreference(
-                    context,
-                    Settings.LIQUID_GLASS_DOCK_FROST,
-                    str("jellyfinsta_liquid_glass_dock_frost"),
-                    str("jellyfinsta_liquid_glass_dock_frost_desc"),
-                    0,
-                    100,
-                    "%",
-                    null
-            );
-            GlassSliderPreference rimSlider = new GlassSliderPreference(
-                    context,
-                    Settings.LIQUID_GLASS_DOCK_RIM,
-                    str("jellyfinsta_liquid_glass_dock_rim"),
-                    str("jellyfinsta_liquid_glass_dock_rim_desc"),
-                    0,
-                    100,
-                    "%",
-                    null
-            );
-
-            addPreference(glassCat, helper.availableWhen(heightSlider, Pref::liquidGlassDock));
-            addPreference(glassCat, helper.availableWhen(
-                    maxWidthSlider,
-                    () -> Pref.liquidGlassDock() && Pref.liquidGlassDockCapsule()
+            addPreference(null, helper.buttonPreference(
+                    str("jellyfinsta_category_navigation"),
+                    str("jellyfinsta_summary_navigation"),
+                    Constants.FRAGMENT_NAVIGATION
             ));
-            addPreference(glassCat, helper.availableWhen(spacingSlider, Pref::liquidGlassDock));
-            addPreference(glassCat, helper.availableWhen(frostSlider, Pref::liquidGlassDock));
-            addPreference(glassCat, helper.availableWhen(rimSlider, Pref::liquidGlassDock));
-
-            Preference resetPref = new ButtonPref(context);
-            resetPref.setKey("jellyfinsta_liquid_glass_dock_reset");
-            resetPref.setTitle(str("jellyfinsta_liquid_glass_dock_reset"));
-            resetPref.setPersistent(false);
-            resetPref.setOnPreferenceClickListener(preference -> {
-                boolean prevEdge = SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE);
-                boolean prevReelsLift = SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_REELS_LIFT);
-                String prevH = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT);
-                String prevW = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH);
-                String prevS = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING);
-                String prevF = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_FROST);
-                String prevR = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_RIM);
-
-                SharedPref.setBooleanPref(
-                        Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key,
-                        Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
-                );
-                SharedPref.setBooleanPref(
-                        Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key,
-                        Settings.LIQUID_GLASS_DOCK_REELS_LIFT.defaultValue
-                );
-                SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
-                SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
-                SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.key, Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.defaultValue);
-                SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_FROST.key, Settings.LIQUID_GLASS_DOCK_FROST.defaultValue);
-                SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_RIM.key, Settings.LIQUID_GLASS_DOCK_RIM.defaultValue);
-
-                SettingsRestart.markChanged(
-                        Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key,
-                        prevEdge,
-                        Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
-                );
-                SettingsRestart.markChanged(
-                        Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key,
-                        prevReelsLift,
-                        Settings.LIQUID_GLASS_DOCK_REELS_LIFT.defaultValue
-                );
-                SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, prevH, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
-                SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, prevW, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
-                SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.key, prevS, Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.defaultValue);
-                SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_FROST.key, prevF, Settings.LIQUID_GLASS_DOCK_FROST.defaultValue);
-                SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_RIM.key, prevR, Settings.LIQUID_GLASS_DOCK_RIM.defaultValue);
-
-                edgeToEdgeToggle.setChecked(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue);
-                reelsLiftToggle.setChecked(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.defaultValue);
-                heightSlider.syncFromPrefs();
-                maxWidthSlider.syncFromPrefs();
-                spacingSlider.syncFromPrefs();
-                frostSlider.syncFromPrefs();
-                rimSlider.syncFromPrefs();
-                helper.updateDependencies(screen);
-                LiquidGlassDock.refreshAllControllers();
-                Utils.showToastShort(str("jellyfinsta_liquid_glass_dock_reset_done"));
-                return true;
-            });
-            addPreference(glassCat, helper.availableWhen(resetPref, Pref::liquidGlassDock));
         }
 
         if (SettingsStatus.forceVideoSeekbar || SettingsStatus.seekbarGlowDot) {
-            PreferenceCategory videoCat = addCategory(str("jellyfinsta_category_video"));
-            if (SettingsStatus.forceVideoSeekbar) {
-                addPreference(videoCat, helper.switchPreference(
-                        str("jellyfinsta_force_video_seekbar"),
-                        str("jellyfinsta_force_video_seekbar_desc"),
-                        Settings.FORCE_VIDEO_SEEKBAR
-                ));
-            }
-            if (SettingsStatus.seekbarGlowDot) {
-                addPreference(videoCat, helper.switchPreference(
-                        str("jellyfinsta_seekbar_glow_dot"),
-                        str("jellyfinsta_seekbar_glow_dot_desc"),
-                        Settings.SEEKBAR_GLOW_DOT
-                ));
-            }
+            addPreference(null, helper.buttonPreference(
+                    str("jellyfinsta_category_video"),
+                    str("jellyfinsta_summary_video"),
+                    Constants.FRAGMENT_VIDEO
+            ));
+        }
+
+        if (SettingsStatus.refreshPullGuard) {
+            addPreference(null, helper.buttonPreference(
+                    str("jellyfinsta_category_refresh"),
+                    str("jellyfinsta_summary_refresh"),
+                    Constants.FRAGMENT_REFRESH
+            ));
         }
 
         if (SettingsStatus.previewChats) {
-            PreferenceCategory messagesCat = addCategory(str("jellyfinsta_category_messages"));
-
-            addPreference(messagesCat, helper.switchPreference(
-                    str("jellyfinsta_preview_chats"),
-                    str("jellyfinsta_preview_chats_desc"),
-                    Settings.PREVIEW_CHATS
+            addPreference(null, helper.buttonPreference(
+                    str("jellyfinsta_category_messages"),
+                    str("jellyfinsta_summary_messages"),
+                    Constants.FRAGMENT_MESSAGES
             ));
-
-            Preference ghostOpenToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_ghost_open"),
-                    str("jellyfinsta_preview_chats_ghost_open_desc"),
-                    Settings.PREVIEW_CHATS_GHOST_OPEN
-            );
-            addPreference(messagesCat, helper.availableWhen(ghostOpenToggle, Pref::previewChats));
-
-            Preference replyToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_reply"),
-                    str("jellyfinsta_preview_chats_reply_desc"),
-                    Settings.PREVIEW_CHATS_REPLY
-            );
-            addPreference(messagesCat, helper.availableWhen(replyToggle, Pref::previewChats));
-
-            Preference markReadToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_mark_read"),
-                    str("jellyfinsta_preview_chats_mark_read_desc"),
-                    Settings.PREVIEW_CHATS_MARK_READ
-            );
-            addPreference(messagesCat, helper.availableWhen(markReadToggle, Pref::previewChats));
-
-            Preference timestampsToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_timestamps"),
-                    str("jellyfinsta_preview_chats_timestamps_desc"),
-                    Settings.PREVIEW_CHATS_TIMESTAMPS
-            );
-            addPreference(messagesCat, helper.availableWhen(timestampsToggle, Pref::previewChats));
-
-            Preference hideLogsToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_hide_action_logs"),
-                    str("jellyfinsta_preview_chats_hide_action_logs_desc"),
-                    Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS
-            );
-            addPreference(messagesCat, helper.availableWhen(hideLogsToggle, Pref::previewChats));
-
-            addPreference(messagesCat, helper.switchPreference(
-                    str("jellyfinsta_preview_chats_menu_placement"),
-                    str("jellyfinsta_preview_chats_menu_placement_desc"),
-                    Settings.PREVIEW_CHATS_MENU_PLACEMENT
-            ));
-
-            Preference hideUpsellToggle = helper.switchPreference(
-                    str("jellyfinsta_preview_chats_hide_upsell"),
-                    str("jellyfinsta_preview_chats_hide_upsell_desc"),
-                    Settings.PREVIEW_CHATS_HIDE_UPSELL
-            );
-            addPreference(messagesCat, helper.availableWhen(hideUpsellToggle, Pref::previewChats));
         }
 
-        PreferenceCategory aboutCat = addCategory(str("jellyfinsta_category_about"));
-        addPreference(aboutCat, helper.buttonPreference(
+        addPreference(null, helper.buttonPreference(
                 str("jellyfinsta_category_about"),
                 str("jellyfinsta_about_summary"),
                 Constants.FRAGMENT_ABOUT
         ));
+    }
+
+    private void buildNavigationSection() {
+        SwitchPref mainToggle = (SwitchPref) helper.switchPreference(
+                str("jellyfinsta_liquid_glass_dock"),
+                str("jellyfinsta_liquid_glass_dock_desc"),
+                Settings.LIQUID_GLASS_DOCK
+        );
+        addPreference(null, mainToggle);
+
+        SwitchPref edgeToEdgeToggle = (SwitchPref) helper.switchPreference(
+                str("jellyfinsta_liquid_glass_dock_edge_to_edge"),
+                str("jellyfinsta_liquid_glass_dock_edge_to_edge_desc"),
+                Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE
+        );
+        addPreference(null, helper.availableWhen(edgeToEdgeToggle, Pref::liquidGlassDock));
+
+        GlassSliderPreference heightSlider = new GlassSliderPreference(
+                context,
+                Settings.LIQUID_GLASS_DOCK_HEIGHT,
+                str("jellyfinsta_liquid_glass_dock_height"),
+                null,
+                80,
+                135,
+                "%",
+                null
+        );
+        GlassSliderPreference maxWidthSlider = new GlassSliderPreference(
+                context,
+                Settings.LIQUID_GLASS_DOCK_MAX_WIDTH,
+                str("jellyfinsta_liquid_glass_dock_max_width"),
+                null,
+                65,
+                100,
+                "%",
+                null
+        );
+        GlassSliderPreference spacingSlider = new GlassSliderPreference(
+                context,
+                Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING,
+                str("jellyfinsta_liquid_glass_dock_button_spacing"),
+                null,
+                0,
+                24,
+                "dp",
+                null
+        );
+        GlassSliderPreference frostSlider = new GlassSliderPreference(
+                context,
+                Settings.LIQUID_GLASS_DOCK_FROST,
+                str("jellyfinsta_liquid_glass_dock_frost"),
+                str("jellyfinsta_liquid_glass_dock_frost_desc"),
+                0,
+                100,
+                "%",
+                null
+        );
+        GlassSliderPreference rimSlider = new GlassSliderPreference(
+                context,
+                Settings.LIQUID_GLASS_DOCK_RIM,
+                str("jellyfinsta_liquid_glass_dock_rim"),
+                str("jellyfinsta_liquid_glass_dock_rim_desc"),
+                0,
+                100,
+                "%",
+                null
+        );
+
+        addPreference(null, helper.availableWhen(heightSlider, Pref::liquidGlassDock));
+        addPreference(null, helper.availableWhen(
+                maxWidthSlider,
+                () -> Pref.liquidGlassDock() && Pref.liquidGlassDockCapsule()
+        ));
+        addPreference(null, helper.availableWhen(spacingSlider, Pref::liquidGlassDock));
+        addPreference(null, helper.availableWhen(frostSlider, Pref::liquidGlassDock));
+        addPreference(null, helper.availableWhen(rimSlider, Pref::liquidGlassDock));
+
+        Preference resetPref = new ButtonPref(context);
+        resetPref.setKey("jellyfinsta_liquid_glass_dock_reset");
+        resetPref.setTitle(str("jellyfinsta_liquid_glass_dock_reset"));
+        resetPref.setPersistent(false);
+        resetPref.setOnPreferenceClickListener(preference -> {
+            boolean prevEdge = SharedPref.getBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE);
+            String prevH = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT);
+            String prevW = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH);
+            String prevS = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING);
+            String prevF = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_FROST);
+            String prevR = SharedPref.getStringPref(Settings.LIQUID_GLASS_DOCK_RIM);
+
+            SharedPref.setBooleanPref(
+                    Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key,
+                    Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
+            );
+            SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
+            SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
+            SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.key, Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.defaultValue);
+            SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_FROST.key, Settings.LIQUID_GLASS_DOCK_FROST.defaultValue);
+            SharedPref.setStringPref(Settings.LIQUID_GLASS_DOCK_RIM.key, Settings.LIQUID_GLASS_DOCK_RIM.defaultValue);
+
+            SettingsRestart.markChanged(
+                    Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key,
+                    prevEdge,
+                    Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue
+            );
+            SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_HEIGHT.key, prevH, Settings.LIQUID_GLASS_DOCK_HEIGHT.defaultValue);
+            SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.key, prevW, Settings.LIQUID_GLASS_DOCK_MAX_WIDTH.defaultValue);
+            SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.key, prevS, Settings.LIQUID_GLASS_DOCK_BUTTON_SPACING.defaultValue);
+            SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_FROST.key, prevF, Settings.LIQUID_GLASS_DOCK_FROST.defaultValue);
+            SettingsRestart.markChanged(Settings.LIQUID_GLASS_DOCK_RIM.key, prevR, Settings.LIQUID_GLASS_DOCK_RIM.defaultValue);
+
+            edgeToEdgeToggle.setChecked(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.defaultValue);
+            heightSlider.syncFromPrefs();
+            maxWidthSlider.syncFromPrefs();
+            spacingSlider.syncFromPrefs();
+            frostSlider.syncFromPrefs();
+            rimSlider.syncFromPrefs();
+            helper.updateDependencies(screen);
+            LiquidGlassDock.refreshAllControllers();
+            Utils.showToastShort(str("jellyfinsta_liquid_glass_dock_reset_done"));
+            return true;
+        });
+        addPreference(null, helper.availableWhen(resetPref, Pref::liquidGlassDock));
+    }
+
+    private void buildVideoSection() {
+        if (SettingsStatus.forceVideoSeekbar) {
+            addPreference(null, helper.switchPreference(
+                    str("jellyfinsta_force_video_seekbar"),
+                    str("jellyfinsta_force_video_seekbar_desc"),
+                    Settings.FORCE_VIDEO_SEEKBAR
+            ));
+        }
+        if (SettingsStatus.seekbarGlowDot) {
+            addPreference(null, helper.switchPreference(
+                    str("jellyfinsta_seekbar_glow_dot"),
+                    str("jellyfinsta_seekbar_glow_dot_desc"),
+                    Settings.SEEKBAR_GLOW_DOT
+            ));
+        }
+    }
+
+    private void buildRefreshSection() {
+        addPreference(null, helper.switchPreference(
+                str("jellyfinsta_refresh_pull_guard"),
+                str("jellyfinsta_refresh_pull_guard_desc"),
+                Settings.REFRESH_PULL_GUARD
+        ));
+
+        Preference homeUndoToggle = helper.switchPreference(
+                str("jellyfinsta_home_refresh_undo"),
+                str("jellyfinsta_home_refresh_undo_desc"),
+                Settings.HOME_REFRESH_UNDO
+        );
+        addPreference(null, helper.availableWhen(homeUndoToggle, Pref::refreshPullGuard));
+
+        GlassSliderPreference undoTimerSlider = new GlassSliderPreference(
+                context,
+                Settings.REFRESH_UNDO_TIMEOUT,
+                str("jellyfinsta_refresh_undo_timer"),
+                str("jellyfinsta_refresh_undo_timer_desc"),
+                1,
+                10,
+                "s",
+                null
+        );
+        addPreference(null, helper.availableWhen(
+                undoTimerSlider,
+                () -> Pref.refreshPullGuard() && Pref.homeRefreshUndo()
+        ));
+
+        Preference reelsConfirmToggle = helper.switchPreference(
+                str("jellyfinsta_reels_refresh_confirm"),
+                str("jellyfinsta_reels_refresh_confirm_desc"),
+                Settings.REELS_REFRESH_CONFIRM
+        );
+        addPreference(null, helper.availableWhen(reelsConfirmToggle, Pref::refreshPullGuard));
+    }
+
+    private void buildMessagesSection() {
+        addPreference(null, helper.switchPreference(
+                str("jellyfinsta_preview_chats"),
+                str("jellyfinsta_preview_chats_desc"),
+                Settings.PREVIEW_CHATS
+        ));
+
+        Preference ghostOpenToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_ghost_open"),
+                str("jellyfinsta_preview_chats_ghost_open_desc"),
+                Settings.PREVIEW_CHATS_GHOST_OPEN
+        );
+        addPreference(null, helper.availableWhen(ghostOpenToggle, Pref::previewChats));
+
+        Preference replyToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_reply"),
+                str("jellyfinsta_preview_chats_reply_desc"),
+                Settings.PREVIEW_CHATS_REPLY
+        );
+        addPreference(null, helper.availableWhen(replyToggle, Pref::previewChats));
+
+        Preference markReadToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_mark_read"),
+                str("jellyfinsta_preview_chats_mark_read_desc"),
+                Settings.PREVIEW_CHATS_MARK_READ
+        );
+        addPreference(null, helper.availableWhen(markReadToggle, Pref::previewChats));
+
+        Preference timestampsToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_timestamps"),
+                str("jellyfinsta_preview_chats_timestamps_desc"),
+                Settings.PREVIEW_CHATS_TIMESTAMPS
+        );
+        addPreference(null, helper.availableWhen(timestampsToggle, Pref::previewChats));
+
+        Preference hideLogsToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_hide_action_logs"),
+                str("jellyfinsta_preview_chats_hide_action_logs_desc"),
+                Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS
+        );
+        addPreference(null, helper.availableWhen(hideLogsToggle, Pref::previewChats));
+
+        addPreference(null, helper.switchPreference(
+                str("jellyfinsta_preview_chats_menu_placement"),
+                str("jellyfinsta_preview_chats_menu_placement_desc"),
+                Settings.PREVIEW_CHATS_MENU_PLACEMENT
+        ));
+
+        Preference hideUpsellToggle = helper.switchPreference(
+                str("jellyfinsta_preview_chats_hide_upsell"),
+                str("jellyfinsta_preview_chats_hide_upsell_desc"),
+                Settings.PREVIEW_CHATS_HIDE_UPSELL
+        );
+        addPreference(null, helper.availableWhen(hideUpsellToggle, Pref::previewChats));
     }
 
     private void buildAboutSection(TreeMap<String, Boolean> flags) {

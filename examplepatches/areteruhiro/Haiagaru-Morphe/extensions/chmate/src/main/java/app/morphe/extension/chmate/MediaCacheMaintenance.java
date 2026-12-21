@@ -29,8 +29,7 @@ final class MediaCacheMaintenance {
         app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
             private final Runnable check = () -> schedule(app);
             public void onActivityResumed(android.app.Activity a) {
-                android.view.View decor = a.getWindow().getDecorView();
-                decor.postOnAnimation(() -> decor.post(check));
+                Haiagaru.afterNextDraw(a, check);
             }
             public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {}
             public void onActivityStarted(android.app.Activity a) {}

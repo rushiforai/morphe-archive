@@ -54,7 +54,7 @@ public final class Mascot {
 
     /** Where it lives. Stored by ordinal. */
     public enum Home {
-        BAR("On the bar", "Sits on the glass, rides the drop"),
+        BAR("On the bar", "Stands over your tab"),
         BUBBLE("Floating bubble", "Park it anywhere"),
         EDGES("Along the edges", "Walks along the sides");
 

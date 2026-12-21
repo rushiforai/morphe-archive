@@ -111,19 +111,19 @@ internal object GboardVersionBindings {
     )
 
     val `clipboardAdapterContext` = GboardFieldTarget(
-        classType = "Lfob;",
-        name = "e",
-        type = "Landroid/content/Context;",
+            classType = "Lfsp;",
+            name = "i",
+            type = "Lqhw;",
     )
 
     val `clipboardAdapterItems` = GboardFieldTarget(
-        classType = "Lfob;",
-        name = "n",
-        type = "Ljava/util/List;",
+            classType = "Lfsp;",
+            name = "f",
+            type = "Lfsl;",
     )
 
     val `clipboardAdapterRecycler` = GboardFieldTarget(
-        classType = "Lfob;",
+            classType = "Lfsc;",
         name = "j",
         type = "Landroid/support/v7/widget/RecyclerView;",
     )
@@ -170,7 +170,7 @@ internal object GboardVersionBindings {
     val `clipboardGridManagerConstructor` = GboardMethodTarget(
         classType = "Lfos;",
         name = "<init>",
-        parameterTypes = listOf("Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;", "I", "Landroid/support/v7/widget/RecyclerView;"),
+            parameterTypes = listOf("Lfor;"),
         returnType = "V",
     )
 
@@ -202,16 +202,16 @@ internal object GboardVersionBindings {
     )
 
     val `clipboardItemBind` = GboardMethodTarget(
-        classType = "Lfob;",
-        name = "p",
-        parameterTypes = listOf("Lks;", "I"),
+            classType = "Lfsp;",
+            name = "v",
+            parameterTypes = listOf("Ljx;", "I"),
         returnType = "V",
     )
 
     val `clipboardKeyboardAdapter` = GboardFieldTarget(
         classType = "Lcom/google/android/apps/inputmethod/libs/clipboard/ClipboardKeyboard;",
         name = "c",
-        type = "Lfob;",
+            type = "Lfsc;",
     )
 
     val `clipboardKeyboardContext` = GboardFieldTarget(
@@ -272,8 +272,8 @@ internal object GboardVersionBindings {
     )
 
     val `clipboardPinnedCount` = GboardFieldTarget(
-        classType = "Lfob;",
-        name = "z",
+            classType = "Lfsp;",
+            name = "h",
         type = "I",
     )
 
@@ -344,8 +344,8 @@ internal object GboardVersionBindings {
     )
 
     val `clipboardRecentCount` = GboardFieldTarget(
-        classType = "Lfob;",
-        name = "o",
+            classType = "Lfsp;",
+            name = "g",
         type = "I",
     )
 
@@ -358,11 +358,11 @@ internal object GboardVersionBindings {
     val `clipboardRecyclerManager` = GboardFieldTarget(
         classType = "Landroid/support/v7/widget/RecyclerView;",
         name = "l",
-        type = "Lkb;",
+            type = "Lkd;",
     )
 
     val `clipboardRefresh` = GboardMethodTarget(
-        classType = "Lfob;",
+            classType = "Lfsc;",
         name = "R",
         parameterTypes = emptyList(),
         returnType = "V",
@@ -388,8 +388,8 @@ internal object GboardVersionBindings {
     )
 
     val `clipboardTrim` = GboardMethodTarget(
-        classType = "Lfob;",
-        name = "F",
+            classType = "Lfsp;",
+            name = "f",
         parameterTypes = emptyList(),
         returnType = "V",
     )
@@ -1336,63 +1336,63 @@ internal object GboardVersionBindings {
     )
 
     val `roundedKeyboardAdmission` = GboardMethodTarget(
-        classType = "Lrgl;",
+        classType = "Lrrh;",
         name = "b",
         parameterTypes = listOf("Landroid/content/Context;"),
         returnType = "Z",
     )
 
     val `roundedKeyboardRadiiConstructor` = GboardMethodTarget(
-        classType = "Lrjv;",
+        classType = "Lruq;",
         name = "<init>",
         parameterTypes = listOf("F", "F", "F", "F"),
         returnType = "V",
     )
 
-    val `roundedKeyboardRadiiType` = GboardTypeTarget("Lrjv;")
+    val `roundedKeyboardRadiiType` = GboardTypeTarget("Lruq;")
 
     val `roundedKeyboardRadiiValuesField` = GboardFieldTarget(
-        classType = "Lrjv;",
+        classType = "Lruq;",
         name = "a",
         type = "[F",
     )
 
     val `roundedKeyboardRadiiWrapperFirstParameterField` = GboardFieldTarget(
-        classType = "Lriu;",
+        classType = "Lrtq;",
         name = "b",
         type = "Ljava/lang/Float;",
     )
 
     val `roundedKeyboardRadiiWrapperParameterizedConstructor` = GboardMethodTarget(
-        classType = "Lriu;",
+        classType = "Lrtq;",
         name = "<init>",
-        parameterTypes = listOf("Lrjv;", "F", "F"),
+        parameterTypes = listOf("Lruq;", "F", "F"),
         returnType = "V",
     )
 
     val `roundedKeyboardRadiiWrapperRadiiField` = GboardFieldTarget(
-        classType = "Lriu;",
+        classType = "Lrtq;",
         name = "a",
-        type = "Lrjv;",
+        type = "Lruq;",
     )
 
     val `roundedKeyboardRadiiWrapperSecondParameterField` = GboardFieldTarget(
-        classType = "Lriu;",
+        classType = "Lrtq;",
         name = "c",
         type = "Ljava/lang/Float;",
     )
 
     val `roundedKeyboardRadiiWrapperSimpleConstructor` = GboardMethodTarget(
-        classType = "Lriu;",
+        classType = "Lrtq;",
         name = "<init>",
-        parameterTypes = listOf("Lrjv;"),
+        parameterTypes = listOf("Lruq;"),
         returnType = "V",
     )
 
-    val `roundedKeyboardRadiiWrapperType` = GboardTypeTarget("Lriu;")
+    val `roundedKeyboardRadiiWrapperType` = GboardTypeTarget("Lrtq;")
 
     val `roundedKeyboardStyleResolver` = GboardMethodTarget(
-        classType = "Lrgz;",
+        classType = "Lrrw;",
         name = "b",
         parameterTypes = listOf("Ljava/lang/String;", "Ljava/util/List;"),
         returnType = "Ljava/util/List;",

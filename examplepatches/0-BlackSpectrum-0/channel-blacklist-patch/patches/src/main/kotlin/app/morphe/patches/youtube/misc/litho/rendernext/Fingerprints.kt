@@ -1,8 +1,8 @@
 /*
  * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches/pull/3347
+ * https://github.com/MorpheApp/morphe-patches/pull/6375
  *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
 
 package app.morphe.patches.youtube.misc.litho.rendernext
@@ -10,158 +10,564 @@ package app.morphe.patches.youtube.misc.litho.rendernext
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
-import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
+import app.morphe.patches.shared.misc.proto.RenderNextEnablementCheckFingerprint
+import app.morphe.patches.youtube.layout.hide.shorts.RenderNextUIFeatureFlagFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
-private const val RenderNextFlagLiteral = 45661418L
+private const val PAINT_UNIT_PACKAGE =
+    "Lcom/google/android/libraries/multiplatform/elements/paintunit"
+
+internal const val PAINT_UNIT_CLASS = "$PAINT_UNIT_PACKAGE/PaintUnit;"
+internal const val PAINT_UNIT_OWNER_CLASS = "$PAINT_UNIT_PACKAGE/PaintUnitOwner;"
+internal const val PAINT_UNIT_LAYER_CLASS = "$PAINT_UNIT_PACKAGE/PaintUnitLayer;"
 
 /**
- * Getter of the RenderNext flag.
- * Until 21.29 it's also used to provide ElementsServices to the present context of the section list,
- * 21.30+ it's used only to convert Litho components to RenderNext.
+ * Draws the paint units of a RenderNext view, such as its texts, in order.
+ * Matches the root view and the node view groups and views.
  */
-internal object RenderNextFeatureFlagFingerprint : Fingerprint(
-    returnType = "Z",
+internal object PaintUnitOwnerOnDrawFingerprint : Fingerprint(
+    interfaces = listOf(PAINT_UNIT_OWNER_CLASS),
+    name = "onDraw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Ljava/util/ArrayList;"
+        ),
+        methodCall(
+            definingClass = "Ljava/util/List;",
+            name = "size"
+        ),
+        methodCall(
+            definingClass = "Ljava/util/List;",
+            name = "get"
+        ),
+        checkCast(PAINT_UNIT_CLASS),
+        methodCall(
+            definingClass = PAINT_UNIT_CLASS,
+            parameters = listOf("Landroid/graphics/Canvas;")
+        )
+    )
+)
+
+/**
+ * Draws the single paint unit of a RenderNext node view, after the paint units it draws as a node view,
+ * such as a text with links or a "Read more" button.
+ */
+internal object SinglePaintUnitOwnerOnDrawFingerprint : Fingerprint(
+    name = "onDraw",
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_SUPER,
+            name = "onDraw"
+        ),
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = PAINT_UNIT_CLASS
+        ),
+        methodCall(
+            definingClass = PAINT_UNIT_CLASS,
+            parameters = listOf("Landroid/graphics/Canvas;")
+        )
+    )
+)
+
+/**
+ * Sets the text layout of the RenderNext text paint unit, and the callback of the images in the text.
+ */
+internal object TextPaintUnitSetLayoutFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    filters = listOf(
+        methodCall(
+            definingClass = "Landroid/text/style/ImageSpan;",
+            name = "getDrawable"
+        ),
+        methodCall(
+            definingClass = "Landroid/graphics/drawable/Drawable;",
+            name = "setCallback"
+        ),
+        fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            definingClass = "this",
+            type = "Landroid/text/Layout;"
+        ),
+        methodCall(
+            definingClass = "Landroid/text/Layout;",
+            name = "getText"
+        ),
+        methodCall(
+            definingClass = "Landroid/text/Spanned;",
+            name = "getSpans"
+        )
+    ),
+    // The layout is the last parameter, the only one in most versions.
+    custom = { method, _ -> method.parameterTypes.lastOrNull() == "Landroid/text/Layout;" }
+)
+
+/**
+ * The text of the RenderNext text paint unit. 21.49+ also gets the text of a paint unit
+ * that draws its text as a paragraph instead of a text layout.
+ */
+internal object TextPaintUnitGetTextFingerprint : Fingerprint(
+    classFingerprint = TextPaintUnitSetLayoutFingerprint,
+    returnType = "Ljava/lang/CharSequence;",
     parameters = listOf(),
     filters = listOf(
-        literal(RenderNextFlagLiteral)
-    )
-)
-
-/**
- * Provides ElementsServices to the section list, if the RenderNext flag is enabled.
- * 21.30 - 21.48 the flag is inlined here instead of using [RenderNextFeatureFlagFingerprint].
- */
-internal object RenderNextPresentContextFeatureFlagFingerprint : Fingerprint(
-    filters = listOf(
-        literal(RenderNextFlagLiteral),
-        checkCast("Lcom/google/android/libraries/multiplatform/elements/ElementsServices;")
-    )
-)
-
-/**
- * Reads the enable_rendernext field of an Element proto, set by the server.
- * If true, the element is presented with an ElementsView instead of Litho.
- */
-internal object RenderNextEnablementCheckFingerprint : Fingerprint(
-    returnType = "Z",
-    filters = listOf(
-        string("Failed to read Element proto passed in to RenderNextEnablementCheck: ")
-    )
-)
-
-/**
- * Callers of the enablement check, if it reads a proto reader. They create the reader
- * from the bytes of the element and pass it to the check.
- */
-internal object RenderNextEnablementCheckCallerFingerprint : Fingerprint(
-    filters = listOf(
-        opcode(Opcode.ARRAY_LENGTH),
-        methodCall(
-            opcode = Opcode.INVOKE_STATIC,
-            parameters = listOf("[B", "I", "I", "Z"),
-            location = MatchAfterWithin(1)
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Landroid/text/Layout;"
         ),
-        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
         methodCall(
-            reference = { RenderNextEnablementCheckFingerprint.method },
+            definingClass = "Landroid/text/Layout;",
+            name = "getText"
+        )
+    )
+)
+
+/**
+ * The paint units drawn by a RenderNext layer.
+ */
+internal object PaintUnitLayerGetPaintUnitsFingerprint : Fingerprint(
+    interfaces = listOf(PAINT_UNIT_LAYER_CLASS),
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Ljava/util/List;",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Ljava/util/ArrayList;",
+            location = MatchFirst()
+        )
+    )
+)
+
+/**
+ * The bounds of a RenderNext paint unit, relative to the view that draws it.
+ * The paint unit interface is not obfuscated, and has only this method that returns a rect,
+ * a [android.graphics.RectF] before 21.09.
+ */
+internal object PaintUnitGetBoundsFingerprint : Fingerprint(
+    definingClass = PAINT_UNIT_CLASS,
+    parameters = listOf(),
+    custom = { method, _ ->
+        method.returnType == "Landroid/graphics/Rect;" || method.returnType == "Landroid/graphics/RectF;"
+    }
+)
+
+/**
+ * The id of the node that a RenderNext paint unit draws.
+ */
+internal object PaintUnitGetNodeIdFingerprint : Fingerprint(
+    definingClass = PAINT_UNIT_CLASS,
+    returnType = "I",
+    parameters = listOf()
+)
+
+/**
+ * Draws a RenderNext paint unit, where its bounds are, on the canvas of the view that draws it.
+ */
+internal object PaintUnitDrawFingerprint : Fingerprint(
+    definingClass = PAINT_UNIT_CLASS,
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;")
+)
+
+/**
+ * Draws the background color of a RenderNext node, such as the background of a card.
+ */
+internal object BackgroundPaintUnitDrawFingerprint : Fingerprint(
+    interfaces = listOf(PAINT_UNIT_CLASS),
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = "this",
+            type = "Landroid/graphics/Paint;"
+        ),
+        // The paint unit of the borders reads its color after the paint.
+        methodCall(
+            smali = "Landroid/graphics/Paint;->setColor(I)V",
             location = MatchAfterImmediately()
         )
-    )
+    ),
+    custom = { _, classDef ->
+        classDef.instanceFields.any { it.type == PAINT_UNIT_OWNER_CLASS }
+    }
 )
 
 /**
- * Callers of the enablement check, if it reads the bytes of the element, such as in 20.51 and 21.45.
- * They pass the bytes to the check.
+ * Draws the image of a RenderNext image paint unit, such as a thumbnail, an avatar or an icon.
+ * 21.38+ has two of them, one for the images that are loaded and one for the animated images.
  */
-internal object RenderNextEnablementCheckBytesCallerFingerprint : Fingerprint(
-    filters = listOf(
-        methodCall(reference = { RenderNextEnablementCheckFingerprint.method })
-    )
-)
-
-/**
- * Callers of the enablement check, that decide if an element is RenderNext.
- * The first boolean they read is the RenderNext field of the element config, set by the server.
- */
-internal object RenderNextConfigFieldFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+internal object ImagePaintUnitDrawFingerprint : Fingerprint(
+    interfaces = listOf("Landroid/graphics/drawable/Drawable\$Callback;"),
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
     filters = listOf(
         fieldAccess(
-            opcode = Opcode.IGET_BOOLEAN,
-            type = "Z"
+            opcode = Opcode.IGET_OBJECT,
+            definingClass = "this",
+            type = "Landroid/graphics/drawable/Drawable;"
         ),
-        methodCall(reference = { RenderNextEnablementCheckFingerprint.method }),
-        methodCall(name = "toBuilder")
-    )
+        methodCall(
+            definingClass = "Landroid/graphics/drawable/Drawable;",
+            name = "draw"
+        )
+    ),
+    custom = { _, classDef ->
+        classDef.fields.any { it.type == $$"Landroid/widget/ImageView$ScaleType;" }
+    }
 )
 
 /**
- * Reads the RenderNext field of the element config.
+ * Loads the image of an image source that the app makes itself, such as an icon.
+ * It reads the type of the icon, whose name is the icon, then gets the drawable of that type.
+ * Since 21.42 it is passed the image sources of the image paint unit.
  */
-internal object RenderNextConfigFieldReadFingerprint : Fingerprint(
+internal object ImageSourceIconFingerprint : Fingerprint(
+    strings = listOf("Unknown CustomImageSource extension: "),
     filters = listOf(
-        fieldAccess(
-            opcode = Opcode.IGET_BOOLEAN,
-            reference = { RenderNextConfigFieldFingerprint.instructionMatches.first().fieldReference }
+        methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        // The value of the icon type.
+        fieldAccess(opcode = Opcode.IGET, type = "I", location = MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf("I"), location = MatchAfterImmediately()),
+        methodCall(
+            returnType = "Landroid/graphics/drawable/Drawable;",
+            parameters = listOf("Landroid/content/Context;", "L"),
+            location = MatchAfterWithin(10)
         )
     )
 )
 
 /**
- * Checks if a component identifier is in the comma separated list of the flag 45661551
- * ("template" or "parentTemplate:template"). If true, the Litho component is converted to RenderNext.
- * 20.29 - 21.48.
+ * Lays out a RenderNext view group: the root view of an element, or a node view group in it.
  */
-internal object RenderNextTemplateCheckFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.STATIC),
+internal object PaintUnitOwnerLayoutFingerprint : Fingerprint(
+    superclass = "Landroid/view/ViewGroup;",
+    interfaces = listOf(PAINT_UNIT_OWNER_CLASS),
+    name = "onLayout",
+    returnType = "V",
+    parameters = listOf("Z", "I", "I", "I", "I")
+)
+
+/**
+ * Dispatches the touches of a RenderNext view group: the root view of an element, or a node view group in it.
+ */
+internal object PaintUnitOwnerTouchFingerprint : Fingerprint(
+    superclass = "Landroid/view/ViewGroup;",
+    interfaces = listOf(PAINT_UNIT_OWNER_CLASS),
+    name = "dispatchTouchEvent",
     returnType = "Z",
-    parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;"),
+    parameters = listOf("Landroid/view/MotionEvent;")
+)
+
+private const val ELEMENTS_PACKAGE = "Lcom/google/android/libraries/multiplatform/elements"
+
+internal const val NODE_VIEW_INTERFACE = "$ELEMENTS_PACKAGE/NodeViewInterface;"
+
+private const val NODE_TREE_PROCESSOR_INTERFACE = "$ELEMENTS_PACKAGE/NodeTreeProcessor;"
+
+/**
+ * The node tree processor of a RenderNext node view, which draws the element the view is a node of.
+ */
+internal object NodeViewGetProcessorFingerprint : Fingerprint(
+    definingClass = NODE_VIEW_INTERFACE,
+    returnType = NODE_TREE_PROCESSOR_INTERFACE,
+    parameters = listOf()
+)
+
+/**
+ * The path of element keys of a RenderNext node view, such as
+ * "Key_VideoActionButtonWithVmInputController,1,0,1,0,video_action_bar_cell", given its node tree processor.
+ */
+internal object NodeViewGetKeyPathFingerprint : Fingerprint(
+    definingClass = NODE_VIEW_INTERFACE,
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(NODE_TREE_PROCESSOR_INTERFACE)
+)
+
+/**
+ * Lays out a RenderNext node view group. Matches the node view classes.
+ */
+internal object NodeViewOnLayoutFingerprint : Fingerprint(
+    interfaces = listOf(NODE_VIEW_INTERFACE),
+    name = "onLayout",
+    returnType = "V",
+    parameters = listOf("Z", "I", "I", "I", "I")
+)
+
+internal const val NODE_TREE_PROCESSOR_CLASS =
+    "Lcom/google/android/libraries/multiplatform/elements/runtime/NodeTreeProcessorImpl;"
+
+private const val ELEMENTS_RETAINED_STATE_CLASS =
+    "Lcom/google/android/libraries/multiplatform/elements/ElementsRetainedState;"
+
+/**
+ * Passes an element to a RenderNext node tree processor, which draws it in its root view.
+ */
+internal object NodeTreeProcessorSetElementFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("[B", ELEMENTS_RETAINED_STATE_CLASS)
+)
+
+/**
+ * Passes an element and the width of the list to a RenderNext node tree processor.
+ */
+internal object NodeTreeProcessorSetMeasuredElementFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("[B", "I", "I", ELEMENTS_RETAINED_STATE_CLASS)
+)
+
+/**
+ * Attaches a RenderNext node tree processor to the root view that draws its element.
+ */
+internal object NodeTreeProcessorAttachFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L"),
     filters = listOf(
-        literal(58),
-        methodCall(smali = "Ljava/lang/String;->indexOf(I)I"),
-        methodCall(smali = "Ljava/lang/String;->substring(II)Ljava/lang/String;"),
+        methodCall(
+            definingClass = "Lcom/google/android/libraries/multiplatform/elements/runtime/ElementsRuntimeImpl;",
+            name = "jniAttachNodeTreeProcessor"
+        )
     )
 )
 
 /**
- * Opens the Home browse with the page fragment if the client flag 1073830434 is enabled, on phones.
- * The page fragment renders the whole page with RenderNext (ElementsPageHost) when the server sends
- * the page as an element instead of a section list.
+ * Measures a RenderNext node again, and resizes its element if the size changed.
  */
-internal object PageFragmentRouteFingerprint : Fingerprint(
+internal object NodeTreeProcessorRelayoutNodeFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "L",
-    parameters = listOf("L", "Z", "Z", "Z"),
+    returnType = "V",
+    parameters = listOf("I", "Ljava/lang/Object;"),
     filters = listOf(
-        string("top_level_browse_pane"),
-        literal(1073830434L),
         methodCall(
-            opcode = Opcode.INVOKE_INTERFACE,
-            parameters = listOf("I"),
-            returnType = "Z",
-            location = MatchAfterWithin(5)
+            opcode = Opcode.INVOKE_STATIC,
+            definingClass = "this",
+            name = "jniRelayout"
+        )
+    )
+)
+
+/**
+ * Makes the text of a RenderNext text with its styles, before the text is measured.
+ * Matches one method for the texts of a TextType proto and, in some versions,
+ * one for the texts of a Paragraph.
+ */
+internal object RenderNextStyledTextFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/CharSequence;",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Landroid/util/DisplayMetrics;",
+        "L", // TextType or Paragraph.
+        "Ljava/lang/CharSequence;",
+        "L",
+        "L",
+        "L",
+        "Ljava/util/Map;",
+        "L",
+        "L",
+        "I"
+    )
+)
+
+/**
+ * The methods of the node tree processor that call its native code, which can lay out the texts of its element.
+ * Also matches the constructor, which must not be hooked.
+ */
+internal object NodeTreeProcessorNativeCallFingerprint : Fingerprint(
+    definingClass = NODE_TREE_PROCESSOR_CLASS,
+    isStatic = false,
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            definingClass = "this"
+        )
+    )
+)
+
+/**
+ * Converts an element of a list, such as the feed, and checks if RenderNext draws it.
+ * The check reads an input stream of the bytes of the element. Matches every converter, in 20.51 and later.
+ */
+internal object RenderNextEnablementCheckResultFingerprint : Fingerprint(
+    filters = listOf(
+        // The input stream of the bytes of the element.
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("[B", "I", "I", "Z")
+        ),
+        methodCall(
+            reference = { RenderNextEnablementCheckFingerprint.method },
+            location = MatchAfterWithin(2)
         ),
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately())
     )
 )
 
 /**
- * Gets the Elements runtime metadata that is sent with every InnerTube request,
- * if the client flag 45864244 (enableRuntimeMetadataTracking) is enabled.
- * 21.46+.
+ * Draws an element outside of a list, such as the overlay of the Shorts player, with RenderNext or Litho.
+ * RenderNext needs the width the element is drawn in.
  */
-internal object ElementsRuntimeMetadataFingerprint : Fingerprint(
-    returnType = $$"Lcom/google/protos/youtube/api/innertube/ElementsRuntimeMetadataOuterClass$ElementsRuntimeMetadata;",
-    parameters = listOf(),
+internal object RenderNextUiPresenterFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("Presenting RenderNext UI with unknown width"),
     filters = listOf(
-        literal(45864244L),
-        string("Failed to read Elements runtime metadata")
+        methodCall(reference = { RenderNextUIFeatureFlagFingerprint.method }),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        methodCall(smali = $$"Landroid/view/View$MeasureSpec;->getMode(I)I")
     )
+)
+
+/**
+ * The presenter that draws a RenderNext element in a view of its own.
+ * Matches the check that the presentation gives it the services of RenderNext.
+ */
+internal object RenderNextElementsViewPresenterFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("L", "Ljava/lang/Object;"),
+    strings = listOf(
+        "RenderNextPresenter.ELEMENTS_SERVICES_KEY",
+        "ElementsServices not provided in PresentContext so ElementsView cannot be initialized. Either provide it inside the PresentContext or call present with ElementsServices."
+    ),
+    filters = listOf(
+        checkCast("Lcom/google/android/libraries/multiplatform/elements/ElementsServices;"),
+        opcode(Opcode.IF_NEZ, location = MatchAfterWithin(3))
+    )
+)
+
+/**
+ * Builds the configuration of RenderNext from the feature flags of the app.
+ * Matches the read of the first flag. 21.33+
+ */
+internal object RenderNextConfigFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    filters = listOf(
+        literal(45822394L)
+    )
+)
+
+/**
+ * Presents an element of a list with RenderNext, or with Litho if RenderNext can't draw it.
+ * Matches the check that the element is meant to be drawn with RenderNext, its class.
+ */
+internal object HybridElementPresenterFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf(
+        "HybridElementPresenter requires a known width to use RenderNext.",
+        "HybridElementPresenter: ElementsServices not provided through builder or PresentContext."
+    ),
+    filters = listOf(
+        opcode(Opcode.INSTANCE_OF)
+    )
+)
+
+/**
+ * The constructor of the presenters of a list, given as the providers of the presenters by the
+ * class of the item they present. Matches the call to the constructor of the superclass.
+ */
+internal object PresenterViewPoolConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    parameters = listOf("Ljava/util/Map;", "Ljava/util/Map;"),
+    strings = listOf(
+        "Duplicate keys are not allowed in the maps provided to BasePresenterViewPool.Repeated entries: "
+    ),
+    filters = listOf(
+        methodCall(smali = "Ljava/lang/Object;-><init>()V", location = MatchFirst())
+    )
+)
+
+/**
+ * Gives the view type of an item of a list: the index of the presenter registered for its class,
+ * or -1 if the list has none, and then the item is drawn as an empty space.
+ * Matches the read of the view types by class.
+ */
+internal object PresenterViewTypeFingerprint : Fingerprint(
+    classFingerprint = PresenterViewPoolConstructorFingerprint,
+    returnType = "I",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("AutoValue_"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Ljava/util/Map;"),
+        methodCall(
+            smali = "Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;",
+            location = MatchAfterImmediately()
+        )
+    )
+)
+
+/**
+ * Registers the factory of the presenter of the items of a class.
+ */
+internal object RegisterPresenterFactoryFingerprint : Fingerprint(
+    classFingerprint = PresenterViewPoolConstructorFingerprint,
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Class;", "L"),
+    strings = listOf(
+        "Attempted to register a presenter factory with the same model type twice.model=%s  registered=%s  new=%s"
+    )
+)
+
+/**
+ * Creates the presenter of a view type. Matches the cast of the provider of the presenter.
+ */
+internal object CreatePresenterFingerprint : Fingerprint(
+    classFingerprint = PresenterViewPoolConstructorFingerprint,
+    returnType = "L",
+    parameters = listOf("I", "Landroid/view/ViewGroup;"),
+    filters = listOf(
+        methodCall(smali = "Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.CHECK_CAST, location = MatchAfterImmediately()),
+        opcode(Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately())
+    )
+)
+
+/**
+ * The factory that gives the presenter of a provider, as the app registers the presenter of
+ * the elements drawn with RenderNext. Matches the read of the provider.
+ */
+internal object ProviderPresenterFactoryFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Landroid/view/ViewGroup;"),
+    filters = listOf(
+        opcode(Opcode.IGET_OBJECT, location = MatchFirst()),
+        opcode(Opcode.INVOKE_INTERFACE, location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.CHECK_CAST, location = MatchAfterImmediately()),
+        opcode(Opcode.RETURN_OBJECT, location = MatchAfterImmediately())
+    ),
+    custom = { method, classDef ->
+        classDef.interfaces.contains(RegisterPresenterFactoryFingerprint.method.parameterTypes[1].toString()) &&
+                method.implementation?.instructions?.firstOrNull()
+                    ?.getReference<FieldReference>()?.type ==
+                CreatePresenterFingerprint.instructionMatches[2].instruction.getReference<TypeReference>()!!.type
+    }
 )

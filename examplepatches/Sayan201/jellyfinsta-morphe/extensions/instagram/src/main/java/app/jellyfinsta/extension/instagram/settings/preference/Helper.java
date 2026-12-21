@@ -95,8 +95,7 @@ public final class Helper {
                 SharedPref.setBooleanPref(key, next);
                 SettingsRestart.markChanged(key, previous, next);
                 if (key.equals(Settings.LIQUID_GLASS_DOCK.key)
-                        || key.equals(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key)
-                        || key.equals(Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key)) {
+                        || key.equals(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key)) {
                     LiquidGlassDock.refreshAllControllers();
                 }
                 if (context instanceof Activity) {
@@ -113,13 +112,19 @@ public final class Helper {
     private static BooleanSetting settingForKey(String key) {
         if (Settings.LIQUID_GLASS_DOCK.key.equals(key)) return Settings.LIQUID_GLASS_DOCK;
         if (Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE;
-        if (Settings.LIQUID_GLASS_DOCK_REELS_LIFT.key.equals(key)) return Settings.LIQUID_GLASS_DOCK_REELS_LIFT;
         if (Settings.PREVIEW_CHATS.key.equals(key)) return Settings.PREVIEW_CHATS;
         if (Settings.PREVIEW_CHATS_REPLY.key.equals(key)) return Settings.PREVIEW_CHATS_REPLY;
         if (Settings.PREVIEW_CHATS_MARK_READ.key.equals(key)) return Settings.PREVIEW_CHATS_MARK_READ;
         if (Settings.PREVIEW_CHATS_TIMESTAMPS.key.equals(key)) return Settings.PREVIEW_CHATS_TIMESTAMPS;
         if (Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key.equals(key)) return Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS;
         if (Settings.PREVIEW_CHATS_MENU_PLACEMENT.key.equals(key)) return Settings.PREVIEW_CHATS_MENU_PLACEMENT;
+        if (Settings.PREVIEW_CHATS_HIDE_UPSELL.key.equals(key)) return Settings.PREVIEW_CHATS_HIDE_UPSELL;
+        if (Settings.PREVIEW_CHATS_GHOST_OPEN.key.equals(key)) return Settings.PREVIEW_CHATS_GHOST_OPEN;
+        if (Settings.FORCE_VIDEO_SEEKBAR.key.equals(key)) return Settings.FORCE_VIDEO_SEEKBAR;
+        if (Settings.SEEKBAR_GLOW_DOT.key.equals(key)) return Settings.SEEKBAR_GLOW_DOT;
+        if (Settings.REFRESH_PULL_GUARD.key.equals(key)) return Settings.REFRESH_PULL_GUARD;
+        if (Settings.HOME_REFRESH_UNDO.key.equals(key)) return Settings.HOME_REFRESH_UNDO;
+        if (Settings.REELS_REFRESH_CONFIRM.key.equals(key)) return Settings.REELS_REFRESH_CONFIRM;
         return null;
     }
 }

@@ -5,14 +5,14 @@
 package app.morphe.patches.facebook.font
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 
 /**
  * Sends every [OBTAIN_LAYOUT] Facebook makes, the start of each text layout of more than one line,
@@ -28,13 +28,13 @@ import app.morphe.util.executeBytecode
 internal val textLayoutObtainPatch = patch {
     dependsOn(settingsPatch)
 
-    executeBytecode {
+    execute {
         hookLayoutObtains()
     }
 }
 
 /** Sends each [OBTAIN_LAYOUT] outside the extension to its stand-in. Answers how many it sent. */
-internal fun BytecodePatchContext.hookLayoutObtains(): Int {
+internal fun hookLayoutObtains(): Int {
     val owners = mutableListOf<String>()
     classDefForEachReferencing(types = listOf(LAYOUT_BUILDER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -50,6 +50,7 @@ internal fun BytecodePatchContext.hookLayoutObtains(): Int {
 
 /** Sends each [OBTAIN_LAYOUT] this method makes to its stand-in, one instruction for one. Answers how many. */
 internal fun MutableMethod.sendLayoutObtains(): Int {
+    if (readOnly().implementation?.instructions?.any { layoutCall(it) == OBTAIN_LAYOUT } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .filter { (_, instruction) -> layoutCall(instruction) == OBTAIN_LAYOUT }
     sites.forEach { (index, instruction) ->

@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 class RestoreRAllPatchTest {
     @Test
     fun `restore r all patch is enabled by default and fails loudly on missing targets`() {
-        assertEquals("Restore r/all feed", restoreRAllPatch.name)
+        assertEquals("Add/restore r/all feed", restoreRAllPatch.name)
         assertTrue(restoreRAllPatch.default)
         assertFailsWith<PatchException> { resolveRestoreRAllTargets(emptyList()) }
     }

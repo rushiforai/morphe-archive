@@ -7,3 +7,13 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+# Binary assets stay binary.
+# BEGIN SHARED: gitattributes-core source=DevNotes/_shared/scaffolding/gitattributes-core.txt
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.spv binary
+*.wav binary
+# END SHARED: gitattributes-core
+
